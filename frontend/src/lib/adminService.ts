@@ -65,6 +65,7 @@ export interface AdminPitch {
   bankAccount?: string | null;
   accountName?: string | null;
   verified?: boolean | null;
+  active?: boolean | null;
 }
 
 export interface MatchmakingPost {
@@ -230,8 +231,21 @@ export async function getTeamReviews(teamName: string): Promise<{
 }
 
 export async function listAdminPitches(): Promise<AdminPitch[]> {
-  const data = await apiRequest<AdminPitch[]>('/api/v1/pitches');
+  const data = await apiRequest<AdminPitch[]>('/api/v1/pitches?includeInactive=true');
   return Array.isArray(data) ? data : [];
+}
+
+export async function setAdminPitchActive(id: number, active: boolean): Promise<{ message: string; active: boolean }> {
+  return apiRequest(`/api/v1/pitches/${id}/active`, {
+    method: 'PATCH',
+    body: JSON.stringify({ active }),
+  });
+}
+
+export async function deleteAdminPitch(id: number): Promise<{ message: string }> {
+  return apiRequest(`/api/v1/pitches/${id}`, {
+    method: 'DELETE',
+  });
 }
 
 export async function setTournamentStatus(id: number, status: string): Promise<{ message: string }> {

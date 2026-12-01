@@ -106,6 +106,12 @@ export default function Home() {
        const currentRole = currentUser?.role;
 
        if (urlTab) {
+          if (authLoading) {
+            // Đang xác thực phiên (AuthContext chưa load xong user): giữ nguyên urlTab,
+            // tuyệt đối không sanitize theo role khách để tránh ghi đè URL thành ?tab=home.
+            setActiveTab(urlTab);
+            return;
+          }
           const validTab = sanitizeTabForRole(urlTab, currentRole);
           setActiveTab(validTab);
           sessionStorage.setItem("turfzone_active_tab", validTab);
@@ -162,7 +168,7 @@ export default function Home() {
 
      window.addEventListener("popstate", handlePopState);
      return () => window.removeEventListener("popstate", handlePopState);
-   }, [currentUser?.role]);
+   }, [currentUser?.role, authLoading]);
 
 
 

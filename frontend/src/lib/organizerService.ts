@@ -202,3 +202,43 @@ export async function broadcastTournamentAnnouncement(
     { method: "POST", body: JSON.stringify(payload) }
   );
 }
+
+/** BTC rút một đội khỏi giải TRƯỚC khi bốc thăm (tự động mở lại slot trống). */
+export async function withdrawTournamentTeam(
+  tournamentId: number,
+  teamName: string
+): Promise<{ message: string; registeredTeams: number; status: string }> {
+  return apiRequest<{ message: string; registeredTeams: number; status: string }>(
+    `/api/v1/tournaments/${tournamentId}/teams?teamName=${encodeURIComponent(teamName)}`,
+    { method: "DELETE" }
+  );
+}
+
+/** BTC thế chỗ một đội bằng đội mới (giữ nguyên vị trí nhánh đấu & lịch nếu đã bốc thăm). */
+export async function replaceTournamentTeam(
+  tournamentId: number,
+  payload: {
+    oldTeamName: string;
+    newTeamName: string;
+    captainName?: string;
+    captainPhone?: string;
+    memberCount?: number;
+    memberNames?: string;
+  }
+): Promise<{ message: string; oldTeamName: string; newTeamName: string }> {
+  return apiRequest<{ message: string; oldTeamName: string; newTeamName: string }>(
+    `/api/v1/tournaments/${tournamentId}/teams/replace`,
+    { method: "PUT", body: JSON.stringify(payload) }
+  );
+}
+
+/** BTC xử thua bỏ cuộc 0-3 (Walkover) cho một đội sau khi đã bốc thăm chia nhánh. */
+export async function forfeitTournamentTeam(
+  tournamentId: number,
+  teamName: string
+): Promise<{ message: string; forfeitedMatches: number }> {
+  return apiRequest<{ message: string; forfeitedMatches: number }>(
+    `/api/v1/tournaments/${tournamentId}/teams/forfeit`,
+    { method: "POST", body: JSON.stringify({ teamName }) }
+  );
+}

@@ -49,7 +49,7 @@ const NOTIFICATION_TEMPLATES = [
     message:
       "Giải đấu quy tụ 16 đội bóng phong trào hàng đầu Đà Nẵng với tổng quỹ giải thưởng 15.000.000đ. Nhấp để xem sơ đồ nhánh đấu và ghi danh ngay!",
     targetRole: "PLAYER",
-    link: "/tournaments",
+    link: "/?tab=tournaments",
   },
   {
     name: "Cập Nhật Sổ Doanh Thu",
@@ -90,7 +90,7 @@ export default function AdminNotifications({
     "TurfZone mở cổng đặt sân trực tuyến 24/7 • Giữ chỗ tức thì qua VietQR • Chính sách hỗ trợ dời lịch & hoàn cọc 100% khi thời tiết mưa bão • Khởi tranh Cúp Mùa Đông với tổng giải thưởng 15 triệu VNĐ!"
   );
   const [tickerLinkText, setTickerLinkText] = useState("Xem Thể Lệ");
-  const [tickerLinkUrl, setTickerLinkUrl] = useState("/tournaments");
+  const [tickerLinkUrl, setTickerLinkUrl] = useState("/?tab=tournaments");
 
   // Đọc cấu hình ticker hiện tại từ local storage
   useEffect(() => {
@@ -412,9 +412,9 @@ export default function AdminNotifications({
                   badge: "Thông Báo Sàn",
                   badgeColor: "emerald",
                   message:
-                    "TurfZone mở cổng đặt sân trực tuyến 24/7 • Giữ chỗ tức thì qua VietQR • Chính sách hỗ trợ dời lịch & hoàn cọc 100% khi thời tiết xấu • Mở đăng ký Giải Cúp Mùa Đông 15 triệu VNĐ!",
-                  linkText: "Xem Thể Lệ",
-                  linkUrl: "/tournaments",
+                    "TurfZone mở cổng đặt sân trực tuyến 24/7 • Giữ chỗ tức thì qua VietQR • Chính sách hỗ trợ dời lịch & hoàn cọc 100% khi thời tiết xấu!",
+                  linkText: "Đặt Sân Ngay",
+                  linkUrl: "/?tab=home",
                 })
               }
               className="p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-left transition-all active:scale-95 cursor-pointer shadow-2xs"
@@ -435,7 +435,7 @@ export default function AdminNotifications({
                   message:
                     "Cảnh báo giông lốc diện rộng tại Đà Nẵng: Tất cả các trận đấu bị hủy vì sân ngập nước sẽ được Ban quản trị can thiệp hoàn cọc 100% an toàn cho các đội bóng!",
                   linkText: "Xem Lịch Đặt",
-                  linkUrl: "/bookings",
+                  linkUrl: "/?tab=booking",
                 })
               }
               className="p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-left transition-all active:scale-95 cursor-pointer shadow-2xs"
@@ -454,18 +454,18 @@ export default function AdminNotifications({
                   badge: "Giải Đấu Cúp",
                   badgeColor: "blue",
                   message:
-                    "Chính thức mở đăng ký Giải Bóng Đá Cúp Mùa Đông 2026: Tranh tài cùng 16 đội bóng phong trào hàng đầu với tổng quỹ giải thưởng 15.000.000đ!",
-                  linkText: "Ghi Danh Đội",
-                  linkUrl: "/tournaments",
+                    "Chính thức mở đăng ký giải đấu Turfzone Championship Cup 2026: Tranh cúp bóng đá phủi sân 7 tại Cụm Sân Đại Nẵng!",
+                  linkText: "Xem Giải Đấu",
+                  linkUrl: "/?tab=tournaments",
                 })
               }
               className="p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-left transition-all active:scale-95 cursor-pointer shadow-2xs"
             >
               <div className="flex items-center gap-1.5 mb-1">
                 <span className="w-2 h-2 rounded-full bg-sky-500" />
-                <span className="text-[12px] font-bold text-slate-900">Cúp Mùa Đông 2026</span>
+                <span className="text-[12px] font-bold text-slate-900">Turfzone Championship Cup</span>
               </div>
-              <p className="text-[11px] text-slate-500 line-clamp-1">Tổng giải thưởng 15 triệu</p>
+              <p className="text-[11px] text-slate-500 line-clamp-1">Giải đấu phủi uy tín Đà Nẵng</p>
             </button>
 
             <button
@@ -554,29 +554,29 @@ export default function AdminNotifications({
           </div>
 
           {/* Xem trước trực tiếp tại chỗ (Live Inline Preview) */}
-          <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
-            <div className="flex items-center gap-1.5 text-[12px] font-bold text-slate-400">
-              <Eye className="w-3.5 h-3.5" />
+          <div className="p-3.5 rounded-2xl bg-sky-50/70 border border-sky-200/80 space-y-2">
+            <div className="flex items-center gap-1.5 text-[12px] font-bold text-slate-500">
+              <Eye className="w-3.5 h-3.5 text-[#0369a1]" />
               <span>Xem trước hiển thị thực tế (Live Preview):</span>
             </div>
-            <div className="overflow-hidden rounded-lg bg-slate-950 p-2 flex items-center gap-3 border border-slate-800">
-              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold ${
+            <div className="overflow-hidden rounded-xl bg-white p-2.5 flex items-center gap-3 border border-sky-200 shadow-2xs">
+              <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md border text-[11px] font-bold ${
                 tickerBadgeColor === "amber"
-                  ? "bg-amber-500/20 text-amber-300"
+                  ? "bg-amber-100 text-amber-900 border-amber-300"
                   : tickerBadgeColor === "blue"
-                  ? "bg-sky-500/20 text-sky-300"
+                  ? "bg-sky-50 text-[#0369a1] border-sky-300"
                   : tickerBadgeColor === "rose"
-                  ? "bg-rose-500/20 text-rose-300"
-                  : "bg-emerald-500/20 text-emerald-300"
+                  ? "bg-rose-100 text-rose-900 border-rose-300"
+                  : "bg-emerald-100 text-emerald-900 border-emerald-300"
               }`}>
                 <span className="w-1.5 h-1.5 rounded-full bg-current animate-ping" />
                 {tickerBadge || "Thông Báo Sàn"}
               </span>
-              <p className="text-[12px] font-medium text-slate-200 truncate flex-1">
+              <p className="text-[12px] font-semibold text-slate-700 truncate flex-1">
                 {tickerMessage || "Chưa có nội dung"}
               </p>
               {tickerLinkUrl && (
-                <span className="px-2 py-0.5 rounded bg-slate-800 text-amber-300 text-[11px] font-bold">
+                <span className="px-2.5 py-1 rounded-lg bg-[#0369a1] text-white text-[11px] font-bold shadow-2xs">
                   {tickerLinkText || "Chi tiết"}
                 </span>
               )}

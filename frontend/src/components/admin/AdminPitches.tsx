@@ -15,10 +15,17 @@ import {
   Eye,
   Building2,
   Phone,
+  Power,
+  Trash2,
 } from "lucide-react";
 import AdminTable, { type AdminColumn } from "./AdminTable";
 import { SectionCard, StatusBadge } from "./AdminUI";
-import { listAdminPitches, type AdminPitch } from "@/lib/adminService";
+import {
+  listAdminPitches,
+  setAdminPitchActive,
+  deleteAdminPitch,
+  type AdminPitch,
+} from "@/lib/adminService";
 
 /** Nhãn tiếng Việt cho mã loại sân */
 const PITCH_TYPE_LABEL: Record<string, string> = {
@@ -49,6 +56,8 @@ export default function AdminPitches({
   const [selectedArea, setSelectedArea] = useState("Tất Cả");
   const [selectedPitch, setSelectedPitch] = useState<AdminPitch | null>(null);
   const [verifiedMap, setVerifiedMap] = useState<Record<number, boolean>>({});
+  const [busyPitchId, setBusyPitchId] = useState<number | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -83,6 +92,42 @@ export default function AdminPitches({
     );
   };
 
+  const handleToggleActive = async (pitch: AdminPitch) => {
+    const currentActive = pitch.active !== false;
+    const nextActive = !currentActive;
+    try {
+      setBusyPitchId(pitch.id);
+      const res = await setAdminPitchActive(pitch.id, nextActive);
+      setRows((prev) =>
+        prev.map((item) => (item.id === pitch.id ? { ...item, active: nextActive } : item))
+      );
+      setSelectedPitch((prev) =>
+        prev && prev.id === pitch.id ? { ...prev, active: nextActive } : prev
+      );
+      notify("ok", res.message || (nextActive ? "Đã mở lại hoạt động cụm sân." : "Đã ngừng hoạt động cụm sân."));
+    } catch (err: any) {
+      notify("err", err?.message || "Không thể cập nhật trạng thái cụm sân.");
+    } finally {
+      setBusyPitchId(null);
+    }
+  };
+
+  const handleDeletePitch = async (pitch: AdminPitch) => {
+    try {
+      setBusyPitchId(pitch.id);
+      const res = await deleteAdminPitch(pitch.id);
+      setRows((prev) => prev.filter((item) => item.id !== pitch.id));
+      setSelectedPitch((prev) => (prev && prev.id === pitch.id ? null : prev));
+      setConfirmDeleteId(null);
+      notify("ok", res.message || `Đã xóa cụm sân ${pitch.name}.`);
+    } catch (err: any) {
+      setConfirmDeleteId(null);
+      notify("err", err?.message || "Không thể xóa cụm sân.");
+    } finally {
+      setBusyPitchId(null);
+    }
+  };
+
   const filteredRows = rows.filter((r) => {
     if (selectedArea === "Tất Cả") return true;
     return r.area?.toLowerCase().includes(selectedArea.toLowerCase());
@@ -103,11 +148,18 @@ export default function AdminPitches({
       sortValue: (r) => r.name ?? "",
       render: (r) => (
         <div className="max-w-[260px]">
-          <div className="flex items-center gap-1.5">
-            <p className="font-bold text-slate-900 truncate">{r.name}</p>
-            {verifiedMap[r.id] && (
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <p className={`font-bold truncate ${r.active === false ? "text-slate-400 line-through" : "text-slate-900"}`}>
+              {r.name}
+            </p>
+            {verifiedMap[r.id] && r.active !== false && (
               <span title="Cụm sân đã được kiểm duyệt & xác thực GPS">
                 <CheckCircle2 className="w-3.5 h-3.5 text-slate-800 shrink-0" />
+              </span>
+            )}
+            {r.active === false && (
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 text-[13px] font-semibold">
+                Ngừng Hoạt Động
               </span>
             )}
           </div>
@@ -173,25 +225,80 @@ export default function AdminPitches({
     },
     {
       key: "actions",
-      header: "Kiểm duyệt",
-      render: (r) => (
-        <button
-          type="button"
-          onClick={() => {
-            setSelectedPitch(r);
-            setTimeout(() => {
-              document
-                .getElementById("admin-pitch-detail-inline")
-                ?.scrollIntoView({ behavior: "smooth", block: "center" });
-            }, 50);
-          }}
-          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[12px] font-bold transition-all active:scale-95 cursor-pointer shadow-2xs"
-          title="Xem chi tiết tọa độ GPS và hồ sơ sân"
-        >
-          <Eye className="w-3.5 h-3.5 text-slate-700" />
-          <span>Hồ Sơ & GPS</span>
-        </button>
-      ),
+      header: "Kiểm duyệt & Thao tác",
+      render: (r) => {
+        const isInactive = r.active === false;
+        const isBusy = busyPitchId === r.id;
+        const isConfirming = confirmDeleteId === r.id;
+        return (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedPitch(r);
+                setConfirmDeleteId(null);
+                setTimeout(() => {
+                  document
+                    .getElementById("admin-pitch-detail-inline")
+                    ?.scrollIntoView({ behavior: "smooth", block: "center" });
+                }, 50);
+              }}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[13px] font-bold transition-all active:scale-95 cursor-pointer shadow-2xs"
+              title="Xem chi tiết tọa độ GPS và hồ sơ sân"
+            >
+              <Eye className="w-3.5 h-3.5 text-slate-700" />
+              <span>Hồ Sơ & GPS</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={isBusy}
+              onClick={() => handleToggleActive(r)}
+              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[13px] font-bold transition-all active:scale-95 cursor-pointer border disabled:opacity-50 ${
+                isInactive
+                  ? "bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200"
+                  : "bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-200"
+              }`}
+              title={isInactive ? "Mở lại hoạt động cụm sân" : "Chuyển cụm sân sang ngừng hoạt động"}
+            >
+              <Power className="w-3.5 h-3.5" />
+              <span>{isInactive ? "Mở Lại" : "Ngừng HĐ"}</span>
+            </button>
+
+            {!isConfirming ? (
+              <button
+                type="button"
+                disabled={isBusy}
+                onClick={() => setConfirmDeleteId(r.id)}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[13px] font-bold transition-all active:scale-95 cursor-pointer disabled:opacity-50"
+                title="Xóa cụm sân"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Xóa</span>
+              </button>
+            ) : (
+              <div className="inline-flex items-center gap-1 bg-rose-50 border border-rose-300 rounded-lg px-2 py-1">
+                <button
+                  type="button"
+                  disabled={isBusy}
+                  onClick={() => handleDeletePitch(r)}
+                  className="px-2 py-0.5 rounded bg-rose-600 hover:bg-rose-700 text-white text-[13px] font-bold cursor-pointer disabled:opacity-50"
+                >
+                  {isBusy ? "Đang xóa..." : "Xác nhận"}
+                </button>
+                <button
+                  type="button"
+                  disabled={isBusy}
+                  onClick={() => setConfirmDeleteId(null)}
+                  className="px-2 py-0.5 rounded bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-[13px] font-semibold cursor-pointer"
+                >
+                  Hủy
+                </button>
+              </div>
+            )}
+          </div>
+        );
+      },
     },
   ];
 

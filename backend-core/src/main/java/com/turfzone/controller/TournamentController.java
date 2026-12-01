@@ -40,18 +40,26 @@ public class TournamentController {
     private boolean isTournamentClosed(Tournament t) {
         if (t == null) return false;
         String st = t.getStatus() != null ? t.getStatus().toUpperCase() : "";
-        if ("COMPLETED".equals(st) || "FINISHED".equals(st) || "CANCELLED".equals(st)) {
-            return true;
-        }
-        if (t.getEndDate() != null && !t.getEndDate().isBlank()) {
-            try {
-                LocalDate end = LocalDate.parse(t.getEndDate().trim());
-                if (end.isBefore(LocalDate.now())) {
-                    return true;
-                }
-            } catch (Exception ignored) {}
-        }
-        return false;
+        return "COMPLETED".equals(st) || "FINISHED".equals(st) || "CANCELLED".equals(st);
+    }
+
+    private static int parseMinutes(String hhmm) {
+        if (hhmm == null || !hhmm.contains(":")) return -1;
+        try {
+            String[] p = hhmm.trim().split(":");
+            return Integer.parseInt(p[0].trim()) * 60 + Integer.parseInt(p[1].trim());
+        } catch (Exception e) { return -1; }
+    }
+
+    private static boolean isSlotOverlapping(String slot1, String slot2) {
+        if (slot1 == null || slot2 == null) return false;
+        String[] p1 = slot1.split("-");
+        String[] p2 = slot2.split("-");
+        if (p1.length < 2 || p2.length < 2) return slot1.trim().equalsIgnoreCase(slot2.trim());
+        int s1 = parseMinutes(p1[0]), e1 = parseMinutes(p1[1]);
+        int s2 = parseMinutes(p2[0]), e2 = parseMinutes(p2[1]);
+        if (s1 < 0 || e1 < 0 || s2 < 0 || e2 < 0) return slot1.trim().equalsIgnoreCase(slot2.trim());
+        return s1 < e2 && s2 < e1;
     }
 
 
@@ -59,6 +67,8 @@ public class TournamentController {
     private final MatchResultRepository matchResultRepository;
     private final GoalEventRepository goalEventRepository;
     private final TournamentRefereeRepository refereeRepository;
+    private final com.turfzone.repository.PitchRepository pitchRepository;
+    private final com.turfzone.repository.BookingRepository bookingRepository;
     private final TeamFormService teamFormService;
     private final NotificationService notificationService;
     private final com.turfzone.service.EmailService emailService;
@@ -176,9 +186,25 @@ public class TournamentController {
         return ResponseEntity.ok(out);
     }
 
+    private String validateTournamentDates(String startDate, String endDate, String deadline) {
+        try {
+            LocalDate start = (startDate != null && !startDate.isBlank()) ? LocalDate.parse(startDate.trim().substring(0, 10)) : null;
+            LocalDate end = (endDate != null && !endDate.isBlank()) ? LocalDate.parse(endDate.trim().substring(0, 10)) : null;
+            LocalDate dl = (deadline != null && !deadline.isBlank()) ? LocalDate.parse(deadline.trim().substring(0, 10)) : null;
+            if (start != null && end != null && end.isBefore(start)) {
+                return "Ngày kết thúc giải không được nhỏ hơn ngày khai mạc.";
+            }
+            if (start != null && dl != null && dl.isAfter(start)) {
+                return "Hạn chót đăng ký không được muộn hơn ngày khai mạc.";
+            }
+        } catch (Exception ignored) {
+        }
+        return null;
+    }
+
     @PostMapping
     @PreAuthorize("hasAnyRole('ORGANIZER', 'OWNER', 'ADMIN')")
-    public ResponseEntity<Tournament> createTournament(
+    public ResponseEntity<?> createTournament(
             @RequestBody Tournament tournament,
             @AuthenticationPrincipal com.turfzone.model.User me) {
         if (me != null) {
@@ -225,12 +251,40 @@ public class TournamentController {
         tournament.setTeams(new ArrayList<>());
         // Thể thức phải hợp lệ (trước đây create không kiểm tra, update thì có).
         String fmt = tournament.getFormat() != null ? tournament.getFormat().trim().toUpperCase() : "KNOCKOUT";
-        if (!Set.of("KNOCKOUT", "ROUND_ROBIN").contains(fmt)) {
+        if (!Set.of("KNOCKOUT", "ROUND_ROBIN", "GROUP_STAGE").contains(fmt)) {
             fmt = "KNOCKOUT";
         }
         tournament.setFormat(fmt);
 
+        if (tournament.getTitle() == null || tournament.getTitle().trim().isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Tên giải đấu không được để trống."));
+        }
+        if (tournament.getTotalTeams() != null && tournament.getTotalTeams() < 2) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Số đội tham gia tối thiểu là 2."));
+        }
+        if (tournament.getEntryFee() != null && tournament.getEntryFee() < 0) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Lệ phí giải không thể âm."));
+        }
+        if (tournament.getPrizePool() != null && tournament.getPrizePool() < 0) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Tiền thưởng giải không thể âm."));
+        }
+        String dateErr = validateTournamentDates(tournament.getStartDate(), tournament.getEndDate(), tournament.getRegistrationDeadline());
+        if (dateErr != null) {
+            return ResponseEntity.badRequest().body(Map.of("message", dateErr));
+        }
+
         Tournament saved = tournamentRepository.save(tournament);
+        try {
+            String pitch = saved.getPitchName() != null ? saved.getPitchName() : "Đà Nẵng";
+            int teams = saved.getTotalTeams() != null ? saved.getTotalTeams() : 8;
+            notificationService.notify(
+                    "ALL",
+                    "🏆 Khởi tranh giải đấu: " + saved.getTitle(),
+                    "Giải đấu \"" + saved.getTitle() + "\" (" + teams + " đội tại " + pitch + ") đã chính thức mở cổng đăng ký. Nhấp để xem chi tiết và đăng ký tham gia ngay!",
+                    "TOURNAMENT",
+                    "/?tab=tournaments&tournamentId=" + saved.getId()
+            );
+        } catch (Exception ignored) {}
         return ResponseEntity.ok(saved);
     }
 
@@ -293,15 +347,14 @@ public class TournamentController {
 
         String format = str(body.get("format"));
         if (format != null && !format.isEmpty()) {
-            if (!Set.of("KNOCKOUT", "ROUND_ROBIN").contains(format)) {
+            if (!Set.of("KNOCKOUT", "ROUND_ROBIN", "GROUP_STAGE").contains(format)) {
                 return ResponseEntity.badRequest().body(Map.of("message", "Thể thức giải không hợp lệ: " + format));
             }
-            // Không cho đổi thể thức sau khi giải đã có đội / bốc thăm (lịch + BXH sẽ lệch).
+            // Chỉ khóa đổi thể thức sau khi đã bốc thăm chia nhánh (trước bốc thăm BTC vẫn đổi được).
             boolean hasBracket = t.getBracketJson() != null && !t.getBracketJson().isBlank();
-            boolean hasTeams = t.getTeams() != null && !t.getTeams().isEmpty();
-            if (hasBracket || hasTeams) {
+            if (hasBracket) {
                 return ResponseEntity.badRequest().body(Map.of(
-                        "message", "Giải đã có đội hoặc lịch thi đấu nên không thể đổi thể thức."));
+                        "message", "Giải đã bốc thăm chia nhánh nên không thể đổi thể thức."));
             }
             t.setFormat(format);
         }
@@ -311,6 +364,10 @@ public class TournamentController {
         if (body.containsKey("startDate")) t.setStartDate(str(body.get("startDate")));
         if (body.containsKey("endDate")) t.setEndDate(str(body.get("endDate")));
         if (body.containsKey("registrationDeadline")) t.setRegistrationDeadline(str(body.get("registrationDeadline")));
+        String dateErr = validateTournamentDates(t.getStartDate(), t.getEndDate(), t.getRegistrationDeadline());
+        if (dateErr != null) {
+            return ResponseEntity.badRequest().body(Map.of("message", dateErr));
+        }
         if (body.containsKey("bannerUrl")) t.setBannerUrl(str(body.get("bannerUrl")));
         if (body.containsKey("bankCode")) t.setBankCode(str(body.get("bankCode")));
         if (body.containsKey("bankAccount")) t.setBankAccount(str(body.get("bankAccount")));
@@ -763,7 +820,7 @@ public class TournamentController {
      * Vòng tròn 1 lượt (circle method): mỗi cặp gặp nhau đúng 1 lần.
      * Số đội lẻ → mỗi vòng 1 đội nghỉ (ghi nhận BYE, không điểm).
      */
-    private ResponseEntity<?> drawRoundRobin(Tournament tournament, List<TournamentTeamEntry> teams) {
+    private ResponseEntity<?> drawRoundRobin(Tournament tournament, List<TournamentTeamEntry> teams, Map<String, Object> aiSeedingMeta) {
         int n = teams.size();
         List<TournamentTeamEntry> circle = new ArrayList<>(teams);
         if (n % 2 == 1) circle.add(null); // đội nghỉ mỗi vòng
@@ -814,23 +871,359 @@ public class TournamentController {
         bracket.put("tournamentId", tournament.getId());
         bracket.put("title", tournament.getTitle());
         bracket.put("drawnAt", LocalDateTime.now().toString());
-        bracket.put("method", "ROUND_ROBIN");
+        bracket.put("method", aiSeedingMeta != null ? "AI_ELO_SEEDING" : "ROUND_ROBIN");
         bracket.put("teamCount", n);
         bracket.put("rounds", rounds);
+        if (aiSeedingMeta != null) {
+            bracket.put("aiSeeding", aiSeedingMeta);
+        }
 
         try {
             tournament.setBracketJson(objectMapper.writeValueAsString(bracket));
         } catch (Exception e) {
             return ResponseEntity.internalServerError().body(Map.of("message", "Lỗi lưu lịch vòng tròn."));
         }
+        if (tournament.getStatus() == null || "OPEN".equalsIgnoreCase(tournament.getStatus()) || "FULL".equalsIgnoreCase(tournament.getStatus())) {
+            tournament.setStatus("ONGOING");
+        }
         tournamentRepository.save(tournament);
         notificationService.notify("ALL",
                 "Đã xếp lịch vòng tròn giải " + tournament.getTitle(),
                 "Lịch " + roundsCount + " vòng cho " + n + " đội đã được BTC công bố. Mở tab Nhánh đấu để xem!",
-                "TOURNAMENT", "/?tab=tournaments");
+                "TOURNAMENT", "/?tab=tournaments&tournamentId=" + tournament.getId());
+        String byeInfo = hasBye ? " (mỗi vòng 1 đội nghỉ BYE)" : "";
+        Integer cap = tournament.getTotalTeams();
+        String countInfo = (cap != null && n < cap) ? (n + "/" + cap + " đội") : (n + " đội");
         return ResponseEntity.ok(Map.of(
-                "message", "Xếp lịch vòng tròn thành công cho " + n + " đội (" + roundsCount + " vòng)!",
+                "message", "Xếp lịch vòng tròn thành công cho " + countInfo + " (" + roundsCount + " vòng" + byeInfo + ")!",
                 "bracket", bracket));
+    }
+
+    /**
+     * Chia bảng & Loại trực tiếp (GROUP_STAGE):
+     * - 4–11 đội -> 2 bảng (A, B)
+     * - 12–23 đội -> 4 bảng (A..D)
+     * - 24–32 đội -> 8 bảng (A..H)
+     * Nếu thiếu đội (vd 7/8 hoặc 31/32), tự động phân bổ đều (có bảng 3 đội, bảng 4 đội).
+     */
+    private ResponseEntity<?> drawGroupStage(Tournament tournament, List<TournamentTeamEntry> teams, Integer preferredGroupSize, Map<String, Object> aiSeedingMeta) {
+        int n = teams.size();
+        int numGroups;
+        if (preferredGroupSize != null && (preferredGroupSize == 3 || preferredGroupSize == 4)) {
+            numGroups = Math.max(1, Math.min(8, (int) Math.round((double) n / preferredGroupSize)));
+            if (n >= 4 && numGroups < 2) numGroups = 2;
+        } else {
+            numGroups = n >= 24 ? 8 : (n >= 12 ? 4 : (n >= 4 ? 2 : 1));
+        }
+        String[] letters = {"A", "B", "C", "D", "E", "F", "G", "H"};
+
+        // Chia đội theo Snake Draft (A->B->C->D rồi D->C->B->A) để cân bằng thực lực các bảng
+        List<List<TournamentTeamEntry>> groupLists = new ArrayList<>();
+        for (int g = 0; g < numGroups; g++) groupLists.add(new ArrayList<>());
+        for (int i = 0; i < n; i++) {
+            int row = i / numGroups;
+            int col = i % numGroups;
+            int targetGroup = (row % 2 == 0) ? col : (numGroups - 1 - col);
+            groupLists.get(targetGroup).add(teams.get(i));
+        }
+
+        List<Map<String, Object>> groupsMeta = new ArrayList<>();
+        int maxGroupRounds = 0;
+        List<List<List<Map<String, Object>>>> perGroupRounds = new ArrayList<>();
+
+        for (int g = 0; g < numGroups; g++) {
+            String letter = letters[g];
+            String groupName = "Bảng " + letter;
+            List<TournamentTeamEntry> gTeams = groupLists.get(g);
+
+            List<Map<String, Object>> gTeamNodes = new ArrayList<>();
+            for (int idx = 0; idx < gTeams.size(); idx++) {
+                gTeamNodes.add(teamNode(gTeams.get(idx).getTeamName(), gTeams.get(idx), idx + 1));
+            }
+            Map<String, Object> gInfo = new LinkedHashMap<>();
+            gInfo.put("name", groupName);
+            gInfo.put("letter", letter);
+            gInfo.put("teams", gTeamNodes);
+            groupsMeta.add(gInfo);
+
+            // Sinh vòng tròn 1 lượt trong bảng
+            List<TournamentTeamEntry> circle = new ArrayList<>(gTeams);
+            if (circle.size() % 2 == 1) circle.add(null);
+            int gRounds = Math.max(0, circle.size() - 1);
+            if (gRounds > maxGroupRounds) maxGroupRounds = gRounds;
+
+            List<List<Map<String, Object>>> roundsForGroup = new ArrayList<>();
+            for (int r = 0; r < gRounds; r++) {
+                List<Map<String, Object>> matches = new ArrayList<>();
+                int m = 0;
+                for (int i = 0; i < circle.size() / 2; i++) {
+                    TournamentTeamEntry a = circle.get(i);
+                    TournamentTeamEntry b = circle.get(circle.size() - 1 - i);
+                    if (a == null || b == null) continue;
+                    Map<String, Object> match = new LinkedHashMap<>();
+                    match.put("matchId", "G" + letter + "-R" + (r + 1) + "-M" + (++m));
+                    match.put("groupName", groupName);
+                    match.put("teamA", teamNode(a.getTeamName(), a, null));
+                    match.put("teamB", teamNode(b.getTeamName(), b, null));
+                    match.put("scoreA", 0);
+                    match.put("scoreB", 0);
+                    match.put("status", "SCHEDULED");
+                    match.put("winner", null);
+                    matches.add(match);
+                }
+                if (circle.size() > 2) {
+                    TournamentTeamEntry last = circle.remove(circle.size() - 1);
+                    circle.add(1, last);
+                }
+                roundsForGroup.add(matches);
+            }
+            perGroupRounds.add(roundsForGroup);
+        }
+
+        List<Map<String, Object>> rounds = new ArrayList<>();
+        for (int r = 0; r < maxGroupRounds; r++) {
+            List<Map<String, Object>> combined = new ArrayList<>();
+            for (int g = 0; g < numGroups; g++) {
+                if (r < perGroupRounds.get(g).size()) {
+                    combined.addAll(perGroupRounds.get(g).get(r));
+                }
+            }
+            Map<String, Object> round = new LinkedHashMap<>();
+            round.put("name", "Vòng Bảng - Lượt " + (r + 1));
+            round.put("groupStage", true);
+            round.put("matches", combined);
+            rounds.add(round);
+        }
+
+        // Thêm vòng Knockout chờ sau vòng bảng
+        if (numGroups == 2) {
+            List<Map<String, Object>> sfMatches = new ArrayList<>();
+            sfMatches.add(tbdMatch("BK1", "Nhất Bảng A", "Nhì Bảng B"));
+            sfMatches.add(tbdMatch("BK2", "Nhất Bảng B", "Nhì Bảng A"));
+            Map<String, Object> sf = new LinkedHashMap<>();
+            sf.put("name", "Bán Kết");
+            sf.put("matches", sfMatches);
+            rounds.add(sf);
+
+            Map<String, Object> fn = new LinkedHashMap<>();
+            fn.put("name", "Chung Kết");
+            fn.put("matches", List.of(tbdMatch("CK", "Thắng BK1", "Thắng BK2")));
+            rounds.add(fn);
+        } else if (numGroups == 3) {
+            List<Map<String, Object>> sfMatches = new ArrayList<>();
+            sfMatches.add(tbdMatch("BK1", "Nhất Bảng A", "Nhì Xuất Sắc"));
+            sfMatches.add(tbdMatch("BK2", "Nhất Bảng B", "Nhất Bảng C"));
+            Map<String, Object> sf = new LinkedHashMap<>();
+            sf.put("name", "Bán Kết");
+            sf.put("matches", sfMatches);
+            rounds.add(sf);
+
+            Map<String, Object> fn = new LinkedHashMap<>();
+            fn.put("name", "Chung Kết");
+            fn.put("matches", List.of(tbdMatch("CK", "Thắng BK1", "Thắng BK2")));
+            rounds.add(fn);
+        } else if (numGroups >= 4) {
+            List<Map<String, Object>> qfMatches = new ArrayList<>();
+            qfMatches.add(tbdMatch("TK1", "Nhất Bảng A", "Nhì Bảng B"));
+            qfMatches.add(tbdMatch("TK2", "Nhất Bảng C", "Nhì Bảng D"));
+            qfMatches.add(tbdMatch("TK3", "Nhất Bảng B", "Nhì Bảng A"));
+            qfMatches.add(tbdMatch("TK4", "Nhất Bảng D", "Nhì Bảng C"));
+            Map<String, Object> qf = new LinkedHashMap<>();
+            qf.put("name", "Tứ Kết");
+            qf.put("matches", qfMatches);
+            rounds.add(qf);
+
+            List<Map<String, Object>> sfMatches = new ArrayList<>();
+            sfMatches.add(tbdMatch("BK1", "Thắng TK1", "Thắng TK2"));
+            sfMatches.add(tbdMatch("BK2", "Thắng TK3", "Thắng TK4"));
+            Map<String, Object> sf = new LinkedHashMap<>();
+            sf.put("name", "Bán Kết");
+            sf.put("matches", sfMatches);
+            rounds.add(sf);
+
+            Map<String, Object> fn = new LinkedHashMap<>();
+            fn.put("name", "Chung Kết");
+            fn.put("matches", List.of(tbdMatch("CK", "Thắng BK1", "Thắng BK2")));
+            rounds.add(fn);
+        }
+
+        Map<String, Object> bracket = new LinkedHashMap<>();
+        bracket.put("tournamentId", tournament.getId());
+        bracket.put("title", tournament.getTitle());
+        bracket.put("drawnAt", LocalDateTime.now().toString());
+        bracket.put("method", aiSeedingMeta != null ? "AI_GROUP_BALANCING" : "GROUP_STAGE");
+        bracket.put("teamCount", n);
+        bracket.put("groupCount", numGroups);
+        bracket.put("groups", groupsMeta);
+        bracket.put("rounds", rounds);
+        if (aiSeedingMeta != null) {
+            bracket.put("aiSeeding", aiSeedingMeta);
+        }
+
+        try {
+            tournament.setBracketJson(objectMapper.writeValueAsString(bracket));
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError().body(Map.of("message", "Lỗi lưu lịch chia bảng."));
+        }
+        if (tournament.getStatus() == null || "OPEN".equalsIgnoreCase(tournament.getStatus()) || "FULL".equalsIgnoreCase(tournament.getStatus())) {
+            tournament.setStatus("ONGOING");
+        }
+        tournamentRepository.save(tournament);
+        notificationService.notify("ALL",
+                "Đã bốc thăm chia " + numGroups + " bảng giải " + tournament.getTitle(),
+                n + " đội đã được phân vào " + numGroups + " bảng đấu. Mở tab Nhánh đấu để xem chi tiết!",
+                "TOURNAMENT", "/?tab=tournaments&tournamentId=" + tournament.getId());
+        Integer cap = tournament.getTotalTeams();
+        String countInfo = (cap != null && n < cap) ? (n + "/" + cap + " đội") : (n + " đội");
+        return ResponseEntity.ok(Map.of(
+                "message", "Bốc thăm chia " + numGroups + " bảng thành công cho " + countInfo + "!",
+                "bracket", bracket));
+    }
+
+    private boolean isPlaceholderTeam(Map<String, Object> node) {
+        if (node == null) return true;
+        if (Boolean.TRUE.equals(node.get("tbd"))) return true;
+        String name = String.valueOf(node.getOrDefault("name", "")).trim();
+        return name.isEmpty()
+                || name.startsWith("Thắng ")
+                || name.startsWith("Nhất ")
+                || name.startsWith("Nhì ");
+    }
+
+    private Map<String, Object> tbdMatch(String matchId, String labelA, String labelB) {
+        Map<String, Object> nodeA = teamNode(labelA, null, null);
+        nodeA.put("tbd", true);
+        Map<String, Object> nodeB = teamNode(labelB, null, null);
+        nodeB.put("tbd", true);
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("matchId", matchId);
+        m.put("teamA", nodeA);
+        m.put("teamB", nodeB);
+        m.put("scoreA", 0);
+        m.put("scoreB", 0);
+        m.put("status", "WAITING");
+        m.put("winner", null);
+        return m;
+    }
+
+    /** Nếu toàn bộ trận Vòng Bảng đã DONE, tự động tính BXH từng bảng và điền Nhất/Nhì bảng vào vòng Knock-out. */
+    private void promoteGroupStageWinnersIfReady(Map<String, Object> bracket, List<Map<String, Object>> rounds) {
+        if (bracket == null || rounds == null) return;
+        Object rawGroups = bracket.get("groups");
+        if (!(rawGroups instanceof List<?> groupList) || groupList.isEmpty()) return;
+
+        boolean hasGroupRound = false;
+        for (Map<String, Object> r : rounds) {
+            if (!Boolean.TRUE.equals(r.get("groupStage")) && !String.valueOf(r.getOrDefault("name", "")).startsWith("Vòng Bảng")) continue;
+            hasGroupRound = true;
+            @SuppressWarnings("unchecked")
+            List<Map<String, Object>> ms = (List<Map<String, Object>>) r.get("matches");
+            if (ms == null) continue;
+            for (Map<String, Object> m : ms) {
+                String st = String.valueOf(m.getOrDefault("status", ""));
+                if (!"DONE".equals(st) && !"BYE".equals(st)) return;
+            }
+        }
+        if (!hasGroupRound) return;
+
+        Map<String, Map<String, int[]>> statsByGroup = new LinkedHashMap<>();
+        for (Object gObj : groupList) {
+            if (!(gObj instanceof Map<?, ?> gm)) continue;
+            String gName = String.valueOf(gm.get("name"));
+            Map<String, int[]> teamStats = new LinkedHashMap<>();
+            if (gm.get("teams") instanceof List<?> gTeams) {
+                for (Object tObj : gTeams) {
+                    if (tObj instanceof Map<?, ?> tm && tm.get("name") != null) {
+                        teamStats.put(String.valueOf(tm.get("name")), new int[]{0, 0, 0}); // pts, gd, gf
+                    }
+                }
+            }
+            statsByGroup.put(gName, teamStats);
+        }
+
+        for (Map<String, Object> r : rounds) {
+            if (!Boolean.TRUE.equals(r.get("groupStage")) && !String.valueOf(r.getOrDefault("name", "")).startsWith("Vòng Bảng")) continue;
+            @SuppressWarnings("unchecked")
+            List<Map<String, Object>> ms = (List<Map<String, Object>>) r.get("matches");
+            if (ms == null) continue;
+            for (Map<String, Object> m : ms) {
+                if (!"DONE".equals(m.get("status"))) continue;
+                String gName = m.get("groupName") != null ? String.valueOf(m.get("groupName")) : null;
+                @SuppressWarnings("unchecked")
+                Map<String, Object> ta = m.get("teamA") instanceof Map ? (Map<String, Object>) m.get("teamA") : null;
+                @SuppressWarnings("unchecked")
+                Map<String, Object> tb = m.get("teamB") instanceof Map ? (Map<String, Object>) m.get("teamB") : null;
+                if (ta == null || tb == null) continue;
+                String nA = String.valueOf(ta.get("name"));
+                String nB = String.valueOf(tb.get("name"));
+                int sA = parseInt(m.get("scoreA"));
+                int sB = parseInt(m.get("scoreB"));
+                Map<String, int[]> stMap = gName != null ? statsByGroup.get(gName) : null;
+                if (stMap == null) continue;
+                int[] aStat = stMap.computeIfAbsent(nA, k -> new int[]{0, 0, 0});
+                int[] bStat = stMap.computeIfAbsent(nB, k -> new int[]{0, 0, 0});
+                aStat[1] += (sA - sB); aStat[2] += sA;
+                bStat[1] += (sB - sA); bStat[2] += sB;
+                if (sA > sB) aStat[0] += 3;
+                else if (sB > sA) bStat[0] += 3;
+                else { aStat[0] += 1; bStat[0] += 1; }
+            }
+        }
+
+        Map<String, String> qualifiers = new LinkedHashMap<>();
+        List<Map.Entry<String, int[]>> runnerUps = new ArrayList<>();
+        for (Map.Entry<String, Map<String, int[]>> entry : statsByGroup.entrySet()) {
+            String gName = entry.getKey();
+            List<Map.Entry<String, int[]>> ranked = new ArrayList<>(entry.getValue().entrySet());
+            ranked.sort((x, y) -> {
+                if (y.getValue()[0] != x.getValue()[0]) return Integer.compare(y.getValue()[0], x.getValue()[0]);
+                if (y.getValue()[1] != x.getValue()[1]) return Integer.compare(y.getValue()[1], x.getValue()[1]);
+                return Integer.compare(y.getValue()[2], x.getValue()[2]);
+            });
+            if (ranked.size() >= 1) qualifiers.put("Nhất " + gName, ranked.get(0).getKey());
+            if (ranked.size() >= 2) {
+                qualifiers.put("Nhì " + gName, ranked.get(1).getKey());
+                runnerUps.add(ranked.get(1));
+            }
+        }
+        if (!runnerUps.isEmpty()) {
+            runnerUps.sort((x, y) -> Integer.compare(y.getValue()[0], x.getValue()[0]));
+            qualifiers.put("Nhì Xuất Sắc", runnerUps.get(0).getKey());
+        }
+
+        for (Map<String, Object> r : rounds) {
+            if (Boolean.TRUE.equals(r.get("groupStage")) || String.valueOf(r.getOrDefault("name", "")).startsWith("Vòng Bảng")) continue;
+            @SuppressWarnings("unchecked")
+            List<Map<String, Object>> ms = (List<Map<String, Object>>) r.get("matches");
+            if (ms == null) continue;
+            for (Map<String, Object> m : ms) {
+                for (String side : List.of("teamA", "teamB")) {
+                    @SuppressWarnings("unchecked")
+                    Map<String, Object> node = m.get(side) instanceof Map ? (Map<String, Object>) m.get(side) : null;
+                    if (node == null) continue;
+                    String label = String.valueOf(node.getOrDefault("name", "")).trim();
+                    String realTeam = qualifiers.get(label);
+                    if (realTeam != null) {
+                        node.put("name", realTeam);
+                        node.remove("tbd");
+                        TeamFormService.FormRecord wf = teamFormService.formOf(realTeam);
+                        node.put("form", wf.form());
+                        node.put("record", wf.record());
+                        node.put("winRate", wf.winRate());
+                        promoteMatchIfReady(m, side);
+                    }
+                }
+                if ("WAITING".equals(m.get("status"))) {
+                    @SuppressWarnings("unchecked")
+                    Map<String, Object> taCheck = m.get("teamA") instanceof Map ? (Map<String, Object>) m.get("teamA") : null;
+                    @SuppressWarnings("unchecked")
+                    Map<String, Object> tbCheck = m.get("teamB") instanceof Map ? (Map<String, Object>) m.get("teamB") : null;
+                    if (taCheck != null && tbCheck != null && !Boolean.TRUE.equals(taCheck.get("tbd")) && !Boolean.TRUE.equals(tbCheck.get("tbd"))) {
+                        m.put("status", "SCHEDULED");
+                    }
+                }
+            }
+        }
     }
 
     /**
@@ -845,6 +1238,7 @@ public class TournamentController {
     @PreAuthorize("hasAnyRole('ADMIN','ORGANIZER','OWNER')")
     public ResponseEntity<?> drawBracket(
             @PathVariable Long id,
+            @RequestBody(required = false) Map<String, Object> body,
             @AuthenticationPrincipal com.turfzone.model.User me) {
         Tournament tournament = tournamentRepository.findById(id).orElse(null);
         if (tournament == null) return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu không tồn tại"));
@@ -871,8 +1265,23 @@ public class TournamentController {
         // Gắn phong độ live để hiển thị cùng hạt giống trong nhánh đấu
         enrichEntries(teams);
 
+        Integer preferredGroupSize = null;
+        if (body != null && body.get("groupSize") != null) {
+            int gs = parseInt(body.get("groupSize"));
+            if (gs == 3 || gs == 4) preferredGroupSize = gs;
+        }
+        boolean useAiSeeding = body == null || !Boolean.FALSE.equals(body.get("aiSeeding"));
+        String seedingCriteria = body != null && body.get("seedingCriteria") != null
+                ? String.valueOf(body.get("seedingCriteria")).trim().toUpperCase()
+                : "AI_COMBINED";
+        Map<String, Object> aiSeedingMeta = applyAiSeedingIfEnabled(
+                teams, tournament.getFormat(), preferredGroupSize, useAiSeeding, seedingCriteria);
+
         if ("ROUND_ROBIN".equals(tournament.getFormat())) {
-            return drawRoundRobin(tournament, teams);
+            return drawRoundRobin(tournament, teams, aiSeedingMeta);
+        }
+        if ("GROUP_STAGE".equals(tournament.getFormat())) {
+            return drawGroupStage(tournament, teams, preferredGroupSize, aiSeedingMeta);
         }
 
         int n = teams.size();
@@ -967,23 +1376,124 @@ public class TournamentController {
         bracket.put("tournamentId", tournament.getId());
         bracket.put("title", tournament.getTitle());
         bracket.put("drawnAt", LocalDateTime.now().toString());
-        bracket.put("method", "SEEDED_REGISTRATION");
+        bracket.put("method", aiSeedingMeta != null ? "AI_ELO_SEEDING" : "SEEDED_REGISTRATION");
         bracket.put("teamCount", n);
         bracket.put("rounds", rounds);
+        if (aiSeedingMeta != null) {
+            bracket.put("aiSeeding", aiSeedingMeta);
+        }
 
         try {
             tournament.setBracketJson(objectMapper.writeValueAsString(bracket));
         } catch (Exception e) {
             return ResponseEntity.internalServerError().body(Map.of("message", "Lỗi lưu kết quả bốc thăm."));
         }
+        if (tournament.getStatus() == null || "OPEN".equalsIgnoreCase(tournament.getStatus()) || "FULL".equalsIgnoreCase(tournament.getStatus())) {
+            tournament.setStatus("ONGOING");
+        }
         tournamentRepository.save(tournament);
         notificationService.notify("ALL",
                 "Đã bốc thăm giải " + tournament.getTitle(),
                 "Nhánh đấu " + n + " đội đã được BTC bốc thăm. Mở tab Nhánh đấu để xem các cặp đấu!",
-                "TOURNAMENT", "/?tab=tournaments");
+                "TOURNAMENT", "/?tab=tournaments&tournamentId=" + tournament.getId());
+        Integer cap = tournament.getTotalTeams();
+        String countInfo = (cap != null && n < cap) ? (n + "/" + cap + " đội") : (n + " đội");
+        String byeInfo = byes > 0 ? (" (" + byes + " đội hạt giống được miễn vòng 1 - BYE)") : "";
         return ResponseEntity.ok(Map.of(
-                "message", "Bốc thăm thành công cho " + n + " đội!",
+                "message", "Bốc thăm thành công cho " + countInfo + byeInfo + "!",
                 "bracket", bracket));
+    }
+
+    /**
+     * Gọi AI Service (/api/v1/ai/tournament-seeding) để phân nhóm hạt giống theo ELO & phong độ.
+     * Có cơ chế fallback an toàn về thứ tự đăng ký nếu AI Service không khả dụng.
+     */
+    private Map<String, Object> applyAiSeedingIfEnabled(
+            List<TournamentTeamEntry> teams,
+            String format,
+            Integer preferredGroupSize,
+            boolean aiEnabled,
+            String seedingCriteria) {
+        if (!aiEnabled || teams == null || teams.size() < 2) return null;
+        try {
+            String aiBase = System.getenv("AI_SERVICE_URL");
+            if (aiBase == null || aiBase.isBlank()) {
+                aiBase = "http://localhost:8000";
+            }
+            aiBase = aiBase.replaceAll("/+$", "");
+
+            List<Map<String, Object>> payloadTeams = new ArrayList<>();
+            for (int idx = 0; idx < teams.size(); idx++) {
+                TournamentTeamEntry t = teams.get(idx);
+                TeamFormService.FormRecord wf = teamFormService.formOf(t.getTeamName());
+                int wins = 0;
+                int losses = 0;
+                if (wf.record() != null && wf.record().contains("-")) {
+                    String[] parts = wf.record().split("-");
+                    if (parts.length >= 3) {
+                        wins = parseInt(parts[0].replaceAll("\\D", ""));
+                        losses = parseInt(parts[2].replaceAll("\\D", ""));
+                    }
+                }
+                int estElo = 1200 + (wins - losses) * 25 + (t.getSimulated() != null && t.getSimulated() ? 0 : 15);
+                Map<String, Object> item = new LinkedHashMap<>();
+                item.put("name", t.getTeamName());
+                item.put("elo_rating", estElo);
+                item.put("win_rate", wf.winRate());
+                item.put("played", wf.played());
+                item.put("wins", wins);
+                item.put("recent_form", wf.form() != null ? wf.form() : "");
+                payloadTeams.add(item);
+            }
+
+            Map<String, Object> reqBody = new LinkedHashMap<>();
+            reqBody.put("tournament_format", format != null ? format : "KNOCKOUT");
+            reqBody.put("seeding_criteria", seedingCriteria != null ? seedingCriteria : "AI_COMBINED");
+            if ("GROUP_STAGE".equalsIgnoreCase(format)) {
+                int n = teams.size();
+                int numG = (preferredGroupSize != null && (preferredGroupSize == 3 || preferredGroupSize == 4))
+                        ? Math.max(n >= 4 ? 2 : 1, Math.min(8, (int) Math.round((double) n / preferredGroupSize)))
+                        : (n >= 24 ? 8 : (n >= 12 ? 4 : (n >= 4 ? 2 : 1)));
+                reqBody.put("num_groups", numG);
+            }
+            reqBody.put("teams", payloadTeams);
+
+            java.net.http.HttpClient client = java.net.http.HttpClient.newBuilder()
+                    .connectTimeout(java.time.Duration.ofSeconds(2))
+                    .build();
+            java.net.http.HttpRequest httpReq = java.net.http.HttpRequest.newBuilder()
+                    .uri(java.net.URI.create(aiBase + "/api/v1/ai/tournament-seeding"))
+                    .timeout(java.time.Duration.ofSeconds(3))
+                    .header("Content-Type", "application/json")
+                    .POST(java.net.http.HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(reqBody)))
+                    .build();
+
+            java.net.http.HttpResponse<String> resp = client.send(httpReq, java.net.http.HttpResponse.BodyHandlers.ofString());
+            if (resp.statusCode() < 200 || resp.statusCode() >= 300) return null;
+
+            @SuppressWarnings("unchecked")
+            Map<String, Object> parsed = objectMapper.readValue(resp.body(), Map.class);
+            @SuppressWarnings("unchecked")
+            List<String> orderedNames = (List<String>) parsed.get("ordered_names");
+            if (orderedNames != null && !orderedNames.isEmpty()) {
+                Map<String, Integer> rankOrder = new HashMap<>();
+                for (int i = 0; i < orderedNames.size(); i++) {
+                    rankOrder.put(orderedNames.get(i), i);
+                }
+                teams.sort(Comparator.comparingInt(t -> rankOrder.getOrDefault(t.getTeamName(), Integer.MAX_VALUE)));
+            }
+
+            Map<String, Object> meta = new LinkedHashMap<>();
+            meta.put("enabled", true);
+            meta.put("method", "AI_ELO_FORM");
+            meta.put("seedingCriteria", seedingCriteria);
+            meta.put("balanceScore", parsed.get("balance_score"));
+            meta.put("potCount", parsed.get("pot_count"));
+            meta.put("summary", parsed.get("summary"));
+            return meta;
+        } catch (Exception ignored) {
+            return null;
+        }
     }
 
     /**
@@ -1016,6 +1526,289 @@ public class TournamentController {
                 "message", "Đã xóa " + removed + " đội Test, giữ lại " + teams.size() + " đội thật.",
                 "removed", removed,
                 "registeredTeams", tournament.getRegisteredTeams()));
+    }
+
+    /**
+     * Rút 1 đội khỏi giải TRƯỚC khi bốc thăm.
+     * Nếu giải đã bốc thăm chia nhánh, chặn xóa thẳng và hướng dẫn Thế chỗ hoặc Xử thua 0-3.
+     */
+    @org.springframework.transaction.annotation.Transactional
+    @DeleteMapping("/{id}/teams")
+    @PreAuthorize("hasAnyRole('ADMIN','ORGANIZER','OWNER')")
+    public ResponseEntity<?> withdrawTeamBeforeDraw(
+            @PathVariable Long id,
+            @RequestParam String teamName,
+            @AuthenticationPrincipal com.turfzone.model.User me) {
+        Tournament t = tournamentRepository.findById(id).orElse(null);
+        if (t == null) return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu không tồn tại"));
+        if (!canManageTournament(t, me)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("message", "🚫 Bạn không có quyền rút đội của giải đấu do Ban Tổ Chức khác quản lý."));
+        }
+        if (isTournamentClosed(t)) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu này đã kết thúc, không thể chỉnh sửa."));
+        }
+        if (t.getBracketJson() != null && !t.getBracketJson().isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "message", "Giải đã bốc thăm chia nhánh. Không thể rút đội trực tiếp — hãy chọn Thế chỗ đội hoặc Xử thua 0-3."));
+        }
+        List<TournamentTeamEntry> currentList = t.getTeams() != null ? new ArrayList<>(t.getTeams()) : new ArrayList<>();
+        boolean removed = currentList.removeIf(team ->
+                team.getTeamName() != null && team.getTeamName().equalsIgnoreCase(teamName.trim()));
+        if (!removed) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Không tìm thấy đội: " + teamName));
+        }
+        t.setTeams(currentList);
+        int confirmedCount = (int) currentList.stream()
+                .filter(x -> !"PENDING_PAYMENT".equalsIgnoreCase(x.getRegistrationStatus()))
+                .count();
+        t.setRegisteredTeams(confirmedCount);
+        if ("FULL".equalsIgnoreCase(t.getStatus()) || "CLOSED".equalsIgnoreCase(t.getStatus())) {
+            t.setStatus("OPEN");
+        }
+        tournamentRepository.save(t);
+        notificationService.notify("ALL",
+                "Đội " + teamName + " rút khỏi giải " + t.getTitle(),
+                "Giải hiện còn " + confirmedCount + "/" + t.getTotalTeams() + " đội. Cổng đăng ký đang mở lại để nhận đội bổ sung.",
+                "TOURNAMENT", "/?tab=tournaments&tournamentId=" + t.getId());
+        return ResponseEntity.ok(Map.of(
+                "message", "Đã rút đội " + teamName + " khỏi giải. Hiện có " + confirmedCount + "/" + t.getTotalTeams() + " đội.",
+                "registeredTeams", confirmedCount,
+                "status", t.getStatus()));
+    }
+
+    /**
+     * Thế chỗ một đội đã đăng ký (hoạt động cả trước và sau khi bốc thăm).
+     * Nếu đã bốc thăm, tự động cập nhật tên đội mới vào toàn bộ nhánh đấu và lịch thi đấu.
+     */
+    @org.springframework.transaction.annotation.Transactional
+    @PutMapping("/{id}/teams/replace")
+    @PreAuthorize("hasAnyRole('ADMIN','ORGANIZER','OWNER')")
+    public ResponseEntity<?> replaceTeam(
+            @PathVariable Long id,
+            @RequestBody Map<String, Object> body,
+            @AuthenticationPrincipal com.turfzone.model.User me) {
+        Tournament t = tournamentRepository.findById(id).orElse(null);
+        if (t == null) return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu không tồn tại"));
+        if (!canManageTournament(t, me)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("message", "🚫 Bạn không có quyền thế chỗ đội trong giải đấu này."));
+        }
+        if (isTournamentClosed(t)) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu đã kết thúc, không thể chỉnh sửa."));
+        }
+        String oldName = String.valueOf(body.getOrDefault("oldTeamName", "")).trim();
+        String newName = String.valueOf(body.getOrDefault("newTeamName", "")).trim();
+        if (oldName.isEmpty() || newName.isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Vui lòng nhập đầy đủ tên đội cũ và tên đội thế chỗ."));
+        }
+        List<TournamentTeamEntry> currentList = t.getTeams() != null ? new ArrayList<>(t.getTeams()) : new ArrayList<>();
+        TournamentTeamEntry target = currentList.stream()
+                .filter(team -> team.getTeamName() != null && team.getTeamName().equalsIgnoreCase(oldName))
+                .findFirst().orElse(null);
+        if (target == null) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Không tìm thấy đội: " + oldName));
+        }
+        boolean duplicate = currentList.stream().anyMatch(team ->
+                team != target && team.getTeamName() != null && team.getTeamName().equalsIgnoreCase(newName));
+        if (duplicate) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Tên đội \"" + newName + "\" đã tồn tại trong giải."));
+        }
+        String actualOldName = target.getTeamName();
+        target.setTeamName(newName);
+        if (body.get("captainName") != null && !String.valueOf(body.get("captainName")).trim().isEmpty()) {
+            target.setCaptainName(String.valueOf(body.get("captainName")).trim());
+        }
+        if (body.get("captainPhone") != null) {
+            target.setCaptainPhone(String.valueOf(body.get("captainPhone")).trim());
+        }
+        if (body.get("memberCount") != null) {
+            int mc = parseInt(body.get("memberCount"));
+            if (mc > 0) target.setMemberCount(mc);
+        }
+        if (body.get("memberNames") != null) {
+            target.setMemberNames(String.valueOf(body.get("memberNames")).trim());
+        }
+        target.setSimulated(false);
+        target.setRegistrationStatus("CONFIRMED");
+        t.setTeams(currentList);
+
+        if (t.getBracketJson() != null && !t.getBracketJson().isBlank()) {
+            try {
+                Map<String, Object> bracket = objectMapper.readValue(
+                        t.getBracketJson(),
+                        new com.fasterxml.jackson.core.type.TypeReference<Map<String, Object>>() {});
+                @SuppressWarnings("unchecked")
+                List<Map<String, Object>> rounds = (List<Map<String, Object>>) bracket.get("rounds");
+                if (rounds != null) {
+                    for (Map<String, Object> round : rounds) {
+                        @SuppressWarnings("unchecked")
+                        List<Map<String, Object>> matches = (List<Map<String, Object>>) round.get("matches");
+                        if (matches == null) continue;
+                        for (Map<String, Object> m : matches) {
+                            for (String key : List.of("teamA", "teamB", "bye")) {
+                                Object rawNode = m.get(key);
+                                if (rawNode instanceof Map) {
+                                    @SuppressWarnings("unchecked")
+                                    Map<String, Object> node = (Map<String, Object>) rawNode;
+                                    if (actualOldName.equals(node.get("name"))) {
+                                        node.put("name", newName);
+                                    }
+                                }
+                            }
+                            if (actualOldName.equals(m.get("winner"))) {
+                                m.put("winner", newName);
+                            }
+                        }
+                    }
+                }
+                t.setBracketJson(objectMapper.writeValueAsString(bracket));
+            } catch (Exception e) {
+                return ResponseEntity.internalServerError().body(Map.of("message", "Lỗi cập nhật nhánh đấu khi thế chỗ."));
+            }
+        }
+        tournamentRepository.save(t);
+        notificationService.notify("ALL",
+                "Thế chỗ đội giải " + t.getTitle(),
+                "Đội \"" + newName + "\" đã thế chỗ \"" + actualOldName + "\" trong nhánh đấu.",
+                "TOURNAMENT", "/?tab=tournaments&tournamentId=" + t.getId());
+        return ResponseEntity.ok(Map.of(
+                "message", "Đã thế chỗ đội \"" + actualOldName + "\" bằng \"" + newName + "\" thành công!",
+                "oldTeamName", actualOldName,
+                "newTeamName", newName));
+    }
+
+    /**
+     * Xử thua bỏ cuộc (Walkover 0-3) cho một đội sau khi đã bốc thăm chia nhánh.
+     * Tất cả các trận chưa đá của đội này sẽ bị xử thua 0-3 và tự động đẩy đối thủ đi tiếp (nếu là Knockout).
+     */
+    @org.springframework.transaction.annotation.Transactional
+    @PostMapping("/{id}/teams/forfeit")
+    @PreAuthorize("hasAnyRole('ADMIN','ORGANIZER','OWNER')")
+    public ResponseEntity<?> forfeitTeam(
+            @PathVariable Long id,
+            @RequestBody Map<String, Object> body,
+            @AuthenticationPrincipal com.turfzone.model.User me) {
+        Tournament t = tournamentRepository.findById(id).orElse(null);
+        if (t == null) return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu không tồn tại"));
+        if (!canManageTournament(t, me)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("message", "🚫 Bạn không có quyền xử thua đội trong giải đấu này."));
+        }
+        if (isTournamentClosed(t)) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu đã kết thúc, không thể chỉnh sửa."));
+        }
+        if (t.getBracketJson() == null || t.getBracketJson().isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Giải chưa bốc thăm, hãy dùng chức năng Rút đội."));
+        }
+        String teamName = String.valueOf(body.getOrDefault("teamName", "")).trim();
+        if (teamName.isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Thiếu tên đội cần xử thua."));
+        }
+        List<TournamentTeamEntry> currentList = t.getTeams() != null ? new ArrayList<>(t.getTeams()) : new ArrayList<>();
+        TournamentTeamEntry target = currentList.stream()
+                .filter(team -> team.getTeamName() != null && team.getTeamName().equalsIgnoreCase(teamName))
+                .findFirst().orElse(null);
+        if (target == null) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Không tìm thấy đội: " + teamName));
+        }
+        String actualName = target.getTeamName();
+        target.setRegistrationStatus("FORFEITED");
+
+        int forfeitedMatches = 0;
+        boolean isRoundRobin = "ROUND_ROBIN".equalsIgnoreCase(t.getFormat());
+        try {
+            Map<String, Object> bracket = objectMapper.readValue(
+                    t.getBracketJson(),
+                    new com.fasterxml.jackson.core.type.TypeReference<Map<String, Object>>() {});
+            @SuppressWarnings("unchecked")
+            List<Map<String, Object>> rounds = (List<Map<String, Object>>) bracket.get("rounds");
+            if (rounds != null) {
+                for (Map<String, Object> round : rounds) {
+                    String roundName = String.valueOf(round.getOrDefault("name", "Vòng đấu"));
+                    @SuppressWarnings("unchecked")
+                    List<Map<String, Object>> matches = (List<Map<String, Object>>) round.get("matches");
+                    if (matches == null) continue;
+                    for (Map<String, Object> m : matches) {
+                        String st = String.valueOf(m.getOrDefault("status", ""));
+                        if ("DONE".equals(st) || "BYE".equals(st)) continue;
+                        @SuppressWarnings("unchecked")
+                        Map<String, Object> teamA = m.get("teamA") instanceof Map ? (Map<String, Object>) m.get("teamA") : null;
+                        @SuppressWarnings("unchecked")
+                        Map<String, Object> teamB = m.get("teamB") instanceof Map ? (Map<String, Object>) m.get("teamB") : null;
+                        if (teamA == null || teamB == null) continue;
+                        String nameA = String.valueOf(teamA.getOrDefault("name", ""));
+                        String nameB = String.valueOf(teamB.getOrDefault("name", ""));
+                        boolean isA = actualName.equals(nameA);
+                        boolean isB = actualName.equals(nameB);
+                        if (!isA && !isB) continue;
+                        if ((isA && Boolean.TRUE.equals(teamB.get("tbd"))) || (isB && Boolean.TRUE.equals(teamA.get("tbd")))) {
+                            continue;
+                        }
+                        int scoreA = isA ? 0 : 3;
+                        int scoreB = isB ? 0 : 3;
+                        String winner = isA ? nameB : nameA;
+                        String matchId = String.valueOf(m.get("matchId"));
+
+                        m.put("scoreA", scoreA);
+                        m.put("scoreB", scoreB);
+                        m.put("winner", winner);
+                        m.put("status", "DONE");
+                        m.put("forfeitedTeam", actualName);
+                        forfeitedMatches++;
+
+                        matchResultRepository.save(MatchResult.builder()
+                                .tournamentId(t.getId())
+                                .matchId(matchId)
+                                .roundName(roundName)
+                                .teamA(nameA)
+                                .teamB(nameB)
+                                .scoreA(scoreA)
+                                .scoreB(scoreB)
+                                .winner(winner)
+                                .notes("Xử thua bỏ cuộc 0-3 (Walkover)")
+                                .build());
+
+                        if (!isRoundRobin && winner != null) {
+                            String slot = "Thắng " + matchId;
+                            TeamFormService.FormRecord wf = teamFormService.formOf(winner);
+                            for (Map<String, Object> rNext : rounds) {
+                                @SuppressWarnings("unchecked")
+                                List<Map<String, Object>> nextMatches = (List<Map<String, Object>>) rNext.get("matches");
+                                if (nextMatches == null) continue;
+                                for (Map<String, Object> nm : nextMatches) {
+                                    for (String side : List.of("teamA", "teamB")) {
+                                        @SuppressWarnings("unchecked")
+                                        Map<String, Object> node = nm.get(side) instanceof Map ? (Map<String, Object>) nm.get(side) : null;
+                                        if (node != null && Boolean.TRUE.equals(node.get("tbd")) && slot.equals(node.get("name"))) {
+                                            node.put("fromMatchId", matchId);
+                                            node.put("name", winner);
+                                            node.put("form", wf.form());
+                                            node.put("record", wf.record());
+                                            node.put("winRate", wf.winRate());
+                                            node.remove("tbd");
+                                            promoteMatchIfReady(nm, side);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            t.setBracketJson(objectMapper.writeValueAsString(bracket));
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError().body(Map.of("message", "Lỗi xử lý bỏ cuộc trên nhánh đấu."));
+        }
+        t.setTeams(currentList);
+        tournamentRepository.save(t);
+        notificationService.notify("ALL",
+                "Đội " + actualName + " bỏ cuộc tại " + t.getTitle(),
+                "BTC đã xử thua 0-3 cho " + forfeitedMatches + " trận chưa đấu của " + actualName + ".",
+                "TOURNAMENT", "/?tab=tournaments&tournamentId=" + t.getId());
+        return ResponseEntity.ok(Map.of(
+                "message", "Đã xử thua bỏ cuộc (0-3) cho \"" + actualName + "\" ở " + forfeitedMatches + " trận chưa đấu!",
+                "forfeitedMatches", forfeitedMatches));
     }
 
     private static Integer parseInt(Object raw) {
@@ -1068,7 +1861,8 @@ public class TournamentController {
         if (mvp != null && mvp.isEmpty()) mvp = null;
         String notes = body.get("notes") == null ? null : String.valueOf(body.get("notes")).trim();
         if (notes != null && notes.isEmpty()) notes = null;
-        if (scoreA.equals(scoreB) && !"ROUND_ROBIN".equals(tournament.getFormat())) {
+        boolean isGroupMatch = matchId != null && matchId.startsWith("G");
+        if (scoreA.equals(scoreB) && !"ROUND_ROBIN".equals(tournament.getFormat()) && !isGroupMatch) {
             return ResponseEntity.badRequest().body(Map.of("message", "Vòng Knockout cần phân thắng bại, không nhận tỷ số hòa."));
         }
 
@@ -1100,15 +1894,15 @@ public class TournamentController {
         if (target == null) {
             return ResponseEntity.badRequest().body(Map.of("message", "Không tìm thấy trận " + matchId + " trong nhánh đấu."));
         }
-        if (!"SCHEDULED".equals(target.get("status"))) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Trận này không thể nhập điểm (đã đá / miễn / chờ đội)."));
+        String targetSt = String.valueOf(target.get("status"));
+        if (!"SCHEDULED".equals(targetSt) && !"WAITING".equals(targetSt) && !"TBD".equals(targetSt)) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Trận này không thể nhập điểm (đã đá hoặc miễn vòng)."));
         }
         @SuppressWarnings("unchecked")
         Map<String, Object> teamA = (Map<String, Object>) target.get("teamA");
         @SuppressWarnings("unchecked")
         Map<String, Object> teamB = (Map<String, Object>) target.get("teamB");
-        if (teamA == null || teamB == null
-                || Boolean.TRUE.equals(teamA.get("tbd")) || Boolean.TRUE.equals(teamB.get("tbd"))) {
+        if (isPlaceholderTeam(teamA) || isPlaceholderTeam(teamB)) {
             return ResponseEntity.badRequest().body(Map.of("message", "Cặp đấu chưa đủ 2 đội thật."));
         }
         String nameA = String.valueOf(teamA.get("name"));
@@ -1169,8 +1963,7 @@ public class TournamentController {
                 for (String side : List.of("teamA", "teamB")) {
                     @SuppressWarnings("unchecked")
                     Map<String, Object> node = (Map<String, Object>) m.get(side);
-                    if (node != null && Boolean.TRUE.equals(node.get("tbd"))
-                            && slot.equals(node.get("name"))) {
+                    if (node != null && slot.equals(String.valueOf(node.getOrDefault("name", "")).trim())) {
                         node.put("fromMatchId", matchId); // để "Huỷ kết quả" tìm lại được ô này
                         node.put("name", winner);
                         // Danh dau o nay den tu tran nao -> undo tim lai duoc o (truoc day
@@ -1215,6 +2008,18 @@ public class TournamentController {
         if (!goalEvents.isEmpty()) {
             goalEventRepository.saveAll(goalEvents);
         }
+        promoteGroupStageWinnersIfReady(bracket, rounds);
+        if (rounds != null && !rounds.isEmpty()) {
+            Map<String, Object> lastRound = rounds.get(rounds.size() - 1);
+            @SuppressWarnings("unchecked")
+            List<Map<String, Object>> lastMatches = (List<Map<String, Object>>) lastRound.get("matches");
+            if (lastMatches != null && lastMatches.size() == 1) {
+                Map<String, Object> finalMatch = lastMatches.get(0);
+                if ("DONE".equals(finalMatch.get("status")) && finalMatch.get("winner") != null) {
+                    tournament.setStatus("COMPLETED");
+                }
+            }
+        }
         try {
             tournament.setBracketJson(objectMapper.writeValueAsString(bracket));
         } catch (Exception e) {
@@ -1234,7 +2039,7 @@ public class TournamentController {
         notificationService.notify("ALL",
                 resultTitle,
                 nameA + " " + scoreA + "-" + scoreB + " " + nameB + " (" + tournament.getTitle() + "). Lịch sử thi đấu đã cập nhật!",
-                "MATCH", "/?tab=tournaments");
+                "MATCH", "/?tab=tournaments&tournamentId=" + tournament.getId());
         Map<String, Object> resp = new LinkedHashMap<>();
         resp.put("message", "Đã lưu kết quả " + nameA + " " + scoreA + "-" + scoreB + " " + nameB + "!");
         resp.put("winner", winner);
@@ -1428,6 +2233,9 @@ public class TournamentController {
             return ResponseEntity.badRequest().body(Map.of("message", "Nhánh đấu chưa có vòng nào."));
         }
 
+        boolean isLeague = "ROUND_ROBIN".equals(tournament.getFormat());
+        promoteGroupStageWinnersIfReady(bracket, rounds);
+
         // 4. Kiểm tra tính tuần tự: vòng trước phải hoàn tất 100% trước khi giả lập vòng kế tiếp
         if (nextStageOnly) {
             int targetRoundIdx = -1;
@@ -1438,12 +2246,13 @@ public class TournamentController {
                 if (ms == null) continue;
                 boolean hasPlayable = false;
                 for (Map<String, Object> checkM : ms) {
-                    if (!"SCHEDULED".equals(checkM.get("status")) && !"TBD".equals(checkM.get("status"))) continue;
+                    String checkSt = String.valueOf(checkM.get("status"));
+                    if (!"SCHEDULED".equals(checkSt) && !"TBD".equals(checkSt) && !"WAITING".equals(checkSt)) continue;
                     @SuppressWarnings("unchecked")
                     Map<String, Object> ta = (Map<String, Object>) checkM.get("teamA");
                     @SuppressWarnings("unchecked")
                     Map<String, Object> tb = (Map<String, Object>) checkM.get("teamB");
-                    if (ta != null && tb != null && !Boolean.TRUE.equals(ta.get("tbd")) && !Boolean.TRUE.equals(tb.get("tbd"))) {
+                    if (!isPlaceholderTeam(ta) && !isPlaceholderTeam(tb)) {
                         hasPlayable = true;
                         break;
                     }
@@ -1472,7 +2281,6 @@ public class TournamentController {
                 }
             }
         }
-        boolean isLeague = "ROUND_ROBIN".equals(tournament.getFormat());
 
         // Đội hình thật (nếu đội chưa khai) để ghi bàn ngẫu nhiên cho vua phá lưới
         Map<String, List<String>> rosters = new HashMap<>();
@@ -1520,12 +2328,13 @@ public class TournamentController {
             // Kiem tra xem vong nay co tran nao san sang da khong
             boolean hasPlayableInThisRound = false;
             for (Map<String, Object> checkM : matches) {
-                if (!"SCHEDULED".equals(checkM.get("status")) && !"TBD".equals(checkM.get("status"))) continue;
+                String checkSt = String.valueOf(checkM.get("status"));
+                if (!"SCHEDULED".equals(checkSt) && !"TBD".equals(checkSt) && !"WAITING".equals(checkSt)) continue;
                 @SuppressWarnings("unchecked")
                 Map<String, Object> ta = (Map<String, Object>) checkM.get("teamA");
                 @SuppressWarnings("unchecked")
                 Map<String, Object> tb = (Map<String, Object>) checkM.get("teamB");
-                if (ta != null && tb != null && !Boolean.TRUE.equals(ta.get("tbd")) && !Boolean.TRUE.equals(tb.get("tbd"))) {
+                if (!isPlaceholderTeam(ta) && !isPlaceholderTeam(tb)) {
                     hasPlayableInThisRound = true;
                     break;
                 }
@@ -1539,21 +2348,23 @@ public class TournamentController {
             int simulatedInThisRound = 0;
 
             for (Map<String, Object> m : matches) {
-                // Trận chờ (TBD) nhưng đã đủ 2 đội (do vòng trước điền vào) vẫn đá được
-                if (!"SCHEDULED".equals(m.get("status")) && !"TBD".equals(m.get("status"))) continue;
+                // Trận chờ (TBD/WAITING) nhưng đã đủ 2 đội (do vòng trước điền vào) vẫn đá được
+                String mSt = String.valueOf(m.get("status"));
+                if (!"SCHEDULED".equals(mSt) && !"TBD".equals(mSt) && !"WAITING".equals(mSt)) continue;
                 @SuppressWarnings("unchecked")
                 Map<String, Object> teamA = (Map<String, Object>) m.get("teamA");
                 @SuppressWarnings("unchecked")
                 Map<String, Object> teamB = (Map<String, Object>) m.get("teamB");
-                if (teamA == null || teamB == null
-                        || Boolean.TRUE.equals(teamA.get("tbd")) || Boolean.TRUE.equals(teamB.get("tbd"))) {
+                if (isPlaceholderTeam(teamA) || isPlaceholderTeam(teamB)) {
                     continue;
                 }
                 String nameA = String.valueOf(teamA.get("name"));
                 String nameB = String.valueOf(teamB.get("name"));
                 int scoreA = rnd.nextInt(5);
                 int scoreB = rnd.nextInt(5);
-                if (!isLeague) {
+                boolean allowDraw = isLeague || Boolean.TRUE.equals(round.get("groupStage"))
+                        || String.valueOf(round.getOrDefault("name", "")).startsWith("Vòng Bảng");
+                if (!allowDraw) {
                     int guard = 0;
                     while (scoreA == scoreB && guard++ < 10) {
                         scoreA = rnd.nextInt(5);
@@ -1601,8 +2412,7 @@ public class TournamentController {
                             for (String side : List.of("teamA", "teamB")) {
                                 @SuppressWarnings("unchecked")
                                 Map<String, Object> node = (Map<String, Object>) mm.get(side);
-                                if (node != null && Boolean.TRUE.equals(node.get("tbd"))
-                                        && slot.equals(node.get("name"))) {
+                                if (node != null && slot.equals(String.valueOf(node.getOrDefault("name", "")).trim())) {
                                     node.put("name", winner);
                                     TeamFormService.FormRecord wf = teamFormService.formOf(winner);
                                     node.put("form", wf.form());
@@ -1650,6 +2460,8 @@ public class TournamentController {
                 simulatedInThisRound++;
             }
 
+            promoteGroupStageWinnersIfReady(bracket, rounds);
+
             // Neu chi gia lap tung giai doan (nextStageOnly) va vong nay da gia lap tran -> dung ngay de BTC xem ket qua
             if (nextStageOnly && simulatedInThisRound > 0) {
                 break;
@@ -1657,6 +2469,18 @@ public class TournamentController {
         }
         if (!goalEvents.isEmpty()) {
             goalEventRepository.saveAll(goalEvents);
+        }
+        promoteGroupStageWinnersIfReady(bracket, rounds);
+        if (rounds != null && !rounds.isEmpty()) {
+            Map<String, Object> lastRound = rounds.get(rounds.size() - 1);
+            @SuppressWarnings("unchecked")
+            List<Map<String, Object>> lastMatches = (List<Map<String, Object>>) lastRound.get("matches");
+            if (lastMatches != null && lastMatches.size() == 1) {
+                Map<String, Object> finalMatch = lastMatches.get(0);
+                if ("DONE".equals(finalMatch.get("status")) && finalMatch.get("winner") != null) {
+                    tournament.setStatus("COMPLETED");
+                }
+            }
         }
         try {
             tournament.setBracketJson(objectMapper.writeValueAsString(bracket));
@@ -1828,6 +2652,40 @@ public class TournamentController {
         String pitch = tournament.getPitchName() != null && !tournament.getPitchName().isBlank()
                 ? tournament.getPitchName() : (tournament.getLocation() != null ? tournament.getLocation() : "Sân BTC");
 
+        // Lấy danh sách sân con (A1, A2...) của cụm sân đăng cai để xoay vòng và tránh trùng lịch đặt sân
+        com.turfzone.model.Pitch hostPitch = pitchRepository.findAll().stream()
+                .filter(p -> p.getName() != null && tournament.getPitchName() != null
+                        && p.getName().trim().equalsIgnoreCase(tournament.getPitchName().trim()))
+                .findFirst().orElse(null);
+
+        List<String> subPitches = new ArrayList<>();
+        if (req.get("subPitches") instanceof List<?> rawSubs) {
+            for (Object o : rawSubs) {
+                if (o != null && !String.valueOf(o).trim().isEmpty()) {
+                    subPitches.add(String.valueOf(o).trim());
+                }
+            }
+        }
+        if (subPitches.isEmpty() && hostPitch != null && hostPitch.getPitchTypes() != null) {
+            List<String> pts = hostPitch.getPitchTypes();
+            for (int idx = 0; idx < pts.size(); idx++) {
+                String pt = pts.get(idx);
+                if (pt != null && !pt.trim().isEmpty()) {
+                    String clean = pt.trim();
+                    subPitches.add(clean.matches("(?i)^P\\d+.*") ? clean : ("P" + (idx + 1) + " · " + clean));
+                }
+            }
+        }
+        if (subPitches.isEmpty()) {
+            subPitches.add("P1 · " + pitch);
+        }
+
+        List<com.turfzone.model.Booking> activeBookings = hostPitch != null
+                ? bookingRepository.findByPitchId(hostPitch.getId()).stream()
+                        .filter(b -> b.getStatus() == null || !"CANCELLED".equalsIgnoreCase(b.getStatus()))
+                        .toList()
+                : List.of();
+
         Map<String, Object> bracket;
         try {
             @SuppressWarnings("unchecked")
@@ -1841,22 +2699,67 @@ public class TournamentController {
         List<Map<String, Object>> rounds = (List<Map<String, Object>>) bracket.get("rounds");
         int scheduled = 0;
         DateTimeFormatter fmt = DateTimeFormatter.ofPattern("HH:mm");
+        List<String[]> usedMatchSlots = new ArrayList<>(); // [date, timeSlot, subPitch]
+
         for (Map<String, Object> round : rounds) {
             @SuppressWarnings("unchecked")
             List<Map<String, Object>> matches = (List<Map<String, Object>>) round.get("matches");
-            int slot = 0;
+            int roundDayOffset = 0;
+            int maxDayOffsetInRound = 0;
+
             for (Map<String, Object> m : matches) {
                 if ("BYE".equals(m.get("status"))) continue;
-                LocalDate d = day.plusDays(slot / perDay);
-                LocalTime from = LocalTime.of(startHour % 24, 0).plusMinutes((long) (slot % perDay) * minutes);
-                LocalTime to = from.plusMinutes(minutes);
-                m.put("matchDate", d.toString());
-                m.put("timeSlot", fmt.format(from) + " - " + fmt.format(to));
-                m.put("pitchName", pitch);
-                slot++;
+                String chosenDate = null;
+                String chosenTime = null;
+                String chosenSub = subPitches.get(0);
+
+                outerSearch:
+                for (int dOff = roundDayOffset; dOff < roundDayOffset + 14; dOff++) {
+                    LocalDate candidateDate = day.plusDays(dOff);
+                    String dateStr = candidateDate.toString();
+                    for (int sIdx = 0; sIdx < perDay; sIdx++) {
+                        LocalTime from = LocalTime.of(startHour % 24, 0).plusMinutes((long) sIdx * minutes);
+                        LocalTime to = from.plusMinutes(minutes);
+                        String timeStr = fmt.format(from) + " - " + fmt.format(to);
+                        for (int pIdx = 0; pIdx < subPitches.size(); pIdx++) {
+                            String sub = subPitches.get((scheduled + pIdx) % subPitches.size());
+                            boolean matchConflict = usedMatchSlots.stream().anyMatch(u ->
+                                    dateStr.equals(u[0]) && sub.equalsIgnoreCase(u[2])
+                                            && isSlotOverlapping(timeStr, u[1]));
+                            if (matchConflict) continue;
+
+                            String rawSub = sub.contains(" · ") ? sub.substring(sub.indexOf(" · ") + 3).trim() : sub;
+                            boolean bookingConflict = activeBookings.stream().anyMatch(b -> {
+                                String bCourt = b.getCourtName() != null ? b.getCourtName().trim() : "";
+                                return dateStr.equals(b.getBookingDate())
+                                        && (sub.equalsIgnoreCase(bCourt) || rawSub.equalsIgnoreCase(bCourt))
+                                        && isSlotOverlapping(timeStr, b.getTimeSlot());
+                            });
+                            if (bookingConflict) continue;
+
+                            chosenDate = dateStr;
+                            chosenTime = timeStr;
+                            chosenSub = sub;
+                            maxDayOffsetInRound = Math.max(maxDayOffsetInRound, dOff);
+                            break outerSearch;
+                        }
+                    }
+                }
+
+                if (chosenDate == null) {
+                    chosenDate = day.plusDays(roundDayOffset).toString();
+                    LocalTime from = LocalTime.of(startHour % 24, 0);
+                    chosenTime = fmt.format(from) + " - " + fmt.format(from.plusMinutes(minutes));
+                }
+                usedMatchSlots.add(new String[]{chosenDate, chosenTime, chosenSub});
+                String displayPitch = chosenSub.equalsIgnoreCase(pitch) ? pitch : (pitch + " - " + chosenSub);
+                m.put("matchDate", chosenDate);
+                m.put("timeSlot", chosenTime);
+                m.put("pitchName", displayPitch);
+                m.put("subPitch", chosenSub);
                 scheduled++;
             }
-            day = day.plusDays((int) Math.ceil((double) Math.max(slot, 1) / perDay) + gapDays);
+            day = day.plusDays(maxDayOffsetInRound + 1 + gapDays);
         }
 
         try {
@@ -1868,7 +2771,7 @@ public class TournamentController {
         notificationService.notify("ALL",
                 "Đã có lịch thi đấu giải " + tournament.getTitle(),
                 "BTC vừa xếp lịch cho " + scheduled + " trận. Mở tab Nhánh đấu để xem giờ và sân!",
-                "MATCH", "/?tab=tournaments");
+                "MATCH", "/?tab=tournaments&tournamentId=" + tournament.getId());
         return ResponseEntity.ok(Map.of(
                 "message", "Đã xếp lịch cho " + scheduled + " trận đấu!",
                 "scheduled", scheduled,
@@ -2187,7 +3090,7 @@ public class TournamentController {
         notificationService.notify("ORGANIZER",
                 notifyTitle,
                 teamName + " tham gia giải “" + tournament.getTitle() + "”. Trạng thái: " + ("CONFIRMED".equals(initStatus) ? "Đã duyệt chính thức." : "Chờ duyệt."),
-                "TOURNAMENT", "/?tab=tournaments");
+                "TOURNAMENT", "/?tab=tournaments&tournamentId=" + tournament.getId());
         notificationService.notify("ADMIN",
                 notifyTitle,
                 teamName + " tham gia giải “" + tournament.getTitle() + "”. Trạng thái: " + ("CONFIRMED".equals(initStatus) ? "Đã duyệt chính thức." : "Chờ duyệt."),
@@ -2676,13 +3579,16 @@ public class TournamentController {
         if (!removed) {
             return ResponseEntity.badRequest().body(Map.of("message", "Không tìm thấy đội: " + teamName));
         }
+        if (wasConfirmed && t.getBracketJson() != null && !t.getBracketJson().isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "message", "Giải đã bốc thăm chia nhánh nên không thể xoá thẳng đội. Vui lòng chọn Thế chỗ đội hoặc Xử thua 0-3 (Bỏ cuộc)."));
+        }
         t.setTeams(currentList);
         t.setRegisteredTeams((int) currentList.stream()
                 .filter(x -> "CONFIRMED".equalsIgnoreCase(x.getRegistrationStatus()) || "SIMULATED".equalsIgnoreCase(x.getRegistrationStatus()) || Boolean.TRUE.equals(x.getSimulated()))
                 .count());
-        if (wasConfirmed) {
-            clearTournamentResults(t.getId());
-            t.setBracketJson(null);
+        if (wasConfirmed && ("FULL".equalsIgnoreCase(t.getStatus()) || "CLOSED".equalsIgnoreCase(t.getStatus()))) {
+            t.setStatus("OPEN");
         }
         tournamentRepository.save(t);
         return ResponseEntity.ok(Map.of("message", "Đã gỡ đội " + teamName + " khỏi giải."));
@@ -2849,9 +3755,51 @@ public class TournamentController {
         }
         if (body.containsKey("pitchName")) {
             target.put("pitchName", str(body.get("pitchName")));
+            target.put("subPitch", str(body.get("pitchName")));
         }
         if (body.containsKey("refereeName")) {
             target.put("refereeName", str(body.get("refereeName")));
+        }
+
+        // Chống trùng sân con với các trận khác trong giải hoặc đơn đặt sân của khách
+        String checkDate = target.get("matchDate") != null ? String.valueOf(target.get("matchDate")).trim() : "";
+        String checkTime = target.get("timeSlot") != null ? String.valueOf(target.get("timeSlot")).trim() : "";
+        String checkPitch = target.get("pitchName") != null ? String.valueOf(target.get("pitchName")).trim() : "";
+        if (!checkDate.isEmpty() && !checkTime.isEmpty() && !checkPitch.isEmpty()) {
+            String checkSub = checkPitch.contains(" - ") ? checkPitch.substring(checkPitch.lastIndexOf(" - ") + 3).trim() : checkPitch;
+            if (rounds != null) {
+                for (Map<String, Object> r : rounds) {
+                    @SuppressWarnings("unchecked")
+                    List<Map<String, Object>> matches = (List<Map<String, Object>>) r.get("matches");
+                    if (matches == null) continue;
+                    for (Map<String, Object> m : matches) {
+                        if (matchId.equals(m.get("matchId"))) continue;
+                        String mDate = m.get("matchDate") != null ? String.valueOf(m.get("matchDate")).trim() : "";
+                        String mTime = m.get("timeSlot") != null ? String.valueOf(m.get("timeSlot")).trim() : "";
+                        String mPitch = m.get("pitchName") != null ? String.valueOf(m.get("pitchName")).trim() : "";
+                        String mSub = mPitch.contains(" - ") ? mPitch.substring(mPitch.lastIndexOf(" - ") + 3).trim() : mPitch;
+                        if (checkDate.equals(mDate) && checkSub.equalsIgnoreCase(mSub)
+                                && isSlotOverlapping(checkTime, mTime)) {
+                            return ResponseEntity.badRequest().body(Map.of(
+                                    "message", "Trùng lịch với trận " + m.get("matchId") + " trên " + checkPitch + " lúc " + mTime + "!"));
+                        }
+                    }
+                }
+            }
+            com.turfzone.model.Pitch hostPitch = pitchRepository.findAll().stream()
+                    .filter(p -> p.getName() != null && tournament.getPitchName() != null
+                            && p.getName().trim().equalsIgnoreCase(tournament.getPitchName().trim()))
+                    .findFirst().orElse(null);
+            if (hostPitch != null) {
+                boolean conflictBooking = bookingRepository.findByPitchIdAndBookingDate(hostPitch.getId(), checkDate).stream()
+                        .filter(b -> b.getStatus() == null || !"CANCELLED".equalsIgnoreCase(b.getStatus()))
+                        .anyMatch(b -> checkSub.equalsIgnoreCase(b.getCourtName() != null ? b.getCourtName().trim() : "")
+                                && isSlotOverlapping(checkTime, b.getTimeSlot()));
+                if (conflictBooking) {
+                    return ResponseEntity.badRequest().body(Map.of(
+                            "message", "Sân " + checkSub + " đã có khách đặt/cọc vào khung giờ " + checkTime + " ngày " + checkDate + "!"));
+                }
+            }
         }
         try {
             tournament.setBracketJson(objectMapper.writeValueAsString(bracket));

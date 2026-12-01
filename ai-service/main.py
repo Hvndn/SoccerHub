@@ -4,6 +4,8 @@ from pydantic import BaseModel, Field
 from typing import List, Optional, Dict, Any
 from recommendation import recommend_pitches
 from form_matchmaking import find_matchmaking_opponents
+from tournament_seeding import compute_tournament_seeding
+from assistant import answer_turfzone_query
 
 app = FastAPI(
     title="Turfzone AI Recommendation & Form Matchmaking API",
@@ -68,6 +70,30 @@ class MatchmakingRequest(BaseModel):
     match_window: int = 5
     max_elo_diff: Optional[float] = None
 
+
+class SeedingTeamItem(BaseModel):
+    name: str
+    elo_rating: Optional[int] = 1200
+    win_rate: Optional[float] = 50.0
+    played: Optional[int] = 0
+    wins: Optional[int] = 0
+    recent_form: Optional[str] = ""
+
+
+class TournamentSeedingRequest(BaseModel):
+    tournament_format: str = "KNOCKOUT"
+    num_groups: Optional[int] = None
+    seeding_criteria: str = "AI_COMBINED"
+    teams: List[SeedingTeamItem]
+
+
+class AssistantQueryRequest(BaseModel):
+    query: str
+    pitches: List[Dict[str, Any]] = []
+    tournaments: List[Dict[str, Any]] = []
+    matchmaking_posts: List[Dict[str, Any]] = []
+    clubs: List[Dict[str, Any]] = []
+
 # --- API Endpoints ---
 @app.get("/")
 def root():
@@ -126,6 +152,37 @@ def api_matchmaking(req: MatchmakingRequest):
         "match_window": req.match_window,
         "matched_opponents": opponents
     }
+
+
+@app.post("/api/v1/ai/tournament-seeding")
+def api_tournament_seeding(req: TournamentSeedingRequest):
+    teams_dict = [t.model_dump() for t in req.teams]
+    result = compute_tournament_seeding(
+        teams_dict,
+        tournament_format=req.tournament_format,
+        num_groups=req.num_groups,
+        seeding_criteria=req.seeding_criteria,
+    )
+    return {
+        "status": "SUCCESS",
+        **result,
+    }
+
+
+@app.post("/api/v1/ai/assistant-query")
+def api_assistant_query(req: AssistantQueryRequest):
+    result = answer_turfzone_query(
+        req.query,
+        pitches=req.pitches,
+        tournaments=req.tournaments,
+        matchmaking_posts=req.matchmaking_posts,
+        clubs=req.clubs,
+    )
+    return {
+        "status": "SUCCESS",
+        **result,
+    }
+
 
 if __name__ == "__main__":
     import uvicorn

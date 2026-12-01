@@ -25,10 +25,15 @@ export const dynamic = 'force-dynamic';
 /**
  * Chi cho phep 2 endpoint AI dung cho san (tranh proxy thanh cong dung dich khac).
  */
-const ALLOWED_PATHS = new Set(['/recommend-pitches', '/matchmaking']);
+const ALLOWED_PATHS = new Set([
+  '/recommend-pitches',
+  '/matchmaking',
+  '/assistant-query',
+  '/tournament-seeding',
+]);
 
-/** Kich thuoc toi da cho phep gui len AI (du du thua). */
-const MAX_BODY_BYTES = 256 * 1024;
+/** Kich thuoc toi da cho phep gui len AI (1 MB cho du lieu giai dau & san). */
+const MAX_BODY_BYTES = 1024 * 1024;
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',

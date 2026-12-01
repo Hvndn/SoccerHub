@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1080" viewBox="0 0 1440 1080">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#333333" stroke-width="1.5"/>
+    </marker>
+  </defs>
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <rect x="275" y="25" width="890" height="1030" fill="#FDF5DC" stroke="#222222" stroke-width="2"/>
+<text x="720.0" y="55" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="700" fill="#111111">Hệ Thống Quản Lý Sân Bóng &amp; Tổ Chức Giải Đấu Turfzone</text>
+<line x1="140.0" y1="135.0" x2="350.9" y2="117.2" stroke="#444444" stroke-width="1.4"/>
+<line x1="140.0" y1="135.0" x2="421.7" y2="222.3" stroke="#444444" stroke-width="1.4"/>
+<line x1="140.0" y1="135.0" x2="481.8" y2="780.1" stroke="#444444" stroke-width="1.4"/>
+<line x1="140.0" y1="405.0" x2="465.9" y2="129.6" stroke="#444444" stroke-width="1.4"/>
+<line x1="140.0" y1="405.0" x2="459.0" y2="198.3" stroke="#444444" stroke-width="1.4"/>
+<line x1="140.0" y1="405.0" x2="442.1" y2="268.8" stroke="#444444" stroke-width="1.4"/>
+<line x1="140.0" y1="405.0" x2="410.4" y2="336.5" stroke="#444444" stroke-width="1.4"/>
+<line x1="140.0" y1="405.0" x2="332.2" y2="394.2" stroke="#444444" stroke-width="1.4"/>
+<line x1="140.0" y1="405.0" x2="374.1" y2="438.0" stroke="#444444" stroke-width="1.4"/>
+<line x1="140.0" y1="405.0" x2="426.9" y2="502.0" stroke="#444444" stroke-width="1.4"/>
+<line x1="140.0" y1="405.0" x2="449.9" y2="570.8" stroke="#444444" stroke-width="1.4"/>
+<line x1="140.0" y1="405.0" x2="461.6" y2="640.5" stroke="#444444" stroke-width="1.4"/>
+<line x1="140.0" y1="405.0" x2="468.4" y2="710.3" stroke="#444444" stroke-width="1.4"/>
+<line x1="140.0" y1="405.0" x2="473.0" y2="780.2" stroke="#444444" stroke-width="1.4"/>
+<line x1="140.0" y1="405.0" x2="476.2" y2="850.1" stroke="#444444" stroke-width="1.4"/>
+<line x1="140.0" y1="715.0" x2="480.5" y2="129.9" stroke="#444444" stroke-width="1.4"/>
+<line x1="140.0" y1="715.0" x2="479.3" y2="198.9" stroke="#444444" stroke-width="1.4"/>
+<line x1="140.0" y1="715.0" x2="332.2" y2="725.8" stroke="#444444" stroke-width="1.4"/>
+<line x1="140.0" y1="715.0" x2="442.1" y2="851.2" stroke="#444444" stroke-width="1.4"/>
+<line x1="140.0" y1="715.0" x2="876.5" y2="418.6" stroke="#444444" stroke-width="1.4"/>
+<line x1="140.0" y1="715.0" x2="860.1" y2="497.6" stroke="#444444" stroke-width="1.4"/>
+<line x1="140.0" y1="715.0" x2="833.7" y2="575.4" stroke="#444444" stroke-width="1.4"/>
+<line x1="140.0" y1="715.0" x2="791.9" y2="649.4" stroke="#444444" stroke-width="1.4"/>
+<line x1="140.0" y1="715.0" x2="760.0" y2="715.0" stroke="#444444" stroke-width="1.4"/>
+<line x1="140.0" y1="715.0" x2="797.8" y2="789.5" stroke="#444444" stroke-width="1.4"/>
+<line x1="140.0" y1="715.0" x2="837.8" y2="864.2" stroke="#444444" stroke-width="1.4"/>
+<line x1="140.0" y1="715.0" x2="862.6" y2="942.2" stroke="#444444" stroke-width="1.4"/>
+<line x1="140.0" y1="955.0" x2="484.6" y2="130.0" stroke="#444444" stroke-width="1.4"/>
+<line x1="140.0" y1="955.0" x2="484.1" y2="198.9" stroke="#444444" stroke-width="1.4"/>
+<line x1="140.0" y1="955.0" x2="455.7" y2="759.4" stroke="#444444" stroke-width="1.4"/>
+<line x1="140.0" y1="955.0" x2="401.3" y2="896.1" stroke="#444444" stroke-width="1.4"/>
+<line x1="140.0" y1="955.0" x2="829.4" y2="824.9" stroke="#444444" stroke-width="1.4"/>
+<line x1="140.0" y1="955.0" x2="786.0" y2="898.1" stroke="#444444" stroke-width="1.4"/>
+<line x1="140.0" y1="955.0" x2="760.7" y2="962.8" stroke="#444444" stroke-width="1.4"/>
+<line x1="1310.0" y1="155.0" x2="1075.2" y2="130.0" stroke="#444444" stroke-width="1.4"/>
+<line x1="1310.0" y1="155.0" x2="1075.2" y2="180.0" stroke="#444444" stroke-width="1.4"/>
+<line x1="1310.0" y1="155.0" x2="1006.3" y2="252.2" stroke="#444444" stroke-width="1.4"/>
+<line x1="1310.0" y1="155.0" x2="949.4" y2="780.1" stroke="#444444" stroke-width="1.4"/>
+<line x1="1310.0" y1="415.0" x2="556.1" y2="128.2" stroke="#444444" stroke-width="1.4"/>
+<line x1="1310.0" y1="415.0" x2="958.8" y2="780.2" stroke="#444444" stroke-width="1.4"/>
+<line x1="1310.0" y1="675.0" x2="548.5" y2="338.6" stroke="#444444" stroke-width="1.4"/>
+<line x1="1310.0" y1="675.0" x2="639.2" y2="609.2" stroke="#444444" stroke-width="1.4"/>
+<line x1="1310.0" y1="915.0" x2="537.8" y2="479.1" stroke="#444444" stroke-width="1.4"/>
+<ellipse cx="495" cy="105" rx="165" ry="25" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<text x="495" y="110.0" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#111111">Đăng ký, đăng nhập &amp; Google OAuth</text>
+<ellipse cx="495" cy="175" rx="155" ry="24" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<text x="495" y="180.0" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#111111">Quản lý hồ sơ cá nhân</text>
+<ellipse cx="495" cy="245" rx="175" ry="25" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<text x="495" y="250.0" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#111111">Xem cụm sân, ca trống &amp; bản đồ</text>
+<ellipse cx="495" cy="315" rx="165" ry="25" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<text x="495" y="320.0" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#111111">Gợi ý cụm sân tối ưu (Haversine)</text>
+<ellipse cx="495" cy="385" rx="175" ry="25" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<text x="495" y="390.0" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#111111">Đặt giữ ca &amp; Danh sách chờ (Waitlist)</text>
+<ellipse cx="495" cy="455" rx="165" ry="25" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<text x="495" y="460.0" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#111111">Thanh toán cọc VietQR 50%</text>
+<ellipse cx="495" cy="525" rx="175" ry="25" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<text x="495" y="530.0" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#111111">Đăng kèo giao hữu / SOS &amp; Mời riêng</text>
+<ellipse cx="495" cy="595" rx="175" ry="25" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<text x="495" y="600.0" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#111111">Chấm điểm cân sức &amp; Kết toán ELO</text>
+<ellipse cx="495" cy="665" rx="165" ry="25" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<text x="495" y="670.0" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#111111">Tạo lập &amp; Quản lý Câu lạc bộ (CLB)</text>
+<ellipse cx="495" cy="735" rx="175" ry="25" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<text x="495" y="740.0" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#111111">Đăng ký giải (CLB &amp; cầu thủ ngoài)</text>
+<ellipse cx="495" cy="805" rx="165" ry="25" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<text x="495" y="810.0" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#111111">Xem giải đấu, BXH &amp; Cây nhánh đấu</text>
+<ellipse cx="495" cy="875" rx="175" ry="25" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<text x="495" y="880.0" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#111111">Nhận thông báo &amp; Chat cộng đồng / giải</text>
+<ellipse cx="935" cy="115" rx="175" ry="25" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<text x="935" y="120.0" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#111111">Quản lý tài khoản &amp; Phân quyền RBAC</text>
+<ellipse cx="935" cy="195" rx="175" ry="25" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<text x="935" y="200.0" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#111111">Kiểm duyệt hồ sơ mở cụm sân mới</text>
+<ellipse cx="935" cy="275" rx="175" ry="25" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<text x="935" y="280.0" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#111111">Quản trị bảng tin &amp; Thống kê toàn sàn</text>
+<ellipse cx="935" cy="395" rx="175" ry="25" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<text x="935" y="400.0" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#111111">Quản lý cụm sân, sân con &amp; bảng giá</text>
+<ellipse cx="935" cy="475" rx="175" ry="25" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<text x="935" y="480.0" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#111111">Đặt ca tại quầy &amp; Khóa bảo trì sân</text>
+<ellipse cx="935" cy="555" rx="175" ry="25" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<text x="935" y="560.0" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#111111">Check-in vào đá &amp; Chạy Live Timer</text>
+<ellipse cx="935" cy="635" rx="175" ry="25" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<text x="935" y="640.0" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#111111">Bán Canteen, Tất toán POS &amp; Chia tiền</text>
+<ellipse cx="935" cy="715" rx="175" ry="25" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<text x="935" y="720.0" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#111111">Quản lý đội VIP &amp; Báo cáo doanh thu</text>
+<ellipse cx="935" cy="805" rx="175" ry="25" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<text x="935" y="810.0" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#111111">Khởi tạo giải, Duyệt đội &amp; Mời Email</text>
+<ellipse cx="935" cy="885" rx="175" ry="25" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<text x="935" y="890.0" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#111111">Bốc thăm số hóa UEFA &amp; Xếp lịch</text>
+<ellipse cx="935" cy="965" rx="175" ry="25" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<text x="935" y="970.0" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="500" fill="#111111">Cập nhật tỷ số, Ghi bàn &amp; Trọng tài</text>
+<circle cx="120" cy="112" r="11" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+<line x1="120" y1="123" x2="120" y2="152" stroke="#222222" stroke-width="2"/>
+<line x1="104" y1="133" x2="136" y2="133" stroke="#222222" stroke-width="2"/>
+<line x1="120" y1="152" x2="107" y2="174" stroke="#222222" stroke-width="2"/>
+<line x1="120" y1="152" x2="133" y2="174" stroke="#222222" stroke-width="2"/>
+<text x="120" y="192" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="600" fill="#111111">Khách vãng lai</text>
+<text x="120" y="210" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="600" fill="#111111">(Guest)</text>
+<circle cx="120" cy="382" r="11" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+<line x1="120" y1="393" x2="120" y2="422" stroke="#222222" stroke-width="2"/>
+<line x1="104" y1="403" x2="136" y2="403" stroke="#222222" stroke-width="2"/>
+<line x1="120" y1="422" x2="107" y2="444" stroke="#222222" stroke-width="2"/>
+<line x1="120" y1="422" x2="133" y2="444" stroke="#222222" stroke-width="2"/>
+<text x="120" y="462" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="600" fill="#111111">Cầu thủ / Đội trưởng</text>
+<text x="120" y="480" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="600" fill="#111111">(PLAYER)</text>
+<circle cx="120" cy="692" r="11" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+<line x1="120" y1="703" x2="120" y2="732" stroke="#222222" stroke-width="2"/>
+<line x1="104" y1="713" x2="136" y2="713" stroke="#222222" stroke-width="2"/>
+<line x1="120" y1="732" x2="107" y2="754" stroke="#222222" stroke-width="2"/>
+<line x1="120" y1="732" x2="133" y2="754" stroke="#222222" stroke-width="2"/>
+<text x="120" y="772" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="600" fill="#111111">Chủ cụm sân</text>
+<text x="120" y="790" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="600" fill="#111111">(OWNER)</text>
+<circle cx="120" cy="932" r="11" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+<line x1="120" y1="943" x2="120" y2="972" stroke="#222222" stroke-width="2"/>
+<line x1="104" y1="953" x2="136" y2="953" stroke="#222222" stroke-width="2"/>
+<line x1="120" y1="972" x2="107" y2="994" stroke="#222222" stroke-width="2"/>
+<line x1="120" y1="972" x2="133" y2="994" stroke="#222222" stroke-width="2"/>
+<text x="120" y="1012" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="600" fill="#111111">Ban tổ chức</text>
+<text x="120" y="1030" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="600" fill="#111111">(ORGANIZER)</text>
+<circle cx="1330" cy="132" r="11" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+<line x1="1330" y1="143" x2="1330" y2="172" stroke="#222222" stroke-width="2"/>
+<line x1="1314" y1="153" x2="1346" y2="153" stroke="#222222" stroke-width="2"/>
+<line x1="1330" y1="172" x2="1317" y2="194" stroke="#222222" stroke-width="2"/>
+<line x1="1330" y1="172" x2="1343" y2="194" stroke="#222222" stroke-width="2"/>
+<text x="1330" y="212" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="600" fill="#111111">Quản trị viên</text>
+<text x="1330" y="230" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="600" fill="#111111">(ADMIN)</text>
+<circle cx="1330" cy="392" r="11" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+<line x1="1330" y1="403" x2="1330" y2="432" stroke="#222222" stroke-width="2"/>
+<line x1="1314" y1="413" x2="1346" y2="413" stroke="#222222" stroke-width="2"/>
+<line x1="1330" y1="432" x2="1317" y2="454" stroke="#222222" stroke-width="2"/>
+<line x1="1330" y1="432" x2="1343" y2="454" stroke="#222222" stroke-width="2"/>
+<text x="1330" y="472" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="600" fill="#111111">Google OAuth</text>
+<text x="1330" y="490" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="600" fill="#111111">&amp; SMTP Mail</text>
+<circle cx="1330" cy="652" r="11" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+<line x1="1330" y1="663" x2="1330" y2="692" stroke="#222222" stroke-width="2"/>
+<line x1="1314" y1="673" x2="1346" y2="673" stroke="#222222" stroke-width="2"/>
+<line x1="1330" y1="692" x2="1317" y2="714" stroke="#222222" stroke-width="2"/>
+<line x1="1330" y1="692" x2="1343" y2="714" stroke="#222222" stroke-width="2"/>
+<text x="1330" y="732" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="600" fill="#111111">AI Service</text>
+<text x="1330" y="750" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="600" fill="#111111">(FastAPI)</text>
+<circle cx="1330" cy="892" r="11" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+<line x1="1330" y1="903" x2="1330" y2="932" stroke="#222222" stroke-width="2"/>
+<line x1="1314" y1="913" x2="1346" y2="913" stroke="#222222" stroke-width="2"/>
+<line x1="1330" y1="932" x2="1317" y2="954" stroke="#222222" stroke-width="2"/>
+<line x1="1330" y1="932" x2="1343" y2="954" stroke="#222222" stroke-width="2"/>
+<text x="1330" y="972" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="600" fill="#111111">VietQR</text>
+<text x="1330" y="990" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="600" fill="#111111">Napas 24/7</text>
+</svg>

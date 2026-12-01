@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { Megaphone, ExternalLink, X, Sparkles, AlertTriangle, ShieldCheck, Wrench } from "lucide-react";
+import { fetchTournaments } from "@/lib/tournamentService";
 
 export interface TickerData {
   id: string;
@@ -17,15 +18,15 @@ export interface TickerData {
 }
 
 const DEFAULT_TICKER: TickerData = {
-  id: "turfzone-init-ticker",
+  id: "turfzone-init-ticker-v3",
   enabled: true,
   scope: "ADMIN",
   badge: "Thông Báo Sàn",
-  badgeColor: "emerald",
+  badgeColor: "blue",
   message:
-    "TurfZone mở cổng đặt sân trực tuyến 24/7 • Giữ chỗ tức thì qua VietQR • Chính sách hỗ trợ dời lịch & hoàn cọc 100% khi thời tiết mưa bão • Khởi tranh Cúp Mùa Đông với tổng giải thưởng 15 triệu VNĐ!",
-  linkText: "Xem Thể Lệ",
-  linkUrl: "/tournaments",
+    "TurfZone mở cổng đặt sân trực tuyến 24/7 • Giữ chỗ tức thì qua VietQR • Chính sách hỗ trợ dời lịch & hoàn cọc 100% khi thời tiết mưa bão • Khởi tranh Cúp Bóng Đá Phủi Mở Rộng 2026!",
+  linkText: "Xem Giải Đấu",
+  linkUrl: "/?tab=tournaments",
 };
 
 export default function SmartAnnouncementTicker() {
@@ -40,7 +41,17 @@ export default function SmartAnnouncementTicker() {
         const saved = localStorage.getItem("turfzone_smart_ticker");
         let activeData: TickerData = DEFAULT_TICKER;
         if (saved) {
-          activeData = JSON.parse(saved);
+          const parsed = JSON.parse(saved);
+          // Dọn dẹp cache cũ nếu đang lưu nội dung giả lập Cúp Mùa Đông hoặc mã cũ
+          if (
+            parsed.id === "turfzone-init-ticker" ||
+            (parsed.message && parsed.message.includes("Cúp Mùa Đông"))
+          ) {
+            localStorage.removeItem("turfzone_smart_ticker");
+            activeData = DEFAULT_TICKER;
+          } else {
+            activeData = parsed;
+          }
         }
 
         // Kiểm tra xem người dùng đã tạm ẩn ticker này trong phiên hiện tại chưa
@@ -58,6 +69,40 @@ export default function SmartAnnouncementTicker() {
     };
 
     loadTicker();
+
+    // Tự động kết nối đọc giải đấu thật từ CSDL để cập nhật thông điệp và link thật
+    fetchTournaments()
+      .then((tournaments) => {
+        if (Array.isArray(tournaments) && tournaments.length > 0) {
+          const openTournament =
+            tournaments.find((t) => (t.status ?? "OPEN") === "OPEN") || tournaments[0];
+          if (openTournament) {
+            setTicker((prev) => {
+              if (!prev) return prev;
+              // Chỉ tự động gắn giải thật nếu chưa bị admin ghi đè thủ công nội dung khác
+              if (
+                prev.id.startsWith("turfzone-init") ||
+                prev.id.startsWith("turfzone-live-tourn") ||
+                prev.message.includes("Cúp Mùa Đông")
+              ) {
+                const updated: TickerData = {
+                  ...prev,
+                  id: "turfzone-live-tourn-" + openTournament.id,
+                  badge: "Giải Đấu Hot",
+                  badgeColor: "blue",
+                  message: `TurfZone mở cổng đặt sân trực tuyến 24/7 • Giữ chỗ tức thì qua VietQR • Đang mở đăng ký: ${openTournament.title} (${openTournament.totalTeams || 8} đội tại ${openTournament.pitchName || openTournament.location || "Đà Nẵng"})!`,
+                  linkText: "Xem Giải Đấu",
+                  linkUrl: `/?tab=tournaments&tournamentId=${openTournament.id}`,
+                };
+                localStorage.setItem("turfzone_smart_ticker", JSON.stringify(updated));
+                return updated;
+              }
+              return prev;
+            });
+          }
+        }
+      })
+      .catch(() => {});
 
     const handleStorage = (e: StorageEvent) => {
       if (e.key === "turfzone_smart_ticker") {
@@ -91,28 +136,28 @@ export default function SmartAnnouncementTicker() {
     switch (color) {
       case "amber":
         return {
-          pill: "bg-amber-500/15 border-amber-500/30 text-amber-400",
-          dot: "bg-amber-400",
+          pill: "bg-amber-100/90 border-amber-300 text-amber-900 shadow-2xs",
+          dot: "bg-amber-500",
           icon: AlertTriangle,
-        };
-      case "blue":
-        return {
-          pill: "bg-sky-500/15 border-sky-500/30 text-sky-400",
-          dot: "bg-sky-400",
-          icon: Sparkles,
         };
       case "rose":
         return {
-          pill: "bg-rose-500/15 border-rose-500/30 text-rose-400",
-          dot: "bg-rose-400",
+          pill: "bg-rose-100/90 border-rose-300 text-rose-900 shadow-2xs",
+          dot: "bg-rose-500",
           icon: Wrench,
         };
       case "emerald":
+        return {
+          pill: "bg-emerald-100/90 border-emerald-300 text-emerald-900 shadow-2xs",
+          dot: "bg-emerald-600",
+          icon: Megaphone,
+        };
+      case "blue":
       default:
         return {
-          pill: "bg-emerald-500/15 border-emerald-500/30 text-emerald-400",
-          dot: "bg-emerald-400",
-          icon: Megaphone,
+          pill: "bg-white border-sky-300 text-[#0369a1] shadow-2xs",
+          dot: "bg-[#0369a1]",
+          icon: Sparkles,
         };
     }
   };
@@ -123,28 +168,28 @@ export default function SmartAnnouncementTicker() {
   // Nội dung đơn vị lặp trong băng rôn (Text + Link)
   const TickerItem = () => (
     <span className="inline-flex items-center gap-3 mx-6 whitespace-nowrap">
-      <span className="text-[13px] font-medium text-slate-200">
+      <span className="text-[13px] font-semibold text-slate-700">
         {ticker.message}
       </span>
       {ticker.linkUrl && (
         <Link
           href={ticker.linkUrl}
-          className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[12px] font-bold text-amber-300 transition-colors border border-slate-700/60"
+          className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-[12px] font-bold text-white transition-all shadow-xs active:scale-95"
         >
           <span>{ticker.linkText || "Chi tiết"}</span>
-          <ExternalLink className="w-3 h-3" />
+          <ExternalLink className="w-3 h-3 text-sky-200" />
         </Link>
       )}
-      <span className="text-slate-600 font-bold select-none">•</span>
+      <span className="text-sky-300 font-bold select-none">•</span>
     </span>
   );
 
   return (
     <aside
       aria-label="Băng rôn thông báo hệ thống"
-      className="sticky top-0 z-40 w-full bg-slate-950 text-slate-200 border-b border-slate-800 shadow-sm transition-all"
+      className="sticky top-0 z-40 w-full bg-sky-50/95 text-slate-800 border-b border-sky-200/90 shadow-2xs backdrop-blur-md transition-colors"
     >
-      <div className="w-full px-3 py-1.5 flex items-center gap-3 overflow-hidden">
+      <div className="max-w-[1720px] w-full mx-auto px-3 sm:px-6 py-1.5 flex items-center gap-3 overflow-hidden">
         {/* Nhãn Huy Hiệu Cố Định Bên Trái */}
         <div
           className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-[12px] font-bold shrink-0 ${style.pill}`}
@@ -171,7 +216,7 @@ export default function SmartAnnouncementTicker() {
         <button
           type="button"
           onClick={handleDismiss}
-          className="p-1 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 transition-colors shrink-0 cursor-pointer"
+          className="p-1 rounded-md text-slate-400 hover:text-slate-700 hover:bg-sky-100 transition-colors shrink-0 cursor-pointer"
           title="Tạm ẩn thông báo này"
           aria-label="Đóng thông báo"
         >

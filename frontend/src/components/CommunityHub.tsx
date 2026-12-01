@@ -123,6 +123,7 @@ export default function CommunityHub({
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [channels, setChannels] = useState<ChannelInfo[]>([]);
   const [accessibleTournaments, setAccessibleTournaments] = useState<Tournament[]>([]);
+  const [showAllTournaments, setShowAllTournaments] = useState(false);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -197,7 +198,11 @@ export default function CommunityHub({
 
   const channelUnread = useMemo(() => {
     const map: Record<string, number> = {};
+    const isManager = user?.role === "OWNER" || user?.role === "ORGANIZER";
+    const playerOnlySlugs = new Set(["vang-lai", "bu-thieu-nguoi", "doi-30p", "tuyen-cau-thu"]);
+
     channels.forEach((c) => {
+      if (isManager && playerOnlySlugs.has(c.slug)) return;
       const seen = getSeen("ch:" + c.slug);
       if (c.lastTime && new Date(c.lastTime).getTime() > seen && c.lastSenderEmail !== myEmail) {
         map[c.slug] = 1;
@@ -317,7 +322,11 @@ export default function CommunityHub({
       onClick: () => void;
     }[] = [];
 
+    const isManager = user?.role === "OWNER" || user?.role === "ORGANIZER";
+    const playerOnlySlugs = new Set(["vang-lai", "bu-thieu-nguoi", "doi-30p", "tuyen-cau-thu"]);
+
     channels.forEach((c) => {
+      if (isManager && playerOnlySlugs.has(c.slug)) return;
       list.push({
         id: "ch:" + c.slug,
         name: c.name,
@@ -548,7 +557,16 @@ export default function CommunityHub({
       {mode === "chat" ? (
         <div className="space-y-4">
           {/* CỤM CHỌN PHÒNG CHAT THEO TỪNG GIẢI ĐẤU CỤ THỂ (Chủ Sân / BTC / Thành Viên Giải) */}
-          {user && accessibleTournaments.length > 0 && (
+          {user && accessibleTournaments.length > 0 && (() => {
+            const q = search.trim().toLowerCase();
+            const matchedTournaments = q
+              ? accessibleTournaments.filter((t) => (t.title || "").toLowerCase().includes(q))
+              : accessibleTournaments;
+            if (matchedTournaments.length === 0) return null;
+            const visibleTournaments = (showAllTournaments || q.length > 0)
+              ? matchedTournaments
+              : matchedTournaments.slice(0, 3);
+            return (
             <div className="rounded-lg bg-white border border-slate-300 p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200">
                 <div className="flex items-center gap-2">
@@ -557,7 +575,7 @@ export default function CommunityHub({
                   </div>
                   <div>
                     <h3 className="text-[14px] font-bold text-slate-900">
-                      Phòng Chat Riêng Từng Giải Đấu ({accessibleTournaments.length})
+                      Phòng Chat Riêng Từng Giải Đấu ({matchedTournaments.length})
                     </h3>
                     <p className="text-[13px] text-slate-500">
                       {user.role === "OWNER" || user.role === "ORGANIZER" || user.role === "ADMIN"
@@ -566,10 +584,19 @@ export default function CommunityHub({
                     </p>
                   </div>
                 </div>
+                {matchedTournaments.length > 3 && !q && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllTournaments((v) => !v)}
+                    className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-sky-50 text-[#0369a1] border border-slate-200 text-[13px] font-bold cursor-pointer transition-colors"
+                  >
+                    {showAllTournaments ? "Thu gọn" : `Xem tất cả (${matchedTournaments.length})`}
+                  </button>
+                )}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                {accessibleTournaments.map((t) => (
+                {visibleTournaments.map((t) => (
                   <button
                     key={t.id}
                     type="button"
@@ -603,7 +630,8 @@ export default function CommunityHub({
                 ))}
               </div>
             </div>
-          )}
+            );
+          })()}
 
           <div className="rounded-lg bg-white border border-slate-300 overflow-hidden">
           {!user ? (

@@ -5,13 +5,16 @@ import com.turfzone.repository.BookingRepository;
 import com.turfzone.util.TimeSlotUtil;
 import com.turfzone.model.MatchResult;
 import com.turfzone.model.MatchmakingPost;
+import com.turfzone.model.Notification;
 import com.turfzone.model.Pitch;
 import com.turfzone.model.Tournament;
 import com.turfzone.model.TournamentTeamEntry;
 import com.turfzone.model.User;
 import com.turfzone.model.UserRole;
+import com.turfzone.repository.BookingRepository;
 import com.turfzone.repository.MatchResultRepository;
 import com.turfzone.repository.MatchmakingPostRepository;
+import com.turfzone.repository.NotificationRepository;
 import com.turfzone.repository.PitchRepository;
 import com.turfzone.repository.TournamentRepository;
 import com.turfzone.repository.UserRepository;
@@ -42,6 +45,7 @@ public class DataInitializer implements CommandLineRunner {
     private final MatchmakingPostRepository matchmakingPostRepository;
     private final MatchResultRepository matchResultRepository;
     private final BookingRepository bookingRepository;
+    private final NotificationRepository notificationRepository;
     private final PasswordEncoder passwordEncoder;
 
     @Override
@@ -63,6 +67,12 @@ public class DataInitializer implements CommandLineRunner {
             seedCompletedTournamentWithResults();
         } catch (Exception e) {
             log.warn("[DataInitializer] Bỏ qua seed giải đã có kết quả do lỗi: {}", e.getMessage());
+        }
+
+        try {
+            seedTournamentNotifications();
+        } catch (Exception e) {
+            log.warn("[DataInitializer] Bỏ qua seed thông báo giải đấu do lỗi: {}", e.getMessage());
         }
 
         try {
@@ -419,6 +429,48 @@ private void seedUsers() {
         ));
 
         log.info("Seeded a COMPLETED tournament with bracket + 3 real match results.");
+    }
+
+    private void seedTournamentNotifications() {
+        boolean hasTournamentNotifs = notificationRepository.findAll().stream()
+                .anyMatch(n -> "TOURNAMENT".equals(n.getType()) || "MATCH".equals(n.getType()) || (n.getTitle() != null && n.getTitle().toLowerCase().contains("giải")));
+        if (hasTournamentNotifs) {
+            return;
+        }
+
+        List<Tournament> allTournaments = tournamentRepository.findAll();
+        if (allTournaments.isEmpty()) {
+            return;
+        }
+
+        List<Notification> notifsToSave = new ArrayList<>();
+        for (Tournament t : allTournaments) {
+            if ("COMPLETED".equals(t.getStatus())) {
+                notifsToSave.add(Notification.builder()
+                        .targetRole("ALL")
+                        .title("🏆 Kết quả giải đấu: " + t.getTitle())
+                        .message("Giải đấu \"" + t.getTitle() + "\" đã kết thúc tốt đẹp. Toàn bộ kết quả và tỷ số các vòng đã được lưu trữ chính thức. Nhấp để xem lại nhánh đấu!")
+                        .type("MATCH")
+                        .link("/?tab=tournaments&tournamentId=" + t.getId())
+                        .build());
+            } else {
+                String pitch = t.getPitchName() != null ? t.getPitchName() : "Đà Nẵng";
+                int teams = t.getTotalTeams() != null ? t.getTotalTeams() : 8;
+                notifsToSave.add(Notification.builder()
+                        .targetRole("ALL")
+                        .title("🏆 Khởi tranh giải đấu: " + t.getTitle())
+                        .message("Giải đấu \"" + t.getTitle() + "\" (" + teams + " đội tại " + pitch + ") đang mở cổng đăng ký. Nhấp để xem chi tiết và đăng ký tham gia ngay!")
+                        .type("TOURNAMENT")
+                        .link("/?tab=tournaments&tournamentId=" + t.getId())
+                        .build());
+            }
+            if (notifsToSave.size() >= 4) break;
+        }
+
+        if (!notifsToSave.isEmpty()) {
+            notificationRepository.saveAll(notifsToSave);
+            log.info("Seeded {} real tournament notifications.", notifsToSave.size());
+        }
     }
 
     /** Node đội trong bracketJson. Phong độ để trống — sẽ được TeamFormService gắn live khi đọc. */

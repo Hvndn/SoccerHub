@@ -5,6 +5,14 @@ import { useRouter } from "next/navigation";
 import SafeImage from "@/components/SafeImage";
 import NavbarAvatar from "@/components/NavbarAvatar";
 import {
+  getRoleNotificationFilters,
+  matchNotificationFilter,
+  getRoleNotificationActionText,
+  resolveRoleNotificationLink,
+  getRoleLabelVietnamese,
+  type NotifFilterKey,
+} from "@/lib/notificationRoleHelper";
+import {
   Home,
   Trophy,
   Building2,
@@ -93,96 +101,87 @@ export default function Navbar({
  clearAllNotifications,
  } = useNotifications(user);
 
-  type NotifFilterKey = "all" | "unread" | "booking" | "tournament" | "system";
   const [notifFilter, setNotifFilter] = useState<NotifFilterKey>("all");
 
+  const roleNotifFilters = useMemo(() => getRoleNotificationFilters(user?.role), [user?.role]);
+
+  useEffect(() => {
+    if (!roleNotifFilters.some((f) => f.id === notifFilter)) {
+      setNotifFilter("all");
+    }
+  }, [roleNotifFilters, notifFilter]);
+
   const filteredNotifications = useMemo(() => {
-    return notifications.filter((n) => {
-      const t = (n.type || "").toUpperCase();
-      if (notifFilter === "all") return true;
-      if (notifFilter === "unread") return !n.read;
-      if (notifFilter === "booking") return t.startsWith("BOOKING");
-      if (notifFilter === "tournament")
-        return ["TOURNAMENT", "MATCH", "BRACKET", "GOAL", "SCHEDULE"].some((k) => t.startsWith(k));
-      return (
-        !t.startsWith("BOOKING") &&
-        !["TOURNAMENT", "MATCH", "BRACKET", "GOAL", "SCHEDULE"].some((k) => t.startsWith(k))
-      );
-    });
+    return notifications.filter((n) => matchNotificationFilter(n, notifFilter));
   }, [notifications, notifFilter]);
 
   const notifCounts = useMemo(() => {
-    const all = notifications.length;
-    const unread = notifications.filter((n) => !n.read).length;
-    const booking = notifications.filter((n) => (n.type || "").toUpperCase().startsWith("BOOKING")).length;
-    const tournament = notifications.filter((n) =>
-      ["TOURNAMENT", "MATCH", "BRACKET", "GOAL", "SCHEDULE"].some((k) => (n.type || "").toUpperCase().startsWith(k))
-    ).length;
-    const system = notifications.filter(
-      (n) =>
-        !(n.type || "").toUpperCase().startsWith("BOOKING") &&
-        !["TOURNAMENT", "MATCH", "BRACKET", "GOAL", "SCHEDULE"].some((k) => (n.type || "").toUpperCase().startsWith(k))
-    ).length;
-    return { all, unread, booking, tournament, system };
+    const counts: Record<NotifFilterKey, number> = {
+      all: notifications.length,
+      unread: notifications.filter((n) => !n.read).length,
+      booking: notifications.filter((n) => matchNotificationFilter(n, "booking")).length,
+      tournament: notifications.filter((n) => matchNotificationFilter(n, "tournament")).length,
+      matchmaking: notifications.filter((n) => matchNotificationFilter(n, "matchmaking")).length,
+      system: notifications.filter((n) => matchNotificationFilter(n, "system")).length,
+    };
+    return counts;
   }, [notifications]);
-
-  const getNotificationActionText = (type?: string) => {
-    const t = (type || "").toUpperCase();
-    if (t.includes("MATCH_INVITE")) return "Xem lời mời & nhận kèo →";
-    if (t.startsWith("BOOKING")) return "Xem lịch đặt sân →";
-    if (t.startsWith("MATCH") || t.includes("COMMUNITY") || t.includes("SOS")) return "Xem chi tiết kèo →";
-    if (t.startsWith("TOURNAMENT") || t.startsWith("BRACKET")) return "Xem giải đấu ngay →";
-    if (t.startsWith("TEAM") || t.startsWith("CLUB")) return "Xem câu lạc bộ →";
-    return "Xem chi tiết →";
-  };
 
   const handleNotificationClick = (notif: any) => {
     if (!notif.read) {
       markSingleRead(notif.id);
     }
     setShowNotifications(false);
-    if (!notif.link) return;
+    const targetLink = resolveRoleNotificationLink(notif.link, notif.type, user?.role);
+    if (!targetLink) return;
 
-    if (/^https?:\/\//i.test(notif.link)) {
-      window.location.href = notif.link;
+    if (/^https?:\/\//i.test(targetLink)) {
+      window.location.href = targetLink;
       return;
     }
 
     try {
-      const url = new URL(notif.link, window.location.origin);
+      const url = new URL(targetLink, window.location.origin);
       const tabParam = url.searchParams.get("tab");
       const tidParam = url.searchParams.get("tournamentId");
       const matchParam = url.searchParams.get("matchId");
+      const isHome = typeof window !== "undefined" && window.location.pathname === "/";
 
       if (tidParam && !isNaN(Number(tidParam))) {
-        setActiveTab("tournaments");
-        window.history.pushState({ tab: "tournaments", tournamentId: tidParam }, "", notif.link);
-        if (onOpenTournament) {
+        if (isHome && onOpenTournament) {
           onOpenTournament(Number(tidParam));
+        } else {
+          window.location.assign(targetLink);
         }
         return;
       }
 
       if (matchParam && !isNaN(Number(matchParam))) {
-        setActiveTab("matchmaking");
-        window.history.pushState({ tab: "matchmaking", matchId: matchParam }, "", notif.link);
-        if (typeof window !== "undefined") {
+        if (isHome) {
+          setActiveTab("matchmaking");
+          window.history.pushState({ tab: "matchmaking", matchId: matchParam }, "", targetLink);
           window.dispatchEvent(
             new CustomEvent("turfzone_highlight_match", { detail: { matchId: Number(matchParam) } })
           );
+        } else {
+          window.location.assign(targetLink);
         }
         return;
       }
 
       if (tabParam) {
-        setActiveTab(tabParam);
-        window.history.pushState({ tab: tabParam }, "", notif.link);
+        if (isHome) {
+          setActiveTab(tabParam);
+          window.history.pushState({ tab: tabParam }, "", targetLink);
+        } else {
+          window.location.assign(targetLink);
+        }
         return;
       }
 
-      router.push(notif.link);
+      router.push(targetLink);
     } catch {
-      router.push(notif.link);
+      router.push(targetLink);
     }
   };
 
@@ -281,8 +280,13 @@ const mobileNav: MobileNavItem[] =
  {/* Light Mode Logo Image */}
  <SafeImage 
  src="/turfzone-logo.png" 
- alt="Turfzone Logo" 
+ alt="TurfZone" 
  className="h-8 sm:h-9 w-auto object-contain transition-transform group-hover:scale-105" 
+ fallback={
+   <span className="text-xl font-black tracking-tight text-slate-900">
+     Turf<span className="text-[#0369a1]">Zone</span>
+   </span>
+ }
  />
  {/* Dark Mode Logo Image */}
  <SafeImage 
@@ -646,6 +650,9 @@ const mobileNav: MobileNavItem[] =
                       <Bell className="w-[18px] h-[18px] text-[#0b4f6c]" />
                     </div>
                     <span className="font-extrabold text-[15px] sm:text-base text-slate-900">Trung Tâm Thông Báo</span>
+                    <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[13px] font-bold border border-slate-200">
+                      {getRoleLabelVietnamese(user?.role)}
+                    </span>
                     {unreadCount > 0 && (
                       <span className="px-2 py-0.5 rounded-full bg-rose-500 text-white text-[13px] font-black">
                         {unreadCount} mới
@@ -669,15 +676,10 @@ const mobileNav: MobileNavItem[] =
                   </div>
                 </div>
 
-                {/* DẢI CHIP LỌC PHÂN LOẠI THÔNG BÁO */}
-                <div className="px-4 sm:px-6 py-2.5 bg-slate-50/60 border-b border-slate-100 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
-                  {[
-                    { id: "all" as const, label: "Tất cả", count: notifCounts.all },
-                    { id: "unread" as const, label: "Chưa đọc", count: notifCounts.unread, isUnread: true },
-                    { id: "booking" as const, label: "Đặt sân & Ca", count: notifCounts.booking },
-                    { id: "tournament" as const, label: "Giải đấu", count: notifCounts.tournament },
-                    { id: "system" as const, label: "Hệ thống", count: notifCounts.system },
-                  ].map((chip) => {
+                {/* DẢI CHIP LỌC PHÂN LOẠI THÔNG BÁO THÍCH ỨNG THEO ROLE */}
+                <div className="px-4 sm:px-6 py-2.5 bg-slate-50/60 border-b border-slate-100 flex items-center gap-1.5 flex-wrap shrink-0">
+                  {roleNotifFilters.map((chip) => {
+                    const count = notifCounts[chip.id] || 0;
                     const isActive = notifFilter === chip.id;
                     return (
                       <button
@@ -691,7 +693,7 @@ const mobileNav: MobileNavItem[] =
                         }`}
                       >
                         <span>{chip.label}</span>
-                        {chip.count > 0 && (
+                        {count > 0 && (
                           <span
                             className={`px-1.5 py-0.5 rounded-full text-[13px] font-mono font-bold ${
                               isActive
@@ -701,7 +703,7 @@ const mobileNav: MobileNavItem[] =
                                 : "bg-slate-100 text-slate-700"
                             }`}
                           >
-                            {chip.count}
+                            {count}
                           </span>
                         )}
                       </button>
@@ -795,7 +797,7 @@ const mobileNav: MobileNavItem[] =
 
                             {notif.link && (
                               <p className="text-[13px] font-bold text-[#0369a1] hover:underline inline-flex items-center gap-1 pt-0.5">
-                                <span>{getNotificationActionText(notif.type)}</span>
+                                <span>{getRoleNotificationActionText(notif.type, user?.role)}</span>
                               </p>
                             )}
 
@@ -1193,8 +1195,13 @@ const mobileNav: MobileNavItem[] =
       <div className="flex items-center space-x-2">
         <SafeImage
           src="/turfzone-logo.png"
-          alt="Turfzone Logo"
+          alt="TurfZone"
           className="h-7 w-auto object-contain"
+          fallback={
+            <span className="text-lg font-black tracking-tight text-slate-900">
+              Turf<span className="text-[#0369a1]">Zone</span>
+            </span>
+          }
         />
       </div>
       <button

@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="710" viewBox="0 0 1040 710">
+  <defs>
+    <marker id="sync-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#111111"/>
+    </marker>
+    <marker id="ret-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M 1 1.5 L 9 5 L 1 8.5" fill="none" stroke="#111111" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <circle cx="95" cy="33" r="8" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
+<line x1="95" y1="41" x2="95" y2="61" stroke="#111111" stroke-width="1.5"/>
+<line x1="83" y1="48" x2="107" y2="48" stroke="#111111" stroke-width="1.5"/>
+<line x1="95" y1="61" x2="86" y2="76" stroke="#111111" stroke-width="1.5"/>
+<line x1="95" y1="61" x2="104" y2="76" stroke="#111111" stroke-width="1.5"/>
+<text x="95" y="93" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#111111">Chủ cụm sân (OWNER)</text>
+<line x1="95" y1="101" x2="95" y2="675" stroke="#444444" stroke-width="1.2" stroke-dasharray="5,4"/>
+<rect x="235.0" y="43" width="150" height="36" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
+<text x="310" y="66" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#111111">:AdminDashboard UI</text>
+<line x1="310" y1="79" x2="310" y2="675" stroke="#444444" stroke-width="1.2" stroke-dasharray="5,4"/>
+<rect x="465.0" y="43" width="140" height="36" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
+<text x="535" y="66" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#111111">:BookingController</text>
+<line x1="535" y1="79" x2="535" y2="675" stroke="#444444" stroke-width="1.2" stroke-dasharray="5,4"/>
+<rect x="690.0" y="43" width="130" height="36" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
+<text x="755" y="66" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#111111">:POSService</text>
+<line x1="755" y1="79" x2="755" y2="675" stroke="#444444" stroke-width="1.2" stroke-dasharray="5,4"/>
+<rect x="890.0" y="43" width="130" height="36" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
+<text x="955" y="66" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#111111">:MySQL 8.0</text>
+<line x1="955" y1="79" x2="955" y2="675" stroke="#444444" stroke-width="1.2" stroke-dasharray="5,4"/>
+<rect x="304.0" y="115" width="12" height="530" fill="#ffffff" stroke="#111111" stroke-width="1.3"/>
+<rect x="529.0" y="145" width="12" height="90" fill="#ffffff" stroke="#111111" stroke-width="1.3"/>
+<rect x="949.0" y="170" width="12" height="45" fill="#ffffff" stroke="#111111" stroke-width="1.3"/>
+<line x1="101" y1="120" x2="304" y2="120" stroke="#111111" stroke-width="1.3"  marker-end="url(#sync-arrow)"/>
+<rect x="83.8" y="101" width="237.4" height="15" fill="#ffffff" opacity="0.9"/>
+<text x="202.5" y="113" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#111111">1 : Nhấn Check-in vào đá trên thẻ sân</text>
+<line x1="316" y1="150" x2="529" y2="150" stroke="#111111" stroke-width="1.3"  marker-end="url(#sync-arrow)"/>
+<rect x="313.1" y="131" width="218.8" height="15" fill="#ffffff" opacity="0.9"/>
+<text x="422.5" y="143" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#111111">2 : PUT /bookings/{id}/start-match</text>
+<line x1="541" y1="175" x2="949" y2="175" stroke="#111111" stroke-width="1.3"  marker-end="url(#sync-arrow)"/>
+<rect x="620.1" y="156" width="249.8" height="15" fill="#ffffff" opacity="0.9"/>
+<text x="745.0" y="168" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#111111">3 : UPDATE status = PLAYING, start_time</text>
+<line x1="949" y1="205" x2="541" y2="205" stroke="#111111" stroke-width="1.3" stroke-dasharray="5,4" marker-end="url(#ret-arrow)"/>
+<rect x="669.7" y="186" width="150.6" height="15" fill="#ffffff" opacity="0.9"/>
+<text x="745.0" y="198" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#111111">3.1 : Xác nhận cập nhật</text>
+<line x1="529" y1="230" x2="316" y2="230" stroke="#111111" stroke-width="1.3" stroke-dasharray="5,4" marker-end="url(#ret-arrow)"/>
+<rect x="310.0" y="211" width="225.0" height="15" fill="#ffffff" opacity="0.9"/>
+<text x="422.5" y="223" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#111111">3.2 : 200 OK (Khởi chạy Live Timer)</text>
+<polyline points="316,248 350,248 350,272 318,272" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#sync-arrow)"/>
+<rect x="354" y="250" width="181.6" height="16" fill="#ffffff" opacity="0.9"/>
+<text x="358" y="262" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#111111">Đếm giờ thi đấu Live (mm:ss)</text>
+<rect x="45" y="290" width="955" height="165" fill="none" stroke="#111111" stroke-width="1.4"/>
+<polygon points="45,290 194.2,290 194.2,306 184.2,314 45,314" fill="#ffffff" stroke="#111111" stroke-width="1.3"/>
+<text x="53" y="306" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#111111">alt Dịch vụ Canteen</text>
+<text x="55" y="332" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#111111">[Có phát sinh nước uống / dịch vụ]</text>
+<line x1="45" y1="395" x2="1000" y2="395" stroke="#111111" stroke-width="1.2" stroke-dasharray="6,4"/>
+<text x="55" y="413" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#111111">[Không phát sinh thêm]</text>
+<rect x="529.0" y="345" width="12" height="40" fill="#ffffff" stroke="#111111" stroke-width="1.3"/>
+<rect x="949.0" y="358" width="12" height="24" fill="#ffffff" stroke="#111111" stroke-width="1.3"/>
+<line x1="101" y1="348" x2="304" y2="348" stroke="#111111" stroke-width="1.3"  marker-end="url(#sync-arrow)"/>
+<rect x="99.3" y="329" width="206.4" height="15" fill="#ffffff" opacity="0.9"/>
+<text x="202.5" y="341" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#111111">4 : Chọn mặt hàng Canteen inline</text>
+<line x1="316" y1="362" x2="529" y2="362" stroke="#111111" stroke-width="1.3"  marker-end="url(#sync-arrow)"/>
+<rect x="297.6" y="343" width="249.8" height="15" fill="#ffffff" opacity="0.9"/>
+<text x="422.5" y="355" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#111111">4.1 : POST /bookings/{id}/canteen-items</text>
+<line x1="541" y1="378" x2="949" y2="378" stroke="#111111" stroke-width="1.3"  marker-end="url(#sync-arrow)"/>
+<rect x="648.0" y="359" width="194.0" height="15" fill="#ffffff" opacity="0.9"/>
+<text x="745.0" y="371" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#111111">4.2 : Lưu đơn hàng &amp; cộng tiền</text>
+<polyline points="316,412 350,412 350,434 318,434" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#sync-arrow)"/>
+<rect x="354" y="414" width="150.6" height="16" fill="#ffffff" opacity="0.9"/>
+<text x="358" y="426" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#111111">Giữ nguyên tiền sân gốc</text>
+<rect x="529.0" y="485" width="12" height="140" fill="#ffffff" stroke="#111111" stroke-width="1.3"/>
+<rect x="749.0" y="515" width="12" height="90" fill="#ffffff" stroke="#111111" stroke-width="1.3"/>
+<rect x="949.0" y="550" width="12" height="40" fill="#ffffff" stroke="#111111" stroke-width="1.3"/>
+<line x1="101" y1="470" x2="304" y2="470" stroke="#111111" stroke-width="1.3"  marker-end="url(#sync-arrow)"/>
+<rect x="102.39999999999999" y="451" width="200.20000000000002" height="15" fill="#ffffff" opacity="0.9"/>
+<text x="202.5" y="463" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#111111">5 : Bấm Checkout &amp; Tất toán POS</text>
+<line x1="316" y1="495" x2="529" y2="495" stroke="#111111" stroke-width="1.3"  marker-end="url(#sync-arrow)"/>
+<rect x="319.3" y="476" width="206.4" height="15" fill="#ffffff" opacity="0.9"/>
+<text x="422.5" y="488" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#111111">6 : POST /bookings/{id}/checkout</text>
+<line x1="541" y1="520" x2="749" y2="520" stroke="#111111" stroke-width="1.3"  marker-end="url(#sync-arrow)"/>
+<rect x="507.7" y="501" width="274.6" height="15" fill="#ffffff" opacity="0.9"/>
+<text x="645.0" y="513" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#111111">7 : settleInvoice(tiền sân + Canteen - cọc)</text>
+<line x1="761" y1="555" x2="949" y2="555" stroke="#111111" stroke-width="1.3"  marker-end="url(#sync-arrow)"/>
+<rect x="720.8" y="536" width="268.40000000000003" height="15" fill="#ffffff" opacity="0.9"/>
+<text x="855.0" y="548" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#111111">8 : UPDATE status = COMPLETED, total_price</text>
+<line x1="949" y1="585" x2="761" y2="585" stroke="#111111" stroke-width="1.3" stroke-dasharray="5,4" marker-end="url(#ret-arrow)"/>
+<rect x="745.6" y="566" width="218.8" height="15" fill="#ffffff" opacity="0.9"/>
+<text x="855.0" y="578" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#111111">8.1 : Lưu hóa đơn &amp; doanh thu ngày</text>
+<line x1="749" y1="605" x2="541" y2="605" stroke="#111111" stroke-width="1.3" stroke-dasharray="5,4" marker-end="url(#ret-arrow)"/>
+<rect x="551.1" y="586" width="187.8" height="15" fill="#ffffff" opacity="0.9"/>
+<text x="645.0" y="598" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#111111">8.2 : Trả về chi tiết hóa đơn</text>
+<line x1="529" y1="625" x2="316" y2="625" stroke="#111111" stroke-width="1.3" stroke-dasharray="5,4" marker-end="url(#ret-arrow)"/>
+<rect x="313.1" y="606" width="218.8" height="15" fill="#ffffff" opacity="0.9"/>
+<text x="422.5" y="618" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#111111">8.3 : 200 OK (Hóa đơn + chia tiền)</text>
+<line x1="304" y1="645" x2="101" y2="645" stroke="#111111" stroke-width="1.3" stroke-dasharray="5,4" marker-end="url(#ret-arrow)"/>
+<rect x="74.5" y="626" width="256.0" height="15" fill="#ffffff" opacity="0.9"/>
+<text x="202.5" y="638" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#111111">9 : Hiển thị hóa đơn POS &amp; trả sân trống</text>
+</svg>

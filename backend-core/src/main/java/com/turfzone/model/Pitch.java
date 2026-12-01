@@ -63,6 +63,9 @@ public class Pitch {
     private Double rating = 5.0;
 
     @Builder.Default
+    private Boolean active = true;
+
+    @Builder.Default
     private String openTime = "14:00";
 
     @Builder.Default

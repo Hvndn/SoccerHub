@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="760" viewBox="0 0 840 760">
+  <defs>
+    <marker id="open-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M 1 1.5 L 9 5 L 1 8.5" fill="none" stroke="#222222" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <circle cx="420" cy="35" r="11" fill="#111111"/>
+<rect x="295.0" y="75.0" width="250" height="40" rx="12" ry="12" fill="#89CFF0" stroke="#222222" stroke-width="1.4"/>
+<text x="420" y="100.0" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="500" fill="#111111">Chọn cụm sân, ngày &amp; ô ca trống</text>
+<rect x="295.0" y="145.0" width="250" height="40" rx="12" ry="12" fill="#89CFF0" stroke="#222222" stroke-width="1.4"/>
+<text x="420" y="170.0" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="500" fill="#111111">Điền thông tin &amp; gửi đặt sân inline</text>
+<polygon points="420,222.0 433.0,235 420,248.0 407.0,235" fill="#89CFF0" stroke="#222222" stroke-width="1.4"/>
+<text x="420" y="264.0" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="600" fill="#111111">Ca sân hợp lệ?</text>
+<rect x="70.0" y="293.0" width="230" height="44" rx="12" ry="12" fill="#89CFF0" stroke="#222222" stroke-width="1.4"/>
+<text x="185" y="311.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="500" fill="#111111">Hiển thị lỗi 409 Conflict</text>
+<text x="185" y="328.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="500" fill="#111111">Gợi ý khung giờ khác / Waitlist</text>
+<polygon points="185,392.0 198.0,405 185,418.0 172.0,405" fill="#89CFF0" stroke="#222222" stroke-width="1.4"/>
+<text x="185" y="434.0" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="600" fill="#111111">Chọn giờ khác?</text>
+<rect x="460.0" y="293.0" width="260" height="44" rx="12" ry="12" fill="#89CFF0" stroke="#222222" stroke-width="1.4"/>
+<text x="590" y="311.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="500" fill="#111111">Lưu đơn PENDING_PAYMENT (15 phút)</text>
+<text x="590" y="328.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="500" fill="#111111">Kết xuất mã động VietQR 50% cọc</text>
+<rect x="465.0" y="375.0" width="250" height="40" rx="12" ry="12" fill="#89CFF0" stroke="#222222" stroke-width="1.4"/>
+<text x="590" y="400.0" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="500" fill="#111111">Quét mã VietQR chuyển khoản cọc</text>
+<polygon points="590,457.0 603.0,470 590,483.0 577.0,470" fill="#89CFF0" stroke="#222222" stroke-width="1.4"/>
+<text x="590" y="499.0" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="600" fill="#111111">Thanh toán thành công?</text>
+<rect x="312.5" y="538.0" width="235" height="44" rx="12" ry="12" fill="#89CFF0" stroke="#222222" stroke-width="1.4"/>
+<text x="430" y="556.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="500" fill="#111111">Cập nhật đơn trạng thái BOOKED</text>
+<text x="430" y="573.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="500" fill="#111111">Gửi thông báo &amp; đồng bộ Chủ sân</text>
+<rect x="610.0" y="538.0" width="200" height="44" rx="12" ry="12" fill="#89CFF0" stroke="#222222" stroke-width="1.4"/>
+<text x="710" y="556.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="500" fill="#111111">Hủy giữ chỗ quá hạn</text>
+<text x="710" y="573.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="500" fill="#111111">Trả ca sân về AVAILABLE</text>
+<polygon points="430,637.0 443.0,650 430,663.0 417.0,650" fill="#89CFF0" stroke="#222222" stroke-width="1.4"/>
+<polygon points="430,682.0 443.0,695 430,708.0 417.0,695" fill="#89CFF0" stroke="#222222" stroke-width="1.4"/>
+<circle cx="430" cy="738" r="13" fill="#ffffff" stroke="#111111" stroke-width="1.8"/>
+<circle cx="430" cy="738" r="8" fill="#111111"/>
+<polyline points="420,46 420,75" fill="none" stroke="#222222" stroke-width="1.35" marker-end="url(#open-arrow)"/>
+<polyline points="420,115 420,145" fill="none" stroke="#222222" stroke-width="1.35" marker-end="url(#open-arrow)"/>
+<polyline points="420,185 420,222" fill="none" stroke="#222222" stroke-width="1.35" marker-end="url(#open-arrow)"/>
+<polyline points="407,235 185,235 185,293" fill="none" stroke="#222222" stroke-width="1.35" marker-end="url(#open-arrow)"/>
+<text x="295" y="228" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="500" fill="#111111">Không (Trùng ca)</text>
+<polyline points="185,337 185,392" fill="none" stroke="#222222" stroke-width="1.35" marker-end="url(#open-arrow)"/>
+<polyline points="172,405 45,405 45,95 295,95" fill="none" stroke="#222222" stroke-width="1.35" marker-end="url(#open-arrow)"/>
+<text x="105" y="398" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="500" fill="#111111">Có</text>
+<polyline points="185,418 185,650 417,650" fill="none" stroke="#222222" stroke-width="1.35" marker-end="url(#open-arrow)"/>
+<text x="205" y="530" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="500" fill="#111111">Không</text>
+<polyline points="433,235 590,235 590,293" fill="none" stroke="#222222" stroke-width="1.35" marker-end="url(#open-arrow)"/>
+<text x="510" y="228" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="500" fill="#111111">Có</text>
+<polyline points="590,337 590,375" fill="none" stroke="#222222" stroke-width="1.35" marker-end="url(#open-arrow)"/>
+<polyline points="590,415 590,457" fill="none" stroke="#222222" stroke-width="1.35" marker-end="url(#open-arrow)"/>
+<polyline points="577,470 430,470 430,538" fill="none" stroke="#222222" stroke-width="1.35" marker-end="url(#open-arrow)"/>
+<text x="500" y="463" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="500" fill="#111111">Có</text>
+<polyline points="603,470 710,470 710,538" fill="none" stroke="#222222" stroke-width="1.35" marker-end="url(#open-arrow)"/>
+<text x="670" y="463" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="500" fill="#111111">Quá hạn / Hủy</text>
+<polyline points="430,582 430,637" fill="none" stroke="#222222" stroke-width="1.35" marker-end="url(#open-arrow)"/>
+<polyline points="430,663 430,682" fill="none" stroke="#222222" stroke-width="1.35" marker-end="url(#open-arrow)"/>
+<polyline points="710,582 710,695 443,695" fill="none" stroke="#222222" stroke-width="1.35" marker-end="url(#open-arrow)"/>
+<polyline points="430,708 430,725" fill="none" stroke="#222222" stroke-width="1.35" marker-end="url(#open-arrow)"/>
+</svg>

@@ -61,6 +61,8 @@ export interface Court {
   maxPlayers?: number;
   bookingData?: CourtBookingData;
   maintenanceReason?: string;
+  supportedTypes?: ('san5' | 'san7' | 'san11' | 'futsal')[];
+  subPitches?: string[];
 }
 
 export const CANTEEN_CATALOG = [
@@ -144,12 +146,26 @@ export default function MultiSportArena({
  const [matchQueues, setMatchQueues] = useState<MatchQueue[]>([]);
  const [loadingMatches, setLoadingMatches] = useState(true);
 
- const fieldKind = (p: any): Court['fieldType'] => {
- const t = `${(p.pitchTypes || []).join(' ')} ${p.type || ''}`;
+ const detectSubPitchType = (label: string): Court['fieldType'] => {
+ const t = label || '';
  if (/futsal|gỗ|go /i.test(t)) return 'futsal';
  if (/11/i.test(t)) return 'san11';
  if (/(^|\D)5(\D|$)/i.test(t)) return 'san5';
  return 'san7';
+ };
+
+ const fieldKind = (p: any): Court['fieldType'] => {
+ return detectSubPitchType(`${(p.pitchTypes || []).join(' ')} ${p.type || ''}`);
+ };
+
+ const getSupportedTypes = (p: any): Court['fieldType'][] => {
+ const list: string[] = Array.isArray(p.pitchTypes) && p.pitchTypes.length > 0
+   ? p.pitchTypes
+   : (p.type ? [p.type] : []);
+ if (list.length === 0) return ['san7'];
+ const set = new Set<Court['fieldType']>();
+ list.forEach((item) => set.add(detectSubPitchType(String(item))));
+ return Array.from(set);
  };
 
  const FIELD_LABEL: Record<Court['fieldType'], string> = {
@@ -167,13 +183,17 @@ export default function MultiSportArena({
  const list: any[] = Array.isArray(data) ? data : [];
  setCourts(
  list.map((p) => {
- const kind = fieldKind(p);
+ const supported = getSupportedTypes(p);
+ const kind = supported[0] || fieldKind(p);
+ const rawSubs: string[] = Array.isArray(p.pitchTypes) ? p.pitchTypes.map((x: any) => String(x).trim()).filter(Boolean) : [];
  return {
  id: `P${p.id}`,
  name: p.name || `Cụm sân #${p.id}`,
  fieldType: kind,
- fieldLabel: FIELD_LABEL[kind],
- surface: p.pitchTypes?.length ? p.pitchTypes.map(pitchTypeLabel).join(' · ') : 'Chưa khai báo loại mặt sân',
+ fieldLabel: supported.map((k) => FIELD_LABEL[k]).join(' · '),
+ supportedTypes: supported,
+ subPitches: rawSubs,
+ surface: rawSubs.length ? rawSubs.map(pitchTypeLabel).join(' · ') : 'Chưa khai báo loại mặt sân',
  status: 'available',
  pricePerHour: p.avgPricePerHour ?? 0,
  features: p.amenities?.length ? p.amenities : [],
@@ -464,7 +484,7 @@ Nội dung: ${code} - ${court.bookingData?.customerName || "Tien San"}`;
 
  const filteredCourts = courts.filter(c => {
  if (activeFilter === 'all') return true;
- return c.fieldType === activeFilter;
+ return (c.supportedTypes && c.supportedTypes.includes(activeFilter as any)) || c.fieldType === activeFilter;
  });
 
  return (
@@ -675,32 +695,62 @@ Nội dung: ${code} - ${court.bookingData?.customerName || "Tien San"}`;
                   </div>
                 )}
 
-                {/* Ảnh sân con trực quan */}
-                <div className="w-full h-32 rounded-lg overflow-hidden relative bg-slate-900 mb-2.5 group">
-                  <SafeImage
-                    src={getPitchVisual(court.fieldType).imageUrl}
-                    alt={court.name}
-                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-black/20" />
-                  <div className="absolute top-2 left-2">
-                    <span className={`px-2 py-0.5 rounded text-[12px] font-bold border shadow-xs ${getPitchVisual(court.fieldType).badgeBg} ${getPitchVisual(court.fieldType).badgeText} ${getPitchVisual(court.fieldType).badgeBorder}`}>
-                      {getPitchVisual(court.fieldType).shortLabel}
-                    </span>
-                  </div>
-                  <div className="absolute bottom-2 left-2 right-2 text-white flex items-center justify-between text-[12px]">
-                    <span className="font-mono text-slate-200 font-bold bg-slate-950/70 px-2 py-0.5 rounded">{getPitchVisual(court.fieldType).dimensions}</span>
-                  </div>
-                </div>
+                {/* Ảnh sân con trực quan — đồng bộ theo bộ lọc đang chọn */}
+                {(() => {
+                  const displayType = activeFilter === 'all' ? court.fieldType : (activeFilter as Court['fieldType']);
+                  const visual = getPitchVisual(displayType);
+                  return (
+                    <div className="w-full h-32 rounded-lg overflow-hidden relative bg-slate-900 mb-2.5 group">
+                      <SafeImage
+                        src={visual.imageUrl}
+                        alt={court.name}
+                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-black/20" />
+                      <div className="absolute top-2 left-2">
+                        <span className={`px-2 py-0.5 rounded text-[13px] font-bold border shadow-xs ${visual.badgeBg} ${visual.badgeText} ${visual.badgeBorder}`}>
+                          {visual.shortLabel}
+                        </span>
+                      </div>
+                      <div className="absolute bottom-2 left-2 right-2 text-white flex items-center justify-between text-[13px]">
+                        <span className="font-mono text-slate-200 font-bold bg-slate-950/70 px-2 py-0.5 rounded">{visual.dimensions}</span>
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 <h3 className="font-bold text-sm text-slate-900 line-clamp-1 mb-1 flex items-center gap-1.5">
                   <span>{court.name}</span>
                   <Camera className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                 </h3>
 
-                <div className="text-[13px] text-slate-500 space-y-1 mb-3">
-                  <div>⚽ <span className="font-semibold text-slate-700">{court.fieldLabel}</span></div>
-                  <div>🌱 {court.surface}</div>
+                <div className="text-[13px] text-slate-500 space-y-1.5 mb-3">
+                  <div>
+                    ⚽ <span className="font-semibold text-slate-700">
+                      {activeFilter === 'all' ? court.fieldLabel : FIELD_LABEL[activeFilter as Court['fieldType']]}
+                    </span>
+                  </div>
+                  {court.subPitches && court.subPitches.length > 0 ? (
+                    <div className="flex flex-wrap gap-1 pt-0.5">
+                      {court.subPitches.map((sp) => {
+                        const matchedFilter = activeFilter === 'all' || detectSubPitchType(sp) === activeFilter;
+                        return (
+                          <span
+                            key={sp}
+                            className={`px-2 py-0.5 rounded-md text-[13px] font-semibold border ${
+                              matchedFilter
+                                ? 'bg-sky-50 text-[#0369a1] border-sky-200'
+                                : 'bg-slate-50 text-slate-500 border-slate-200'
+                            }`}
+                          >
+                            {pitchTypeLabel(sp)}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div>🌱 {court.surface}</div>
+                  )}
                 </div>
 
                 {/* Features tags */}

@@ -54,7 +54,7 @@ export default function NotificationsPage() {
         }}
       />
 
-      <main className="flex-1 max-w-[1000px] w-full mx-auto px-3 sm:px-6 xl:px-8 pt-3 sm:pt-4 pb-28 lg:pb-14 space-y-4 sm:space-y-5">
+      <main className="flex-1 max-w-[1720px] w-full mx-auto px-4 sm:px-6 lg:px-8 xl:px-12 pt-3 sm:pt-4 pb-28 lg:pb-14 space-y-4 sm:space-y-5">
         {/* Tiêu đề trang */}
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-2.5 min-w-0">

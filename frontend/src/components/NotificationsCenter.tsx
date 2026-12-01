@@ -13,29 +13,14 @@ import {
   Sparkles,
 } from "lucide-react";
 import { formatNotifTime, type AppNotification } from "@/lib/useNotifications";
-
-type FilterKey = "all" | "unread" | "booking" | "tournament" | "system";
-
-const FILTERS: { id: FilterKey; label: string }[] = [
-  { id: "all", label: "Tất cả" },
-  { id: "unread", label: "Chưa đọc" },
-  { id: "booking", label: "Đặt sân" },
-  { id: "tournament", label: "Giải đấu" },
-  { id: "system", label: "Hệ thống" },
-];
-
-function matchFilter(n: AppNotification, f: FilterKey): boolean {
-  const t = (n.type || "").toUpperCase();
-  if (f === "all") return true;
-  if (f === "unread") return !n.read;
-  if (f === "booking") return t.startsWith("BOOKING");
-  if (f === "tournament")
-    return ["TOURNAMENT", "MATCH", "BRACKET", "GOAL", "SCHEDULE"].some((k) => t.startsWith(k));
-  return (
-    !t.startsWith("BOOKING") &&
-    !["TOURNAMENT", "MATCH", "BRACKET", "GOAL", "SCHEDULE"].some((k) => t.startsWith(k))
-  );
-}
+import { useAuth } from "@/context/AuthContext";
+import {
+  getRoleNotificationFilters,
+  matchNotificationFilter,
+  getRoleNotificationActionText,
+  resolveRoleNotificationLink,
+  type NotifFilterKey,
+} from "@/lib/notificationRoleHelper";
 
 function TypeIcon({ type }: { type: string }) {
   const t = (type || "").toUpperCase();
@@ -84,19 +69,22 @@ export default function NotificationsCenter({
   onMarkRead,
 }: NotificationsCenterProps) {
   const router = useRouter();
-  const [filter, setFilter] = useState<FilterKey>("all");
+  const { user } = useAuth();
+  const [filter, setFilter] = useState<NotifFilterKey>("all");
+  const roleFilters = useMemo(() => getRoleNotificationFilters(user?.role), [user?.role]);
 
   const filtered = useMemo(
-    () => notifications.filter((n) => matchFilter(n, filter)),
+    () => notifications.filter((n) => matchNotificationFilter(n, filter)),
     [notifications, filter]
   );
   const unread = useMemo(() => notifications.filter((n) => !n.read).length, [notifications]);
 
   const openLink = (n: AppNotification) => {
     if (!n.read) onMarkRead?.(n.id);
-    if (!n.link) return;
-    if (/^https?:\/\//i.test(n.link)) window.location.href = n.link;
-    else window.location.assign(n.link);
+    const target = resolveRoleNotificationLink(n.link, n.type, user?.role);
+    if (!target) return;
+    if (/^https?:\/\//i.test(target)) window.location.href = target;
+    else window.location.assign(target);
   };
 
   return (
@@ -107,7 +95,7 @@ export default function NotificationsCenter({
       {/* Bộ lọc theo loại + đánh dấu đã đọc hết */}
       <div className="px-3 sm:px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0 flex-wrap">
-          {FILTERS.map((f) => (
+          {roleFilters.map((f) => (
             <button
               key={f.id}
               type="button"
@@ -200,7 +188,7 @@ export default function NotificationsCenter({
                           }}
                           className="text-[14px] font-bold text-[#0b4f6c] hover:underline flex items-center gap-1 cursor-pointer"
                         >
-                          <span>Xem chi tiết giải đấu →</span>
+                          <span>{getRoleNotificationActionText(n.type, user?.role)}</span>
                         </button>
                       )}
                       {!n.read && onMarkRead && (

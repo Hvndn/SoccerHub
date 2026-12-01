@@ -430,6 +430,8 @@ export interface TournamentBracketData {
   drawnAt: string;
   method: string;
   teamCount: number;
+  groupCount?: number;
+  groups?: Array<{ name: string; letter?: string; teams: Array<{ name: string; form?: string | null }> }>;
   rounds: BracketRound[];
 }
 
@@ -509,11 +511,19 @@ export async function batchApproveTeamsByLevel(
   }
 }
 
-/** Bốc thăm chia cặp thật — cần đăng nhập ORGANIZER/ADMIN. */export async function drawTournamentBracket(tournamentId: number): Promise<{ message: string; bracket: TournamentBracketData }> {
+/** Bốc thăm chia cặp thật — cần đăng nhập ORGANIZER/ADMIN. */
+export async function drawTournamentBracket(
+  tournamentId: number,
+  options?: { groupSize?: 3 | 4 | null; aiSeeding?: boolean; seedingCriteria?: string }
+): Promise<{ message: string; bracket: TournamentBracketData }> {
   try {
+    const payload: Record<string, unknown> = {};
+    if (options?.groupSize) payload.groupSize = options.groupSize;
+    if (options?.aiSeeding !== undefined) payload.aiSeeding = options.aiSeeding;
+    if (options?.seedingCriteria) payload.seedingCriteria = options.seedingCriteria;
     const body = await apiRequest<{ message: string; bracket: TournamentBracketData }>(
       `/api/v1/tournaments/${tournamentId}/draw`,
-      { method: 'POST', body: JSON.stringify({}) }
+      { method: 'POST', body: JSON.stringify(payload) }
     );
     await fetchTournaments(true);
     return body;
@@ -547,6 +557,8 @@ export interface ScheduleInput {
   startHour?: number;
   /** Độ dài mỗi trận phút (mặc định 120). */
   matchMinutes?: number;
+  /** Danh sách sân con dùng để xoay vòng xếp lịch (vd: ["Sân A1", "Sân A2"]). */
+  subPitches?: string[];
 }
 
 export interface ScheduleResult {

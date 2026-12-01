@@ -4,10 +4,14 @@ import com.turfzone.dto.CreatePitchRequest;
 import com.turfzone.model.Pitch;
 import com.turfzone.model.User;
 import com.turfzone.model.UserRole;
+import com.turfzone.repository.BookingRepository;
+import com.turfzone.repository.BookingWaitlistRepository;
+import com.turfzone.repository.CanteenItemRepository;
 import com.turfzone.repository.PitchRepository;
 import com.turfzone.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -19,6 +23,9 @@ public class PitchService {
 
     private final PitchRepository pitchRepository;
     private final UserRepository userRepository;
+    private final BookingRepository bookingRepository;
+    private final BookingWaitlistRepository bookingWaitlistRepository;
+    private final CanteenItemRepository canteenItemRepository;
 
     public Pitch createPitch(CreatePitchRequest req, User owner) {
         if (req.getName() == null || req.getName().trim().isEmpty()) {
@@ -204,7 +211,24 @@ public class PitchService {
     }
 
     public List<Pitch> getAllPitches() {
-        return pitchRepository.findAll();
+        return getAllPitches(false);
+    }
+
+    public List<Pitch> getAllPitches(boolean includeInactive) {
+        List<Pitch> all = pitchRepository.findAll();
+        if (includeInactive) {
+            return all;
+        }
+        return all.stream()
+                .filter(p -> p.getActive() == null || Boolean.TRUE.equals(p.getActive()))
+                .toList();
+    }
+
+    public Pitch setPitchActive(Long id, boolean active, User actor) {
+        Pitch pitch = getPitchById(id);
+        assertCanManage(pitch, actor);
+        pitch.setActive(active);
+        return pitchRepository.save(pitch);
     }
 
     public List<Pitch> getPitchesByOwner(User owner) {
@@ -217,12 +241,30 @@ public class PitchService {
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy cụm sân bóng đá với mã ID: " + id));
     }
 
+    @Transactional
     public void deletePitch(Long id, User owner) {
         Pitch pitch = getPitchById(id);
         // Dùng chung quy tắc với assertCanManage: cụm sân CHƯA có chủ sở hữu
         // chỉ Quản Trị viên được xoá (trước đây điều kiện bị bỏ qua khi ownerId = null
         // nên mọi OWNER đều xoá được).
         assertCanManage(pitch, owner);
+
+        var bookings = bookingRepository.findByPitchId(id);
+        if (bookings != null && !bookings.isEmpty()) {
+            throw new IllegalArgumentException(
+                "Cụm sân đã có " + bookings.size() + " đơn đặt sân, không thể xóa cứng để bảo toàn lịch sử đối soát. Vui lòng chuyển sang Ngừng Hoạt Động."
+            );
+        }
+
+        var waitlists = bookingWaitlistRepository.findByPitchIdOrderByCreatedAtDesc(id);
+        if (waitlists != null && !waitlists.isEmpty()) {
+            bookingWaitlistRepository.deleteAll(waitlists);
+        }
+        var canteenItems = canteenItemRepository.findByPitchIdOrderByNameAsc(id);
+        if (canteenItems != null && !canteenItems.isEmpty()) {
+            canteenItemRepository.deleteAll(canteenItems);
+        }
+
         pitchRepository.delete(pitch);
     }
 

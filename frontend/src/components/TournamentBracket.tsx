@@ -175,7 +175,7 @@ const [addCount, setAddCount] = useState("4");
  return () => cancelAnimationFrame(raf);
  }, [confirmDraw, confirmSimulate, confirmStageSimulate, confirmUndo]);
  const [simulateBusy, setSimulateBusy] = useState(false);
- const [lottery, setLottery] = useState<{ pairs: { matchId: string; teamA: string; teamB: string }[]; byes: string[] } | null>(null);
+ const [lottery, setLottery] = useState<{ pairs: { matchId: string; teamA: string; teamB: string }[]; byes: string[]; groups?: any[] } | null>(null);
 
  // Tự cuộn mượt tới sân khấu bốc thăm khi lễ bốc thăm bắt đầu
  useEffect(() => {
@@ -639,7 +639,7 @@ const [addCount, setAddCount] = useState("4");
  .filter((m) => m.status === "SCHEDULED" && m.teamA && m.teamB)
  .map((m) => ({ matchId: m.matchId, teamA: m.teamA!.name, teamB: m.teamB!.name }));
  const byes = r1.filter((m) => m.status === "BYE" && m.bye).map((m) => m.bye!.name);
- setLottery({ pairs, byes });
+ setLottery({ pairs, byes, groups: (res.bracket as any)?.groups });
  setConfirmDraw(false);
  // Tai lai giai de cay nhanh dau (bracketJson moi) hien ngay, khong can F5
  const updated = await refreshTournamentInCache(selected.id);
@@ -969,7 +969,7 @@ const [addCount, setAddCount] = useState("4");
  return (
  <div key={i}>
  {i === 1 && <div className="border-t border-slate-200 " />}
- <div className={`p-3 flex justify-between items-center gap-2 ${t?.tbd ? "text-slate-500 italic" : isWinner ? "text-sky-900 font-black" : "text-slate-700 font-bold"}`}>
+ <div className={`p-3 flex justify-between items-center gap-2 ${t?.tbd ? "text-slate-500 font-semibold" : isWinner ? "text-sky-900 font-black" : "text-slate-700 font-bold"}`}>
  <span className="truncate flex items-center gap-1">{t?.name ?? "?"}{isWinner ? " 👑" : ""}{myTeam && t?.name === myTeam.teamName && <span className="px-1.5 py-0.2 rounded bg-sky-200 text-sky-900 font-black text-[13px]">Đội bạn</span>}</span>
  {t && !t.tbd && (t.record || t.form) && (
  <span className="font-mono text-[14px] text-slate-500 shrink-0">{t.record ?? t.form}</span>
@@ -1885,7 +1885,8 @@ const [addCount, setAddCount] = useState("4");
         <span>Bảng Xếp Hạng</span>
       </button>
 
-      {/* 4. Đội Bóng Của Tôi (Dành riêng cho Cầu thủ / Đội trưởng) */}
+      {/* 4. Đội Bóng Của Tôi (Chỉ hiển thị cho Cầu thủ / Đội trưởng / Khách, ẩn với OWNER/ORGANIZER/ADMIN) */}
+      {!(authUser?.role === "OWNER" || authUser?.role === "ORGANIZER" || authUser?.role === "ADMIN") && (
       <button
         type="button"
         onClick={() => { setSelectedMatchDetail(null); setActiveTab("my_team"); }}
@@ -1898,7 +1899,7 @@ const [addCount, setAddCount] = useState("4");
         <Users className="w-4 h-4" />
         <span>Đội Bóng Của Tôi</span>
         {myTeam && (
-          <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+          <span className={`px-2 py-0.5 rounded-full text-[13px] font-bold ${
             myTeam.registrationStatus === "CONFIRMED"
               ? "bg-emerald-100 text-emerald-800"
               : "bg-amber-100 text-amber-900"
@@ -1907,6 +1908,7 @@ const [addCount, setAddCount] = useState("4");
           </span>
         )}
       </button>
+      )}
 
       {/* 5. Trao Đổi & Thảo Luận Giải Đấu (Chỉ hiển thị cho BTC hoặc Cầu thủ có đội tham gia) */}
       {canAccessTournamentChat && (
@@ -1986,6 +1988,7 @@ const [addCount, setAddCount] = useState("4");
           tournamentTitle={selected?.title}
           pairs={lottery.pairs}
           byes={lottery.byes}
+          groups={lottery.groups}
           format={selected?.format}
           teams={selected?.teams}
           onDone={async () => {
@@ -2014,7 +2017,7 @@ const [addCount, setAddCount] = useState("4");
         <>
           
           {/* TAB 4: ĐỘI BÓNG CỦA TÔI (DÀNH CHO CẦU THỦ / ĐỘI TRƯỞNG / KHÁN GIẢ) */}
-          {activeTab === "my_team" && selected && (
+          {!(authUser?.role === "OWNER" || authUser?.role === "ORGANIZER" || authUser?.role === "ADMIN") && activeTab === "my_team" && selected && (
             <div className="space-y-4 animate-fade-in">
               {/* 1. Lời mời tham gia giải (nếu email của Cầu thủ có trong danh sách mời và chưa đăng ký đội) */}
      {isInvited && !myTeam && !isClosed && (
@@ -2549,7 +2552,7 @@ const [addCount, setAddCount] = useState("4");
 
               {/* DANH SÁCH CÁC CẶP ĐẤU THEO VÒNG */}
               {(!bracket?.rounds || bracket.rounds.length === 0) ? (
-                <div className="py-12 text-center text-slate-500 text-sm italic bg-slate-50 rounded-2xl border border-dashed border-slate-200">
+                <div className="py-12 text-center text-slate-500 text-sm font-medium bg-slate-50 rounded-2xl border border-dashed border-slate-200">
                   Ban tổ chức chưa tiến hành xếp lịch thi đấu vòng tròn.
                 </div>
               ) : (
@@ -2923,12 +2926,12 @@ const [addCount, setAddCount] = useState("4");
                     <span className="text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">Dự kiến</span>
                   </div>
                   <div className="space-y-1">
-                    <div className={`p-2 rounded-lg flex items-center justify-between ${m.hasRealA ? "bg-sky-50 font-black text-sky-900 border border-sky-200" : "bg-slate-50 text-slate-500 italic"}`}>
+                    <div className={`p-2 rounded-lg flex items-center justify-between ${m.hasRealA ? "bg-sky-50 font-black text-sky-900 border border-sky-200" : "bg-slate-50 text-slate-500 font-semibold"}`}>
                       <span className="truncate">⚽ {m.teamA}</span>
                       {m.hasRealA && <span className="text-[14px] bg-sky-200 text-sky-800 px-1.5 py-0.2 rounded font-bold">Đã nộp</span>}
                     </div>
                     <div className="text-center font-mono font-bold text-slate-300 text-[14px]">VS</div>
-                    <div className={`p-2 rounded-lg flex items-center justify-between ${m.hasRealB ? "bg-sky-50 font-black text-sky-900 border border-sky-200" : "bg-slate-50 text-slate-500 italic"}`}>
+                    <div className={`p-2 rounded-lg flex items-center justify-between ${m.hasRealB ? "bg-sky-50 font-black text-sky-900 border border-sky-200" : "bg-slate-50 text-slate-500 font-semibold"}`}>
                       <span className="truncate">⚽ {m.teamB}</span>
                       {m.hasRealB && <span className="text-[14px] bg-sky-200 text-sky-800 px-1.5 py-0.2 rounded font-bold">Đã nộp</span>}
                     </div>
@@ -2948,7 +2951,7 @@ const [addCount, setAddCount] = useState("4");
                     <span>{m.matchId}</span>
                     <span className="text-[#0369a1] bg-sky-50 px-2 py-0.5 rounded border border-sky-200">Tranh vé</span>
                   </div>
-                  <div className="space-y-1 text-slate-500 italic text-[14px]">
+                  <div className="space-y-1 text-slate-500 font-semibold text-[14px]">
                     <div className="p-2 rounded-lg bg-slate-50 truncate">👑 {m.teamA}</div>
                     <div className="text-center font-mono font-bold text-slate-300">VS</div>
                     <div className="p-2 rounded-lg bg-slate-50 truncate">👑 {m.teamB}</div>
@@ -3720,7 +3723,7 @@ const [addCount, setAddCount] = useState("4");
     </p>
    </div>
   ) : (
-   <p className="text-[13px] text-slate-500 italic">
+   <p className="text-[13px] text-slate-500 font-semibold">
     Trận đấu chưa nhập kết quả chính thức. Tổ trọng tài và ban tổ chức sẽ ghi nhận tỷ số trực tiếp sau khi trận đấu khép lại.
    </p>
   )}
@@ -3730,15 +3733,15 @@ const [addCount, setAddCount] = useState("4");
  <div className="grid grid-cols-3 gap-4 pt-6 text-center text-[13px] text-slate-700">
   <div className="space-y-8">
    <div className="font-bold">ĐẠI DIỆN ĐỘI A</div>
-   <div className="italic text-slate-400 font-mono text-[13px]">(Ký & ghi rõ họ tên)</div>
+   <div className="not-italic text-slate-400 font-mono text-[13px]">(Ký & ghi rõ họ tên)</div>
   </div>
   <div className="space-y-8">
    <div className="font-bold">ĐẠI DIỆN ĐỘI B</div>
-   <div className="italic text-slate-400 font-mono text-[13px]">(Ký & ghi rõ họ tên)</div>
+   <div className="not-italic text-slate-400 font-mono text-[13px]">(Ký & ghi rõ họ tên)</div>
   </div>
   <div className="space-y-8">
    <div className="font-bold">TRỌNG TÀI CHÍNH</div>
-   <div className="italic text-slate-400 font-mono text-[13px]">(Ký & ghi rõ họ tên)</div>
+   <div className="not-italic text-slate-400 font-mono text-[13px]">(Ký & ghi rõ họ tên)</div>
   </div>
  </div>
 

@@ -27,6 +27,8 @@ import {
   Sparkles,
   ExternalLink,
   Heart,
+  Send,
+  MessageCircle,
 } from "lucide-react";
 import PitchInteractiveMap from "./PitchInteractiveMap";
 import { apiRequest } from "@/lib/api";
@@ -154,6 +156,9 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
   const [selectedClubName, setSelectedClubName] = useState<string>("");
   const [customClubName, setCustomClubName] = useState<string>("");
   const [fullDayBooking, setFullDayBooking] = useState(false);
+  const [selectedChatClubId, setSelectedChatClubId] = useState<string>("");
+  const [sendingClubChat, setSendingClubChat] = useState(false);
+  const [clubChatSentTarget, setClubChatSentTarget] = useState<string | null>(null);
 
   const fixedSlotDuration = useMemo(() => {
     return pitchDetails?.slotDurationMinutes || pitch?.slotDurationMinutes || 120;
@@ -361,9 +366,32 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
     const text = generateZaloMessage();
     if (typeof navigator !== "undefined" && navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text);
-      showToast("✓ Đã sao chép tin nhắn ca đá! Hãy dán vào Zalo/Messenger của đội.");
+      showToast("✓ Đã sao chép tin nhắn ca đá!");
     } else {
       showToast("Vui lòng chọn và sao chép văn bản lời nhắn bên dưới.");
+    }
+  };
+
+  const sendToClubChat = async () => {
+    const content = generateZaloMessage();
+    const club = myClubs.find((c: any) => String(c.id || c.name) === selectedChatClubId) || myClubs[0];
+    const channel = club
+      ? `club_${club.id || club.name.replace(/\s+/g, "_")}`
+      : "keo-nhanh";
+    const targetLabel = club ? `CLB ${club.name}` : "Kênh Cộng Đồng";
+
+    setSendingClubChat(true);
+    try {
+      await apiRequest("/api/v1/chat/messages", {
+        method: "POST",
+        body: JSON.stringify({ channel, content }),
+      });
+      setClubChatSentTarget(targetLabel);
+      showToast(`✓ Đã gửi thông báo ca đá vào Phòng Chat ${targetLabel}!`);
+    } catch (err: any) {
+      showToast(err?.message || "Không gửi được vào phòng chat, bạn có thể sao chép nhanh.");
+    } finally {
+      setSendingClubChat(false);
     }
   };
 
@@ -1353,14 +1381,67 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
                   {generateZaloMessage()}
                 </div>
 
-                <button
-                  type="button"
-                  onClick={copyZaloMessage}
-                  className="w-full py-2 px-3 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[13px] flex items-center justify-center gap-1.5 cursor-pointer transition-colors shadow-xs"
-                >
-                  <Copy className="w-4 h-4" />
-                  <span>Sao Chép Lời Nhắn Gửi Nhóm Zalo</span>
-                </button>
+                {myClubs.length > 1 && (
+                  <div className="flex items-center gap-2">
+                    <span className="text-[13px] font-semibold text-slate-600 shrink-0">Chọn CLB:</span>
+                    <select
+                      value={selectedChatClubId || String(myClubs[0]?.id || myClubs[0]?.name || "")}
+                      onChange={(e) => {
+                        setSelectedChatClubId(e.target.value);
+                        setClubChatSentTarget(null);
+                      }}
+                      className="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-[13px] font-bold text-slate-800"
+                    >
+                      {myClubs.map((c: any) => (
+                        <option key={c.id || c.name} value={String(c.id || c.name)}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={sendingClubChat}
+                    onClick={sendToClubChat}
+                    className="flex-1 py-2 px-3 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[13px] flex items-center justify-center gap-1.5 cursor-pointer transition-colors shadow-xs disabled:opacity-50"
+                  >
+                    <Send className="w-4 h-4" />
+                    <span>
+                      {sendingClubChat
+                        ? "Đang gửi..."
+                        : myClubs.length > 0
+                        ? `Gửi Vào Chat CLB${myClubs.length === 1 ? ` (${myClubs[0].name})` : ""}`
+                        : "Gửi Vào Phòng Chat Kèo Nhanh"}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={copyZaloMessage}
+                    title="Sao chép nội dung"
+                    className="py-2 px-3 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-bold text-[13px] flex items-center gap-1.5 cursor-pointer transition-colors"
+                  >
+                    <Copy className="w-4 h-4" />
+                    <span>Sao chép</span>
+                  </button>
+                </div>
+
+                {clubChatSentTarget && (
+                  <div className="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 flex flex-wrap items-center justify-between gap-2 text-[13px]">
+                    <span className="font-semibold text-emerald-800">
+                      ✓ Đã gửi thông báo ca đá vào <strong>{clubChatSentTarget}</strong>
+                    </span>
+                    <a
+                      href={myClubs.length > 0 ? "/?tab=club" : "/?tab=community"}
+                      className="font-bold text-[#0369a1] hover:underline flex items-center gap-1"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5" />
+                      <span>Mở Chat CLB</span>
+                    </a>
+                  </div>
+                )}
               </div>
 
               {/* Chỉ đường Maps & Gọi chủ sân */}

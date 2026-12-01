@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1260" height="820" viewBox="0 0 1260 820">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+    </marker>
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.08"/>
+    </filter>
+  </defs>
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <text x="630.0" y="32" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="700" fill="#0f172a">Mô Hình Kiến Trúc Tổng Thể Đa Dịch Vụ Hệ Thống Turfzone</text>
+<rect x="40" y="55" width="1180" height="92" rx="10" ry="10" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.6" filter="url(#shadow)"/>
+<text x="630.0" y="79" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#0f172a">Tầng Người Dùng (Client Layer - Trình duyệt Web / Mobile Responsive)</text>
+<rect x="70" y="95" width="240" height="36" rx="8" ry="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+<text x="190.0" y="117.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="600" fill="#0f172a">Cầu thủ / Đội trưởng (PLAYER)</text>
+<rect x="365" y="95" width="240" height="36" rx="8" ry="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+<text x="485.0" y="117.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="600" fill="#0f172a">Chủ cụm sân (OWNER)</text>
+<rect x="660" y="95" width="240" height="36" rx="8" ry="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+<text x="780.0" y="117.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="600" fill="#0f172a">Ban tổ chức (ORGANIZER)</text>
+<rect x="955" y="95" width="240" height="36" rx="8" ry="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+<text x="1075.0" y="117.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="600" fill="#0f172a">Quản trị viên (ADMIN)</text>
+<rect x="40" y="195" width="1180" height="118" rx="10" ry="10" fill="#EFF6FF" stroke="#0369A1" stroke-width="1.6" filter="url(#shadow)"/>
+<text x="630.0" y="219" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#0369A1">Tầng Giao Diện Web Frontend — Next.js 14 (App Router) • React 18 • TypeScript 5.3 • Tailwind CSS (Port 3000 / Vercel)</text>
+<rect x="65" y="242" width="210" height="48" rx="8" ry="8" fill="#FFFFFF" stroke="#7DD3FC" stroke-width="1.2"/>
+<text x="170.0" y="270.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="600" fill="#0C4A6E">Đặt sân &amp; VietQR</text>
+<rect x="295" y="242" width="220" height="48" rx="8" ry="8" fill="#FFFFFF" stroke="#7DD3FC" stroke-width="1.2"/>
+<text x="405.0" y="270.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="600" fill="#0C4A6E">Điều hành POS &amp; Canteen</text>
+<rect x="535" y="242" width="200" height="48" rx="8" ry="8" fill="#FFFFFF" stroke="#7DD3FC" stroke-width="1.2"/>
+<text x="635.0" y="270.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="600" fill="#0C4A6E">Chợ kèo ELO &amp; CLB</text>
+<rect x="755" y="242" width="210" height="48" rx="8" ry="8" fill="#FFFFFF" stroke="#7DD3FC" stroke-width="1.2"/>
+<text x="860.0" y="270.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="600" fill="#0C4A6E">Giải đấu &amp; Bốc thăm</text>
+<rect x="985" y="242" width="210" height="48" rx="8" ry="8" fill="#FFFFFF" stroke="#7DD3FC" stroke-width="1.2"/>
+<text x="1090.0" y="270.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="600" fill="#0C4A6E">Cộng đồng &amp; Realtime UI</text>
+<rect x="40" y="385" width="730" height="215" rx="10" ry="10" fill="#F0FDF4" stroke="#15803D" stroke-width="1.6" filter="url(#shadow)"/>
+<text x="405.0" y="409" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#166534">Dịch Vụ Lõi Backend Core — Java 17 LTS • Spring Boot 3.2.3 (Port 8080 / Railway &amp; Render)</text>
+<rect x="65" y="428" width="680" height="34" rx="8" ry="8" fill="#DCFCE7" stroke="#86EFAC" stroke-width="1.2"/>
+<text x="405.0" y="449.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="600" fill="#14532D">Spring Security 6 • JWT (Stateless HMAC-SHA256) • Phân quyền RBAC • CORS Filter</text>
+<rect x="65" y="476" width="215" height="102" rx="8" ry="8" fill="#FFFFFF" stroke="#86EFAC" stroke-width="1.6" filter="url(#shadow)"/>
+<text x="172.5" y="500" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#166534">Controller (@RestController)</text>
+<text x="172.5" y="524" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="500" fill="#334155">Pitch, Booking, Club</text>
+<text x="172.5" y="542" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="500" fill="#334155">Tournament, Community, Admin</text>
+<rect x="295" y="476" width="220" height="102" rx="8" ry="8" fill="#FFFFFF" stroke="#86EFAC" stroke-width="1.6" filter="url(#shadow)"/>
+<text x="405.0" y="500" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#166534">Service Layer (@Transactional)</text>
+<text x="405.0" y="524" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="500" fill="#334155">FSM ca sân &amp; chống trùng</text>
+<text x="405.0" y="542" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="500" fill="#334155">POS Canteen, Bốc thăm, ELO</text>
+<rect x="530" y="476" width="215" height="102" rx="8" ry="8" fill="#FFFFFF" stroke="#86EFAC" stroke-width="1.6" filter="url(#shadow)"/>
+<text x="637.5" y="500" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#166534">Repository &amp; Tác vụ nền</text>
+<text x="637.5" y="524" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="500" fill="#334155">Spring Data JPA / Hibernate</text>
+<text x="637.5" y="542" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="500" fill="#334155">@Scheduled (15p), SMTP Mail</text>
+<rect x="810" y="385" width="410" height="215" rx="10" ry="10" fill="#FFFBEB" stroke="#D97706" stroke-width="1.6" filter="url(#shadow)"/>
+<text x="1015.0" y="409" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#B45309">Dịch Vụ AI — Python • FastAPI (Port 8000 / Render)</text>
+<rect x="835" y="432" width="360" height="68" rx="8" ry="8" fill="#FFFFFF" stroke="#FCD34D" stroke-width="1.6" filter="url(#shadow)"/>
+<text x="1015.0" y="456" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#92400E">Thuật toán Gợi ý Sân Tối Ưu</text>
+<text x="1015.0" y="480" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="500" fill="#334155">Công thức khoảng cách Haversine (GPS)</text>
+<text x="1015.0" y="498" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="500" fill="#334155">Chấm điểm đa tiêu chí (Giá, Đánh giá, Tiện ích)</text>
+<rect x="835" y="512" width="360" height="68" rx="8" ry="8" fill="#FFFFFF" stroke="#FCD34D" stroke-width="1.6" filter="url(#shadow)"/>
+<text x="1015.0" y="536" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#92400E">Thuật toán Ghép Kèo Cân Sức</text>
+<text x="1015.0" y="560" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="500" fill="#334155">Phân tích chuỗi phong độ N trận gần nhất</text>
+<text x="1015.0" y="578" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="500" fill="#334155">Đo độ tương đồng thực lực ELO (Pydantic v2)</text>
+<rect x="40" y="675" width="530" height="115" rx="10" ry="10" fill="#F8FAFC" stroke="#475569" stroke-width="1.6" filter="url(#shadow)"/>
+<text x="305.0" y="699" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#1E293B">Hệ Quản Trị Cơ Sở Dữ Liệu Quan Hệ — MySQL 8.0 (Port 3306)</text>
+<rect x="65" y="718" width="230" height="48" rx="8" ry="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+<text x="180.0" y="746.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="600" fill="#0f172a">HikariCP Connection Pool (ACID)</text>
+<rect x="315" y="718" width="230" height="48" rx="8" ry="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+<text x="430.0" y="746.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="600" fill="#0f172a">Chuẩn 3NF &amp; Unique Key chống trùng</text>
+<rect x="610" y="675" width="610" height="115" rx="10" ry="10" fill="#FAF5FF" stroke="#7E22CE" stroke-width="1.6" filter="url(#shadow)"/>
+<text x="915.0" y="699" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#6B21A8">Hệ Thống &amp; Dịch Vụ Tích Hợp Ngoài (External Services)</text>
+<rect x="635" y="718" width="175" height="48" rx="8" ry="8" fill="#FFFFFF" stroke="#D8B4FE" stroke-width="1.2"/>
+<text x="722.5" y="746.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="600" fill="#581C87">VietQR Napas 24/7</text>
+<rect x="828" y="718" width="180" height="48" rx="8" ry="8" fill="#FFFFFF" stroke="#D8B4FE" stroke-width="1.2"/>
+<text x="918.0" y="746.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="600" fill="#581C87">Google OAuth (ID Token)</text>
+<rect x="1026" y="718" width="170" height="48" rx="8" ry="8" fill="#FFFFFF" stroke="#D8B4FE" stroke-width="1.2"/>
+<text x="1111.0" y="746.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="600" fill="#581C87">SMTP Mail Server</text>
+<polyline points="630,147 630,195" fill="none" stroke="#334155" stroke-width="1.6"  marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+<rect x="561.25" y="162" width="137.5" height="17" rx="4" fill="#ffffff" stroke="#e2e8f0" stroke-width="0.8"/>
+<text x="630" y="174" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#0369a1">HTTPS / Trình duyệt</text>
+<polyline points="400,313 400,385" fill="none" stroke="#334155" stroke-width="1.6"  marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+<rect x="292.25" y="341" width="215.5" height="17" rx="4" fill="#ffffff" stroke="#e2e8f0" stroke-width="0.8"/>
+<text x="400" y="353" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#0369a1">RESTful API (JSON + JWT Bearer)</text>
+<polyline points="1015,313 1015,385" fill="none" stroke="#334155" stroke-width="1.6"  marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+<rect x="956.0" y="341" width="118.0" height="17" rx="4" fill="#ffffff" stroke="#e2e8f0" stroke-width="0.8"/>
+<text x="1015" y="353" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#0369a1">HTTP REST (JSON)</text>
+<polyline points="305,600 305,675" fill="none" stroke="#334155" stroke-width="1.6"  marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+<rect x="233.0" y="630" width="144.0" height="17" rx="4" fill="#ffffff" stroke="#e2e8f0" stroke-width="0.8"/>
+<text x="305" y="642" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#0369a1">JDBC / Hibernate ORM</text>
+<polyline points="715,600 715,638 915,638 915,675" fill="none" stroke="#334155" stroke-width="1.6" stroke-dasharray="5,4" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+<rect x="739.75" y="623" width="150.5" height="17" rx="4" fill="#ffffff" stroke="#e2e8f0" stroke-width="0.8"/>
+<text x="815" y="635" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#0369a1">OAuth / SMTP / VietQR</text>
+<polyline points="220,313 220,350 15,350 15,805 722,805 722,790" fill="none" stroke="#334155" stroke-width="1.6" stroke-dasharray="5,4"  marker-end="url(#arrow)"/>
+<rect x="46.5" y="791" width="157.0" height="17" rx="4" fill="#ffffff" stroke="#e2e8f0" stroke-width="0.8"/>
+<text x="125" y="803" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#0369a1">Hiển thị ảnh QR VietQR</text>
+</svg>

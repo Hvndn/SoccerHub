@@ -38,19 +38,31 @@ public class NotificationService {
         }
     }
 
-    /** Thông báo dành cho user đang đăng nhập: gửi cả nhóm role + gửi riêng ALL + đích danh. */
+    /** Thông báo dành cho user đang đăng nhập: gửi cả nhóm role (hỗ trợ đa role phân tách dấu phẩy) + ALL + đích danh. */
     public List<Notification> mine(User me) {
-        String role = me.getRole() != null ? me.getRole().name() : "PLAYER";
+        String role = me.getRole() != null ? me.getRole().name().toUpperCase() : "PLAYER";
         String email = me.getEmail() != null ? me.getEmail().toLowerCase() : "";
         return notificationRepository.findTop50ByOrderByIdDesc().stream()
-                // CÓ đích danh email -> CHỈ người đó thấy (trước đây điều kiện được OR
-                // nên thông báo cá nhân bị gửi cho cả nhóm vai trò).
+                // CÓ đích danh email -> CHỈ người đó thấy
                 .filter(n -> {
                     String target = n.getTargetEmail();
                     if (target != null && !target.isBlank()) {
                         return target.equalsIgnoreCase(email);
                     }
-                    return "ALL".equals(n.getTargetRole()) || role.equals(n.getTargetRole());
+                    String targetRole = n.getTargetRole() != null ? n.getTargetRole().trim().toUpperCase() : "ALL";
+                    if ("ALL".equals(targetRole)) {
+                        // Thông báo tìm kèo / SOS chỉ hiện cho Cầu thủ, tránh làm phiền Chủ sân / BTC
+                        String nType = n.getType() != null ? n.getType().toUpperCase() : "";
+                        if (("ORGANIZER".equals(role) || "OWNER".equals(role))
+                                && (nType.contains("MATCH_INVITE") || nType.contains("SOS"))) {
+                            return false;
+                        }
+                        return true;
+                    }
+                    for (String r : targetRole.split(",")) {
+                        if (role.equals(r.trim())) return true;
+                    }
+                    return false;
                 })
                 .limit(25)
                 .collect(Collectors.toList());

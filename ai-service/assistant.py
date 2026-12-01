@@ -1,0 +1,534 @@
+import json
+import re
+import unicodedata
+from typing import Any, Dict, List, Optional, Tuple
+
+
+def _strip_accents(text: str) -> str:
+    if not text:
+        return ""
+    s = unicodedata.normalize("NFD", str(text).lower())
+    s = "".join(ch for ch in s if unicodedata.category(ch) != "Mn")
+    return s.replace("đ", "d")
+
+
+def _extract_budget(norm_q: str) -> int:
+    m = re.search(r"(\d+)\s*(k|nghin|ngan)", norm_q)
+    if m:
+        return int(m.group(1)) * 1000
+    m2 = re.search(r"(\d{6,7})", norm_q)
+    if m2:
+        return int(m2.group(1))
+    return 0
+
+
+def _detect_pitch_type(norm_q: str) -> str:
+    if "futsal" in norm_q:
+        return "FUTSAL"
+    if re.search(r"san\s*11|11\s*nguoi", norm_q):
+        return "SAN_11"
+    if re.search(r"san\s*7|7\s*nguoi", norm_q):
+        return "SAN_7"
+    if re.search(r"san\s*5|5\s*nguoi", norm_q):
+        return "SAN_5"
+    return ""
+
+
+def _detect_area(norm_q: str) -> str:
+    areas = [
+        ("hai chau", "Hải Châu"),
+        ("thanh khe", "Thanh Khê"),
+        ("cam le", "Cẩm Lệ"),
+        ("lien chieu", "Liên Chiểu"),
+        ("son tra", "Sơn Trà"),
+        ("ngu hanh son", "Ngũ Hành Sơn"),
+        ("hoa vang", "Hòa Vang"),
+    ]
+    for key, label in areas:
+        if key in norm_q:
+            return label
+    return ""
+
+
+def _parse_bracket(t: Dict[str, Any]) -> Dict[str, Any]:
+    raw = t.get("bracket") or t.get("bracketJson")
+    if isinstance(raw, dict):
+        return raw
+    if isinstance(raw, str) and raw.strip():
+        try:
+            parsed = json.loads(raw)
+            if isinstance(parsed, dict):
+                return parsed
+        except Exception:
+            return {}
+    return {}
+
+
+def _find_matching_tournament(norm_q: str, tournaments: List[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+    best_t = None
+    best_len = 0
+    for t in tournaments:
+        title = str(t.get("title") or "").strip()
+        nt = _strip_accents(title)
+        if nt and nt in norm_q and len(nt) > best_len:
+            best_t = t
+            best_len = len(nt)
+            continue
+        # Cho phep khop khi nguoi dung bo chu "giai" hoac go ngan gon
+        short_nt = re.sub(r"^giai\s+", "", nt).strip()
+        if len(short_nt) >= 4 and short_nt in norm_q and len(short_nt) > best_len:
+            best_t = t
+            best_len = len(short_nt)
+    return best_t
+
+
+def _collect_team_names_in_tournament(t: Dict[str, Any], bracket: Dict[str, Any]) -> List[str]:
+    names: List[str] = []
+    seen = set()
+    for tm in (t.get("teams") or []):
+        n = str(tm.get("teamName") or tm.get("name") or "").strip()
+        if n and n not in seen:
+            seen.add(n)
+            names.append(n)
+    for r in (bracket.get("rounds") or []):
+        for m in (r.get("matches") or []):
+            for side in ("teamA", "teamB"):
+                node = m.get(side)
+                if isinstance(node, dict):
+                    n = str(node.get("name") or "").strip()
+                    if n and not n.startswith(("Thắng ", "Nhất ", "Nhì ")) and n not in seen:
+                        seen.add(n)
+                        names.append(n)
+    return names
+
+
+def _find_matching_team(norm_q: str, candidate_names: List[str]) -> Optional[str]:
+    best = None
+    best_len = 0
+    for name in candidate_names:
+        nn = _strip_accents(name)
+        if nn and nn in norm_q and len(nn) > best_len:
+            best = name
+            best_len = len(nn)
+            continue
+        short_nn = re.sub(r"^fc\s+", "", nn).strip()
+        if len(short_nn) >= 4 and short_nn in norm_q and len(short_nn) > best_len:
+            best = name
+            best_len = len(short_nn)
+    return best
+
+
+def _compute_group_standings(bracket: Dict[str, Any]) -> Dict[str, List[Dict[str, Any]]]:
+    groups = bracket.get("groups") or []
+    rounds = bracket.get("rounds") or []
+    group_matches = []
+    for r in rounds:
+        r_name = str(r.get("name") or "")
+        if r.get("groupStage") or r_name.startswith("Vòng Bảng"):
+            group_matches.extend(r.get("matches") or [])
+
+    result: Dict[str, List[Dict[str, Any]]] = {}
+    for g in groups:
+        g_name = str(g.get("name") or "Bảng A")
+        stats: Dict[str, Dict[str, Any]] = {}
+        for raw_tm in (g.get("teams") or []):
+            t_name = raw_tm.get("name") if isinstance(raw_tm, dict) else str(raw_tm)
+            if t_name:
+                stats[t_name] = {
+                    "team": t_name,
+                    "played": 0,
+                    "won": 0,
+                    "drawn": 0,
+                    "lost": 0,
+                    "gf": 0,
+                    "ga": 0,
+                    "points": 0,
+                }
+        for m in group_matches:
+            if str(m.get("groupName") or "") != g_name or m.get("status") != "DONE":
+                continue
+            ta = m.get("teamA") or {}
+            tb = m.get("teamB") or {}
+            na = str(ta.get("name") or "")
+            nb = str(tb.get("name") or "")
+            if not na or not nb:
+                continue
+            sa = int(m.get("scoreA") or 0)
+            sb = int(m.get("scoreB") or 0)
+            for nm in (na, nb):
+                if nm not in stats:
+                    stats[nm] = {"team": nm, "played": 0, "won": 0, "drawn": 0, "lost": 0, "gf": 0, "ga": 0, "points": 0}
+            stats[na]["played"] += 1
+            stats[nb]["played"] += 1
+            stats[na]["gf"] += sa
+            stats[na]["ga"] += sb
+            stats[nb]["gf"] += sb
+            stats[nb]["ga"] += sa
+            if sa > sb:
+                stats[na]["won"] += 1
+                stats[na]["points"] += 3
+                stats[nb]["lost"] += 1
+            elif sb > sa:
+                stats[nb]["won"] += 1
+                stats[nb]["points"] += 3
+                stats[na]["lost"] += 1
+            else:
+                stats[na]["drawn"] += 1
+                stats[nb]["drawn"] += 1
+                stats[na]["points"] += 1
+                stats[nb]["points"] += 1
+
+        ranked = list(stats.values())
+        for row in ranked:
+            row["gd"] = row["gf"] - row["ga"]
+        ranked.sort(key=lambda x: (-x["points"], -x["gd"], -x["gf"], x["team"]))
+        for idx, row in enumerate(ranked):
+            row["rank"] = idx + 1
+        result[g_name] = ranked
+    return result
+
+
+def _analyze_team_in_tournament(
+    t: Dict[str, Any],
+    bracket: Dict[str, Any],
+    team_name: str,
+) -> Dict[str, Any]:
+    rounds = bracket.get("rounds") or []
+    standings = _compute_group_standings(bracket)
+
+    # 1. Tim thu hang trong bang (neu co)
+    standing_line = ""
+    for g_name, rows in standings.items():
+        for row in rows:
+            if row["team"].lower() == team_name.lower():
+                standing_line = (
+                    f"• Thứ hạng hiện tại: Hạng {row['rank']}/{len(rows)} tại {g_name} "
+                    f"({row['points']} điểm · {row['played']} trận: {row['won']}T-{row['drawn']}H-{row['lost']}B · HS {row['gd']:+d})."
+                )
+                break
+
+    # 2. Tim tat ca cac tran cua doi trong giai
+    match_lines: List[str] = []
+    for r in rounds:
+        r_name = str(r.get("name") or "Vòng đấu")
+        for m in (r.get("matches") or []):
+            if m.get("status") == "BYE":
+                bye_node = m.get("bye") or {}
+                if str(bye_node.get("name") or "").lower() == team_name.lower():
+                    match_lines.append(f"• {r_name} ({m.get('matchId')}): Được miễn vòng (BYE).")
+                continue
+            ta = m.get("teamA") or {}
+            tb = m.get("teamB") or {}
+            na = str(ta.get("name") or "")
+            nb = str(tb.get("name") or "")
+            if na.lower() != team_name.lower() and nb.lower() != team_name.lower():
+                continue
+
+            opponent = nb if na.lower() == team_name.lower() else na
+            st = str(m.get("status") or "")
+            time_info = ""
+            if m.get("matchDate") or m.get("timeSlot"):
+                time_info = f" ({m.get('matchDate') or ''} {m.get('timeSlot') or ''})".strip()
+                time_info = f" · {time_info}"
+            if st == "DONE":
+                sa = int(m.get("scoreA") or 0)
+                sb = int(m.get("scoreB") or 0)
+                my_s, opp_s = (sa, sb) if na.lower() == team_name.lower() else (sb, sa)
+                res_txt = "Thắng" if my_s > opp_s else ("Thua" if my_s < opp_s else "Hòa")
+                match_lines.append(f"• {r_name} ({m.get('matchId')}): gặp {opponent} → {res_txt} {my_s}-{opp_s}{time_info}")
+            else:
+                match_lines.append(f"• {r_name} ({m.get('matchId')}): gặp {opponent} → Chưa đá{time_info}")
+
+    header = f"Thông tin đội {team_name} tại giải {t.get('title')}:"
+    parts = [header]
+    if standing_line:
+        parts.append(standing_line)
+    if match_lines:
+        parts.append("Các trận đấu:")
+        parts.extend(match_lines[:6])
+    else:
+        parts.append("Hiện chưa có trận đấu nào của đội này được xếp lịch trong nhánh đấu.")
+
+    return {
+        "intent": "TOURNAMENT_TEAM_DETAIL",
+        "answer": "\n".join(parts),
+        "cards": [
+            {
+                "title": str(t.get("title") or "Giải đấu"),
+                "subtitle": f"Xem đầy đủ nhánh đấu & BXH của {team_name}",
+                "badge": "Mở giải",
+                "href": f"/?tab=tournaments&tournamentId={t.get('id')}",
+            }
+        ],
+    }
+
+
+def _analyze_tournament_overview(t: Dict[str, Any], bracket: Dict[str, Any], norm_q: str) -> Dict[str, Any]:
+    rounds = bracket.get("rounds") or []
+    title = str(t.get("title") or "Giải đấu")
+
+    # Kiem tra hoi vua pha luoi / ghi ban
+    if any(k in norm_q for k in ["vua pha luoi", "ghi ban", "ban thang", "cau thu"]):
+        scorer_totals: Dict[str, Tuple[str, int]] = {}
+        for r in rounds:
+            for m in (r.get("matches") or []):
+                for sc in (m.get("scorers") or []):
+                    p_name = str(sc.get("playerName") or "").strip()
+                    tm_name = str(sc.get("teamName") or "").strip()
+                    g = int(sc.get("goals") or 0)
+                    if p_name and g > 0:
+                        prev_tm, prev_g = scorer_totals.get(p_name, (tm_name, 0))
+                        scorer_totals[p_name] = (prev_tm or tm_name, prev_g + g)
+        if scorer_totals:
+            top_scorers = sorted(scorer_totals.items(), key=lambda x: -x[1][1])[:5]
+            lines = [f"Top ghi bàn tại giải {title}:"]
+            for idx, (p_name, (tm_name, goals)) in enumerate(top_scorers, 1):
+                lines.append(f"{idx}. {p_name} ({tm_name}) — {goals} bàn")
+            return {
+                "intent": "TOURNAMENT_TOP_SCORERS",
+                "answer": "\n".join(lines),
+                "cards": [
+                    {
+                        "title": title,
+                        "subtitle": "Xem chi tiết bảng Vua phá lưới",
+                        "badge": "Giải đấu",
+                        "href": f"/?tab=tournaments&tournamentId={t.get('id')}",
+                    }
+                ],
+            }
+
+    # Tong hop BXH hoac ket qua vo dich
+    standings = _compute_group_standings(bracket)
+    lines = [f"Tổng hợp giải {title}:"]
+    if rounds:
+        last_round = rounds[-1]
+        last_matches = last_round.get("matches") or []
+        if len(last_matches) == 1 and last_matches[0].get("status") == "DONE" and last_matches[0].get("winner"):
+            fm = last_matches[0]
+            lines.append(
+                f"• Vô địch: {fm.get('winner')} (Chung kết: {fm.get('teamA', {}).get('name')} {fm.get('scoreA')}-{fm.get('scoreB')} {fm.get('teamB', {}).get('name')})."
+            )
+    if standings:
+        for g_name, rows in standings.items():
+            if rows:
+                top_txt = ", ".join(f"{r['team']} ({r['points']}đ)" for r in rows[:2])
+                lines.append(f"• {g_name} dẫn đầu: {top_txt}")
+    elif not rounds:
+        lines.append("• Giải đấu chưa bốc thăm chia nhánh.")
+
+    return {
+        "intent": "TOURNAMENT_DETAIL",
+        "answer": "\n".join(lines),
+        "cards": [
+            {
+                "title": title,
+                "subtitle": f"{t.get('location') or 'Đà Nẵng'} · Trạng thái: {t.get('status')}",
+                "badge": "Xem nhánh",
+                "href": f"/?tab=tournaments&tournamentId={t.get('id')}",
+            }
+        ],
+    }
+
+
+def answer_turfzone_query(
+    query: str,
+    pitches: List[Dict[str, Any]],
+    tournaments: List[Dict[str, Any]],
+    matchmaking_posts: List[Dict[str, Any]],
+    clubs: Optional[List[Dict[str, Any]]] = None,
+) -> Dict[str, Any]:
+    raw_q = (query or "").strip()
+    norm_q = _strip_accents(raw_q)
+    clubs = clubs or []
+
+    if not raw_q:
+        return {
+            "intent": "GREETING",
+            "answer": "Xin chào! Tôi là Trợ lý Tra Cứu AI Turfzone. Tôi đã nạp dữ liệu cụm sân, giải đấu, BXH, kèo giao hữu và CLB để trả lời bạn ngay.",
+            "cards": [],
+        }
+
+    # 0. Uu tien kiem tra cau hoi sau ve 1 Giai dau cu the va/hoac 1 Doi bong cu the
+    matched_t = _find_matching_tournament(norm_q, tournaments)
+    if matched_t:
+        bracket = _parse_bracket(matched_t)
+        team_names = _collect_team_names_in_tournament(matched_t, bracket)
+        matched_team = _find_matching_team(norm_q, team_names)
+        if matched_team:
+            return _analyze_team_in_tournament(matched_t, bracket, matched_team)
+        return _analyze_tournament_overview(matched_t, bracket, norm_q)
+
+    # Neu nguoi dung chi hoi ten 1 doi bong ma khong noi ten giai -> quet tat ca giai co doi do
+    all_known_teams: List[Tuple[str, Dict[str, Any], Dict[str, Any]]] = []
+    for t in tournaments:
+        b = _parse_bracket(t)
+        for tn in _collect_team_names_in_tournament(t, b):
+            all_known_teams.append((tn, t, b))
+    found_team_only = _find_matching_team(norm_q, [x[0] for x in all_known_teams])
+    if found_team_only and any(k in norm_q for k in ["tran", "gap", "ket qua", "dung thu", "bang", "hang", "ty so", "da"]):
+        for tn, t, b in all_known_teams:
+            if tn == found_team_only:
+                return _analyze_team_in_tournament(t, b, tn)
+
+    # 1. Hỏi đáp nghiệp vụ VietQR / Check-in / POS / AI Hạt giống
+    if any(k in norm_q for k in ["vietqr", "dat coc", "chuyen khoan", "hoan coc", "huy san", "check in", "checkin", "ma qr", "canteen", "pos"]):
+        return {
+            "intent": "FAQ_BOOKING",
+            "answer": (
+                "Quy trình đặt cọc & vận hành trên Turfzone:\n"
+                "1) Chọn cụm sân, sân con (Sân 5/7/11) và ca đá còn trống trên Ma trận ca sân.\n"
+                "2) Hệ thống sinh mã VietQR Napas 24/7 với số tiền cọc 50% giá ca sân và mã đơn.\n"
+                "3) Sau khi thanh toán, ca chuyển sang ĐÃ CỌC và xuất Vé điện tử kèm mã QR Check-in; khi kết thúc trận chủ sân hỗ trợ POS Canteen và trừ cọc tự động."
+            ),
+            "cards": [
+                {
+                    "title": "Mở Ma Trận Đặt Sân",
+                    "subtitle": "Xem lịch ca sân trực quan theo ngày",
+                    "badge": "Đặt sân",
+                    "href": "/?tab=booking",
+                }
+            ],
+        }
+
+    # 2. Tra cứu Câu lạc bộ (Clubs)
+    if any(k in norm_q for k in ["clb", "cau lac bo", "club"]):
+        active_clubs = clubs[:4]
+        cards = [
+            {
+                "title": str(c.get("name") or "Câu lạc bộ Turfzone"),
+                "subtitle": f"{c.get('area') or 'Đà Nẵng'} · ELO {c.get('eloRating') or 1200} · {c.get('memberCount') or len(c.get('members') or [])} thành viên",
+                "badge": "CLB",
+                "href": "/?tab=club",
+            }
+            for c in active_clubs
+        ]
+        return {
+            "intent": "CLUBS",
+            "answer": (
+                f"Hệ thống hiện có {len(clubs)} câu lạc bộ đang hoạt động:"
+                if cards
+                else "Hiện chưa có dữ liệu câu lạc bộ."
+            ),
+            "cards": cards,
+        }
+
+    # 3. Tra cứu Giải đấu chung
+    if any(k in norm_q for k in ["giai", "vo dich", "boc tham", "vong bang", "knockout", "loai truc tiep", "dang ky giai"]):
+        want_open = any(k in norm_q for k in ["mo", "dang ky", "sap", "tham gia"])
+        filtered = [t for t in tournaments if not want_open or str(t.get("status") or "").upper() == "OPEN"]
+        if not filtered:
+            filtered = tournaments[:4]
+        else:
+            filtered = sorted(filtered, key=lambda x: (0 if str(x.get("status") or "").upper() == "OPEN" else 1))[:4]
+
+        status_vi = {"OPEN": "Đang mở đăng ký", "ONGOING": "Đang thi đấu", "COMPLETED": "Đã kết thúc", "FULL": "Đã đủ đội"}
+        fmt_vi = {"KNOCKOUT": "Loại Trực Tiếp", "GROUP_STAGE": "Chia Bảng", "ROUND_ROBIN": "Vòng Tròn"}
+        cards = []
+        for t in filtered:
+            st = str(t.get("status") or "OPEN").upper()
+            fmt = str(t.get("format") or "KNOCKOUT").upper()
+            fee = int(t.get("entryFee") or 0)
+            fee_txt = f"{fee:,}đ".replace(",", ".") if fee > 0 else "Miễn phí"
+            cards.append(
+                {
+                    "title": str(t.get("title") or "Giải đấu Turfzone"),
+                    "subtitle": f"{fmt_vi.get(fmt, fmt)} · Lệ phí {fee_txt} · {t.get('location') or 'Đà Nẵng'}",
+                    "badge": status_vi.get(st, st),
+                    "href": f"/?tab=tournaments&tournamentId={t.get('id')}",
+                }
+            )
+        return {
+            "intent": "TOURNAMENTS",
+            "answer": f"Hiện có {len(tournaments)} giải đấu trên hệ thống. Dưới đây là các giải phù hợp nhất:" if cards else "Hiện chưa có giải đấu nào.",
+            "cards": cards,
+        }
+
+    # 4. Tra cứu Kèo giao hữu
+    if any(k in norm_q for k in ["keo", "doi thu", "giao huu", "bat ke", "ghep cap", "elo", "tim doi"]):
+        pitch_type = _detect_pitch_type(norm_q)
+        area = _detect_area(norm_q)
+        matched = []
+        for p in matchmaking_posts:
+            if str(p.get("status") or "OPEN").upper() not in ("OPEN", "ACTIVE", ""):
+                continue
+            if pitch_type and pitch_type not in str(p.get("pitchType") or "").upper():
+                continue
+            if area and _strip_accents(area) not in _strip_accents(str(p.get("area") or "")):
+                continue
+            matched.append(p)
+        matched = (matched or matchmaking_posts)[:4]
+
+        cards = [
+            {
+                "title": f"{p.get('teamName') or 'Đội bóng'} · {p.get('pitchType') or 'Sân 7'}",
+                "subtitle": f"{p.get('area') or 'Đà Nẵng'} · {p.get('matchDate') or ''} {p.get('timeSlot') or ''}".strip(),
+                "badge": f"ELO {p.get('eloRating') or 1200}",
+                "href": "/?tab=matchmaking",
+            }
+            for p in matched
+        ]
+        return {
+            "intent": "MATCHMAKING",
+            "answer": f"Tìm thấy {len(cards)} kèo giao hữu đang mở trên Chợ Kèo:" if cards else "Hiện chưa có kèo giao hữu nào đang mở.",
+            "cards": cards,
+        }
+
+    # 5. Tra cứu Cụm sân (lọc theo khu vực, loại sân, giá, giờ mở cửa, tiện ích)
+    if any(k in norm_q for k in ["san", "dat san", "gia", "re", "khu vuc", "tim", "o dau", "da bong", "futsal", "mo cua", "dong cua", "hai chau", "son tra", "cam le", "thanh khe", "ngu hanh son", "lien chieu", "hoa vang"]):
+        area = _detect_area(norm_q)
+        pitch_type = _detect_pitch_type(norm_q)
+        max_budget = _extract_budget(norm_q)
+        want_cheap = "re" in norm_q or "thap" in norm_q
+
+        scored_pitches = []
+        for p in pitches:
+            if p.get("active") is False:
+                continue
+            p_area = _strip_accents(str(p.get("area") or p.get("address") or ""))
+            p_types = [str(x).upper() for x in (p.get("pitchTypes") or [])]
+            price = int(p.get("avgPricePerHour") or 0)
+
+            if area and _strip_accents(area) not in p_area:
+                continue
+            if pitch_type and p_types and pitch_type not in p_types:
+                continue
+            if max_budget > 0 and price > max_budget:
+                continue
+
+            rating = float(p.get("rating") or 4.5)
+            scored_pitches.append((rating, -price if want_cheap else 0, p))
+
+        scored_pitches.sort(key=lambda x: (-x[1] if want_cheap else -x[0], x[2].get("avgPricePerHour") or 0))
+        top = [x[2] for x in scored_pitches[:4]]
+        if not top and pitches:
+            top = [p for p in pitches if p.get("active") is not False][:4]
+            prefix = "Không có sân khớp hoàn toàn bộ lọc, gợi ý các cụm sân đang hoạt động:"
+        else:
+            prefix = f"Tìm thấy {len(scored_pitches)} cụm sân phù hợp:"
+
+        cards = []
+        for p in top:
+            price = int(p.get("avgPricePerHour") or 0)
+            price_txt = f"{price:,}đ/h".replace(",", ".")
+            hours = f"{p.get('openTime') or '14:00'}–{p.get('closeTime') or '22:30'}"
+            cards.append(
+                {
+                    "title": str(p.get("name") or "Cụm sân Turfzone"),
+                    "subtitle": f"{p.get('area') or p.get('address') or ''} · {price_txt} · Mở {hours}",
+                    "badge": f"⭐ {float(p.get('rating') or 5.0):.1f}",
+                    "href": f"/?tab=booking&pitchId={p.get('id')}",
+                }
+            )
+        return {"intent": "PITCHES", "answer": prefix if cards else "Hiện chưa có dữ liệu cụm sân.", "cards": cards}
+
+    return {
+        "intent": "GENERAL",
+        "answer": (
+            "Tôi đã đồng bộ dữ liệu Cụm sân, Giải đấu (kèm nhánh đấu & BXH), Kèo giao hữu và CLB.\n"
+            "Bạn có thể hỏi chi tiết, ví dụ:\n"
+            "• \"Tại giải test bảng, FC Hải Châu gặp đội nào, kết quả và hạng mấy?\"\n"
+            "• \"Tìm sân 7 ở Hải Châu dưới 300k\"\n"
+            "• \"Giải nào đang mở đăng ký?\""
+        ),
+        "cards": [],
+    }

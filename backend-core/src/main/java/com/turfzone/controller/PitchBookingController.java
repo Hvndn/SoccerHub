@@ -40,10 +40,13 @@ public class PitchBookingController {
     private final com.turfzone.repository.UserRepository userRepository;
     private final BookingWaitlistRepository bookingWaitlistRepository;
     private final BookingAttendanceRepository bookingAttendanceRepository;
+    private final com.turfzone.repository.TournamentRepository tournamentRepository;
+    private final com.fasterxml.jackson.databind.ObjectMapper objectMapper;
 
     @GetMapping
-    public ResponseEntity<List<Pitch>> getAllPitches() {
-        return ResponseEntity.ok(pitchService.getAllPitches());
+    public ResponseEntity<List<Pitch>> getAllPitches(
+            @RequestParam(value = "includeInactive", required = false, defaultValue = "false") boolean includeInactive) {
+        return ResponseEntity.ok(pitchService.getAllPitches(includeInactive));
     }
 
     @GetMapping("/my-pitches")
@@ -72,6 +75,28 @@ public class PitchBookingController {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("message", e.getMessage()));
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("message", "Lỗi tạo cụm sân: " + e.getMessage()));
+        }
+    }
+
+    @PatchMapping("/{id}/active")
+    @PreAuthorize("hasAnyRole('OWNER', 'ADMIN')")
+    public ResponseEntity<?> setPitchActive(
+            @AuthenticationPrincipal User currentUser,
+            @PathVariable Long id,
+            @RequestBody Map<String, Object> body) {
+        try {
+            Object raw = body != null ? body.get("active") : null;
+            boolean active = raw instanceof Boolean ? (Boolean) raw : Boolean.parseBoolean(String.valueOf(raw));
+            Pitch updated = pitchService.setPitchActive(id, active, currentUser);
+            return ResponseEntity.ok(Map.of(
+                "pitch", updated,
+                "active", Boolean.TRUE.equals(updated.getActive()),
+                "message", Boolean.TRUE.equals(updated.getActive())
+                    ? "Đã mở lại hoạt động cụm sân."
+                    : "Đã chuyển cụm sân sang trạng thái Ngừng Hoạt Động."
+            ));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("message", e.getMessage()));
         }
     }
 
@@ -401,22 +426,41 @@ public class PitchBookingController {
                                 : "Đơn chính (" + b.getTimeSlot() + ")");
                     }
                 } else {
-                    // Ca trống thật sự
-                    slotObj.put("id", "empty-" + id + "-" + i + "-" + sIdx);
-                    slotObj.put("bookingId", null);
-                    slotObj.put("bookingTimeSlot", null);
-                    slotObj.put("isContinuation", false);
-                    slotObj.put("status", "empty");
-                    slotObj.put("customer", "Ca Trống");
-                    slotObj.put("phone", "—");
-                    slotObj.put("price", (slotPrice / 1000) + "k");
-                    // Gia so chinh xac (khong lam tron ve "k") de FE bao gia khop thu phi.
-                    slotObj.put("priceValue", slotPrice);
-                    slotObj.put("depositPaid", "0k");
-                    slotObj.put("cashDue", "0k");
-                    slotObj.put("via", "Sẵn sàng nhận khách");
-                    slotObj.put("code", "—");
-                    slotObj.put("note", "Ca trống");
+                    String tConflict = findTournamentSlotConflict(pitch, courtName, date, timeSlot);
+                    if (tConflict != null) {
+                        slotObj.put("id", "tournament-" + id + "-" + i + "-" + sIdx);
+                        slotObj.put("bookingId", null);
+                        slotObj.put("bookingTimeSlot", timeSlot);
+                        slotObj.put("isContinuation", false);
+                        slotObj.put("status", "booked");
+                        slotObj.put("customer", "Lịch Thi Đấu Giải");
+                        slotObj.put("phone", "—");
+                        slotObj.put("price", (slotPrice / 1000) + "k");
+                        slotObj.put("priceValue", slotPrice);
+                        slotObj.put("depositPaid", "0k");
+                        slotObj.put("cashDue", "0k");
+                        slotObj.put("via", "Giải đấu");
+                        slotObj.put("code", "GIẢI");
+                        slotObj.put("note", tConflict);
+                        slotObj.put("tournamentMatch", tConflict);
+                    } else {
+                        // Ca trống thật sự
+                        slotObj.put("id", "empty-" + id + "-" + i + "-" + sIdx);
+                        slotObj.put("bookingId", null);
+                        slotObj.put("bookingTimeSlot", null);
+                        slotObj.put("isContinuation", false);
+                        slotObj.put("status", "empty");
+                        slotObj.put("customer", "Ca Trống");
+                        slotObj.put("phone", "—");
+                        slotObj.put("price", (slotPrice / 1000) + "k");
+                        // Gia so chinh xac (khong lam tron ve "k") de FE bao gia khop thu phi.
+                        slotObj.put("priceValue", slotPrice);
+                        slotObj.put("depositPaid", "0k");
+                        slotObj.put("cashDue", "0k");
+                        slotObj.put("via", "Sẵn sàng nhận khách");
+                        slotObj.put("code", "—");
+                        slotObj.put("note", "Ca trống");
+                    }
                 }
                 slotsData.add(slotObj);
             }
@@ -426,6 +470,7 @@ public class PitchBookingController {
 
             Map<String, Object> courtObj = new HashMap<>();
             courtObj.put("pitchId", "court-" + id + "-" + i);
+            courtObj.put("courtCode", "P" + (i + 1));
             courtObj.put("pitchName", courtName);
             courtObj.put("type", courtType);
             courtObj.put("basePrice", courtBaseForDuration);
@@ -525,6 +570,62 @@ public class PitchBookingController {
             if (c != null && normalizeCourtName(c).equalsIgnoreCase(normWant)) return c;
         }
         return courtName;
+    }
+
+    /** Kiểm tra sân con của cụm sân có đang bận trận đấu giải nào cùng ngày + trùng giờ không. */
+    private String findTournamentSlotConflict(Pitch pitch, String courtName, String bookingDate, String timeSlot) {
+        if (pitch == null || pitch.getName() == null || courtName == null || bookingDate == null || timeSlot == null) {
+            return null;
+        }
+        String pName = pitch.getName().trim();
+        String wantCourt = courtName.trim();
+        String wantRaw = wantCourt.contains(" · ") ? wantCourt.substring(wantCourt.indexOf(" · ") + 3).trim() : wantCourt;
+        String wantCode = "";
+        if (pitch.getPitchTypes() != null) {
+            for (int idx = 0; idx < pitch.getPitchTypes().size(); idx++) {
+                String pt = pitch.getPitchTypes().get(idx);
+                if (pt != null && (pt.trim().equalsIgnoreCase(wantCourt) || pt.trim().equalsIgnoreCase(wantRaw))) {
+                    wantCode = "P" + (idx + 1);
+                    break;
+                }
+            }
+        }
+        for (com.turfzone.model.Tournament t : tournamentRepository.findAll()) {
+            if (t.getPitchName() == null || !t.getPitchName().trim().equalsIgnoreCase(pName)) continue;
+            if (t.getBracketJson() == null || t.getBracketJson().isBlank()) continue;
+            try {
+                @SuppressWarnings("unchecked")
+                Map<String, Object> bracket = objectMapper.readValue(t.getBracketJson(), Map.class);
+                @SuppressWarnings("unchecked")
+                List<Map<String, Object>> rounds = (List<Map<String, Object>>) bracket.get("rounds");
+                if (rounds == null) continue;
+                for (Map<String, Object> r : rounds) {
+                    @SuppressWarnings("unchecked")
+                    List<Map<String, Object>> matches = (List<Map<String, Object>>) r.get("matches");
+                    if (matches == null) continue;
+                    for (Map<String, Object> m : matches) {
+                        if ("BYE".equals(m.get("status"))) continue;
+                        String mDate = m.get("matchDate") != null ? String.valueOf(m.get("matchDate")).trim() : "";
+                        String mTime = m.get("timeSlot") != null ? String.valueOf(m.get("timeSlot")).trim() : "";
+                        if (!bookingDate.equals(mDate) || mTime.isEmpty()) continue;
+                        String mSub = m.get("subPitch") != null ? String.valueOf(m.get("subPitch")).trim() : "";
+                        if (mSub.isEmpty() && m.get("pitchName") != null) {
+                            String rawP = String.valueOf(m.get("pitchName")).trim();
+                            mSub = rawP.contains(" - ") ? rawP.substring(rawP.lastIndexOf(" - ") + 3).trim() : rawP;
+                        }
+                        String mRaw = mSub.contains(" · ") ? mSub.substring(mSub.indexOf(" · ") + 3).trim() : mSub;
+                        String mCode = mSub.contains(" · ") ? mSub.substring(0, mSub.indexOf(" · ")).trim() : "";
+                        boolean sameCourt = wantCourt.equalsIgnoreCase(mSub)
+                                || wantRaw.equalsIgnoreCase(mRaw)
+                                || (!wantCode.isEmpty() && wantCode.equalsIgnoreCase(mCode));
+                        if (sameCourt && isTimeOverlapping(timeSlot, mTime)) {
+                            return m.get("matchId") + " - " + t.getTitle();
+                        }
+                    }
+                }
+            } catch (Exception ignored) {}
+        }
+        return null;
     }
 
     private boolean isCourtOfPitch(Pitch pitch, String courtName) {
@@ -824,12 +925,38 @@ public class PitchBookingController {
 
         Pitch pitch = pitchService.getPitchById(id);
 
+        // Nếu yêu cầu tự động xếp sân con trống ("AUTO"), tìm sân con đầu tiên còn trống
+        String resolvedInputCourt = courtName.trim();
+        if ("AUTO".equalsIgnoreCase(resolvedInputCourt)) {
+            List<String> courts = pitch.getPitchTypes() != null ? pitch.getPitchTypes() : List.of();
+            List<Booking> dayActives = bookingRepository.findByPitchIdAndBookingDate(id, bookingDate).stream()
+                    .filter(b -> b.getStatus() == null || !"CANCELLED".equalsIgnoreCase(b.getStatus()))
+                    .toList();
+            String checkSlot = fullDay ? (pitch.getOpenTime() + " - " + pitch.getCloseTime()) : timeSlot;
+            String autoPicked = null;
+            for (String candidate : courts) {
+                if (candidate == null || candidate.isBlank()) continue;
+                boolean busyBooking = dayActives.stream().anyMatch(b ->
+                        candidate.trim().equalsIgnoreCase(b.getCourtName() != null ? b.getCourtName().trim() : "")
+                                && isTimeOverlapping(checkSlot, b.getTimeSlot()));
+                if (busyBooking) continue;
+                if (findTournamentSlotConflict(pitch, candidate.trim(), bookingDate, checkSlot) != null) continue;
+                autoPicked = candidate.trim();
+                break;
+            }
+            if (autoPicked == null) {
+                return ResponseEntity.badRequest().body(Map.of(
+                        "message", "Tất cả sân con của cụm sân đều đã kín vào khung giờ này! Vui lòng chọn giờ khác."));
+            }
+            resolvedInputCourt = autoPicked;
+        }
+
         // San con phai thuoc dung cum san nao.
-        if (!isCourtOfPitch(pitch, courtName)) {
+        if (!isCourtOfPitch(pitch, resolvedInputCourt)) {
             return ResponseEntity.badRequest().body(Map.of("message",
                     "Sân con không thuộc cụm sân này. Vui lòng chọn ca của sân trong cụm."));
         }
-        final String effectiveCourtName = resolveCourtName(pitch, courtName);
+        final String effectiveCourtName = resolveCourtName(pitch, resolvedInputCourt);
         // Ngay dat phai chua qua.
         if (!isBookableDate(bookingDate)) {
             return ResponseEntity.badRequest().body(Map.of("message",
@@ -887,6 +1014,11 @@ public class PitchBookingController {
         if (isConflict) {
             return ResponseEntity.badRequest().body(Map.of("message",
                     "Khung giờ này đã có đội đặt hoặc bị trùng giờ với một ca thi đấu khác! Vui lòng chọn giờ khác."));
+        }
+        String tournamentConflict = findTournamentSlotConflict(pitch, effectiveCourtName, bookingDate, effectiveTimeSlot);
+        if (tournamentConflict != null) {
+            return ResponseEntity.badRequest().body(Map.of("message",
+                    "Sân " + effectiveCourtName + " đang bận lịch thi đấu giải (" + tournamentConflict + ") vào khung giờ này!"));
         }
 
         String code = "VS-" + id + "-" + java.util.UUID.randomUUID().toString().substring(0, 6).toUpperCase();
@@ -1000,6 +1132,11 @@ public class PitchBookingController {
                 .anyMatch(b -> b.getCourtName().equalsIgnoreCase(effectiveCourtName) && isTimeOverlapping(timeSlot, b.getTimeSlot()));
         if (isConflict) {
             return ResponseEntity.badRequest().body(Map.of("message", "Khung giờ này đã có đội đặt hoặc bị trùng giờ với một ca thi đấu khác! Vui lòng chọn giờ khác."));
+        }
+        String tConflictOffline = findTournamentSlotConflict(ownerPitch, effectiveCourtName, bookingDate, timeSlot);
+        if (tConflictOffline != null) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "message", "Sân " + effectiveCourtName + " đang bận lịch thi đấu giải (" + tConflictOffline + ") vào khung giờ này!"));
         }
 
         String code = "VS-" + id + "-" + java.util.UUID.randomUUID().toString().substring(0, 6).toUpperCase();
@@ -1325,34 +1462,52 @@ public ResponseEntity<?> rescheduleBooking(
         if ("CANCELLED".equalsIgnoreCase(b.getStatus())) {
             return ResponseEntity.badRequest().body(Map.of("message", "Don da huy, khong the dat lai lich."));
         }
-        if (!"BOOKED".equalsIgnoreCase(b.getStatus())) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Chi cho phep dat lai lich cho don o trang thai BOOKED (da xac nhan coc)."));
+        if (!"BOOKED".equalsIgnoreCase(b.getStatus()) && !"PENDING_PAYMENT".equalsIgnoreCase(b.getStatus())) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Chỉ cho phép chuyển sân/đổi lịch cho đơn chờ cọc hoặc đã giữ ca."));
         }
         String newTimeSlot = b.getTimeSlot();
         String newBookingDate = b.getBookingDate();
+        String newCourtName = b.getCourtName();
         if (req != null) {
             if (req.get("newTimeSlot") != null) newTimeSlot = String.valueOf(req.get("newTimeSlot"));
             if (req.get("newBookingDate") != null) newBookingDate = String.valueOf(req.get("newBookingDate"));
+            if (req.get("newCourtName") != null && !String.valueOf(req.get("newCourtName")).isBlank()) {
+                newCourtName = String.valueOf(req.get("newCourtName")).trim();
+            }
         }
         if (newTimeSlot == null || newTimeSlot.isBlank() || newBookingDate == null || newBookingDate.isBlank()) {
             return ResponseEntity.badRequest().body(Map.of("message", "Thieu newTimeSlot/newBookingDate de dat lai lich."));
         }
-        Optional<Booking> clash = bookingRepository.findByPitchIdAndCourtNameAndBookingDateAndTimeSlot(
-                b.getPitchId(), b.getCourtName(), newBookingDate, newTimeSlot);
-        if (clash.isPresent() && !clash.get().getId().equals(b.getId())) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Khung gio nay vua duoc dat boi don khac, khong the dat lai lich."));
+        Pitch pitchObj = pitchRepository.findById(b.getPitchId()).orElse(null);
+        if (pitchObj != null && !newCourtName.equalsIgnoreCase(b.getCourtName())) {
+            if (!isCourtOfPitch(pitchObj, newCourtName)) {
+                return ResponseEntity.badRequest().body(Map.of("message", "Sân con " + newCourtName + " không thuộc cụm sân này."));
+            }
+            newCourtName = resolveCourtName(pitchObj, newCourtName);
+        }
+        final String checkCourt = newCourtName;
+        final String checkSlot = newTimeSlot;
+        boolean hasClash = bookingRepository.findByPitchIdAndBookingDate(b.getPitchId(), newBookingDate).stream()
+                .filter(other -> !other.getId().equals(b.getId()) && (other.getStatus() == null || !"CANCELLED".equalsIgnoreCase(other.getStatus())))
+                .anyMatch(other -> checkCourt.equalsIgnoreCase(other.getCourtName()) && isTimeOverlapping(checkSlot, other.getTimeSlot()));
+        if (hasClash) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Sân " + checkCourt + " khung giờ " + checkSlot + " đã có khách đặt!"));
+        }
+        String tConflict = pitchObj != null ? findTournamentSlotConflict(pitchObj, checkCourt, newBookingDate, checkSlot) : null;
+        if (tConflict != null) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Sân " + checkCourt + " đang bận lịch giải (" + tConflict + ")!"));
         }
         triggerWaitlistNotification(b.getPitchId(), b.getCourtName(), b.getBookingDate(), b.getTimeSlot());
+        String oldCourt = b.getCourtName();
+        b.setCourtName(newCourtName);
         b.setBookingDate(newBookingDate);
         b.setTimeSlot(newTimeSlot);
-        b.setStatus("BOOKED");
         Booking saved = bookingRepository.save(b);
         String customerMail = resolveCustomerEmail(b.getCustomerPhone());
         if (customerMail != null) {
             notificationService.notify("PLAYER", customerMail,
-                    "Da dat lai lich ca " + (b.getCode() != null ? b.getCode() : ""),
-                    "Cum san da di chuyen ca " + b.getCourtName() + " tu " + b.getBookingDate() + " (" + b.getTimeSlot()
-                            + ") sang " + newBookingDate + " (" + newTimeSlot + ").",
+                    "Cập nhật sân/lịch ca " + (b.getCode() != null ? b.getCode() : ""),
+                    "Chủ sân đã chuyển ca từ " + oldCourt + " sang " + newCourtName + " (" + newBookingDate + " · " + newTimeSlot + ").",
                     "BOOKING_RESCHEDULED", "/pitches/" + b.getPitchId());
         }
             return ResponseEntity.ok(Map.of("message", "Da dat lai lich thanh cong!", "booking", saved));

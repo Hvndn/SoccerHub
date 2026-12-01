@@ -165,3 +165,27 @@ export async function matchmakingAi(
     max_elo_diff: maxEloDiff,
   });
 }
+
+export interface AiAssistantCard {
+  title: string;
+  subtitle: string;
+  badge: string;
+  href: string;
+}
+
+export interface AiAssistantResult {
+  status: string;
+  intent: string;
+  answer: string;
+  cards: AiAssistantCard[];
+}
+
+export async function queryAiAssistant(payload: {
+  query: string;
+  pitches: any[];
+  tournaments: any[];
+  matchmaking_posts: any[];
+  clubs?: any[];
+}): Promise<AiAssistantResult | null> {
+  return postAi<AiAssistantResult>("/assistant-query", payload);
+}

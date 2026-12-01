@@ -2121,6 +2121,19 @@ const handleConfirmCheckin = async (slot: any) => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
               <div className="space-y-2 bg-slate-50 p-3 rounded-xl border border-slate-100">
                 <div className="flex justify-between items-center text-[13px]">
+                  <span className="text-slate-500 font-medium">Sân thi đấu:</span>
+                  {(() => {
+                    const subName = selectedSlotForAction.targetPitchName || selectedSlotForAction.pitchSubName || "Sân chính";
+                    const pIdx = pitchMatrix.findIndex((p: any) => p.pitchName === subName);
+                    const cCode = selectedSlotForAction.courtCode || (pIdx >= 0 ? (pitchMatrix[pIdx].courtCode || `P${pIdx + 1}`) : "");
+                    return (
+                      <span className="px-2 py-0.5 rounded bg-sky-50 text-[#0369a1] border border-sky-200 font-bold">
+                        {cCode ? `${cCode} · ` : ""}{pitchTypeLabel(subName) || subName}
+                      </span>
+                    );
+                  })()}
+                </div>
+                <div className="flex justify-between items-center text-[13px]">
                   <span className="text-slate-500 font-medium">Khách đặt:</span>
                   <strong className="text-slate-900 font-black">{selectedSlotForAction.customer || "Khách Vãng Lai"}</strong>
                 </div>
@@ -2149,6 +2162,49 @@ const handleConfirmCheckin = async (slot: any) => {
                   <span>Tiền còn lại thu tại quầy:</span>
                   <span className="font-mono text-rose-600 text-base font-black">{selectedSlotForAction.cashDue}</span>
                 </div>
+                {(() => {
+                  const currentSub = selectedSlotForAction.targetPitchName || selectedSlotForAction.pitchSubName || "";
+                  const bId = selectedSlotForAction.bookingId || (typeof selectedSlotForAction.id === "string" && selectedSlotForAction.id.startsWith("booking-") ? Number(selectedSlotForAction.id.replace("booking-", "").split("-")[0]) : null);
+                  if (!bId || (selectedSlotForAction.status !== "booked" && selectedSlotForAction.status !== "pending_payment")) return null;
+                  const emptySiblings = pitchMatrix.filter((p: any) =>
+                    p.pitchName !== currentSub &&
+                    (p.slots || []).some((s: any) => s.time === selectedSlotForAction.time && s.status === "empty")
+                  );
+                  if (emptySiblings.length === 0) return null;
+                  return (
+                    <div className="pt-2 border-t border-sky-200/70 space-y-1.5">
+                      <span className="text-[13px] font-bold text-slate-700 block">Chuyển nhanh sang sân con trống cùng giờ:</span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {emptySiblings.map((sib: any) => {
+                          const sIdx = pitchMatrix.findIndex((p: any) => p.pitchName === sib.pitchName);
+                          const sCode = sib.courtCode || (sIdx >= 0 ? `P${sIdx + 1}` : "");
+                          return (
+                          <button
+                            key={sib.pitchName}
+                            type="button"
+                            onClick={async () => {
+                              try {
+                                await apiRequest(`/api/v1/pitches/bookings/${bId}/reschedule`, {
+                                  method: "POST",
+                                  body: JSON.stringify({ newCourtName: sib.pitchName }),
+                                });
+                                await loadMatrixAndStats(activePitch?.id || 1);
+                                setSelectedSlotForAction(null);
+                                showToast(`✓ Đã chuyển ca sang ${sCode ? `${sCode} · ` : ""}${pitchTypeLabel(sib.pitchName) || sib.pitchName}`);
+                              } catch (err: any) {
+                                showToast(err?.message || "Không thể chuyển sân con.");
+                              }
+                            }}
+                            className="px-2.5 py-1 rounded-lg bg-white hover:bg-[#0369a1] hover:text-white text-[#0369a1] border border-sky-300 text-[13px] font-bold transition-colors cursor-pointer"
+                          >
+                            → {sCode ? `${sCode} · ` : ""}{pitchTypeLabel(sib.pitchName) || sib.pitchName}
+                          </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
             </div>
 
@@ -2384,7 +2440,7 @@ const handleConfirmCheckin = async (slot: any) => {
  )}
 
  {/* HEADER BANNER WITH REAL BACKEND DATA */}
-      <div className="glass-panel p-2.5 sm:p-8 rounded-2xl sm:rounded-lg border border-slate-200 space-y-2 sm:space-y-4 shadow-sm">
+      <div className="bg-white p-3.5 sm:p-6 lg:p-7 rounded-2xl sm:rounded-3xl border border-slate-200/90 space-y-3.5 sm:space-y-4 shadow-xs">
         
         {/* ==================== 1. MOBILE ULTRA-COMPACT APP BAR (< sm, cao ~80px) ==================== */}
         <div className="sm:hidden space-y-1.5">
@@ -2495,193 +2551,217 @@ const handleConfirmCheckin = async (slot: any) => {
         </div>
 
         {/* ==================== 2. DESKTOP FULL HEADER (>= sm) ==================== */}
-        <div className="hidden sm:flex flex-col xl:flex-row xl:items-center justify-between gap-3 sm:gap-4">
-          <div className="min-w-0 flex-1 xl:min-w-[480px]">
-            <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-[#0369a1]/10 border border-[#0369a1]/20 text-[#0b4f6c] text-sm font-bold mb-2">
-              <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0" />
-              <span>Bảng Điều Hành Chủ Sân</span>
+        <div className="hidden sm:flex flex-col gap-4">
+          {/* Hàng 1 (Tier 1): Tiêu đề Cụm Sân + Giờ Mở Cửa (Bên trái) | Tìm kiếm & Chọn Cụm Sân (Bên phải) */}
+          <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+            <div className="space-y-1.5">
+              <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-sky-50 border border-sky-200/80 text-[#0369a1] text-[13px] font-bold">
+                <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0" />
+                <span>Bảng Điều Hành Chủ Sân</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <h1 className="text-2xl lg:text-3xl font-black text-slate-900 tracking-tight flex items-center gap-2.5">
+                  <span>{activePitch ? activePitch.name.replace(/đà nẵng/i, "Đà Nẵng") : "Chưa chọn cụm sân nào"}</span>
+                  {isLoadingBackend && <RefreshCw className="w-5 h-5 text-[#0369a1] animate-spin" />}
+                </h1>
+                {/* Giờ mở cửa: pill badge click để chỉnh sửa */}
+                <button
+                  type="button"
+                  onClick={() => setShowHoursModal(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-50 hover:bg-sky-100/80 border border-sky-200 text-[#0369a1] text-[13px] font-bold transition-colors cursor-pointer"
+                  title="Bấm để chỉnh sửa khung giờ mở cửa và đóng cửa cụm sân"
+                >
+                  <Clock className="w-3.5 h-3.5 text-[#0369a1] shrink-0" />
+                  <span>Giờ Mở: {operatingOpenTime} - {operatingCloseTime}</span>
+                </button>
+              </div>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight flex items-center gap-3">
-              <span>{activePitch ? activePitch.name.replace(/đà nẵng/i, "Đà Nẵng") : "Chưa chọn cụm sân nào"}</span>
-              {isLoadingBackend && <RefreshCw className="w-5 h-5 text-[#0369a1] animate-spin" />}
-            </h1>
-            <div className="flex flex-wrap items-center gap-3 text-sm text-slate-500 font-medium mt-1">
+
+            {/* Cụm điều khiển chọn sân & tìm kiếm */}
+            <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50/70 focus-within:bg-white focus-within:ring-2 focus-within:ring-[#0369a1] transition-all">
+                <Search className="w-4 h-4 text-slate-400 shrink-0" />
+                <input
+                  type="text"
+                  value={clusterSearchQuery}
+                  onChange={(e) => setClusterSearchQuery(e.target.value)}
+                  placeholder="Tìm cụm sân..."
+                  className="w-28 sm:w-36 bg-transparent text-[13px] font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none"
+                />
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <span className="text-[13px] font-bold text-slate-500 shrink-0">Cụm:</span>
+                <select
+                  value={activePitch?.id || ""}
+                  onChange={(e) => {
+                    const p = realPitches.find(x => x.id.toString() === e.target.value);
+                    if (p) handleSelectPitch(p);
+                  }}
+                  className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-[13px] font-bold text-slate-800 cursor-pointer shadow-xs max-w-[210px] truncate focus:outline-none focus:ring-2 focus:ring-[#0369a1]"
+                >
+                  {filteredClusters.length > 0 ? (
+                    filteredClusters.map(p => (
+                      <option key={p.id} value={p.id}>{p.name}</option>
+                    ))
+                  ) : (
+                    <option value="">Không thấy cụm sân</option>
+                  )}
+                </select>
+              </div>
+
+              <button
+                type="button"
+                onClick={fetchRealData}
+                title="Đồng bộ dữ liệu từ hệ thống"
+                className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-all active:scale-95 border border-slate-200 cursor-pointer"
+              >
+                <RefreshCw className={`w-4 h-4 ${isLoadingBackend ? 'animate-spin text-[#0369a1]' : ''}`} />
+              </button>
+            </div>
+          </div>
+
+          {/* Hàng 2 (Tier 2): Thông tin liên hệ, địa chỉ (Bên trái) | Các nút chức năng ưu tiên (Bên phải) */}
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pt-2 border-t border-slate-100">
+            <div className="flex flex-wrap items-center gap-3 text-[13px] text-slate-600 font-medium">
               <span className="flex items-center gap-1.5">
-                <MapPin className="w-4 h-4 text-rose-600 shrink-0" />
-                <span>{activePitch?.address || "Chưa khai báo địa chỉ"}</span>
+                <MapPin className="w-4 h-4 text-rose-500 shrink-0" />
+                <span className="text-slate-700">{activePitch?.address || "Chưa khai báo địa chỉ"}</span>
               </span>
-              <span className="hidden xl:inline">•</span>
+              <span className="text-slate-300">•</span>
               <span className="flex items-center gap-1.5">
-                <PhoneCall className="w-4 h-4 text-emerald-500 shrink-0" />
-                <span>Đường dây nóng: <strong className="text-slate-800 ">{activePitch?.phone || "Chưa khai báo"}</strong></span>
+                <PhoneCall className="w-4 h-4 text-emerald-600 shrink-0" />
+                <span>Đường dây nóng: <strong className="text-slate-900 font-bold">{activePitch?.phone || "Chưa khai báo"}</strong></span>
               </span>
-              <span className="hidden xl:inline">•</span>
-              <span className="text-sky-700 font-bold">
+              <span className="text-slate-300">•</span>
+              <span className="text-sky-800 font-bold">
                 Chủ sân: {activePitch?.ownerName || "Chưa khai báo"}
               </span>
             </div>
-          </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 min-w-0">
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white shadow-xs focus-within:ring-2 focus-within:ring-[#0369a1]">
-              <Search className="w-4 h-4 text-sky-700 shrink-0" />
-              <input
-                type="text"
-                value={clusterSearchQuery}
-                onChange={(e) => setClusterSearchQuery(e.target.value)}
-                placeholder="Tìm cụm sân..."
-                className="w-28 sm:w-36 bg-transparent text-[14px] font-bold text-slate-800 placeholder:text-slate-400 focus:outline-none"
-              />
-            </div>
-            <div className="flex items-center gap-1.5">
-              <span className="text-[14px] font-bold text-slate-500 shrink-0">Cụm:</span>
-              <select
-                value={activePitch?.id || ""}
-                onChange={(e) => {
-                  const p = realPitches.find(x => x.id.toString() === e.target.value);
-                  if (p) handleSelectPitch(p);
-                }}
-                className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-800 cursor-pointer shadow-xs max-w-[200px] truncate"
-              >
-                {filteredClusters.length > 0 ? (
-                  filteredClusters.map(p => (
-                    <option key={p.id} value={p.id}>{p.name}</option>
-                  ))
-                ) : (
-                  <option value="">Không thấy cụm sân</option>
-                )}
-              </select>
-            </div>
+            {/* Các nút hành động phân cấp rõ ràng: Đặt Ca Quầy (Primary) -> Thêm Sân Con (Secondary) -> Cụm Mới (Tertiary) */}
+            <div className="flex items-center gap-2 shrink-0">
+              {onNavigateTab && (
+                <button
+                  type="button"
+                  onClick={() => onNavigateTab("owner-onboarding")}
+                  className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[13px] transition-all active:scale-95 flex items-center space-x-1.5 whitespace-nowrap cursor-pointer"
+                  title="Khởi tạo hoặc thiết lập cụm sân mới qua Wizard 4 bước"
+                >
+                  <Building className="w-4 h-4 shrink-0 text-slate-500" />
+                  <span>+ Cụm Sân Mới</span>
+                </button>
+              )}
 
-            <button
-              type="button"
-              onClick={fetchRealData}
-              title="Đồng bộ dữ liệu thật "
-              className="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-all active:scale-95 border border-slate-200 "
-            >
-              <RefreshCw className={`w-4 h-4 ${isLoadingBackend ? 'animate-spin text-[#0369a1]' : ''}`} />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShowHoursModal(true)}
-              className="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 font-bold text-[14px] sm:text-sm shadow-xs transition-all active:scale-95 flex items-center space-x-1.5 whitespace-normal sm:whitespace-nowrap shrink-0"
-              title="Cài đặt khung giờ mở cửa và đóng cửa cụm sân"
-            >
-              <Clock className="w-4 h-4 text-indigo-500 shrink-0" />
-              <span>Giờ Mở: {operatingOpenTime} - {operatingCloseTime}</span>
-            </button>
-
-            {onNavigateTab && (
               <button
                 type="button"
-                onClick={() => onNavigateTab("owner-onboarding")}
-                className="px-3.5 py-2 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[14px] sm:text-sm shadow-md transition-all active:scale-95 flex items-center space-x-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-                title="Khởi tạo hoặc thiết lập cụm sân mới qua Wizard 4 bước"
+                onClick={() => setShowAddPitchModal(true)}
+                className="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 font-bold text-[13px] shadow-xs transition-all active:scale-95 flex items-center space-x-1.5 whitespace-nowrap cursor-pointer"
               >
-                <Building className="w-4 h-4 shrink-0" />
-                <span>+ Cụm Sân Mới</span>
+                <Plus className="w-4 h-4 shrink-0 text-[#0369a1]" />
+                <span>+ Thêm Sân Con</span>
               </button>
-            )}
 
-            <button
-              type="button"
-              onClick={() => setShowAddPitchModal(true)}
-              className="px-3.5 py-2 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[14px] sm:text-sm shadow-md transition-all active:scale-95 flex items-center space-x-1.5 whitespace-nowrap shrink-0"
-            >
-              <Plus className="w-4 h-4 shrink-0" />
-              <span>Thêm Sân Con</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => { setOfflinePitchId(pitchMatrix[0]?.pitchName || ""); setOfflineTime(offlineAvailableSlots[0] ?? ""); setOfflineDate(matrixDate); setInlineOfflinePitch("TOP"); setShowOfflineModal(true); }}
-              className="px-3.5 py-2 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[14px] sm:text-sm shadow-md transition-all active:scale-95 flex items-center space-x-1.5 whitespace-nowrap shrink-0"
-            >
-              <PhoneCall className="w-4 h-4 shrink-0" />
-              <span>Đặt Ca Quầy</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => { setOfflinePitchId(pitchMatrix[0]?.pitchName || ""); setOfflineTime(offlineAvailableSlots[0] ?? ""); setOfflineDate(matrixDate); setInlineOfflinePitch("TOP"); setShowOfflineModal(true); }}
+                className="px-4 py-2 rounded-xl bg-[#0369a1] hover:bg-[#0284c7] text-white font-bold text-[13px] shadow-xs transition-all active:scale-95 flex items-center space-x-1.5 whitespace-nowrap cursor-pointer"
+              >
+                <PhoneCall className="w-4 h-4 shrink-0" />
+                <span>Đặt Ca Quầy</span>
+              </button>
+            </div>
           </div>
         </div>
 
-        {/* ==================== 3. SUB TAB NAVIGATION TOOLBAR (Cuộn ngang 1 hàng) ==================== */}
-        <div className="flex items-center gap-1.5 sm:gap-2 pt-2 sm:pt-3 border-t border-slate-100 overflow-x-auto no-scrollbar">
+        {/* ==================== 3. SUB TAB NAVIGATION TOOLBAR (Segmented Bar) ==================== */}
+        <div className="p-1 sm:p-1.5 rounded-2xl bg-slate-100/90 border border-slate-200/80 flex items-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar">
           <button
             type="button"
             onClick={() => setActiveSubTab("matrix")}
-            className={`px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl text-[13px] sm:text-sm font-bold transition-all flex items-center space-x-1.5 sm:space-x-2 whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`px-3.5 py-2 rounded-xl text-[13px] sm:text-sm font-bold transition-all flex items-center space-x-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
               activeSubTab === "matrix"
-                ? "bg-[#0369a1] text-white shadow-md"
-                : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                ? "bg-white text-[#0369a1] shadow-xs font-black"
+                : "text-slate-600 hover:text-slate-900 hover:bg-white/60"
             }`}
           >
-            <BarChart2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+            <BarChart2 className="w-4 h-4 text-[#0369a1] shrink-0" />
             <span>Ma Trận</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveSubTab("pitches")}
-            className={`px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl text-[13px] sm:text-sm font-bold transition-all flex items-center space-x-1.5 sm:space-x-2 whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`px-3.5 py-2 rounded-xl text-[13px] sm:text-sm font-bold transition-all flex items-center space-x-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
               activeSubTab === "pitches"
-                ? "bg-[#0369a1] text-white shadow-md"
-                : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                ? "bg-white text-[#0369a1] shadow-xs font-black"
+                : "text-slate-600 hover:text-slate-900 hover:bg-white/60"
             }`}
           >
-            <Building className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-            <span>Sân Con ({pitchMatrix.length})</span>
+            <Building className="w-4 h-4 text-indigo-600 shrink-0" />
+            <span>Sân Con</span>
+            <span className={`px-1.5 py-0.5 rounded-full text-[11px] font-mono font-bold ${
+              activeSubTab === "pitches" ? "bg-indigo-50 text-indigo-700" : "bg-slate-200/70 text-slate-600"
+            }`}>
+              {pitchMatrix.length}
+            </span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveSubTab("pricing")}
-            className={`px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl text-[13px] sm:text-sm font-bold transition-all flex items-center space-x-1.5 sm:space-x-2 whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`px-3.5 py-2 rounded-xl text-[13px] sm:text-sm font-bold transition-all flex items-center space-x-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
               activeSubTab === "pricing"
-                ? "bg-[#0369a1] text-white shadow-md"
-                : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                ? "bg-white text-[#0369a1] shadow-xs font-black"
+                : "text-slate-600 hover:text-slate-900 hover:bg-white/60"
             }`}
           >
-            <Sliders className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-400 shrink-0" />
+            <Sliders className="w-4 h-4 text-amber-500 shrink-0" />
             <span>Bảng Giá</span>
           </button>
 
           <button
             type="button"
             onClick={() => { setActiveSubTab("canteen"); loadCanteen(); }}
-            className={`px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl text-[13px] sm:text-sm font-bold transition-all flex items-center space-x-1.5 sm:space-x-2 whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`px-3.5 py-2 rounded-xl text-[13px] sm:text-sm font-bold transition-all flex items-center space-x-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
               activeSubTab === "canteen"
-                ? "bg-[#0369a1] text-white shadow-md"
-                : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                ? "bg-white text-[#0369a1] shadow-xs font-black"
+                : "text-slate-600 hover:text-slate-900 hover:bg-white/60"
             }`}
           >
-            <Coffee className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-400 shrink-0" />
+            <Coffee className="w-4 h-4 text-emerald-600 shrink-0" />
             <span>Canteen</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveSubTab("reports")}
-            className={`px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl text-[13px] sm:text-sm font-bold transition-all flex items-center space-x-1.5 sm:space-x-2 whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`px-3.5 py-2 rounded-xl text-[13px] sm:text-sm font-bold transition-all flex items-center space-x-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
               activeSubTab === "reports"
-                ? "bg-[#0369a1] text-white shadow-md"
-                : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                ? "bg-white text-[#0369a1] shadow-xs font-black"
+                : "text-slate-600 hover:text-slate-900 hover:bg-white/60"
             }`}
           >
-            <PieChart className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-400 shrink-0" />
+            <PieChart className="w-4 h-4 text-sky-600 shrink-0" />
             <span>Báo Cáo</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveSubTab("vip")}
-            className={`px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl text-[13px] sm:text-sm font-bold transition-all flex items-center space-x-1.5 sm:space-x-2 whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`px-3.5 py-2 rounded-xl text-[13px] sm:text-sm font-bold transition-all flex items-center space-x-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
               activeSubTab === "vip"
-                ? "bg-[#0369a1] text-white shadow-md"
-                : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                ? "bg-white text-[#0369a1] shadow-xs font-black"
+                : "text-slate-600 hover:text-slate-900 hover:bg-white/60"
             }`}
           >
-            <Crown className="w-4 h-4 text-amber-500" />
-            <span>Đội Ruột & VIP ({vipTeams.length})</span>
+            <Crown className="w-4 h-4 text-amber-500 shrink-0" />
+            <span>Đội Ruột & VIP</span>
+            <span className={`px-1.5 py-0.5 rounded-full text-[11px] font-mono font-bold ${
+              activeSubTab === "vip" ? "bg-amber-50 text-amber-700" : "bg-slate-200/70 text-slate-600"
+            }`}>
+              {vipTeams.length}
+            </span>
           </button>
         </div>
       </div>
@@ -3469,6 +3549,9 @@ const handleConfirmCheckin = async (slot: any) => {
  <div key={pitch.pitchId} className="p-3 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3.5">
  <div className="flex justify-between items-center text-sm">
  <div className="flex items-center space-x-2.5">
+  <span className="px-2 py-0.5 rounded-md bg-[#0369a1] text-white text-[13px] font-mono font-bold">
+    {pitch.courtCode || `P${filteredMatrix.indexOf(pitch) + 1}`}
+  </span>
   <PitchHoverPreview pitchType={pitch.type} customTitle={pitch.pitchName}>
     <span className="font-black text-slate-900 text-base cursor-pointer hover:text-[#0369a1] flex items-center gap-1.5 transition-colors">
       <span>{pitchTypeLabel(pitch.pitchName) || pitch.pitchName}</span>
@@ -3621,9 +3704,14 @@ const handleConfirmCheckin = async (slot: any) => {
  <span>Không có ca đá nào khớp bộ lọc.</span>
  </div>
  ) : (
- pitch.slots.map((slot: any) => (
+ pitch.slots.map((slot: any) => {
+ const isThisSlotSelected =
+   selectedSlotForAction &&
+   selectedSlotForAction.targetPitchName === pitch.pitchName &&
+   (selectedSlotForAction.id === slot.id || selectedSlotForAction.time === slot.time);
+ return (
+ <React.Fragment key={slot.id}>
  <div
- key={slot.id}
  onClick={() => {
  if (slot.status === "empty") {
  setOfflinePitchId(pitch.pitchName);
@@ -3631,6 +3719,8 @@ const handleConfirmCheckin = async (slot: any) => {
  setOfflineDate(matrixDate);
  setInlineOfflinePitch(pitch.pitchName);
  setShowOfflineModal(true);
+ } else if (isThisSlotSelected) {
+ setSelectedSlotForAction(null);
  } else {
  setSelectedSlotForAction({
    ...slot,
@@ -3715,12 +3805,25 @@ const handleConfirmCheckin = async (slot: any) => {
  <ChevronRight className="w-3.5 h-3.5 shrink-0 text-slate-400" />
  </div>
  </div>
- ))
+ {isThisSlotSelected && (
+   <div id={`admin-inline-slot-${pitch.pitchId}-${slot.id}`} className="col-span-full w-full animate-fade-in pt-1 pb-2">
+     {renderSelectedSlotActionCard()}
+   </div>
+ )}
+ </React.Fragment>
+ );
+ })
  )}
  </div>
 
- {/* CHI TIẾT & CHECK-IN CA ĐẶT / PHIẾU THU NỞ NGAY DƯỚI HÀNG SÂN NÀY (0% OVERLAY, 0% FIX CỨNG) */}
- {selectedSlotForAction && (selectedSlotForAction.targetPitchName === pitch.pitchName || selectedSlotForAction.pitchSubName === pitch.pitchName || selectedSlotForAction.courtId === pitch.pitchId) && (
+ {/* Fallback nếu mở chi tiết từ nguồn khác chưa khớp ô trong slots */}
+ {selectedSlotForAction &&
+   (selectedSlotForAction.pitchSubName === pitch.pitchName || selectedSlotForAction.courtId === pitch.pitchId) &&
+   !pitch.slots.some(
+     (s: any) =>
+       selectedSlotForAction.targetPitchName === pitch.pitchName &&
+       (selectedSlotForAction.id === s.id || selectedSlotForAction.time === s.time)
+   ) && (
    <div id={`admin-inline-slot-${pitch.pitchId}`} className="w-full animate-fade-in pt-1 pb-2">
      {renderSelectedSlotActionCard()}
    </div>

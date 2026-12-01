@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1140" height="750" viewBox="0 0 1140 750">
+  <defs>
+    <marker id="sync-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#111111"/>
+    </marker>
+    <marker id="ret-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M 1 1.5 L 9 5 L 1 8.5" fill="none" stroke="#111111" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <circle cx="90" cy="33" r="8" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
+<line x1="90" y1="41" x2="90" y2="61" stroke="#111111" stroke-width="1.5"/>
+<line x1="78" y1="48" x2="102" y2="48" stroke="#111111" stroke-width="1.5"/>
+<line x1="90" y1="61" x2="81" y2="76" stroke="#111111" stroke-width="1.5"/>
+<line x1="90" y1="61" x2="99" y2="76" stroke="#111111" stroke-width="1.5"/>
+<text x="90" y="93" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#111111">Đội trưởng A</text>
+<line x1="90" y1="101" x2="90" y2="715" stroke="#444444" stroke-width="1.2" stroke-dasharray="5,4"/>
+<rect x="220.0" y="43" width="140" height="36" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
+<text x="290" y="66" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#111111">:Next.js Frontend</text>
+<line x1="290" y1="79" x2="290" y2="715" stroke="#444444" stroke-width="1.2" stroke-dasharray="5,4"/>
+<rect x="432.5" y="43" width="135" height="36" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
+<text x="500" y="66" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#111111">:CommunityCtrl</text>
+<line x1="500" y1="79" x2="500" y2="715" stroke="#444444" stroke-width="1.2" stroke-dasharray="5,4"/>
+<rect x="647.5" y="43" width="125" height="36" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
+<text x="710" y="66" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#111111">:AI Service</text>
+<line x1="710" y1="79" x2="710" y2="715" stroke="#444444" stroke-width="1.2" stroke-dasharray="5,4"/>
+<rect x="842.5" y="43" width="125" height="36" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
+<text x="905" y="66" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#111111">:MySQL 8.0</text>
+<line x1="905" y1="79" x2="905" y2="715" stroke="#444444" stroke-width="1.2" stroke-dasharray="5,4"/>
+<circle cx="1060" cy="33" r="8" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
+<line x1="1060" y1="41" x2="1060" y2="61" stroke="#111111" stroke-width="1.5"/>
+<line x1="1048" y1="48" x2="1072" y2="48" stroke="#111111" stroke-width="1.5"/>
+<line x1="1060" y1="61" x2="1051" y2="76" stroke="#111111" stroke-width="1.5"/>
+<line x1="1060" y1="61" x2="1069" y2="76" stroke="#111111" stroke-width="1.5"/>
+<text x="1060" y="93" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#111111">Đội trưởng B</text>
+<line x1="1060" y1="101" x2="1060" y2="715" stroke="#444444" stroke-width="1.2" stroke-dasharray="5,4"/>
+<rect x="284.0" y="115" width="12" height="240" fill="#ffffff" stroke="#111111" stroke-width="1.3"/>
+<rect x="494.0" y="145" width="12" height="120" fill="#ffffff" stroke="#111111" stroke-width="1.3"/>
+<rect x="899.0" y="175" width="12" height="65" fill="#ffffff" stroke="#111111" stroke-width="1.3"/>
+<rect x="704.0" y="305" width="12" height="40" fill="#ffffff" stroke="#111111" stroke-width="1.3"/>
+<line x1="96" y1="120" x2="284" y2="120" stroke="#111111" stroke-width="1.3"  marker-end="url(#sync-arrow)"/>
+<rect x="86.8" y="101" width="206.4" height="15" fill="#ffffff" opacity="0.9"/>
+<text x="190.0" y="113" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#111111">1 : Đăng kèo &amp; bật Mời đích danh</text>
+<line x1="296" y1="150" x2="494" y2="150" stroke="#111111" stroke-width="1.3"  marker-end="url(#sync-arrow)"/>
+<rect x="276.3" y="131" width="237.4" height="15" fill="#ffffff" opacity="0.9"/>
+<text x="395.0" y="143" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#111111">2 : POST /community/matchmaking-posts</text>
+<line x1="506" y1="180" x2="899" y2="180" stroke="#111111" stroke-width="1.3"  marker-end="url(#sync-arrow)"/>
+<rect x="590.0" y="161" width="225.0" height="15" fill="#ffffff" opacity="0.9"/>
+<text x="702.5" y="173" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#111111">3 : INSERT matchmaking_posts (OPEN)</text>
+<line x1="506" y1="215" x2="899" y2="215" stroke="#111111" stroke-width="1.3"  marker-end="url(#sync-arrow)"/>
+<rect x="577.6" y="196" width="249.8" height="15" fill="#ffffff" opacity="0.9"/>
+<text x="702.5" y="208" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#111111">4 : INSERT notifications (MATCH_INVITE)</text>
+<line x1="899" y1="238" x2="506" y2="238" stroke="#111111" stroke-width="1.3" stroke-dasharray="5,4" marker-end="url(#ret-arrow)"/>
+<rect x="648.9" y="219" width="107.2" height="15" fill="#ffffff" opacity="0.9"/>
+<text x="702.5" y="231" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#111111">4.1 : Thành công</text>
+<line x1="494" y1="260" x2="296" y2="260" stroke="#111111" stroke-width="1.3" stroke-dasharray="5,4" marker-end="url(#ret-arrow)"/>
+<rect x="338.3" y="241" width="113.4" height="15" fill="#ffffff" opacity="0.9"/>
+<text x="395.0" y="253" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#111111">4.2 : 201 Created</text>
+<line x1="1054" y1="290" x2="296" y2="290" stroke="#111111" stroke-width="1.3"  marker-end="url(#sync-arrow)"/>
+<rect x="562.5" y="271" width="225.0" height="15" fill="#ffffff" opacity="0.9"/>
+<text x="675.0" y="283" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#111111">5 : Mở Chợ kèo / Nhấp thông báo mời</text>
+<line x1="296" y1="315" x2="704" y2="315" stroke="#111111" stroke-width="1.3"  marker-end="url(#sync-arrow)"/>
+<rect x="384.4" y="296" width="231.20000000000002" height="15" fill="#ffffff" opacity="0.9"/>
+<text x="500.0" y="308" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#111111">6 : POST /ai/matchmaking-score (ELO)</text>
+<line x1="704" y1="345" x2="296" y2="345" stroke="#111111" stroke-width="1.3" stroke-dasharray="5,4" marker-end="url(#ret-arrow)"/>
+<rect x="390.6" y="326" width="218.8" height="15" fill="#ffffff" opacity="0.9"/>
+<text x="500.0" y="338" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#111111">6.1 : Trả về độ tương đồng cân sức</text>
+<rect x="284.0" y="385" width="12" height="300" fill="#ffffff" stroke="#111111" stroke-width="1.3"/>
+<rect x="494.0" y="415" width="12" height="80" fill="#ffffff" stroke="#111111" stroke-width="1.3"/>
+<rect x="899.0" y="435" width="12" height="40" fill="#ffffff" stroke="#111111" stroke-width="1.3"/>
+<line x1="1054" y1="390" x2="296" y2="390" stroke="#111111" stroke-width="1.3"  marker-end="url(#sync-arrow)"/>
+<rect x="593.5" y="371" width="163.0" height="15" fill="#ffffff" opacity="0.9"/>
+<text x="675.0" y="383" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#111111">7 : Nhấn Xác nhận bắt kèo</text>
+<line x1="296" y1="420" x2="494" y2="420" stroke="#111111" stroke-width="1.3"  marker-end="url(#sync-arrow)"/>
+<rect x="270.1" y="401" width="249.8" height="15" fill="#ffffff" opacity="0.9"/>
+<text x="395.0" y="413" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#111111">8 : POST /matchmaking-posts/{id}/accept</text>
+<line x1="506" y1="445" x2="899" y2="445" stroke="#111111" stroke-width="1.3"  marker-end="url(#sync-arrow)"/>
+<rect x="614.8" y="426" width="175.4" height="15" fill="#ffffff" opacity="0.9"/>
+<text x="702.5" y="438" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#111111">9 : UPDATE status = MATCHED</text>
+<line x1="899" y1="470" x2="506" y2="470" stroke="#111111" stroke-width="1.3" stroke-dasharray="5,4" marker-end="url(#ret-arrow)"/>
+<rect x="627.2" y="451" width="150.6" height="15" fill="#ffffff" opacity="0.9"/>
+<text x="702.5" y="463" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#111111">9.1 : Xác nhận ghép kèo</text>
+<line x1="494" y1="495" x2="296" y2="495" stroke="#111111" stroke-width="1.3" stroke-dasharray="5,4" marker-end="url(#ret-arrow)"/>
+<rect x="288.7" y="476" width="212.6" height="15" fill="#ffffff" opacity="0.9"/>
+<text x="395.0" y="488" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#111111">9.2 : 200 OK (Mở chat match_{id})</text>
+<rect x="494.0" y="550" width="12" height="115" fill="#ffffff" stroke="#111111" stroke-width="1.3"/>
+<rect x="899.0" y="580" width="12" height="65" fill="#ffffff" stroke="#111111" stroke-width="1.3"/>
+<line x1="96" y1="530" x2="284" y2="530" stroke="#111111" stroke-width="1.3"  marker-end="url(#sync-arrow)"/>
+<rect x="58.89999999999999" y="511" width="262.20000000000005" height="15" fill="#ffffff" opacity="0.9"/>
+<text x="190.0" y="523" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#111111">10 : Nhập tỷ số sau trận (scoreA, scoreB)</text>
+<line x1="296" y1="555" x2="494" y2="555" stroke="#111111" stroke-width="1.3"  marker-end="url(#sync-arrow)"/>
+<rect x="260.79999999999995" y="536" width="268.40000000000003" height="15" fill="#ffffff" opacity="0.9"/>
+<text x="395.0" y="548" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#111111">11 : POST /matchmaking-posts/{id}/complete</text>
+<polyline points="506,565 540,565 540,587 508,587" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#sync-arrow)"/>
+<rect x="544" y="567" width="144.4" height="16" fill="#ffffff" opacity="0.9"/>
+<text x="548" y="579" text-anchor="start" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#111111">Tính ΔELO (+25/-18/+5)</text>
+<line x1="506" y1="608" x2="899" y2="608" stroke="#111111" stroke-width="1.3"  marker-end="url(#sync-arrow)"/>
+<rect x="574.5" y="589" width="256.0" height="15" fill="#ffffff" opacity="0.9"/>
+<text x="702.5" y="601" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#111111">12 : UPDATE COMPLETED &amp; users.elo_rating</text>
+<line x1="899" y1="638" x2="506" y2="638" stroke="#111111" stroke-width="1.3" stroke-dasharray="5,4" marker-end="url(#ret-arrow)"/>
+<rect x="614.8" y="619" width="175.4" height="15" fill="#ffffff" opacity="0.9"/>
+<text x="702.5" y="631" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#111111">12.1 : Đã lưu kết quả &amp; ELO</text>
+<line x1="494" y1="662" x2="296" y2="662" stroke="#111111" stroke-width="1.3" stroke-dasharray="5,4" marker-end="url(#ret-arrow)"/>
+<rect x="350.7" y="643" width="88.60000000000001" height="15" fill="#ffffff" opacity="0.9"/>
+<text x="395.0" y="655" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#111111">12.2 : 200 OK</text>
+<line x1="284" y1="685" x2="96" y2="685" stroke="#111111" stroke-width="1.3" stroke-dasharray="5,4" marker-end="url(#ret-arrow)"/>
+<rect x="68.2" y="666" width="243.6" height="15" fill="#ffffff" opacity="0.9"/>
+<text x="190.0" y="678" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#111111">13 : Hiển thị BXH &amp; biến thiên ELO mới</text>
+</svg>

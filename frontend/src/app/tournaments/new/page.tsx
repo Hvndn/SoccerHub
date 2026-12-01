@@ -171,7 +171,7 @@ function NewTournamentWizard() {
  description: "",
  sportType: "SAN_7",
  format: "KNOCKOUT",
- totalTeams: 16,
+ totalTeams: 8,
  pitchName: "",
  location: "",
  startDate: "",
@@ -521,8 +521,8 @@ function NewTournamentWizard() {
  <div className="space-y-4">
  <div>
  <span className={labelCls}>Hình Thức Thi Đấu *</span>
- <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
- {["KNOCKOUT", "ROUND_ROBIN"].map((f) => (
+ <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+ {["KNOCKOUT", "GROUP_STAGE", "ROUND_ROBIN"].map((f) => (
  <button
  key={f}
  type="button"
@@ -535,12 +535,18 @@ function NewTournamentWizard() {
  }`}
  >
  <span className="block text-sm font-black text-slate-900 ">
- {f === "KNOCKOUT" ? "Loại trực tiếp" : "Vòng tròn tính điểm"}
+ {f === "KNOCKOUT"
+ ? "Loại trực tiếp"
+ : f === "GROUP_STAGE"
+ ? "Chia bảng & Loại trực tiếp"
+ : "Vòng tròn tính điểm"}
  </span>
  <span className="block mt-1 text-[14px] text-slate-500">
  {f === "KNOCKOUT"
  ? "Thua là loại — kịch tính, phù hợp cúp ngắn ngày."
- : "Đá vòng tròn — công bằng, phù hợp league dài hơi."}
+ : f === "GROUP_STAGE"
+ ? "Chia bảng A, B... đá vòng tròn chọn đội vào Bán kết / Chung kết."
+ : "Đá vòng tròn 1 lượt — công bằng, phù hợp league dài hơi."}
  </span>
  </button>
  ))}
@@ -550,14 +556,27 @@ function NewTournamentWizard() {
  <label htmlFor="t-total" className={labelCls}>Quy Mô Số Đội *</label>
  <select
  id="t-total"
- value={form.totalTeams}
+ value={isOwner && form.totalTeams > 16 ? 16 : form.totalTeams}
  onChange={(e) => set("totalTeams", Number(e.target.value))}
  className={inputCls}
  >
- <option value={8}>8 đội (Tứ kết loại trực tiếp)</option>
+ <option value={4}>4 đội (Giải giao hữu tứ hùng)</option>
+ <option value={6}>6 đội (Vòng tròn / 2 bảng 3 đội)</option>
+ <option value={8}>8 đội (Tứ kết loại trực tiếp / 2 bảng)</option>
+ <option value={12}>12 đội (3 bảng hoặc 4 bảng 3 đội)</option>
  <option value={16}>16 đội (Vòng bảng + loại trực tiếp)</option>
- <option value={32}>32 đội (Giải mở rộng quy mô)</option>
+ {!isOwner && (
+  <>
+   <option value={24}>24 đội (Giải liên cụm sân • Đặc quyền BTC)</option>
+   <option value={32}>32 đội (Giải mở rộng quy mô • Đặc quyền BTC)</option>
+  </>
+ )}
  </select>
+ {isOwner && (
+  <p className="mt-1.5 text-[13px] text-amber-700 font-medium">
+   Tài khoản Chủ Sân hỗ trợ mở giải tối đa 16 đội tại cụm sân nhà. Quy mô 24–32 đội đa sân dành riêng cho Ban Tổ Chức (BTC).
+  </p>
+ )}
  </div>
 
   <div>
