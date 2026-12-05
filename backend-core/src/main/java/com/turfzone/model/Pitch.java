@@ -63,6 +63,13 @@ public class Pitch {
     private Double rating = 5.0;
 
     @Builder.Default
+    private Integer reviewCount = 0;
+
+    /** Tỷ lệ cọc tối thiểu của cụm sân (30, 50 hoặc 100%) */
+    @Builder.Default
+    private Integer minDepositPercent = 30;
+
+    @Builder.Default
     private Boolean active = true;
 
     @Builder.Default

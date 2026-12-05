@@ -88,6 +88,12 @@ public class DataInitializer implements CommandLineRunner {
         }
 
         try {
+            seedAdditionalPitchesAndOwners();
+        } catch (Exception e) {
+            log.warn("[DataInitializer] Bỏ qua seed cụm sân mở rộng do lỗi: {}", e.getMessage());
+        }
+
+        try {
             seedMatchmaking();
         } catch (Exception e) {
             log.warn("[DataInitializer] Bỏ qua seed bài đăng tìm đối do lỗi: {}", e.getMessage());
@@ -148,6 +154,29 @@ private void seedUsers() {
                     .enabled(true)
                     .build());
             log.info("Seeded demo OWNER account: owner@Turfzone.vn / owner123");
+        }
+
+        List<String[]> extraOwners = List.of(
+                new String[]{"Phạm Minh Sơn", "owner2@Turfzone.vn", "0905222333", "Quận Sơn Trà, Đà Nẵng"},
+                new String[]{"Nguyễn Quốc Khánh", "owner3@Turfzone.vn", "0905333444", "Quận Thanh Khê, Đà Nẵng"},
+                new String[]{"Võ Thành Công", "owner4@Turfzone.vn", "0905444555", "Quận Cẩm Lệ, Đà Nẵng"},
+                new String[]{"Hoàng Văn Tuấn", "owner5@Turfzone.vn", "0905555666", "Quận Liên Chiểu, Đà Nẵng"},
+                new String[]{"Đặng Ngọc Hải", "owner6@Turfzone.vn", "0905666777", "Quận Ngũ Hành Sơn, Đà Nẵng"}
+        );
+        for (String[] o : extraOwners) {
+            if (!userRepository.existsByEmail(o[1])) {
+                userRepository.save(User.builder()
+                        .fullName(o[0])
+                        .email(o[1])
+                        .phone(o[2])
+                        .password(passwordEncoder.encode("owner123"))
+                        .role(UserRole.OWNER)
+                        .area(o[3])
+                        .level("Chủ cụm sân")
+                        .enabled(true)
+                        .build());
+                log.info("Seeded extra OWNER account: {} / owner123", o[1]);
+            }
         }
 
         if (!userRepository.existsByEmail("organizer@Turfzone.vn")) {
@@ -718,6 +747,197 @@ private void seedUsers() {
 
             pitchRepository.saveAll(List.of(s1, s2, s3, s4, s5, s6, s7, s8, s9));
             log.info("Seeded 9 real football pitches successfully.");
+        }
+    }
+
+    /**
+     * Bổ sung thêm 9 cụm sân mới ở các quận Đà Nẵng (idempotent theo tên) và
+     * phân bổ đều cho 5 tài khoản Chủ Sân mở rộng (owner2..owner6), đồng thời
+     * gán chủ sở hữu cho các sân cũ chưa có ownerId để AI & Chat hoạt động đầy đủ.
+     */
+    private void seedAdditionalPitchesAndOwners() {
+        List<String> extraOwnerEmails = List.of(
+                "owner2@Turfzone.vn",
+                "owner3@Turfzone.vn",
+                "owner4@Turfzone.vn",
+                "owner5@Turfzone.vn",
+                "owner6@Turfzone.vn"
+        );
+        List<User> extraOwners = new ArrayList<>();
+        for (String email : extraOwnerEmails) {
+            userRepository.findByEmail(email)
+                    .filter(u -> u.getRole() == UserRole.OWNER)
+                    .ifPresent(extraOwners::add);
+        }
+        if (extraOwners.isEmpty()) {
+            return;
+        }
+
+        List<Pitch> allExisting = pitchRepository.findAll();
+        java.util.Set<String> existingNames = allExisting.stream()
+                .map(p -> p.getName() != null ? p.getName().trim().toLowerCase() : "")
+                .collect(java.util.stream.Collectors.toSet());
+
+        List<Pitch> candidates = List.of(
+                Pitch.builder()
+                        .name("Cụm Sân Mỹ Khê Ocean")
+                        .address("45 Võ Nguyên Giáp, P. Phước Mỹ, Quận Sơn Trà")
+                        .area("Quận Sơn Trà, Đà Nẵng")
+                        .phone("0905222333")
+                        .bankCode("970436").bankAccount("190020263001").accountName("MY KHE OCEAN")
+                        .latitude(16.0604).longitude(108.2452)
+                        .avgPricePerHour(320000).peakPricePerHour(420000)
+                        .rating(4.8).openTime("06:00").closeTime("23:00")
+                        .pitchTypes(new ArrayList<>(List.of("SAN_5", "SAN_7")))
+                        .amenities(new ArrayList<>(List.of("Đèn chiếu sáng", "Bãi xe", "Phòng thay đồ", "Nước uống", "WiFi")))
+                        .imageUrl("https://images.unsplash.com/photo-1518605368461-1ee7e53f91e7?auto=format&fit=crop&w=1200&q=80")
+                        .description("Cụm sân gần biển Mỹ Khê, gió mát quanh năm, mặt cỏ mới đạt chuẩn FIFA.")
+                        .build(),
+                Pitch.builder()
+                        .name("Sân Bóng Thanh Khê Arena")
+                        .address("182 Điện Biên Phủ, P. Chính Gián, Quận Thanh Khê")
+                        .area("Quận Thanh Khê, Đà Nẵng")
+                        .phone("0905333444")
+                        .bankCode("970436").bankAccount("190020263002").accountName("THANH KHE ARENA")
+                        .latitude(16.0658).longitude(108.1895)
+                        .avgPricePerHour(250000).peakPricePerHour(330000)
+                        .rating(4.6).openTime("14:00").closeTime("22:30")
+                        .pitchTypes(new ArrayList<>(List.of("SAN_5", "SAN_7")))
+                        .amenities(new ArrayList<>(List.of("Đèn chiếu sáng", "Bãi xe", "Căng tin", "Nước uống")))
+                        .imageUrl("https://images.unsplash.com/photo-1529900241452-f47268d87ec9?auto=format&fit=crop&w=1200&q=80")
+                        .description("Khu sân rộng rãi ngay trục Điện Biên Phủ, bãi đậu xe ô tô thoải mái.")
+                        .build(),
+                Pitch.builder()
+                        .name("Cụm Sân Hòa Xuân Riverside")
+                        .address("28 Nguyễn Phước Lan, P. Hòa Xuân, Quận Cẩm Lệ")
+                        .area("Quận Cẩm Lệ, Đà Nẵng")
+                        .phone("0905444555")
+                        .bankCode("970436").bankAccount("190020263003").accountName("HOA XUAN RIVERSIDE")
+                        .latitude(16.0085).longitude(108.2215)
+                        .avgPricePerHour(290000).peakPricePerHour(390000)
+                        .rating(4.9).openTime("06:00").closeTime("23:00")
+                        .pitchTypes(new ArrayList<>(List.of("SAN_7", "SAN_11")))
+                        .amenities(new ArrayList<>(List.of("Đèn chiếu sáng", "Bãi xe", "Phòng thay đồ", "Căng tin", "WiFi", "Nước uống")))
+                        .imageUrl("https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=1200&q=80")
+                        .description("Tổ hợp sân 7 và sân 11 người tại khu đô thị Hòa Xuân, chuyên tổ chức giải phủi lớn.")
+                        .build(),
+                Pitch.builder()
+                        .name("Sân Bóng Hòa Khánh Sport")
+                        .address("96 Ngô Sĩ Liên, P. Hòa Khánh Bắc, Quận Liên Chiểu")
+                        .area("Quận Liên Chiểu, Đà Nẵng")
+                        .phone("0905555666")
+                        .bankCode("970436").bankAccount("190020263004").accountName("HOA KHANH SPORT")
+                        .latitude(16.0772).longitude(108.1518)
+                        .avgPricePerHour(190000).peakPricePerHour(260000)
+                        .rating(4.5).openTime("14:00").closeTime("22:30")
+                        .pitchTypes(new ArrayList<>(List.of("SAN_5", "SAN_7")))
+                        .amenities(new ArrayList<>(List.of("Đèn chiếu sáng", "Bãi xe", "Nước uống")))
+                        .imageUrl("https://images.unsplash.com/photo-1551958219-acbc608c6377?auto=format&fit=crop&w=1200&q=80")
+                        .description("Sân giá sinh viên gần Bách Khoa Đà Nẵng, đông đội phủi giao hữu mỗi tối.")
+                        .build(),
+                Pitch.builder()
+                        .name("Sân Ngũ Hành Sơn Premier")
+                        .address("120 Lê Văn Hiến, P. Khuê Mỹ, Quận Ngũ Hành Sơn")
+                        .area("Quận Ngũ Hành Sơn, Đà Nẵng")
+                        .phone("0905666777")
+                        .bankCode("970436").bankAccount("190020263005").accountName("NHS PREMIER")
+                        .latitude(16.0265).longitude(108.2485)
+                        .avgPricePerHour(280000).peakPricePerHour(370000)
+                        .rating(4.7).openTime("14:00").closeTime("23:00")
+                        .pitchTypes(new ArrayList<>(List.of("SAN_5", "SAN_7", "FUTSAL")))
+                        .amenities(new ArrayList<>(List.of("Đèn chiếu sáng", "Bãi xe", "Phòng thay đồ", "WiFi", "Nước uống")))
+                        .imageUrl("https://images.unsplash.com/photo-1486286701208-1d58e9338013?auto=format&fit=crop&w=1200&q=80")
+                        .description("Cụm sân đa năng có cả sân futsal mái che và sân 7 ngoài trời.")
+                        .build(),
+                Pitch.builder()
+                        .name("Sân Bóng Cầu Rồng Center")
+                        .address("64 Trần Hưng Đạo, P. An Hải Tây, Quận Sơn Trà")
+                        .area("Quận Sơn Trà, Đà Nẵng")
+                        .phone("0905222333")
+                        .bankCode("970436").bankAccount("190020263006").accountName("CAU RONG CENTER")
+                        .latitude(16.0612).longitude(108.2305)
+                        .avgPricePerHour(360000).peakPricePerHour(480000)
+                        .rating(4.8).openTime("14:00").closeTime("23:00")
+                        .pitchTypes(new ArrayList<>(List.of("SAN_5", "SAN_7")))
+                        .amenities(new ArrayList<>(List.of("Đèn chiếu sáng", "Bãi xe", "Phòng thay đồ", "Căng tin", "WiFi")))
+                        .imageUrl("https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=1200&q=80")
+                        .description("Vị trí đắc địa ngay bờ Đông Cầu Rồng, đèn LED chống chói ban đêm.")
+                        .build(),
+                Pitch.builder()
+                        .name("Cụm Sân Nguyễn Tất Thành")
+                        .address("310 Nguyễn Tất Thành, P. Xuân Hà, Quận Thanh Khê")
+                        .area("Quận Thanh Khê, Đà Nẵng")
+                        .phone("0905333444")
+                        .bankCode("970436").bankAccount("190020263007").accountName("NGUYEN TAT THANH")
+                        .latitude(16.0715).longitude(108.1942)
+                        .avgPricePerHour(240000).peakPricePerHour(320000)
+                        .rating(4.4).openTime("06:00").closeTime("22:30")
+                        .pitchTypes(new ArrayList<>(List.of("SAN_5", "SAN_7")))
+                        .amenities(new ArrayList<>(List.of("Đèn chiếu sáng", "Bãi xe", "Nước uống", "WiFi")))
+                        .imageUrl("https://images.unsplash.com/photo-1575361204480-aadea25e6e68?auto=format&fit=crop&w=1200&q=80")
+                        .description("Sân thoáng gió ven vịnh Đà Nẵng, giá hợp lý, dễ đặt ca giờ vàng.")
+                        .build(),
+                Pitch.builder()
+                        .name("Sân Bóng Cẩm Lệ Green")
+                        .address("78 Cách Mạng Tháng 8, P. Khuê Trung, Quận Cẩm Lệ")
+                        .area("Quận Cẩm Lệ, Đà Nẵng")
+                        .phone("0905444555")
+                        .bankCode("970436").bankAccount("190020263008").accountName("CAM LE GREEN")
+                        .latitude(16.0242).longitude(108.2045)
+                        .avgPricePerHour(270000).peakPricePerHour(360000)
+                        .rating(4.7).openTime("14:00").closeTime("22:30")
+                        .pitchTypes(new ArrayList<>(List.of("SAN_7", "SAN_11")))
+                        .amenities(new ArrayList<>(List.of("Đèn chiếu sáng", "Bãi xe", "Phòng thay đồ", "Căng tin", "Nước uống")))
+                        .imageUrl("https://images.unsplash.com/photo-1518605368461-1ee7e53f91e7?auto=format&fit=crop&w=1200&q=80")
+                        .description("Mặt cỏ êm, hệ thống thoát nước tốt, hỗ trợ tổ chức giải doanh nghiệp.")
+                        .build(),
+                Pitch.builder()
+                        .name("Cụm Sân Hòa Vang Stadium")
+                        .address("QL14B, Xã Hòa Phong, Huyện Hòa Vang")
+                        .area("Huyện Hòa Vang, Đà Nẵng")
+                        .phone("0905666777")
+                        .bankCode("970436").bankAccount("190020263009").accountName("HOA VANG STADIUM")
+                        .latitude(15.9912).longitude(108.1520)
+                        .avgPricePerHour(180000).peakPricePerHour(250000)
+                        .rating(4.6).openTime("06:00").closeTime("22:00")
+                        .pitchTypes(new ArrayList<>(List.of("SAN_5", "SAN_7", "SAN_11")))
+                        .amenities(new ArrayList<>(List.of("Đèn chiếu sáng", "Bãi xe", "Căng tin", "Nước uống")))
+                        .imageUrl("https://images.unsplash.com/photo-1431324155629-1a6deb1dec8d?auto=format&fit=crop&w=1200&q=80")
+                        .description("Khu liên hợp thể thao rộng rãi tại Hòa Vang, giá mềm cho các đội phong trào.")
+                        .build()
+        );
+
+        int createdCount = 0;
+        for (int i = 0; i < candidates.size(); i++) {
+            Pitch cand = candidates.get(i);
+            String key = cand.getName().trim().toLowerCase();
+            if (existingNames.contains(key)) {
+                continue;
+            }
+            User assignedOwner = extraOwners.get(i % extraOwners.size());
+            cand.setOwnerId(assignedOwner.getId());
+            cand.setOwnerName(assignedOwner.getFullName());
+            pitchRepository.save(cand);
+            createdCount++;
+        }
+
+        // Gán chủ sở hữu cho bất kỳ sân cũ nào còn thiếu ownerId
+        int assignedLegacy = 0;
+        List<Pitch> unowned = pitchRepository.findAll().stream()
+                .filter(p -> p.getOwnerId() == null)
+                .toList();
+        for (int i = 0; i < unowned.size(); i++) {
+            Pitch p = unowned.get(i);
+            User assignedOwner = extraOwners.get(i % extraOwners.size());
+            p.setOwnerId(assignedOwner.getId());
+            p.setOwnerName(assignedOwner.getFullName());
+            pitchRepository.save(p);
+            assignedLegacy++;
+        }
+
+        if (createdCount > 0 || assignedLegacy > 0) {
+            log.info("[DataInitializer] Seeded {} extra pitches and assigned {} unowned pitches to extra OWNER accounts.",
+                    createdCount, assignedLegacy);
         }
     }
 

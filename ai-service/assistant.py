@@ -370,6 +370,147 @@ def answer_turfzone_query(
             if tn == found_team_only:
                 return _analyze_team_in_tournament(t, b, tn)
 
+    # 0b. Tra cứu thông tin Cầu thủ / Thành viên trong CLB & Giải đấu
+    is_player_query = any(k in norm_q for k in ["cau thu", "thanh vien", "nguoi choi", "thong tin cua", "ho so", "la ai"])
+    if is_player_query:
+        clean_name = re.sub(
+            r"\b(tim kiem|tim|thong tin|ho so|cua|ve|cau thu|thanh vien|nguoi choi|la ai|o dau|giup|toi|cho)\b",
+            " ",
+            norm_q,
+        )
+        clean_name = re.sub(r"\s+", " ", clean_name).strip()
+
+        club_hits: List[Dict[str, Any]] = []
+        for c in clubs:
+            c_name = str(c.get("name") or "CLB Turfzone")
+            members = c.get("members") or []
+            for mb in members:
+                if not isinstance(mb, dict):
+                    continue
+                m_name = str(mb.get("fullName") or mb.get("name") or mb.get("playerName") or "").strip()
+                nm = _strip_accents(m_name)
+                if m_name and ((clean_name and clean_name in nm) or (len(nm) >= 4 and nm in norm_q)):
+                    club_hits.append({
+                        "club": c_name,
+                        "area": c.get("area") or "Đà Nẵng",
+                        "name": m_name,
+                        "role": mb.get("role") or "Thành viên",
+                        "position": mb.get("position") or "",
+                        "level": mb.get("level") or "",
+                    })
+            leader_name = str(c.get("leaderName") or c.get("captainName") or "").strip()
+            nl = _strip_accents(leader_name)
+            if leader_name and ((clean_name and clean_name in nl) or (len(nl) >= 4 and nl in norm_q)):
+                if not any(h["club"] == c_name and _strip_accents(h["name"]) == nl for h in club_hits):
+                    club_hits.append({
+                        "club": c_name,
+                        "area": c.get("area") or "Đà Nẵng",
+                        "name": leader_name,
+                        "role": "Đội trưởng / Quản lý CLB",
+                        "position": "",
+                        "level": "",
+                    })
+
+        tour_hits: List[Dict[str, Any]] = []
+        for t in tournaments:
+            t_id = t.get("id")
+            t_title = str(t.get("title") or "Giải đấu")
+            bracket = _parse_bracket(t)
+            goals_count = 0
+            mvp_count = 0
+            matched_display = ""
+            matched_team = ""
+
+            for tm in (t.get("teams") or []):
+                tm_name = str(tm.get("teamName") or tm.get("name") or "")
+                for pl in (tm.get("players") or tm.get("members") or []):
+                    p_name = str(pl.get("fullName") or pl.get("name") or pl if isinstance(pl, str) else "").strip()
+                    np_name = _strip_accents(p_name)
+                    if p_name and ((clean_name and clean_name in np_name) or (len(np_name) >= 4 and np_name in norm_q)):
+                        matched_display = p_name
+                        matched_team = tm_name
+
+            for r in (bracket.get("rounds") or []):
+                for m in (r.get("matches") or []):
+                    for sc in (m.get("scorers") or []):
+                        s_name = str(sc.get("playerName") or sc.get("name") or "").strip()
+                        ns = _strip_accents(s_name)
+                        if s_name and ((clean_name and clean_name in ns) or (len(ns) >= 4 and ns in norm_q)):
+                            matched_display = matched_display or s_name
+                            goals_count += int(sc.get("goals") or 1)
+                    mvp_name = str(m.get("mvp") or "").strip()
+                    nmvp = _strip_accents(mvp_name)
+                    if mvp_name and ((clean_name and clean_name in nmvp) or (len(nmvp) >= 4 and nmvp in norm_q)):
+                        matched_display = matched_display or mvp_name
+                        mvp_count += 1
+
+            if matched_display or goals_count > 0 or mvp_count > 0:
+                tour_hits.append({
+                    "tournamentId": t_id,
+                    "title": t_title,
+                    "name": matched_display or clean_name,
+                    "team": matched_team,
+                    "goals": goals_count,
+                    "mvp": mvp_count,
+                })
+
+        if club_hits or tour_hits:
+            lines = []
+            cards = []
+            for h in club_hits[:3]:
+                extra = " · ".join([x for x in [h["role"], h["position"], h["level"]] if x])
+                lines.append(f"• {h['name']} thuộc CLB {h['club']} ({h['area']}){f' — {extra}' if extra else ''}")
+                cards.append({
+                    "title": f"{h['name']} · {h['club']}",
+                    "subtitle": extra or str(h["area"]),
+                    "badge": "CLB",
+                    "href": "/?tab=club",
+                })
+            for th in tour_hits[:3]:
+                stat_parts = []
+                if th["team"]:
+                    stat_parts.append(f"Đội {th['team']}")
+                if th["goals"] > 0:
+                    stat_parts.append(f"{th['goals']} bàn thắng")
+                if th["mvp"] > 0:
+                    stat_parts.append(f"{th['mvp']} lần MVP")
+                stat_txt = " · ".join(stat_parts) if stat_parts else "Tham gia thi đấu"
+                lines.append(f"• Giải {th['title']}: {stat_txt}")
+                cards.append({
+                    "title": f"{th['name']} · {th['title']}",
+                    "subtitle": stat_txt,
+                    "badge": "Giải đấu",
+                    "href": f"/?tab=tournaments&tournamentId={th['tournamentId']}",
+                })
+            return {
+                "intent": "PLAYER_INFO",
+                "answer": "Thông tin cầu thủ tìm thấy trên hệ thống:\n" + "\n".join(lines),
+                "cards": cards,
+            }
+
+        target_label = clean_name if clean_name else "cầu thủ này"
+        return {
+            "intent": "PLAYER_INFO",
+            "answer": (
+                f"Chưa tìm thấy dữ liệu của \"{target_label}\" trong các CLB hoặc danh sách giải đấu công khai.\n"
+                "Bạn có thể mở mục Câu Lạc Bộ hoặc Cộng Đồng để tìm kiếm tài khoản trực tiếp."
+            ),
+            "cards": [
+                {
+                    "title": "Mở Câu Lạc Bộ",
+                    "subtitle": "Xem danh sách CLB và thành viên",
+                    "badge": "CLB",
+                    "href": "/?tab=club",
+                },
+                {
+                    "title": "Mở Cộng Đồng",
+                    "subtitle": "Tìm người dùng và nhắn tin trực tiếp",
+                    "badge": "Cộng đồng",
+                    "href": "/?tab=community",
+                },
+            ],
+        }
+
     # 1. Hỏi đáp nghiệp vụ VietQR / Check-in / POS / AI Hạt giống
     if any(k in norm_q for k in ["vietqr", "dat coc", "chuyen khoan", "hoan coc", "huy san", "check in", "checkin", "ma qr", "canteen", "pos"]):
         return {
@@ -474,7 +615,7 @@ def answer_turfzone_query(
         }
 
     # 5. Tra cứu Cụm sân (lọc theo khu vực, loại sân, giá, giờ mở cửa, tiện ích)
-    if any(k in norm_q for k in ["san", "dat san", "gia", "re", "khu vuc", "tim", "o dau", "da bong", "futsal", "mo cua", "dong cua", "hai chau", "son tra", "cam le", "thanh khe", "ngu hanh son", "lien chieu", "hoa vang"]):
+    if any(k in norm_q for k in ["san", "dat san", "tim san", "tim kiem san", "gia", "re", "khu vuc", "o dau", "da bong", "futsal", "mo cua", "dong cua", "hai chau", "son tra", "cam le", "thanh khe", "ngu hanh son", "lien chieu", "hoa vang"]):
         area = _detect_area(norm_q)
         pitch_type = _detect_pitch_type(norm_q)
         max_budget = _extract_budget(norm_q)

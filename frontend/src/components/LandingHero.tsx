@@ -20,6 +20,7 @@ import {
   Radio,
 } from "lucide-react";
 import { API_BASE_URL, fetchWithTimeout } from "@/lib/api";
+import PitchInteractiveMap, { type PitchMapItem } from "./PitchInteractiveMap";
 
 interface LandingHeroProps {
   onOpenAuth: (mode: "login" | "register", role?: "PLAYER" | "OWNER" | "ORGANIZER") => void;
@@ -81,6 +82,8 @@ export default function LandingHero({ onOpenAuth, onNavigateTab }: LandingHeroPr
   const [liveItems, setLiveItems] = useState<
     { id: string; badge: string; text: string; tab?: string }[]
   >([]);
+  const [mapPitches, setMapPitches] = useState<PitchMapItem[]>([]);
+  const [selectedMapPitchId, setSelectedMapPitchId] = useState<string | number | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -119,6 +122,24 @@ export default function LandingHero({ onOpenAuth, onNavigateTab }: LandingHeroPr
           matchesPlayed: played,
           loading: false,
         });
+
+        const mappedForHero: PitchMapItem[] = pitchArr.map((p: any, idx: number) => ({
+          id: p.id,
+          name: p.name || `Cụm sân #${idx + 1}`,
+          address: p.address || "Đà Nẵng",
+          latitude: Number(p.latitude) || 16.0544 + ((idx % 4) - 1.5) * 0.012,
+          longitude: Number(p.longitude) || 108.2022 + ((idx % 3) - 1) * 0.014,
+          priceOriginal: p.avgPricePerHour || 300000,
+          rating: p.rating ?? 5.0,
+          reviewsCount: p.reviewCount ?? p.reviewsCount ?? 0,
+          imageUrl: p.imageUrl,
+          sport: p.pitchTypes?.[0] || "Sân 7 người",
+          phone: p.phone,
+          openTime: p.openTime || "14:00",
+          closeTime: p.closeTime || "22:30",
+          districtName: p.area || "Đà Nẵng",
+        }));
+        setMapPitches(mappedForHero);
 
         const ticker: { id: string; badge: string; text: string; tab?: string }[] = [];
         pitchArr.slice(0, 3).forEach((p: any, idx: number) => {
@@ -339,237 +360,49 @@ export default function LandingHero({ onOpenAuth, onNavigateTab }: LandingHeroPr
             </div>
           </motion.div>
 
-          {/* Cột Phải: Thẻ Tương Tác 3 Chế Độ (Tĩnh, Điều Khiển Theo Cú Bấm) */}
+          {/* Cột Phải: Bản Đồ Cụm Sân Tương Tác */}
           <div className="lg:col-span-5">
-            <div className="landing-card-radius bg-slate-50 border border-slate-200 p-4 sm:p-5 space-y-4">
-              {/* Thanh chuyển đổi 3 chế độ */}
-              <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-white border border-slate-200">
-                {modeTabs.map((tab) => {
-                  const Icon = tab.icon;
-                  const isActive = activeMode === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => setActiveMode(tab.id)}
-                      className={`relative flex-1 py-2 px-2.5 rounded-lg text-[13px] font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
-                        isActive ? "text-white" : "text-slate-600 hover:text-slate-900"
-                      }`}
-                    >
-                      {isActive && (
-                        <motion.div
-                          layoutId="heroShowcaseTabIndicator"
-                          className="absolute inset-0 rounded-lg bg-[#0369a1]"
-                          transition={{ type: "spring", stiffness: 380, damping: 30 }}
-                        />
-                      )}
-                      <Icon className="w-3.5 h-3.5 relative z-10 shrink-0" />
-                      <span className="relative z-10 whitespace-nowrap">{tab.label}</span>
-                    </button>
-                  );
-                })}
+            <div className="landing-card-radius bg-slate-50 border border-slate-200 p-3.5 sm:p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+                <div className="flex items-center gap-2">
+                  <span className="w-7 h-7 rounded-lg bg-[#0369a1] text-white flex items-center justify-center shrink-0">
+                    <MapPin className="w-4 h-4" />
+                  </span>
+                  <div>
+                    <h3 className="text-[14px] font-bold text-slate-900 leading-tight">
+                      Bản đồ cụm sân Đà Nẵng
+                    </h3>
+                    <p className="text-[13px] text-slate-500 leading-tight">
+                      {mapPitches.length > 0 ? `${mapPitches.length} cụm sân đang hoạt động` : "Đang tải vị trí sân..."}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => (onNavigateTab ? onNavigateTab("booking") : onOpenAuth("login", "PLAYER"))}
+                  className="px-3 py-1.5 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-white text-[13px] font-bold inline-flex items-center gap-1 cursor-pointer transition-colors"
+                >
+                  <span>Đặt sân ngay</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
               </div>
 
-              {/* Nội dung động theo từng chế độ */}
-              <div className="min-h-[260px] flex flex-col justify-between">
-                <AnimatePresence mode="wait">
-                  {activeMode === "pitch" && (
-                    <motion.div
-                      key="mode-pitch"
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -10 }}
-                      transition={{ duration: 0.25 }}
-                      className="space-y-3.5"
-                    >
-                      <div className="rounded-xl bg-white p-3.5 border border-slate-200 flex items-center justify-between gap-2">
-                        <div>
-                          <span className="text-[13px] font-bold text-[#0369a1] block">
-                            Sân 7A · Cụm Sân Trung Tâm Đà Nẵng
-                          </span>
-                          <h3 className="text-base font-black text-slate-900">
-                            Chọn thử ca trống để xem giá ngay
-                          </h3>
-                        </div>
-                        <span className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold text-[13px] shrink-0">
-                          Đang mở ca
-                        </span>
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-2">
-                        {previewSlots.map((slot) => {
-                          const selected = selectedPreviewSlot === slot.time;
-                          return (
-                            <button
-                              key={slot.time}
-                              type="button"
-                              onClick={() => setSelectedPreviewSlot(slot.time)}
-                              className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
-                                selected
-                                  ? "bg-sky-50 border-[#0369a1] ring-1 ring-[#0369a1]"
-                                  : "bg-white hover:bg-slate-100 border-slate-200"
-                              }`}
-                            >
-                              <div className="flex items-center justify-between gap-1">
-                                <span className="text-[14px] font-black text-slate-900">
-                                  {slot.time}
-                                </span>
-                                {slot.hot && (
-                                  <Flame className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                                )}
-                              </div>
-                              <div className="text-[13px] text-[#0369a1] font-extrabold mt-0.5">
-                                {slot.price}/giờ
-                              </div>
-                              <div className="text-[13px] text-slate-500 font-medium">
-                                {slot.status}
-                              </div>
-                            </button>
-                          );
-                        })}
-                      </div>
-
-                      <div className="pt-1 flex items-center justify-between gap-2">
-                        <span className="text-[13px] text-slate-600 font-medium">
-                          Đang chọn: <strong className="text-slate-900">{selectedPreviewSlot}</strong>
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => onOpenAuth("login", "PLAYER")}
-                          className="px-3.5 py-2 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[13px] flex items-center gap-1 cursor-pointer"
-                        >
-                          <span>Giữ ca này</span>
-                          <ArrowRight className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </motion.div>
-                  )}
-
-                  {activeMode === "tournament" && (
-                    <motion.div
-                      key="mode-tournament"
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -10 }}
-                      transition={{ duration: 0.25 }}
-                      className="space-y-3.5"
-                    >
-                      <div className="rounded-xl bg-white border border-slate-200 p-3.5 flex items-center justify-between gap-3">
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center shrink-0">
-                            <Trophy className="w-5 h-5 text-amber-600" />
-                          </div>
-                          <div>
-                            <div className="text-[14px] font-black text-slate-900">
-                              Hệ Thống Chia Nhánh &amp; Bảng Điểm Tự Động
-                            </div>
-                            <div className="text-[13px] text-slate-600 font-medium">
-                              {stats.tournaments} giải đấu · {stats.matchesPlayed} trận đã cập nhật tỷ số
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="rounded-xl bg-white border border-slate-200 p-3.5 space-y-2.5">
-                        <div className="flex items-center justify-between text-[13px] text-slate-600 font-bold">
-                          <span>Bán kết 1 · Sân 7A</span>
-                          <span className="text-emerald-700">Đã kết thúc</span>
-                        </div>
-                        <div className="flex items-center justify-between bg-slate-50 px-3 py-2 rounded-lg border border-slate-200">
-                          <span className="text-[14px] font-bold text-slate-900">FC Sông Hàn</span>
-                          <span className="px-2.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-black text-[14px]">
-                            3 - 1
-                          </span>
-                          <span className="text-[14px] font-semibold text-slate-600">FC Hải Châu</span>
-                        </div>
-
-                        <div className="flex items-center justify-between text-[13px] text-slate-600 font-bold pt-1">
-                          <span>Bán kết 2 · Sân 7B</span>
-                          <span className="text-amber-700">19:30 tối nay</span>
-                        </div>
-                        <div className="flex items-center justify-between bg-slate-50 px-3 py-2 rounded-lg border border-slate-200">
-                          <span className="text-[14px] font-bold text-slate-900">FC Sơn Trà</span>
-                          <span className="px-2.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold text-[13px]">
-                            Sắp đá
-                          </span>
-                          <span className="text-[14px] font-bold text-slate-900">FC Thanh Khê</span>
-                        </div>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onNavigateTab ? onNavigateTab("tournaments") : onOpenAuth("login", "PLAYER")
-                        }
-                        className="w-full py-2.5 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[13px] flex items-center justify-center gap-1.5 cursor-pointer"
-                      >
-                        <Trophy className="w-4 h-4" />
-                        <span>Mở Toàn Bộ Bảng Đấu &amp; Giải Đấu</span>
-                      </button>
-                    </motion.div>
-                  )}
-
-                  {activeMode === "matchmaking" && (
-                    <motion.div
-                      key="mode-matchmaking"
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -10 }}
-                      transition={{ duration: 0.25 }}
-                      className="space-y-3.5"
-                    >
-                      <div className="rounded-xl bg-white border border-slate-200 p-3.5 flex items-center justify-between gap-3">
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-xl bg-sky-50 border border-sky-200 flex items-center justify-center shrink-0">
-                            <Swords className="w-5 h-5 text-[#0369a1]" />
-                          </div>
-                          <div>
-                            <div className="text-[14px] font-black text-slate-900">
-                              Sàn Cáp Kèo &amp; Tìm Đối Giao Hữu
-                            </div>
-                            <div className="text-[13px] text-slate-600 font-medium">
-                              Đang có {stats.posts} kèo chờ bắt đối tại Đà Nẵng
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="rounded-xl bg-white border border-slate-200 p-4 flex items-center justify-between gap-3">
-                        <div className="text-center space-y-1 flex-1">
-                          <div className="w-11 h-11 rounded-full bg-sky-50 border border-sky-200 mx-auto flex items-center justify-center font-black text-[#0369a1] text-[14px]">
-                            ĐN
-                          </div>
-                          <div className="text-[14px] font-bold text-slate-900">FC Đà Nẵng Trẻ</div>
-                          <div className="text-[13px] text-emerald-700 font-semibold">Đã có sân 7</div>
-                        </div>
-
-                        <div className="px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 font-black text-[13px]">
-                          Tìm đối 50/50
-                        </div>
-
-                        <div className="text-center space-y-1 flex-1">
-                          <div className="w-11 h-11 rounded-full bg-slate-50 border border-dashed border-slate-300 mx-auto flex items-center justify-center font-black text-slate-500 text-[14px]">
-                            ?
-                          </div>
-                          <div className="text-[14px] font-bold text-slate-700">Đội của bạn</div>
-                          <div className="text-[13px] text-amber-700 font-semibold">18:30 tối nay</div>
-                        </div>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onNavigateTab ? onNavigateTab("matchmaking") : onOpenAuth("login", "PLAYER")
-                        }
-                        className="w-full py-2.5 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[13px] flex items-center justify-center gap-1.5 cursor-pointer"
-                      >
-                        <Zap className="w-4 h-4" />
-                        <span>Vào Sàn Bắt Kèo Giao Hữu Ngay</span>
-                      </button>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
+              <PitchInteractiveMap
+                pitches={mapPitches}
+                selectedPitchId={selectedMapPitchId}
+                onSelectPitch={(pitch) => {
+                  setSelectedMapPitchId(pitch.id);
+                  if (typeof window !== "undefined") {
+                    const url = new URL(window.location.href);
+                    url.searchParams.set("pitchId", String(pitch.id));
+                    window.history.replaceState({}, "", url.toString());
+                  }
+                  if (onNavigateTab) onNavigateTab("booking");
+                  else onOpenAuth("login", "PLAYER");
+                }}
+                pinOnly
+                height="330px"
+              />
             </div>
           </div>
         </div>

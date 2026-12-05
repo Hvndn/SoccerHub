@@ -688,8 +688,12 @@ const [infoName, setInfoName] = useState("");
   const [infoBankCode, setInfoBankCode] = useState("");
   const [infoBankAccount, setInfoBankAccount] = useState("");
   const [infoAccountName, setInfoAccountName] = useState("");
+  const [infoMinDepositPercent, setInfoMinDepositPercent] = useState<number>(30);
 const [infoAddress, setInfoAddress] = useState("");
 const [infoArea, setInfoArea] = useState("");
+const [infoLatitude, setInfoLatitude] = useState<string>("");
+const [infoLongitude, setInfoLongitude] = useState<string>("");
+const [geocodingAddress, setGeocodingAddress] = useState(false);
 const [infoPhone, setInfoPhone] = useState("");
 const [infoImageUrl, setInfoImageUrl] = useState("");
 const [infoDescription, setInfoDescription] = useState("");
@@ -720,10 +724,13 @@ const p: any = activePitch;
 setInfoName(p?.name ?? "");
 setInfoAddress(p?.address ?? "");
 setInfoArea(p?.area ?? "");
+setInfoLatitude(p?.latitude != null ? String(p.latitude) : "");
+setInfoLongitude(p?.longitude != null ? String(p.longitude) : "");
 setInfoPhone(p?.phone ?? "");
   setInfoBankCode(p?.bankCode ?? "");
   setInfoBankAccount(p?.bankAccount ?? "");
   setInfoAccountName(p?.accountName ?? "");
+  setInfoMinDepositPercent(Number(p?.minDepositPercent ?? 30));
 setInfoImageUrl(p?.imageUrl ?? "");
 setInfoDescription(p?.description ?? "");
 setInfoPitchTypes(Array.isArray(p?.pitchTypes) ? [...p.pitchTypes] : []);
@@ -873,6 +880,49 @@ const handlePickCourtFile = async (e: React.ChangeEvent<HTMLInputElement>, court
   }
 };
 
+const handleGeocodeInfoAddress = async () => {
+  const qParts = [infoAddress.trim(), infoArea.trim(), "Việt Nam"].filter(Boolean);
+  if (qParts.length < 2) {
+    showToast("⚠️ Vui lòng nhập địa chỉ cụm sân trước khi tìm tọa độ.");
+    return;
+  }
+  setGeocodingAddress(true);
+  try {
+    const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(qParts.join(", "))}`;
+    const res = await fetch(url, { headers: { Accept: "application/json" } });
+    const data = await res.json();
+    if (Array.isArray(data) && data.length > 0 && data[0]?.lat && data[0]?.lon) {
+      setInfoLatitude(Number(data[0].lat).toFixed(6));
+      setInfoLongitude(Number(data[0].lon).toFixed(6));
+      showToast("✅ Đã tìm thấy tọa độ GPS theo địa chỉ sân.");
+    } else {
+      showToast("⚠️ Chưa tìm thấy địa chỉ chính xác trên bản đồ. Bạn có thể nhập tay Lat/Lng hoặc lấy GPS hiện tại.");
+    }
+  } catch {
+    showToast("⚠️ Không thể kết nối dịch vụ định vị địa chỉ lúc này.");
+  } finally {
+    setGeocodingAddress(false);
+  }
+};
+
+const handleUseOwnerCurrentGps = () => {
+  if (typeof window === "undefined" || !navigator.geolocation) {
+    showToast("❌ Trình duyệt không hỗ trợ định vị GPS.");
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      setInfoLatitude(pos.coords.latitude.toFixed(6));
+      setInfoLongitude(pos.coords.longitude.toFixed(6));
+      showToast("✅ Đã lấy tọa độ GPS hiện tại của bạn.");
+    },
+    () => {
+      showToast("❌ Không lấy được vị trí GPS (vui lòng cấp quyền định vị).");
+    },
+    { enableHighAccuracy: true, timeout: 8000 }
+  );
+};
+
 const handleSavePitchInfo = async (e: React.FormEvent) => {
     e.preventDefault();
     const currentId = activePitch?.id;
@@ -904,6 +954,8 @@ const handleSavePitchInfo = async (e: React.FormEvent) => {
         return;
       }
     }
+  const parsedLat = Number(infoLatitude);
+  const parsedLng = Number(infoLongitude);
 setIsSavingInfo(true);
 try {
 await apiRequest(`/api/v1/pitches/${currentId}`, {
@@ -916,11 +968,14 @@ phone: infoPhone.trim(),
   bankCode: infoBankCode.trim(),
   bankAccount: infoBankAccount.trim(),
   accountName: infoAccountName.trim(),
+  minDepositPercent: infoMinDepositPercent,
 imageUrl: infoImageUrl.trim(),
 description: infoDescription.trim(),
 pitchTypes: infoPitchTypes,
 amenities: infoAmenities,
 gallery: infoGallery,
+...(infoLatitude.trim() && Number.isFinite(parsedLat) ? { latitude: parsedLat } : {}),
+...(infoLongitude.trim() && Number.isFinite(parsedLng) ? { longitude: parsedLng } : {}),
 }),
 });
 await fetchRealData();
@@ -1630,6 +1685,23 @@ setIsSavingInfo(false);
   }
   };
 
+  const handleRejectBookingPayment = async (slot: any) => {
+    if (!slot || !slot.bookingId) return;
+    try {
+      await apiRequest(`/api/v1/pitches/bookings/${slot.bookingId}/reject-payment`, {
+        method: "POST",
+        body: JSON.stringify({
+          reason: "Chủ sân chưa nhận được tiền chuyển khoản, vui lòng kiểm tra lại và gửi lại minh chứng.",
+        }),
+      });
+      await loadMatrixAndStats(activePitch?.id || 1);
+      setSelectedSlotForAction(null);
+      showToast("⚠️ Đã báo chưa nhận được tiền chuyển khoản cho khách.");
+    } catch (err: any) {
+      showToast(`❌ Lỗi từ chối đối soát: ${err.message}`);
+    }
+  };
+
 const handleConfirmCheckin = async (slot: any) => {
  if (!slot) return;
  if (slot.bookingId) {
@@ -2208,16 +2280,77 @@ const handleConfirmCheckin = async (slot: any) => {
               </div>
             </div>
 
+            {selectedSlotForAction.status === "pending_payment" && (
+              <div className="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2 text-[13px]">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-bold text-slate-900">Thông tin đối soát cọc</span>
+                  <span className={`px-2 py-0.5 rounded font-bold ${
+                    selectedSlotForAction.paymentStatus === "PROOF_SUBMITTED"
+                      ? "bg-emerald-100 text-emerald-800"
+                      : selectedSlotForAction.paymentStatus === "REJECTED"
+                      ? "bg-rose-100 text-rose-700"
+                      : "bg-slate-100 text-slate-700"
+                  }`}>
+                    {selectedSlotForAction.paymentStatus === "PROOF_SUBMITTED"
+                      ? "Khách đã gửi minh chứng"
+                      : selectedSlotForAction.paymentStatus === "REJECTED"
+                      ? "Đã từ chối đối soát"
+                      : "Chờ khách chuyển khoản"}
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-slate-700">
+                  <div>
+                    <span className="text-slate-500">Phương thức: </span>
+                    <strong>
+                      {selectedSlotForAction.paymentMethod === "WALLET"
+                        ? "Ví MoMo / ZaloPay"
+                        : selectedSlotForAction.paymentMethod === "CASH_AT_PITCH"
+                        ? "Cọc tại quầy"
+                        : "Chuyển khoản VietQR"}
+                    </strong>
+                  </div>
+                  {selectedSlotForAction.transactionRef && (
+                    <div>
+                      <span className="text-slate-500">Mã GD: </span>
+                      <strong className="font-mono text-[#0369a1]">{selectedSlotForAction.transactionRef}</strong>
+                    </div>
+                  )}
+                </div>
+                {selectedSlotForAction.paymentNote && (
+                  <p className="text-slate-600">Ghi chú: {selectedSlotForAction.paymentNote}</p>
+                )}
+                {selectedSlotForAction.paymentProofUrl && (
+                  <div className="pt-1">
+                    <span className="text-slate-500 block mb-1">Ảnh biên lai khách gửi:</span>
+                    <img
+                      src={selectedSlotForAction.paymentProofUrl}
+                      alt="Biên lai chuyển khoản"
+                      className="max-h-40 rounded-lg border border-slate-300 bg-white object-contain"
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+
             <div className="flex flex-wrap items-center gap-2.5 pt-3 border-t border-slate-100 shrink-0">
               {selectedSlotForAction.status === "pending_payment" && (
-                <button
-                  type="button"
-                  onClick={() => handleConfirmBookingPayment(selectedSlotForAction)}
-                  className="py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-[13px] shadow-xs transition-all flex items-center justify-center space-x-2 active:scale-95 cursor-pointer"
-                >
-                  <ShieldCheck className="w-4 h-4" />
-                  <span>Xác Nhận Đã Thu Cọc & Giữ Ca</span>
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={() => handleConfirmBookingPayment(selectedSlotForAction)}
+                    className="py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-[13px] shadow-xs transition-all flex items-center justify-center space-x-2 active:scale-95 cursor-pointer"
+                  >
+                    <ShieldCheck className="w-4 h-4" />
+                    <span>Xác Nhận Đã Thu Cọc &amp; Giữ Ca</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleRejectBookingPayment(selectedSlotForAction)}
+                    className="py-2.5 px-4 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[13px] border border-rose-200 transition-all cursor-pointer"
+                  >
+                    <span>Từ Chối (Chưa Nhận Tiền)</span>
+                  </button>
+                </>
               )}
 
               {selectedSlotForAction.status === "booked" && (
@@ -4064,6 +4197,76 @@ const handleConfirmCheckin = async (slot: any) => {
   </button>
   ))}
   </div>
+  </div>
+
+  <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <label className="font-extrabold text-slate-800 text-sm block">Vị trí GPS thật của cụm sân</label>
+        <span className="text-[13px] text-slate-500">
+          Dùng để khách tìm sân gần nhất chính xác theo địa chỉ thực tế
+        </span>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={handleGeocodeInfoAddress}
+          disabled={geocodingAddress}
+          className="px-3 py-1.5 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-white text-[13px] font-bold transition-colors cursor-pointer disabled:opacity-50"
+        >
+          {geocodingAddress ? "Đang định vị..." : "Tìm tọa độ từ địa chỉ"}
+        </button>
+        <button
+          type="button"
+          onClick={handleUseOwnerCurrentGps}
+          className="px-3 py-1.5 rounded-lg bg-white hover:bg-sky-50 text-[#0369a1] border border-sky-200 text-[13px] font-bold transition-colors cursor-pointer"
+        >
+          Lấy GPS hiện tại
+        </button>
+      </div>
+    </div>
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+      <div>
+        <label className="block text-[13px] font-semibold text-slate-600 mb-1">Vĩ độ (Latitude)</label>
+        <input
+          type="text"
+          value={infoLatitude}
+          onChange={(e) => setInfoLatitude(e.target.value)}
+          placeholder="VD: 16.054400"
+          className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-[13px] font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0369a1]"
+        />
+      </div>
+      <div>
+        <label className="block text-[13px] font-semibold text-slate-600 mb-1">Kinh độ (Longitude)</label>
+        <input
+          type="text"
+          value={infoLongitude}
+          onChange={(e) => setInfoLongitude(e.target.value)}
+          placeholder="VD: 108.202200"
+          className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-[13px] font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0369a1]"
+        />
+      </div>
+    </div>
+  </div>
+
+  <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+    <label className="font-extrabold text-slate-800 text-sm block">Chính sách đặt cọc tối thiểu của cụm sân</label>
+    <div className="grid grid-cols-3 gap-2 text-[13px]">
+      {[30, 50, 100].map((pct) => (
+        <button
+          key={pct}
+          type="button"
+          onClick={() => setInfoMinDepositPercent(pct)}
+          className={`py-2 px-3 rounded-lg border font-bold cursor-pointer transition-colors ${
+            infoMinDepositPercent === pct
+              ? "bg-[#0369a1] text-white border-[#0369a1]"
+              : "bg-white text-slate-700 border-slate-300 hover:bg-slate-100"
+          }`}
+        >
+          Tối thiểu {pct}%
+        </button>
+      ))}
+    </div>
   </div>
 
   <div className="space-y-1.5">

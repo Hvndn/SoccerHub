@@ -63,6 +63,26 @@ public class ChatMessage {
     @Builder.Default
     private Boolean pinned = false;
 
+    /** ID cụm sân được gắn vào tin nhắn cộng đồng (nếu có). */
+    private Long pitchId;
+
+    /** Tên cụm sân được gắn vào tin nhắn (lưu sẵn để hiển thị nhanh). */
+    @Column(length = 160)
+    private String pitchName;
+
+    /** Email chủ sân sở hữu cụm sân đó — dùng để cấp quyền xem khi visibility = PRIVATE. */
+    @Column(length = 120)
+    private String pitchOwnerEmail;
+
+    /** Email người nhận riêng trong luồng reply PRIVATE (ví dụ chủ sân trả lời lại người hỏi). */
+    @Column(length = 120)
+    private String privateTargetEmail;
+
+    /** Quyền hiển thị trong kênh: PUBLIC (mọi người) hoặc PRIVATE (chỉ người gửi & chủ sân). */
+    @Column(length = 20)
+    @Builder.Default
+    private String visibility = "PUBLIC";
+
     /** URL file đính kèm (ảnh, file) — null nếu chỉ text. */
     private String fileUrl;
 

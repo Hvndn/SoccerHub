@@ -158,6 +158,14 @@ public class PitchService {
         if (body.containsKey("bankCode")) pitch.setBankCode(str(body.get("bankCode")));
         if (body.containsKey("bankAccount")) pitch.setBankAccount(str(body.get("bankAccount")));
         if (body.containsKey("accountName")) pitch.setAccountName(str(body.get("accountName")));
+        if (body.containsKey("minDepositPercent") && body.get("minDepositPercent") != null) {
+            try {
+                int minDep = Integer.parseInt(String.valueOf(body.get("minDepositPercent")).trim());
+                if (minDep == 30 || minDep == 50 || minDep == 100) {
+                    pitch.setMinDepositPercent(minDep);
+                }
+            } catch (NumberFormatException ignored) {}
+        }
         if (body.containsKey("description")) pitch.setDescription(str(body.get("description")));
         if (body.containsKey("imageUrl")) {
             String img = str(body.get("imageUrl"));

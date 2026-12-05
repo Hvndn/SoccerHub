@@ -23,6 +23,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
@@ -383,6 +384,12 @@ public class PitchBookingController {
                     boolean isPending = "PENDING_PAYMENT".equals(bStatus);
                     slotObj.put("status", isPending ? "pending_payment" : bStatus.toLowerCase()); // pending_payment, booked, playing, resale
                     slotObj.put("isPendingPayment", isPending);
+                    slotObj.put("paymentMethod", b.getPaymentMethod());
+                    slotObj.put("paymentStatus", b.getPaymentStatus());
+                    slotObj.put("paymentExpiresAt", b.getPaymentExpiresAt() != null ? b.getPaymentExpiresAt().toString() : null);
+                    slotObj.put("transactionRef", b.getTransactionRef());
+                    slotObj.put("paymentProofUrl", b.getPaymentProofUrl());
+                    slotObj.put("paymentNote", b.getPaymentNote());
                       boolean isMyBooking = me != null && (
                               (me.getPhone() != null && !me.getPhone().isBlank() && b.getCustomerPhone() != null && me.getPhone().replaceAll("\\s", "").equals(b.getCustomerPhone().replaceAll("\\s", "")))
                               || (me.getFullName() != null && !me.getFullName().isBlank() && b.getCustomerName() != null && me.getFullName().trim().equalsIgnoreCase(b.getCustomerName().trim()))
@@ -685,9 +692,12 @@ public class PitchBookingController {
     }
 
     /**
-     * Mức cọc do khách chọn (50% hoặc 100%) — server tự kiểm tra, không tin client.
+     * Mức cọc do khách chọn (30%, 50% hoặc 100%) — server tự kiểm tra theo mức tối thiểu của cụm sân.
      */
-    private int computeDeposit(int totalPrice, Object depositPercentRaw) {
+    private int resolveDepositPercent(Object depositPercentRaw, Integer pitchMinDeposit) {
+        int minPct = (pitchMinDeposit != null && (pitchMinDeposit == 30 || pitchMinDeposit == 50 || pitchMinDeposit == 100))
+                ? pitchMinDeposit
+                : 30;
         int pct = 50;
         if (depositPercentRaw != null) {
             try {
@@ -696,8 +706,27 @@ public class PitchBookingController {
                 pct = 50;
             }
         }
-        if (pct != 100) pct = 50;
-        return Math.min(Math.round(totalPrice * (pct / 100.0f)), totalPrice);
+        if (pct != 30 && pct != 50 && pct != 100) {
+            pct = 50;
+        }
+        return Math.max(pct, minPct);
+    }
+
+    private int computeDeposit(int totalPrice, int effectivePct) {
+        return Math.min(Math.round(totalPrice * (effectivePct / 100.0f)), totalPrice);
+    }
+
+    private long hoursUntilBookingStart(Booking b) {
+        try {
+            LocalDate d = LocalDate.parse(b.getBookingDate());
+            String startStr = (b.getTimeSlot() != null && b.getTimeSlot().contains("-"))
+                    ? b.getTimeSlot().split("-")[0].trim()
+                    : "18:00";
+            LocalTime t = LocalTime.parse(startStr.length() == 4 ? "0" + startStr : startStr);
+            return java.time.Duration.between(LocalDateTime.now(), LocalDateTime.of(d, t)).toHours();
+        } catch (Exception e) {
+            return 24L;
+        }
     }
 
     @GetMapping("/{id}/stats")
@@ -998,14 +1027,29 @@ public class PitchBookingController {
         } else {
             totalPrice = computeSlotPrice(pitch, effectiveCourtName, timeSlot);
         }
-        int depositPaid = computeDeposit(totalPrice, req.get("depositPercent"));
+        int depositPercent = resolveDepositPercent(req.get("depositPercent"), pitch.getMinDepositPercent());
+        int depositPaid = computeDeposit(totalPrice, depositPercent);
         int cashDue = totalPrice - depositPaid;
 
         // Chong trung gio: don da huy thi ca trong lai.
         // KHOÁ dòng sân trước khi kiểm tra trùng ca: 2 request đặt cùng lúc (double-click,
         // 2 tab) nếu không khoá sẽ cùng đọc được danh sách rỗng rồi cùng insert → bán trùng ca.
         // (Dat gio / book-offline deu loc truoc CAY ĐA -> DON DA HUY khong con "chan" khung gio.)
-        List<Booking> courtBookings = bookingRepository.findByPitchIdAndBookingDate(id, bookingDate).stream()
+        List<Booking> rawCourtBookings = bookingRepository.findByPitchIdAndBookingDate(id, bookingDate);
+        LocalDateTime nowExpireCheck = LocalDateTime.now();
+        for (Booking b : rawCourtBookings) {
+            if ("PENDING_PAYMENT".equalsIgnoreCase(b.getStatus())
+                    && "UNPAID".equalsIgnoreCase(b.getPaymentStatus() != null ? b.getPaymentStatus() : "UNPAID")
+                    && b.getPaymentExpiresAt() != null
+                    && b.getPaymentExpiresAt().isBefore(nowExpireCheck)) {
+                b.setStatus("CANCELLED");
+                b.setPaymentStatus("EXPIRED");
+                b.setCancelReason("Hết thời gian giữ chỗ 15 phút chưa thanh toán");
+                b.setCancelledBy("SYSTEM");
+                bookingRepository.save(b);
+            }
+        }
+        List<Booking> courtBookings = rawCourtBookings.stream()
                 .filter(b -> b.getStatus() == null || !"CANCELLED".equals(b.getStatus()))
                 .collect(java.util.stream.Collectors.toList());
         final String effectiveTimeSlot = timeSlot; // fullDay co the da doi timeSlot -> lambda can bien final
@@ -1035,6 +1079,13 @@ public class PitchBookingController {
             via = "Bao sân cả ngày";
         }
 
+        String paymentMethod = req.get("paymentMethod") != null
+                ? String.valueOf(req.get("paymentMethod")).trim().toUpperCase()
+                : "VIETQR";
+        if (!Set.of("VIETQR", "WALLET", "CASH_AT_PITCH").contains(paymentMethod)) {
+            paymentMethod = "VIETQR";
+        }
+
         Booking booking = Booking.builder()
                 .pitchId(id)
                 .courtName(effectiveCourtName)
@@ -1044,9 +1095,13 @@ public class PitchBookingController {
                 .customerName(customerName)
                 .customerPhone(customerPhone)
                 .totalPrice(totalPrice)
+                .depositPercent(depositPercent)
                 .depositPaid(depositPaid)
                 .cashDue(cashDue)
                 .status("PENDING_PAYMENT")
+                .paymentMethod(paymentMethod)
+                .paymentStatus("UNPAID")
+                .paymentExpiresAt(LocalDateTime.now().plusMinutes(15))
                 .via(via)
                 .isClubBooking(isClubBooking)
                 .clubName(isClubBooking ? clubName : null)
@@ -1113,9 +1168,8 @@ public class PitchBookingController {
         // Dung CHUNG cong thuc voi ma tran (gia hien thi = gia thu phi) + ho tro
         // gia rieng cua chu san cho tung san con.
         Integer totalPrice = computeSlotPrice(ownerPitch, effectiveCourtName, timeSlot);
-        // Cọc tối đa 50% giá ca (đúng chính sách hiển thị ở giao diện).
-        // Muc coc: 50% (mac dinh) hoac 100% — server kiem tra, khong tin client.
-        Integer depositPaid = computeDeposit(totalPrice, req.get("depositPercent"));
+        int depositPercent = resolveDepositPercent(req.get("depositPercent"), ownerPitch.getMinDepositPercent());
+        Integer depositPaid = computeDeposit(totalPrice, depositPercent);
         Integer cashDue = totalPrice - depositPaid;
 
         if (courtName == null || timeSlot == null || customerName == null || customerPhone == null) {
@@ -1125,7 +1179,21 @@ public class PitchBookingController {
         // Kiểm tra xem ca đã có người đặt chưa (Kiểm tra trùng giờ linh hoạt).
         // Đơn đã hủy thì ca đã trống trở lại nên không tính trùng.
         // KHOÁ dòng sân trước khi kiểm tra trùng ca (xem /book).
-        List<Booking> courtBookings = bookingRepository.findByPitchIdAndBookingDate(id, bookingDate).stream()
+        List<Booking> rawCourtBookings = bookingRepository.findByPitchIdAndBookingDate(id, bookingDate);
+        LocalDateTime nowExpireCheck = LocalDateTime.now();
+        for (Booking b : rawCourtBookings) {
+            if ("PENDING_PAYMENT".equalsIgnoreCase(b.getStatus())
+                    && "UNPAID".equalsIgnoreCase(b.getPaymentStatus() != null ? b.getPaymentStatus() : "UNPAID")
+                    && b.getPaymentExpiresAt() != null
+                    && b.getPaymentExpiresAt().isBefore(nowExpireCheck)) {
+                b.setStatus("CANCELLED");
+                b.setPaymentStatus("EXPIRED");
+                b.setCancelReason("Hết thời gian giữ chỗ 15 phút chưa thanh toán");
+                b.setCancelledBy("SYSTEM");
+                bookingRepository.save(b);
+            }
+        }
+        List<Booking> courtBookings = rawCourtBookings.stream()
                 .filter(b -> b.getStatus() == null || !"CANCELLED".equals(b.getStatus()))
                 .collect(java.util.stream.Collectors.toList());
         boolean isConflict = courtBookings.stream()
@@ -1160,9 +1228,13 @@ public class PitchBookingController {
                 .customerName(customerName)
                 .customerPhone(customerPhone)
                 .totalPrice(totalPrice)
+                .depositPercent(depositPercent)
                 .depositPaid(depositPaid)
                 .cashDue(cashDue)
                 .status("BOOKED")
+                .paymentMethod("CASH_AT_PITCH")
+                .paymentStatus("CONFIRMED")
+                .paymentConfirmedAt(LocalDateTime.now())
                 .via(offlineVia)
                 .isClubBooking(isClubBookingOffline)
                 .clubName(isClubBookingOffline ? clubNameOffline : null)
@@ -1349,6 +1421,100 @@ Booking saved = bookingRepository.save(booking);
      * API Check-in Khách Vào Sân
      */
     /**
+     * Khách gửi minh chứng chuyển khoản / thanh toán cọc (PENDING_PAYMENT -> giữ chỗ chờ chủ sân đối soát).
+     */
+    @PostMapping("/bookings/{bookingId}/submit-payment-proof")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<?> submitPaymentProof(
+            @PathVariable Long bookingId,
+            @RequestBody Map<String, Object> req,
+            @AuthenticationPrincipal com.turfzone.model.User me
+    ) {
+        return bookingRepository.findById(bookingId).map(b -> {
+            if ("CANCELLED".equalsIgnoreCase(b.getStatus())) {
+                return ResponseEntity.badRequest().body(Map.of("message", "Đơn đặt sân đã bị hủy hoặc hết hạn giữ chỗ."));
+            }
+            if ("BOOKED".equalsIgnoreCase(b.getStatus()) || "PLAYING".equalsIgnoreCase(b.getStatus()) || "COMPLETED".equalsIgnoreCase(b.getStatus())) {
+                return ResponseEntity.ok(Map.of("message", "Đơn này đã được xác nhận thanh toán.", "booking", b));
+            }
+            if (req.get("paymentMethod") != null) {
+                String pm = String.valueOf(req.get("paymentMethod")).trim().toUpperCase();
+                if (Set.of("VIETQR", "WALLET", "CASH_AT_PITCH").contains(pm)) {
+                    b.setPaymentMethod(pm);
+                }
+            }
+            String txRef = req.get("transactionRef") != null ? String.valueOf(req.get("transactionRef")).trim() : "";
+            String proofUrl = req.get("paymentProofUrl") != null ? String.valueOf(req.get("paymentProofUrl")).trim() : "";
+            String note = req.get("paymentNote") != null ? String.valueOf(req.get("paymentNote")).trim() : "";
+
+            b.setTransactionRef(txRef.isEmpty() ? null : txRef);
+            b.setPaymentProofUrl(proofUrl.isEmpty() ? null : proofUrl);
+            b.setPaymentNote(note.isEmpty() ? null : note);
+            b.setPaymentStatus("PROOF_SUBMITTED");
+            b.setPaymentSubmittedAt(LocalDateTime.now());
+            Booking saved = bookingRepository.save(b);
+
+            if (b.getPitchId() != null) {
+                pitchRepository.findById(b.getPitchId()).ifPresent(pitch -> {
+                    if (pitch.getOwnerId() != null) {
+                        userRepository.findById(pitch.getOwnerId()).ifPresent(owner -> {
+                            if (owner.getEmail() != null) {
+                                notificationService.notify(
+                                        "OWNER",
+                                        owner.getEmail(),
+                                        "Khách đã gửi minh chứng cọc: " + b.getCode(),
+                                        b.getCustomerName() + " vừa báo đã thanh toán cọc ca " + b.getTimeSlot()
+                                                + (txRef.isEmpty() ? "" : " (Mã GD: " + txRef + ")") + ". Vui lòng kiểm tra và xác nhận.",
+                                        "BOOKING",
+                                        null
+                                );
+                            }
+                        });
+                    }
+                });
+            }
+
+            return ResponseEntity.ok(Map.of(
+                    "message", "Đã gửi minh chứng thanh toán thành công! Đơn đang chờ chủ sân đối soát.",
+                    "booking", saved
+            ));
+        }).orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", "Không tìm thấy đơn đặt sân.")));
+    }
+
+    /**
+     * Chủ sân từ chối minh chứng chuyển khoản nếu chưa nhận được tiền.
+     */
+    @PostMapping("/bookings/{bookingId}/reject-payment")
+    @PreAuthorize("hasAnyRole('OWNER', 'ADMIN')")
+    public ResponseEntity<?> rejectBookingPayment(
+            @PathVariable Long bookingId,
+            @RequestBody(required = false) Map<String, Object> req,
+            @AuthenticationPrincipal com.turfzone.model.User me
+    ) {
+        return bookingRepository.findById(bookingId).map(b -> {
+            try {
+                assertOwnsBooking(b, me);
+            } catch (IllegalArgumentException e) {
+                return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+            }
+            if (!"PENDING_PAYMENT".equalsIgnoreCase(b.getStatus())) {
+                return ResponseEntity.badRequest().body(Map.of("message", "Chỉ từ chối đối soát với đơn đang chờ thanh toán."));
+            }
+            String reason = req != null && req.get("reason") != null && !String.valueOf(req.get("reason")).trim().isEmpty()
+                    ? String.valueOf(req.get("reason")).trim()
+                    : "Chủ sân chưa nhận được tiền chuyển khoản, vui lòng kiểm tra lại và gửi lại minh chứng.";
+            b.setPaymentStatus("REJECTED");
+            b.setPaymentNote(reason);
+            b.setPaymentExpiresAt(LocalDateTime.now().plusMinutes(10));
+            Booking saved = bookingRepository.save(b);
+            return ResponseEntity.ok(Map.of(
+                    "message", "Đã ghi nhận từ chối đối soát cọc.",
+                    "booking", saved
+            ));
+        }).orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", "Không tìm thấy đơn đặt sân.")));
+    }
+
+    /**
      * API Xác Nhận Thanh Toán Cọc (chuyển PENDING_PAYMENT -> BOOKED)
      */
     @PutMapping("/bookings/{bookingId}/confirm-payment")
@@ -1370,12 +1536,15 @@ Booking saved = bookingRepository.save(booking);
             if ("PLAYING".equalsIgnoreCase(b.getStatus()) || "COMPLETED".equalsIgnoreCase(b.getStatus())) {
                 return ResponseEntity.badRequest().body(Map.of("message", "Đơn đã diễn ra/đang thi đấu rồi, không cần xác nhận cọc."));
             }
-            // Xac nhan cọc online: PENDING_PAYMENT -> BOOKED (da thu coc -> cho chu san mo cua luong check-in).
+            // Xac nhan coc online: PENDING_PAYMENT -> BOOKED (da thu coc -> cho chu san mo cua luong check-in).
             // Idempotent voi BOOKED -> giu nguyen, khong tao them/cu nhan.
             boolean transitioned = !"BOOKED".equalsIgnoreCase(b.getStatus());
             if (transitioned) {
                 b.setStatus("BOOKED");
             }
+            b.setPaymentStatus("CONFIRMED");
+            b.setPaymentConfirmedAt(LocalDateTime.now());
+            b.setPaymentNote(null);
             Booking saved = bookingRepository.save(b);
             return ResponseEntity.ok(Map.of(
                     "message", transitioned
@@ -1534,16 +1703,17 @@ public ResponseEntity<?> rescheduleBooking(
             } catch (IllegalArgumentException e) {
                 return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
             }
+            boolean wasPaid = !"PENDING_PAYMENT".equalsIgnoreCase(b.getStatus())
+                    || "CONFIRMED".equalsIgnoreCase(b.getPaymentStatus());
+            int paid = b.getDepositPaid() != null ? b.getDepositPaid() : 0;
+            int refund = wasPaid ? paid : 0;
             b.setStatus("CANCELLED");
             triggerWaitlistNotification(b.getPitchId(), b.getCourtName(), b.getBookingDate(), b.getTimeSlot());
             b.setCancelReason(reason);
             b.setCancelledBy(cancelledBy);
+            b.setRefundAmount(refund);
+            b.setRefundStatus(refund > 0 ? "PENDING_REFUND" : "NONE");
 
-            // Giữ lại đơn ở trạng thái CANCELLED thay vì xóa hẳn:
-            // - Khách còn xem được lịch sử đặt/hủy của mình.
-            // - Chủ sân còn đối chiếu được tiền cọc đã hoàn.
-            // Các API ma trận ca / thống kê / báo cáo đều đã lọc bỏ đơn CANCELLED
-            // nên ca vẫn trống cho người khác đặt.
             bookingRepository.save(b);
 
             // Gửi thông báo cho khách đặt sân (kèm email nếu tra được tài khoản).
@@ -1554,13 +1724,11 @@ public ResponseEntity<?> rescheduleBooking(
                         "Ca đặt " + (b.getCode() != null ? b.getCode() : "") + " đã bị hủy",
                         "Cụm sân đã hủy ca " + b.getTimeSlot() + " ngày " + b.getBookingDate()
                                 + ". Lý do: " + reason
-                                + (b.getDepositPaid() != null && b.getDepositPaid() > 0
-                                        ? ". Tiền cọc " + formatVnd(b.getDepositPaid()) + " đã được hoàn lại."
+                                + (refund > 0
+                                        ? ". Tiền cọc " + formatVnd(refund) + " đang chờ chủ sân hoàn lại."
                                         : "."),
                         "BOOKING", null);
             }
-
-            int refund = b.getDepositPaid() != null ? b.getDepositPaid() : 0;
 
             Map<String, Object> resp = new HashMap<>();
             resp.put("message", "Đã hủy ca đặt"
@@ -1576,6 +1744,7 @@ public ResponseEntity<?> rescheduleBooking(
             resp.put("cancelReason", reason);
             resp.put("cancelledBy", cancelledBy);
             resp.put("refundDeposit", refund);
+            resp.put("refundStatus", b.getRefundStatus());
             resp.put("notified", notified);
 
             return ResponseEntity.ok((Object) resp);
@@ -1631,10 +1800,31 @@ public ResponseEntity<?> rescheduleBooking(
                 // Ngày lưu không đúng định dạng thì cho qua, không chặn người dùng
             }
 
+            boolean wasPaid = !"PENDING_PAYMENT".equalsIgnoreCase(b.getStatus())
+                    || "CONFIRMED".equalsIgnoreCase(b.getPaymentStatus());
+            int paid = b.getDepositPaid() != null ? b.getDepositPaid() : 0;
+            int refund = 0;
+            String refundStatus = "NONE";
+            if (wasPaid && paid > 0) {
+                long hoursLeft = hoursUntilBookingStart(b);
+                if (hoursLeft >= 24) {
+                    refund = paid;
+                    refundStatus = "PENDING_REFUND";
+                } else if (hoursLeft >= 6) {
+                    refund = Math.round(paid * 0.5f);
+                    refundStatus = "PENDING_REFUND";
+                } else {
+                    refund = 0;
+                    refundStatus = "FORFEITED";
+                }
+            }
+
             b.setStatus("CANCELLED");
             triggerWaitlistNotification(b.getPitchId(), b.getCourtName(), b.getBookingDate(), b.getTimeSlot());
             b.setCancelReason(reason);
             b.setCancelledBy("CUSTOMER");
+            b.setRefundAmount(refund);
+            b.setRefundStatus(refundStatus);
             bookingRepository.save(b);
 
             // Chi thong bao cho CHU SAN cua cum san nay — trước đây gửi role "OWNER"
@@ -1651,16 +1841,51 @@ public ResponseEntity<?> rescheduleBooking(
             notificationService.notify("OWNER",
                     "Khách hủy ca: " + b.getCustomerName(),
                     b.getCustomerName() + " (" + b.getCustomerPhone() + ") vừa hủy " + b.getCourtName()
-                            + " ca " + b.getTimeSlot() + " ngày " + b.getBookingDate() + ". Lý do: " + reason + ".",
+                            + " ca " + b.getTimeSlot() + " ngày " + b.getBookingDate()
+                            + ". Lý do: " + reason
+                            + (refund > 0 ? " (Cần hoàn cọc " + formatVnd(refund) + ")." : "."),
                     "BOOKING", null);
 
             Map<String, Object> resp = new HashMap<>();
-            resp.put("message", "Đã hủy vé thành công. Khung giờ đã mở lại cho khách khác đặt.");
+            resp.put("message", refund > 0
+                    ? "Đã hủy vé thành công. Số tiền cọc được hoàn theo chính sách: " + formatVnd(refund) + "."
+                    : ("FORFEITED".equals(refundStatus)
+                        ? "Đã hủy vé thành công. Do hủy sát giờ (< 6 tiếng) nên không được hoàn tiền cọc."
+                        : "Đã hủy vé thành công. Khung giờ đã mở lại cho khách khác đặt."));
             resp.put("bookingId", bookingId);
             resp.put("code", b.getCode() != null ? b.getCode() : "—");
-            resp.put("refundDeposit", b.getDepositPaid() != null ? b.getDepositPaid() : 0);
+            resp.put("refundDeposit", refund);
+            resp.put("refundStatus", refundStatus);
             return ResponseEntity.ok((Object) resp);
         }).orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", "Không tìm thấy vé đặt này.")));
+    }
+
+    /**
+     * Chủ sân đánh dấu đã hoàn trả tiền cọc cho khách sau khi hủy ca.
+     */
+    @PostMapping("/bookings/{bookingId}/mark-refunded")
+    @PreAuthorize("hasAnyRole('OWNER', 'ADMIN')")
+    public ResponseEntity<?> markBookingRefunded(
+            @PathVariable Long bookingId,
+            @AuthenticationPrincipal com.turfzone.model.User me
+    ) {
+        return bookingRepository.findById(bookingId).map(b -> {
+            try {
+                assertOwnsBooking(b, me);
+            } catch (IllegalArgumentException e) {
+                return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+            }
+            if (!"CANCELLED".equalsIgnoreCase(b.getStatus())) {
+                return ResponseEntity.badRequest().body(Map.of("message", "Chỉ xác nhận hoàn cọc cho đơn đã hủy."));
+            }
+            b.setRefundStatus("REFUNDED");
+            b.setRefundedAt(LocalDateTime.now());
+            Booking saved = bookingRepository.save(b);
+            return ResponseEntity.ok(Map.of(
+                    "message", "Đã xác nhận hoàn trả tiền cọc cho khách.",
+                    "booking", saved
+            ));
+        }).orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", "Không tìm thấy đơn đặt sân.")));
     }
 
     /**

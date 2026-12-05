@@ -59,22 +59,32 @@ def score_pitch_cluster(cluster: Dict[str, Any], user_pref: Dict[str, Any]) -> f
         # Clamp ca tren va duoi: truoc day budget am lam score bay len 7.000.106
         budget_score = min(100.0, max(0.0, 100.0 * (1.0 - diff_ratio)))
 
-    # 3. Pitch Type Score (5-a-side, 7-a-side, 11-a-side)
-    # Ma loai san: backend dung SAN_5/SAN_7/SAN_11/FUTSAL, FE cu dung PITCH_*.
-    # Chuan hoa ve ma backend de hai ben khop (truoc day lech 12 diem diem tuong thich).
-    pref_type = _norm_type(user_pref.get("pitch_type", "SAN_7"))
-    types_available = cluster.get("pitch_types", ["SAN_7"])
-    type_score = 100.0 if pref_type in {_norm_type(t) for t in types_available} else 40.0
-    
+    # 3. Pitch Type Score (5-a-side, 7-a-side, 11-a-side, Futsal)
+    pref_raw = str(user_pref.get("pitch_type", "SAN_7") or "SAN_7").strip().upper()
+    if pref_raw == "ALL":
+        type_score = 100.0
+    else:
+        pref_type = _norm_type(pref_raw)
+        types_available = cluster.get("pitch_types", ["SAN_7"])
+        norm_types = [_norm_type(t) for t in types_available if t]
+        if norm_types and norm_types[0] == pref_type:
+            # Primary pitch type matches exactly
+            type_score = 100.0
+        elif pref_type in norm_types:
+            # Secondary/multi-type pitch cluster supports the requested type
+            type_score = 82.0
+        else:
+            type_score = 0.0
+
     # 4. Rating & Quality Score
     rating = cluster.get("rating", 4.5)
     rating_score = (rating / 5.0) * 100.0
-    
+
     # Final Weighted Formula
     total_score = (
-        0.40 * distance_score +
-        0.25 * budget_score +
-        0.20 * type_score +
+        0.32 * distance_score +
+        0.23 * budget_score +
+        0.30 * type_score +
         0.15 * rating_score
     )
     

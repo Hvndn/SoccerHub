@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Bot, Send, X, Sparkles, ArrowUpRight, MessageSquare } from "lucide-react";
+import { Send, X, MessageCircle, ArrowUpRight } from "lucide-react";
 import { queryAiAssistant, type AiAssistantCard } from "@/lib/aiService";
 import { apiRequest } from "@/lib/api";
 
@@ -11,6 +11,32 @@ interface ChatMessage {
   role: "user" | "assistant";
   text: string;
   cards?: AiAssistantCard[];
+}
+
+const IMAGE_HEAVY_KEYS = new Set([
+  "image",
+  "imageUrl",
+  "images",
+  "banner",
+  "bannerUrl",
+  "logo",
+  "logoUrl",
+  "avatar",
+  "avatarUrl",
+  "qrCode",
+  "qrImage",
+]);
+
+function stripHeavyFields<T extends Record<string, any>>(items: T[]): T[] {
+  return items.map((item) => {
+    if (!item || typeof item !== "object") return item;
+    const clean: Record<string, any> = {};
+    for (const [k, v] of Object.entries(item)) {
+      if (IMAGE_HEAVY_KEYS.has(k)) continue;
+      clean[k] = v;
+    }
+    return clean as T;
+  });
 }
 
 const QUICK_PROMPTS = [
@@ -25,6 +51,8 @@ export default function TurfzoneAiAssistant() {
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  const [typingMsgId, setTypingMsgId] = useState<string | null>(null);
+  const [typedText, setTypedText] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: "welcome",
@@ -42,6 +70,43 @@ export default function TurfzoneAiAssistant() {
   }>({ loaded: false, pitches: [], tournaments: [], posts: [], clubs: [] });
 
   const listEndRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const typingTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const stopTypingTimer = () => {
+    if (typingTimerRef.current) {
+      clearInterval(typingTimerRef.current);
+      typingTimerRef.current = null;
+    }
+  };
+
+  const revealMessageSmoothly = (msgId: string, fullText: string) => {
+    stopTypingTimer();
+    if (!fullText || fullText.length <= 16) {
+      setTypingMsgId(null);
+      setTypedText("");
+      return;
+    }
+    setTypingMsgId(msgId);
+    setTypedText("");
+    let cursor = 0;
+    // Scale chunk size so long answers finish cleanly in ~0.7s-1.0s without feeling sluggish
+    const step = Math.max(3, Math.ceil(fullText.length / 42));
+    typingTimerRef.current = setInterval(() => {
+      cursor = Math.min(fullText.length, cursor + step);
+      setTypedText(fullText.slice(0, cursor));
+      if (cursor >= fullText.length) {
+        stopTypingTimer();
+        setTypingMsgId(null);
+        setTypedText("");
+        setTimeout(() => inputRef.current?.focus(), 40);
+      }
+    }, 16);
+  };
+
+  useEffect(() => {
+    return () => stopTypingTimer();
+  }, []);
 
   const loadContextData = async () => {
     const [pitchesRes, toursRes, postsRes, clubsRes] = await Promise.all([
@@ -52,25 +117,40 @@ export default function TurfzoneAiAssistant() {
     ]);
     contextRef.current = {
       loaded: true,
-      pitches: Array.isArray(pitchesRes) ? pitchesRes : [],
-      tournaments: Array.isArray(toursRes) ? toursRes : [],
-      posts: Array.isArray(postsRes) ? postsRes : [],
-      clubs: Array.isArray(clubsRes) ? clubsRes : [],
+      pitches: stripHeavyFields(Array.isArray(pitchesRes) ? pitchesRes : []),
+      tournaments: stripHeavyFields(Array.isArray(toursRes) ? toursRes : []),
+      posts: stripHeavyFields(Array.isArray(postsRes) ? postsRes : []),
+      clubs: stripHeavyFields(Array.isArray(clubsRes) ? clubsRes : []),
     };
   };
 
   useEffect(() => {
-    if (!open || contextRef.current.loaded) return;
-    loadContextData();
+    if (!open) return;
+    if (!contextRef.current.loaded) {
+      loadContextData();
+    }
+    const focusTimer = setTimeout(() => inputRef.current?.focus(), 120);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      clearTimeout(focusTimer);
+      window.removeEventListener("keydown", onKeyDown);
+    };
   }, [open]);
 
   useEffect(() => {
-    listEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, busy, open]);
+    listEndRef.current?.scrollIntoView({ behavior: typingMsgId ? "auto" : "smooth" });
+  }, [messages, busy, open, typedText, typingMsgId]);
 
   const handleSend = async (rawText?: string) => {
     const q = (rawText ?? input).trim();
     if (!q || busy) return;
+
+    stopTypingTimer();
+    setTypingMsgId(null);
+    setTypedText("");
 
     const userMsg: ChatMessage = {
       id: `u-${Date.now()}`,
@@ -96,59 +176,75 @@ export default function TurfzoneAiAssistant() {
       });
 
       const elapsed = Date.now() - startedAt;
-      if (elapsed < 650) {
-        await new Promise((r) => setTimeout(r, 650 - elapsed));
+      if (elapsed < 150) {
+        await new Promise((r) => setTimeout(r, 150 - elapsed));
       }
 
+      const replyId = `a-${Date.now()}`;
       if (res) {
         setMessages((prev) => [
           ...prev,
           {
-            id: `a-${Date.now()}`,
+            id: replyId,
             role: "assistant",
             text: res.answer,
             cards: res.cards || [],
           },
         ]);
+        revealMessageSmoothly(replyId, res.answer);
       } else {
+        const fallbackText =
+          "Dịch vụ AI tạm thời chưa phản hồi. Bạn có thể dùng thanh tìm kiếm trên trang Đặt Sân hoặc tab Giải Đấu để tra cứu trực tiếp.";
         setMessages((prev) => [
           ...prev,
           {
-            id: `a-${Date.now()}`,
+            id: replyId,
             role: "assistant",
-            text: "Dịch vụ AI tạm thời chưa phản hồi. Bạn có thể dùng thanh tìm kiếm trên trang Đặt Sân hoặc tab Giải Đấu để tra cứu trực tiếp.",
+            text: fallbackText,
           },
         ]);
+        revealMessageSmoothly(replyId, fallbackText);
       }
     } finally {
       setBusy(false);
     }
   };
 
-  if (!open) {
-    return (
+  return (
+    <>
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="fixed bottom-5 right-5 z-40 w-12 h-12 inline-flex items-center justify-center rounded-full bg-[#0369a1] hover:bg-[#075985] text-white shadow-lg border border-sky-400/40 transition-all active:scale-95 cursor-pointer"
-        title="Mở Trợ lý Tra Cứu AI Turfzone"
-        aria-label="Mở Trợ lý Tra Cứu AI Turfzone"
+        aria-hidden={open}
+        tabIndex={open ? -1 : 0}
+        className={`fixed bottom-5 right-5 z-40 px-4 py-2.5 inline-flex items-center gap-2 rounded-full bg-[#0369a1] hover:bg-[#075985] text-white shadow-lg border border-sky-400/40 cursor-pointer transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-95 ${
+          open
+            ? "scale-75 opacity-0 pointer-events-none translate-y-2"
+            : "scale-100 opacity-100 pointer-events-auto translate-y-0"
+        }`}
+        title="Hỗ trợ & Tra cứu Turfzone"
+        aria-label="Hỗ trợ & Tra cứu Turfzone"
       >
-        <Bot className="w-5 h-5 shrink-0" />
+        <MessageCircle className="w-4 h-4 shrink-0" />
+        <span className="text-[13px] font-bold whitespace-nowrap">Hỗ trợ</span>
       </button>
-    );
-  }
 
-  return (
-    <div className="fixed bottom-4 right-4 z-40 w-[calc(100vw-2rem)] sm:w-[375px] max-h-[540px] flex flex-col rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden animate-fade-in">
+      <div
+        aria-hidden={!open}
+        className={`fixed bottom-4 right-4 z-40 w-[calc(100vw-2rem)] sm:w-[375px] max-h-[540px] flex flex-col rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden origin-bottom-right transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform ${
+          open
+            ? "scale-100 translate-y-0 opacity-100 pointer-events-auto"
+            : "scale-90 translate-y-4 opacity-0 pointer-events-none"
+        }`}
+      >
       {/* Header */}
       <div className="px-4 py-3 bg-[#0369a1] text-white flex items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-8 h-8 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
-            <Sparkles className="w-4 h-4 text-amber-300" />
+            <MessageCircle className="w-4 h-4 text-white" />
           </div>
           <div className="min-w-0">
-            <p className="text-[14px] font-bold leading-tight truncate">Trợ Lý Tra Cứu AI</p>
+            <p className="text-[14px] font-bold leading-tight truncate">Trợ Lý Turfzone</p>
             <p className="text-[13px] text-sky-100 leading-tight truncate">Tra cứu sân, giải đấu & kèo</p>
           </div>
         </div>
@@ -163,11 +259,14 @@ export default function TurfzoneAiAssistant() {
       </div>
 
       {/* Tin nhắn */}
-      <div className="flex-1 overflow-y-auto p-3.5 space-y-3 bg-slate-50">
-        {messages.map((m) => (
+      <div className="flex-1 overflow-y-auto p-3.5 space-y-3 bg-slate-50 scroll-smooth">
+        {messages.map((m) => {
+          const isTypingThis = typingMsgId === m.id;
+          const displayText = isTypingThis ? typedText : m.text;
+          return (
           <div
             key={m.id}
-            className={`flex flex-col ${m.role === "user" ? "items-end" : "items-start"} space-y-2`}
+            className={`flex flex-col ${m.role === "user" ? "items-end" : "items-start"} space-y-2 transition-opacity duration-150`}
           >
             <div
               className={`max-w-[88%] px-3.5 py-2.5 rounded-2xl text-[13px] leading-relaxed whitespace-pre-line ${
@@ -176,11 +275,14 @@ export default function TurfzoneAiAssistant() {
                   : "bg-white text-slate-800 border border-slate-200 rounded-bl-sm shadow-2xs"
               }`}
             >
-              {m.text}
+              {displayText}
+              {isTypingThis && (
+                <span className="inline-block w-1.5 h-3.5 ml-0.5 align-middle bg-[#0369a1]/70 animate-pulse rounded-xs" />
+              )}
             </div>
 
-            {m.cards && m.cards.length > 0 && (
-              <div className="w-full space-y-1.5">
+            {!isTypingThis && m.cards && m.cards.length > 0 && (
+              <div className="w-full space-y-1.5 animate-fade-in">
                 {m.cards.map((c, idx) => (
                   <button
                     key={idx}
@@ -206,12 +308,17 @@ export default function TurfzoneAiAssistant() {
               </div>
             )}
           </div>
-        ))}
+          );
+        })}
 
         {busy && (
-          <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-white border border-slate-200 text-[13px] text-slate-500">
-            <MessageSquare className="w-3.5 h-3.5 animate-pulse text-[#0369a1]" />
-            <span>Đang tra cứu dữ liệu...</span>
+          <div className="inline-flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl rounded-bl-sm bg-white border border-slate-200 text-[13px] text-slate-500 shadow-2xs">
+            <span className="inline-flex items-center gap-1" aria-hidden="true">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#0369a1] animate-bounce" style={{ animationDelay: "0ms" }} />
+              <span className="w-1.5 h-1.5 rounded-full bg-[#0369a1] animate-bounce" style={{ animationDelay: "140ms" }} />
+              <span className="w-1.5 h-1.5 rounded-full bg-[#0369a1] animate-bounce" style={{ animationDelay: "280ms" }} />
+            </span>
+            <span>Đang tra cứu...</span>
           </div>
         )}
         <div ref={listEndRef} />
@@ -241,6 +348,7 @@ export default function TurfzoneAiAssistant() {
         className="p-2.5 bg-white border-t border-slate-200 flex items-center gap-2 shrink-0"
       >
         <input
+          ref={inputRef}
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
@@ -257,5 +365,6 @@ export default function TurfzoneAiAssistant() {
         </button>
       </form>
     </div>
+    </>
   );
 }

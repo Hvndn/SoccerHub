@@ -41,6 +41,7 @@ interface PitchInteractiveMapProps {
   selectedPitchId?: string | number | null;
   onSelectPitch?: (pitch: PitchMapItem) => void;
   singlePitchMode?: boolean;
+  pinOnly?: boolean;
   height?: string;
   className?: string;
 }
@@ -70,6 +71,7 @@ export default function PitchInteractiveMap({
   selectedPitchId,
   onSelectPitch,
   singlePitchMode = false,
+  pinOnly = false,
   height = "520px",
   className = "",
 }: PitchInteractiveMapProps) {
@@ -82,7 +84,7 @@ export default function PitchInteractiveMap({
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [locating, setLocating] = useState(false);
   const [locationNotice, setLocationNotice] = useState<string | null>(null);
-  const [mapStyle, setMapStyle] = useState<"standard" | "voyager">("voyager");
+  const [mapStyle, setMapStyle] = useState<"standard" | "voyager">("standard");
   const [tileLayerInstance, setTileLayerInstance] = useState<any>(null);
 
   // Khởi tạo bản đồ Leaflet
@@ -113,15 +115,14 @@ export default function PitchInteractiveMap({
         attributionControl: false,
       });
 
-      // CartoDB Voyager tiles (sáng, nét, hiện đại chuẩn mobile/web)
+      // OpenStreetMap tiles (rõ vạch đường, tên đường, không cần API key)
       const tileUrl =
         mapStyle === "voyager"
-          ? "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
-          : "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
+          ? "https://tile.openstreetmap.fr/hot/{z}/{x}/{y}.png"
+          : "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 
       const tileLayer = L.tileLayer(tileUrl, {
         maxZoom: 19,
-        subdomains: "abcd",
       }).addTo(map);
 
       setTileLayerInstance(tileLayer);
@@ -160,8 +161,20 @@ export default function PitchInteractiveMap({
         ? `${Math.round(pitch.priceOriginal / 1000)}k`
         : "300k";
 
-      // Tạo HTML Custom Marker đẹp mắt
-      const iconHtml = `
+      const iconHtml = pinOnly
+        ? `
+        <div class="group cursor-pointer relative -translate-x-1/2 -translate-y-full transition-transform hover:scale-115 ${
+          isSelected ? "scale-115 z-50" : "z-20"
+        }" title="${pitch.name}">
+          <svg width="32" height="38" viewBox="0 0 32 38" fill="none" xmlns="http://www.w3.org/2000/svg" class="drop-shadow-md">
+            <path d="M16 1C7.716 1 1 7.716 1 16C1 26.5 16 37 16 37C16 37 31 26.5 31 16C31 7.716 24.284 1 16 1Z" fill="${
+              isSelected ? "#d97706" : "#0369a1"
+            }" stroke="#ffffff" stroke-width="2.2"/>
+            <circle cx="16" cy="15.5" r="5.5" fill="#ffffff"/>
+          </svg>
+        </div>
+      `
+        : `
         <div class="group cursor-pointer relative -translate-x-1/2 -translate-y-full transition-transform hover:scale-110 ${
           isSelected ? "scale-110 z-50" : "z-20"
         }">
@@ -180,8 +193,8 @@ export default function PitchInteractiveMap({
       const customIcon = L.divIcon({
         className: "custom-pitch-pin",
         html: iconHtml,
-        iconSize: [60, 36],
-        iconAnchor: [30, 36],
+        iconSize: pinOnly ? [32, 38] : [60, 36],
+        iconAnchor: pinOnly ? [16, 38] : [30, 36],
       });
 
       const marker = L.marker([lat, lng], { icon: customIcon }).addTo(markersLayer);

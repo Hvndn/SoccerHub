@@ -3,10 +3,12 @@ package com.turfzone.controller;
 import com.turfzone.model.ChatMessage;
 import com.turfzone.model.ChatReaction;
 import com.turfzone.model.ChatGroupMember;
+import com.turfzone.model.Pitch;
 import com.turfzone.model.User;
 import com.turfzone.repository.ChatMessageRepository;
 import com.turfzone.repository.ChatReactionRepository;
 import com.turfzone.repository.ChatGroupMemberRepository;
+import com.turfzone.repository.PitchRepository;
 import com.turfzone.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
@@ -52,6 +54,28 @@ public class ChatController {
     private final ChatReactionRepository chatReactionRepository;
     private final UserRepository userRepository;
     private final ChatGroupMemberRepository chatGroupMemberRepository;
+    private final PitchRepository pitchRepository;
+
+    private static boolean isVisibleInChannel(ChatMessage m, User me) {
+        if (m == null) return false;
+        String vis = m.getVisibility();
+        if (vis == null || !"PRIVATE".equalsIgnoreCase(vis.trim())) {
+            return true;
+        }
+        if (me == null) return false;
+        if (me.getRole() != null && "ADMIN".equalsIgnoreCase(me.getRole().name())) {
+            return true;
+        }
+        String myEmail = me.getEmail() != null ? me.getEmail().trim().toLowerCase() : "";
+        if (myEmail.isEmpty()) return false;
+        if (m.getSenderEmail() != null && m.getSenderEmail().trim().equalsIgnoreCase(myEmail)) {
+            return true;
+        }
+        if (m.getPitchOwnerEmail() != null && m.getPitchOwnerEmail().trim().equalsIgnoreCase(myEmail)) {
+            return true;
+        }
+        return m.getPrivateTargetEmail() != null && m.getPrivateTargetEmail().trim().equalsIgnoreCase(myEmail);
+    }
 
     /** Slug kênh hợp lệ, mặc định "general". Chống rác / SQL injection. */
     private static final Set<String> VALID_CHANNELS = Set.of(
@@ -93,9 +117,12 @@ public class ChatController {
         }
         // Phòng chat công khai — theo kênh (mặc định "general")
         String channelSlug = normalizeChannel(channel);
-        List<ChatMessage> msgs = "general".equals(channelSlug)
+        List<ChatMessage> rawMsgs = "general".equals(channelSlug)
                 ? chatMessageRepository.findTop50General()
                 : chatMessageRepository.findTop50ByChannel(channelSlug);
+        List<ChatMessage> msgs = rawMsgs.stream()
+                .filter(m -> isVisibleInChannel(m, me))
+                .collect(Collectors.toList());
         java.util.Collections.reverse(msgs);
         return ResponseEntity.ok(msgs);
     }
@@ -113,12 +140,17 @@ public class ChatController {
             String label = (String) meta.get("name");
             String desc = (String) meta.get("desc");
 
-            List<ChatMessage> latest = "general".equals(slug)
+            List<ChatMessage> rawLatest = "general".equals(slug)
                     ? chatMessageRepository.findTop50General()
                     : chatMessageRepository.findTop50ByChannel(slug);
+            List<ChatMessage> latest = rawLatest.stream()
+                    .filter(m -> isVisibleInChannel(m, me))
+                    .collect(Collectors.toList());
             ChatMessage last = latest.isEmpty() ? null : latest.get(0);
 
-            List<ChatMessage> pinned = chatMessageRepository.findPinnedByChannel(slug);
+            List<ChatMessage> pinned = chatMessageRepository.findPinnedByChannel(slug).stream()
+                    .filter(m -> isVisibleInChannel(m, me))
+                    .collect(Collectors.toList());
             Map<String, Object> pinRow = null;
             if (!pinned.isEmpty()) {
                 ChatMessage p = pinned.get(0);
@@ -304,6 +336,67 @@ public class ChatController {
             }
         }
 
+        Long pitchId = null;
+        if (req.get("pitchId") != null && !req.get("pitchId").toString().isBlank()) {
+            try {
+                pitchId = Long.valueOf(req.get("pitchId").toString());
+            } catch (NumberFormatException ignored) {
+                pitchId = null;
+            }
+        }
+
+        String visibility = req.get("visibility") != null
+                && "PRIVATE".equalsIgnoreCase(req.get("visibility").toString().trim())
+                ? "PRIVATE"
+                : "PUBLIC";
+
+        String pitchName = null;
+        String pitchOwnerEmail = null;
+        String privateTargetEmail = null;
+
+        if (pitchId != null && recipientEmail == null) {
+            Pitch pitch = pitchRepository.findById(pitchId).orElse(null);
+            if (pitch != null) {
+                pitchName = pitch.getName();
+                if (pitch.getOwnerId() != null) {
+                    User owner = userRepository.findById(pitch.getOwnerId()).orElse(null);
+                    if (owner != null && owner.getEmail() != null) {
+                        pitchOwnerEmail = owner.getEmail().trim().toLowerCase();
+                    }
+                }
+            } else {
+                pitchId = null;
+            }
+        }
+
+        // Preserve PRIVATE scope and notify the original sender when an owner replies
+        if (replyToId != null && recipientEmail == null) {
+            ChatMessage parent = chatMessageRepository.findById(replyToId).orElse(null);
+            if (parent != null && "PRIVATE".equalsIgnoreCase(parent.getVisibility())) {
+                visibility = "PRIVATE";
+                if (pitchId == null && parent.getPitchId() != null) {
+                    pitchId = parent.getPitchId();
+                    pitchName = parent.getPitchName();
+                    pitchOwnerEmail = parent.getPitchOwnerEmail();
+                }
+                String senderLower = me.getEmail() != null ? me.getEmail().trim().toLowerCase() : "";
+                if (parent.getSenderEmail() != null && !parent.getSenderEmail().equalsIgnoreCase(senderLower)) {
+                    privateTargetEmail = parent.getSenderEmail().trim().toLowerCase();
+                } else {
+                    privateTargetEmail = parent.getPrivateTargetEmail();
+                }
+            }
+        }
+
+        if ("PRIVATE".equals(visibility) && recipientEmail == null) {
+            if (pitchId == null) {
+                return ResponseEntity.badRequest().body(Map.of("message", "Vui lòng chọn sân cụ thể để gửi tin riêng tư cho chủ sân."));
+            }
+            if (pitchOwnerEmail == null || pitchOwnerEmail.isBlank()) {
+                return ResponseEntity.badRequest().body(Map.of("message", "Sân này chưa liên kết tài khoản chủ sân để nhận tin riêng tư."));
+            }
+        }
+
         ChatMessage saved = chatMessageRepository.save(ChatMessage.builder()
                 .senderName(name)
                 .senderEmail(me.getEmail() != null ? me.getEmail().toLowerCase() : "")
@@ -312,6 +405,11 @@ public class ChatController {
                 .recipientName(recipientName)
                 .channel(channel)
                 .replyToId(replyToId)
+                .pitchId(pitchId)
+                .pitchName(pitchName)
+                .pitchOwnerEmail(pitchOwnerEmail)
+                .privateTargetEmail(privateTargetEmail)
+                .visibility(visibility)
                 .content(content)
                 .build());
 

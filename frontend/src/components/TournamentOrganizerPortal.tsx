@@ -406,11 +406,13 @@ export default function TournamentOrganizerPortal({
   const [bracketStage, setBracketStage] = useState<"GROUPS" | "KNOCKOUT">("GROUPS");
   const [selectedBracketGroup, setSelectedBracketGroup] = useState<string>("ALL");
   const [knockoutViewMode, setKnockoutViewMode] = useState<"TREE" | "RESULTS">("TREE");
+  const [selectedBracketMatchId, setSelectedBracketMatchId] = useState<string | null>(null);
   const [aiSeedingEnabled, setAiSeedingEnabled] = useState<boolean>(true);
   const [seedingCriteria, setSeedingCriteria] = useState<"AI_COMBINED" | "ELO" | "FORM" | "ACHIEVEMENT">("AI_COMBINED");
 
   useEffect(() => {
     setSelectedBracketGroup("ALL");
+    setSelectedBracketMatchId(null);
   }, [activeTournamentId]);
 
   // Tự động phân bổ các bảng đấu theo quy mô giải (chỉ áp dụng cho thể thức Chia Bảng GROUP_STAGE)
@@ -1432,10 +1434,11 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
  const doneMatches = useMemo(() => {
  if (!activeBracket) return [];
  return activeBracket.rounds
- .flatMap((r: any) => r.matches ?? [])
+ .flatMap((r: any) => (r.matches ?? []).map((m: any) => ({ ...m, roundName: r.name })))
  .filter((m: any) => m.status === "DONE" && m.teamA && m.teamB)
  .map((m: any) => ({
  matchId: m.matchId,
+ roundName: m.roundName || "Vòng đấu",
  teamA: m.teamA.name,
  teamB: m.teamB.name,
  scoreA: m.scoreA ?? 0,
@@ -1443,8 +1446,20 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
  winner: m.winner,
  scorers: Array.isArray(m.scorers) ? m.scorers : [],
  matchDate: m.matchDate,
+ timeSlot: m.timeSlot || (m.startTime && m.endTime ? `${m.startTime} - ${m.endTime}` : ""),
+ pitchName: m.pitchName || "",
+ subPitch: m.subPitch || "",
+ refereeName: m.refereeName || "",
+ mvpPlayer: m.mvpPlayer || "",
+ notes: m.notes || "",
+ yellowCardsA: m.yellowCardsA ?? 0,
+ yellowCardsB: m.yellowCardsB ?? 0,
+ redCardsA: m.redCardsA ?? 0,
+ redCardsB: m.redCardsB ?? 0,
  }));
  }, [activeBracket]);
+
+ const [expandedDoneMatchId, setExpandedDoneMatchId] = useState<string | null>(null);
 
  const scheduledMatches = useMemo(() => {
  if (!activeBracket) return [];
@@ -1562,6 +1577,9 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
  const [umpireMatchId, setUmpireMatchId] = useState<string>("");
  const [umpireScoreA, setUmpireScoreA] = useState(0);
  const [umpireScoreB, setUmpireScoreB] = useState(0);
+ const [rowScores, setRowScores] = useState<Record<string, { a: number; b: number }>>({});
+ const [scoreRoundFilter, setScoreRoundFilter] = useState<string>("ALL");
+ const [scorePage, setScorePage] = useState<number>(1);
  const [umpireBusy, setUmpireBusy] = useState(false);
  const [umpireMsg, setUmpireMsg] = useState<string | null>(null);
 
@@ -1662,14 +1680,16 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
  }
  };
 
-  const saveUmpireScore = async (overrideMatch?: any) => {
+  const saveUmpireScore = async (overrideMatch?: any, overrideScoreA?: number, overrideScoreB?: number) => {
   const targetMatch = overrideMatch || umpireMatch;
   if (!activeTournamentId || !targetMatch) return;
+  const sA = overrideScoreA !== undefined ? overrideScoreA : umpireScoreA;
+  const sB = overrideScoreB !== undefined ? overrideScoreB : umpireScoreB;
   const isLeague = activeTournament?.format === "ROUND_ROBIN";
   const isGroupStageMatch =
     String(targetMatch.matchId || "").startsWith("G") ||
     String(targetMatch.roundName || "").startsWith("Vòng Bảng");
-  if (umpireScoreA === umpireScoreB && !isLeague && !isGroupStageMatch) {
+  if (sA === sB && !isLeague && !isGroupStageMatch) {
   setUmpireMsg("Vòng loại trực tiếp cần phân thắng bại, không nhận hòa.");
   return;
   }
@@ -1677,35 +1697,36 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
  setUmpireMsg("Trận này đã có kết quả. Bấm nút “Huỷ Kết Quả & Mở Lại Trận” để nhập lại.");
  return;
  }
- if (scorerRows.length > 0) {
+ if (scorerRows.length > 0 && targetMatch.matchId === umpireMatchId) {
    const sumA = scorerRows
      .filter((s) => s.teamName === targetMatch.teamA?.name)
      .reduce((acc, s) => acc + (Number(s.goals) || 0), 0);
    const sumB = scorerRows
      .filter((s) => s.teamName === targetMatch.teamB?.name)
      .reduce((acc, s) => acc + (Number(s.goals) || 0), 0);
-   if (sumA > umpireScoreA || sumB > umpireScoreB) {
+   if (sumA > sA || sumB > sB) {
      setUmpireMsg(
-       `Tổng bàn cầu thủ ghi bàn (${targetMatch.teamA?.name}: ${sumA}, ${targetMatch.teamB?.name}: ${sumB}) không được vượt quá tỷ số (${umpireScoreA}-${umpireScoreB}).`
+       `Tổng bàn cầu thủ ghi bàn (${targetMatch.teamA?.name}: ${sumA}, ${targetMatch.teamB?.name}: ${sumB}) không được vượt quá tỷ số (${sA}-${sB}).`
      );
      return;
    }
  }
  try {
  setUmpireBusy(true);
+ const useSheet = showMatchSheet && targetMatch.matchId === umpireMatchId;
  const body = await apiRequest<any>(`/api/v1/tournaments/${activeTournamentId}/matches`, {
  method: "POST",
  body: JSON.stringify({
  matchId: targetMatch.matchId,
- scoreA: umpireScoreA,
- scoreB: umpireScoreB,
- yellowCardsA,
- yellowCardsB,
- redCardsA,
- redCardsB,
- mvpPlayer: mvpPlayer.trim() || undefined,
- notes: matchNotes.trim() || undefined,
- scorers: scorerRows.length > 0 ? scorerRows : undefined,
+ scoreA: sA,
+ scoreB: sB,
+ yellowCardsA: useSheet ? yellowCardsA : 0,
+ yellowCardsB: useSheet ? yellowCardsB : 0,
+ redCardsA: useSheet ? redCardsA : 0,
+ redCardsB: useSheet ? redCardsB : 0,
+ mvpPlayer: useSheet ? mvpPlayer.trim() || undefined : undefined,
+ notes: useSheet ? matchNotes.trim() || undefined : undefined,
+ scorers: useSheet && scorerRows.length > 0 ? scorerRows : undefined,
  }),
  });
  const formNote = (body?.formChanges ?? []).map((c: any) => `${c.team} ${c.after?.record ?? ""}`).join(" • ");
@@ -3029,13 +3050,29 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
                       });
                     });
 
+                    let selectedBracketMatch: { match: any; roundName: string } | null = null;
+                    if (selectedBracketMatchId) {
+                      for (const rr of roundsToRender) {
+                        const found = (rr.matches || []).find((mm: any) => mm?.matchId === selectedBracketMatchId);
+                        if (found) {
+                          selectedBracketMatch = { match: found, roundName: rr.name || "Vòng loại trực tiếp" };
+                          break;
+                        }
+                      }
+                    }
+
                     return (
                     <div className="bg-slate-50 p-4 sm:p-6 rounded-2xl border border-slate-200 space-y-4">
                       {/* Thanh chuyển chế độ hiển thị Knock-out */}
                       <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200">
-                        <span className="text-[14px] font-bold text-slate-800">
-                          Hiển thị vòng loại trực tiếp
-                        </span>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-[14px] font-bold text-slate-800">
+                            Hiển thị vòng loại trực tiếp
+                          </span>
+                          <span className="text-[13px] text-slate-500">
+                            · Bấm vào trận đấu để xem chi tiết
+                          </span>
+                        </div>
                         <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-white border border-slate-200 shadow-2xs">
                           <button
                             type="button"
@@ -3061,6 +3098,180 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
                           </button>
                         </div>
                       </div>
+
+                      {selectedBracketMatch && (() => {
+                        const dm = selectedBracketMatch.match;
+                        const dispA = resolveTeamDisplay(dm.teamA?.name);
+                        const dispB = resolveTeamDisplay(dm.teamB?.name);
+                        const dmWinner = dm.winner ? resolveTeamDisplay(dm.winner) : null;
+                        const isPlaceholderName = (n: string) =>
+                          !n || n === "?" || n.startsWith("Thắng ") || n.startsWith("Nhất ") || n.startsWith("Nhì ");
+                        const canEnterScore =
+                          dm.status !== "DONE" &&
+                          dm.status !== "BYE" &&
+                          !isPlaceholderName(dispA) &&
+                          !isPlaceholderName(dispB);
+                        const parts = String(dm.pitchName || "").split(" - ");
+                        const subRaw = dm.subPitch || (parts.length > 1 ? parts[parts.length - 1] : "");
+                        const subLabel = subRaw ? formatSubPitchBadge(subRaw, hostTypes) : "";
+                        const mainPitch = parts.length > 1 ? parts.slice(0, -1).join(" - ") : dm.pitchName;
+                        const scorers: any[] = Array.isArray(dm.scorers) ? dm.scorers : [];
+                        const scorersA = scorers.filter((s: any) => s?.team === "A" || s?.teamName === dm.teamA?.name || s?.teamName === dispA);
+                        const scorersB = scorers.filter((s: any) => s?.team === "B" || s?.teamName === dm.teamB?.name || s?.teamName === dispB);
+                        const yellowCards: any[] = Array.isArray(dm.yellowCards) ? dm.yellowCards : [];
+                        const redCards: any[] = Array.isArray(dm.redCards) ? dm.redCards : [];
+                        const hasEvents = scorers.length > 0 || yellowCards.length > 0 || redCards.length > 0 || Boolean(dm.mvp) || Boolean(dm.note || dm.notes);
+
+                        return (
+                          <div className="rounded-2xl border border-[#0369a1]/30 bg-white p-4 sm:p-5 shadow-xs space-y-4">
+                            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
+                              <div className="flex flex-wrap items-center gap-2.5">
+                                <span className="font-mono text-[13px] font-bold px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700">
+                                  {dm.matchId}
+                                </span>
+                                <span className="text-[14px] font-bold text-slate-900">
+                                  {selectedBracketMatch.roundName}
+                                </span>
+                                <span
+                                  className={`inline-flex px-2.5 py-0.5 rounded-md text-[13px] font-bold ${
+                                    dm.status === "DONE"
+                                      ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                      : dm.status === "LIVE"
+                                      ? "bg-rose-50 text-rose-700 border border-rose-200"
+                                      : "bg-slate-100 text-slate-600"
+                                  }`}
+                                >
+                                  {dm.status === "DONE" ? "Đã kết thúc" : dm.status === "LIVE" ? "Đang đá" : "Chờ thi đấu"}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-2">
+                                {canEnterScore && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setUmpireMatchId(dm.matchId);
+                                      setBottomTab("var_logs");
+                                    }}
+                                    className="px-3 py-1.5 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-white text-[13px] font-bold transition-colors cursor-pointer"
+                                  >
+                                    Nhập tỷ số
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => setSelectedBracketMatchId(null)}
+                                  className="px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[13px] font-bold transition-colors cursor-pointer"
+                                >
+                                  Đóng
+                                </button>
+                              </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-[13px] text-slate-600 bg-slate-50/80 p-3 rounded-xl border border-slate-200/80">
+                              <div>
+                                <span className="text-slate-500">Ngày & Giờ: </span>
+                                <span className="font-semibold text-slate-800">
+                                  {dm.matchDate || "Chưa xếp ngày"}{dm.timeSlot ? ` · ${dm.timeSlot}` : ""}
+                                </span>
+                              </div>
+                              <div>
+                                <span className="text-slate-500">Sân thi đấu: </span>
+                                <span className="font-semibold text-slate-800">
+                                  {mainPitch || "Chưa gán sân"}{subLabel ? ` (${subLabel})` : ""}
+                                </span>
+                              </div>
+                              <div>
+                                <span className="text-slate-500">Trọng tài: </span>
+                                <span className="font-semibold text-slate-800">
+                                  {dm.refereeName || "Chưa phân công"}
+                                </span>
+                              </div>
+                            </div>
+
+                            <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-4 px-4 py-3 rounded-xl bg-slate-50 border border-slate-200">
+                              <div className="text-right">
+                                <div className={`text-[15px] font-bold ${dmWinner === dispA ? "text-[#0369a1]" : "text-slate-900"}`}>
+                                  {dispA}
+                                </div>
+                                {dmWinner === dispA && (
+                                  <span className="text-[13px] font-semibold text-emerald-700">Đội thắng</span>
+                                )}
+                              </div>
+                              <div className="px-4 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-[18px] font-black text-slate-900 whitespace-nowrap">
+                                {dm.status === "DONE" || dm.status === "LIVE" ? `${dm.scoreA ?? 0} - ${dm.scoreB ?? 0}` : "- : -"}
+                              </div>
+                              <div className="text-left">
+                                <div className={`text-[15px] font-bold ${dmWinner === dispB ? "text-[#0369a1]" : "text-slate-900"}`}>
+                                  {dispB}
+                                </div>
+                                {dmWinner === dispB && (
+                                  <span className="text-[13px] font-semibold text-emerald-700">Đội thắng</span>
+                                )}
+                              </div>
+                            </div>
+
+                            {hasEvents ? (
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-[13px]">
+                                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                                  <div className="font-bold text-slate-800">Cầu thủ ghi bàn</div>
+                                  {scorers.length === 0 ? (
+                                    <div className="text-slate-500">Không có ghi nhận bàn thắng chi tiết.</div>
+                                  ) : (
+                                    <div className="space-y-1 text-slate-700">
+                                      {scorersA.length > 0 && (
+                                        <div>
+                                          <span className="font-semibold text-slate-900">{dispA}: </span>
+                                          {scorersA.map((s: any) => `${s.playerName || s.name || "Cầu thủ"}${s.minute ? ` (${s.minute}')` : ""}`).join(", ")}
+                                        </div>
+                                      )}
+                                      {scorersB.length > 0 && (
+                                        <div>
+                                          <span className="font-semibold text-slate-900">{dispB}: </span>
+                                          {scorersB.map((s: any) => `${s.playerName || s.name || "Cầu thủ"}${s.minute ? ` (${s.minute}')` : ""}`).join(", ")}
+                                        </div>
+                                      )}
+                                      {scorersA.length === 0 && scorersB.length === 0 && (
+                                        <div>
+                                          {scorers.map((s: any) => `${s.playerName || s.name || "Cầu thủ"}${s.minute ? ` (${s.minute}')` : ""}`).join(", ")}
+                                        </div>
+                                      )}
+                                    </div>
+                                  )}
+                                </div>
+                                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                                  <div className="font-bold text-slate-800">Thẻ phạt, MVP & Ghi chú</div>
+                                  {yellowCards.length > 0 && (
+                                    <div className="text-amber-700">
+                                      Thẻ vàng: {yellowCards.map((c: any) => `${c.playerName || c.name || c}${c.minute ? ` (${c.minute}')` : ""}`).join(", ")}
+                                    </div>
+                                  )}
+                                  {redCards.length > 0 && (
+                                    <div className="text-rose-700">
+                                      Thẻ đỏ: {redCards.map((c: any) => `${c.playerName || c.name || c}${c.minute ? ` (${c.minute}')` : ""}`).join(", ")}
+                                    </div>
+                                  )}
+                                  {dm.mvp && (
+                                    <div className="text-emerald-700 font-semibold">
+                                      Cầu thủ xuất sắc (MVP): {dm.mvp}
+                                    </div>
+                                  )}
+                                  {(dm.note || dm.notes) && (
+                                    <div className="text-slate-600">
+                                      Ghi chú: {dm.note || dm.notes}
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="text-[13px] text-slate-500">
+                                {dm.status === "DONE"
+                                  ? "Chưa ghi nhận chi tiết bàn thắng / thẻ phạt cho trận này."
+                                  : "Trận đấu chưa diễn ra hoặc đang chờ cập nhật kết quả."}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })()}
 
                       {knockoutViewMode === "RESULTS" ? (
                         <div className="space-y-4">
@@ -3139,15 +3350,28 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
                                             )}
                                           </td>
                                           <td className="py-3 px-4 text-right whitespace-nowrap">
-                                            <span className={`inline-flex px-2.5 py-0.5 rounded-md font-bold ${
-                                              m.status === "DONE"
-                                                ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                                                : m.status === "LIVE"
-                                                ? "bg-rose-50 text-rose-700 border border-rose-200"
-                                                : "bg-slate-100 text-slate-600"
-                                            }`}>
-                                              {m.status === "DONE" ? "Đã kết thúc" : m.status === "LIVE" ? "Đang đá" : "Chờ thi đấu"}
-                                            </span>
+                                            <div className="inline-flex items-center justify-end gap-2">
+                                              <span className={`inline-flex px-2.5 py-0.5 rounded-md font-bold ${
+                                                m.status === "DONE"
+                                                  ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                                  : m.status === "LIVE"
+                                                  ? "bg-rose-50 text-rose-700 border border-rose-200"
+                                                  : "bg-slate-100 text-slate-600"
+                                              }`}>
+                                                {m.status === "DONE" ? "Đã kết thúc" : m.status === "LIVE" ? "Đang đá" : "Chờ thi đấu"}
+                                              </span>
+                                              <button
+                                                type="button"
+                                                onClick={() => setSelectedBracketMatchId((prev) => (prev === m.matchId ? null : m.matchId))}
+                                                className={`px-2.5 py-1 rounded-lg text-[13px] font-bold transition-colors cursor-pointer ${
+                                                  selectedBracketMatchId === m.matchId
+                                                    ? "bg-[#0369a1] text-white"
+                                                    : "bg-slate-100 hover:bg-sky-50 text-slate-700 hover:text-[#0369a1]"
+                                                }`}
+                                              >
+                                                {selectedBracketMatchId === m.matchId ? "Đang xem" : "Chi tiết"}
+                                              </button>
+                                            </div>
                                           </td>
                                         </tr>
                                       );
@@ -3204,8 +3428,20 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
                                       return (
                                         <div key={m.matchId} className="relative flex items-center">
                                           <div
-                                            className={`w-full bg-white p-3.5 rounded-xl border text-[14px] space-y-2 shadow-xs ${
-                                              m.status === "DONE"
+                                            role="button"
+                                            tabIndex={0}
+                                            title="Bấm để xem chi tiết trận đấu"
+                                            onClick={() => setSelectedBracketMatchId((prev) => (prev === m.matchId ? null : m.matchId))}
+                                            onKeyDown={(e) => {
+                                              if (e.key === "Enter" || e.key === " ") {
+                                                e.preventDefault();
+                                                setSelectedBracketMatchId((prev) => (prev === m.matchId ? null : m.matchId));
+                                              }
+                                            }}
+                                            className={`w-full bg-white p-3.5 rounded-xl border text-[14px] space-y-2 shadow-xs cursor-pointer transition-all hover:border-[#0369a1] hover:shadow-md ${
+                                              selectedBracketMatchId === m.matchId
+                                                ? "border-[#0369a1] ring-2 ring-[#0369a1]/25"
+                                                : m.status === "DONE"
                                                 ? "border-sky-300"
                                                 : "border-slate-200"
                                             }`}
@@ -4691,209 +4927,262 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
          );
        }
 
-       const activePending =
-         pendingScoreMatches.find((m: any) => m.matchId === umpireMatchId) || pendingScoreMatches[0];
+       const roundOptions: string[] = Array.from(
+         new Set<string>(pendingScoreMatches.map((m: any) => String(m.roundName || "Vòng đấu")))
+       );
+       const activeFilter =
+         scoreRoundFilter === "ALL" || roundOptions.includes(scoreRoundFilter)
+           ? scoreRoundFilter
+           : "ALL";
+       const filteredMatches =
+         activeFilter === "ALL"
+           ? pendingScoreMatches
+           : pendingScoreMatches.filter((m: any) => String(m.roundName || "Vòng đấu") === activeFilter);
+
+       const pageSize = 6;
+       const totalPages = Math.max(1, Math.ceil(filteredMatches.length / pageSize));
+       const safePage = Math.min(scorePage, totalPages);
+       const visibleMatches = filteredMatches.slice((safePage - 1) * pageSize, safePage * pageSize);
 
        return (
          <div className="space-y-3">
-           {/* Chọn nhanh trận chờ */}
-           <div className="flex flex-wrap gap-1.5">
-             {pendingScoreMatches.slice(0, 12).map((pm: any) => {
-               const isSel = pm.matchId === activePending.matchId;
+           {/* Hàng lọc ngắn gọn theo vòng đấu */}
+           <div className="flex flex-wrap items-center gap-1.5">
+             <button
+               type="button"
+               onClick={() => { setScoreRoundFilter("ALL"); setScorePage(1); }}
+               className={`px-3 py-1 rounded-lg text-[13px] font-bold border cursor-pointer transition-colors ${
+                 activeFilter === "ALL"
+                   ? "bg-[#0369a1] text-white border-[#0369a1]"
+                   : "bg-white text-slate-700 border-slate-200 hover:bg-sky-50"
+               }`}
+             >
+               Tất cả ({pendingScoreMatches.length})
+             </button>
+             {roundOptions.map((rName) => {
+               const cnt = pendingScoreMatches.filter((m: any) => String(m.roundName || "Vòng đấu") === rName).length;
+               const isSel = activeFilter === rName;
                return (
                  <button
-                   key={pm.matchId}
+                   key={rName}
                    type="button"
-                   onClick={() => setUmpireMatchId(pm.matchId)}
-                   className={`px-3 py-1.5 rounded-lg text-[13px] font-bold border cursor-pointer transition-colors ${
+                   onClick={() => { setScoreRoundFilter(rName); setScorePage(1); }}
+                   className={`px-3 py-1 rounded-lg text-[13px] font-bold border cursor-pointer transition-colors ${
                      isSel
                        ? "bg-[#0369a1] text-white border-[#0369a1]"
                        : "bg-white text-slate-700 border-slate-200 hover:bg-sky-50"
                    }`}
                  >
-                   {pm.matchId}: {pm.teamA?.name} vs {pm.teamB?.name}
+                   {rName} ({cnt})
                  </button>
                );
              })}
            </div>
 
-           {pendingScoreMatches.length > 12 && (
-             <div>
-               <select
-                 value={activePending.matchId}
-                 onChange={(e) => setUmpireMatchId(e.target.value)}
-                 className="w-full sm:w-auto px-3 py-2 rounded-lg border border-slate-200 bg-white text-[13px] font-semibold text-slate-800"
-               >
-                 {pendingScoreMatches.map((pm: any) => (
-                   <option key={pm.matchId} value={pm.matchId}>
-                     [{pm.roundName}] {pm.matchId}: {pm.teamA?.name} vs {pm.teamB?.name}
-                   </option>
-                 ))}
-               </select>
-             </div>
+           {umpireMsg && (
+             <p className="text-[13px] font-bold text-[#0369a1] bg-sky-50 border border-sky-200 rounded-lg px-3 py-2">
+               {umpireMsg}
+             </p>
            )}
 
-           {/* Khung nhập tỷ số chính */}
-           <div className="p-4 rounded-xl bg-white border border-slate-200 space-y-3">
-             <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] text-slate-500">
-               <span className="font-bold text-[#0369a1]">
-                 {activePending.roundName} · {activePending.matchId}
-               </span>
-               <span>
-                 {activePending.matchDate ? activePending.matchDate.split("-").reverse().join("/") : "Chưa xếp ngày"}
-                 {activePending.timeSlot ? ` · ${activePending.timeSlot}` : ""}
-               </span>
-             </div>
+           {/* Danh sách nhập tỷ số từng dòng gọn gàng */}
+           <div className="space-y-2">
+             {visibleMatches.map((pm: any) => {
+               const sc = rowScores[pm.matchId] ?? { a: pm.scoreA ?? 0, b: pm.scoreB ?? 0 };
+               const isSheetOpen = showMatchSheet && umpireMatchId === pm.matchId;
+               const shortDate = pm.matchDate ? pm.matchDate.split("-").slice(1).reverse().join("/") : "Chưa xếp lịch";
+               return (
+                 <div key={pm.matchId} className="rounded-xl bg-white border border-slate-200 p-3 space-y-2.5">
+                   <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+                     <div className="flex items-center gap-2 text-[13px] shrink-0">
+                       <span className="font-mono font-bold text-[#0369a1]">{pm.matchId}</span>
+                       <span className="text-slate-400">·</span>
+                       <span className="text-slate-600 font-medium">{shortDate}</span>
+                     </div>
 
-             <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] items-center gap-3">
-               <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                 <span className="text-[14px] font-bold text-slate-900 truncate">
-                   {activePending.teamA?.name}
-                 </span>
-                 <input
-                   type="number"
-                   min={0}
-                   value={umpireScoreA}
-                   onChange={(e) => setUmpireScoreA(Math.max(0, Number(e.target.value) || 0))}
-                   className="w-16 px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-center font-mono text-[15px] font-bold text-slate-900"
-                 />
-               </div>
+                     <div className="flex-1 grid grid-cols-[1fr_auto_1fr] items-center gap-2 min-w-0">
+                       <div className="flex items-center justify-end gap-2 min-w-0">
+                         <span className="text-[14px] font-bold text-slate-900 truncate text-right">
+                           {pm.teamA?.name}
+                         </span>
+                         <input
+                           type="number"
+                           min={0}
+                           value={sc.a}
+                           onChange={(e) => {
+                             const v = Math.max(0, Number(e.target.value) || 0);
+                             setRowScores((prev) => ({ ...prev, [pm.matchId]: { a: v, b: sc.b } }));
+                           }}
+                           className="w-14 px-2 py-1 rounded-lg border border-slate-300 bg-slate-50 text-center font-mono text-[14px] font-bold text-slate-900 shrink-0"
+                         />
+                       </div>
 
-               <span className="text-center font-mono text-[14px] font-bold text-slate-400">
-                 -
-               </span>
+                       <span className="font-mono text-[13px] font-bold text-slate-400">-</span>
 
-               <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                 <input
-                   type="number"
-                   min={0}
-                   value={umpireScoreB}
-                   onChange={(e) => setUmpireScoreB(Math.max(0, Number(e.target.value) || 0))}
-                   className="w-16 px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-center font-mono text-[15px] font-bold text-slate-900"
-                 />
-                 <span className="text-[14px] font-bold text-slate-900 truncate text-right">
-                   {activePending.teamB?.name}
-                 </span>
-               </div>
-             </div>
+                       <div className="flex items-center justify-start gap-2 min-w-0">
+                         <input
+                           type="number"
+                           min={0}
+                           value={sc.b}
+                           onChange={(e) => {
+                             const v = Math.max(0, Number(e.target.value) || 0);
+                             setRowScores((prev) => ({ ...prev, [pm.matchId]: { a: sc.a, b: v } }));
+                           }}
+                           className="w-14 px-2 py-1 rounded-lg border border-slate-300 bg-slate-50 text-center font-mono text-[14px] font-bold text-slate-900 shrink-0"
+                         />
+                         <span className="text-[14px] font-bold text-slate-900 truncate">
+                           {pm.teamB?.name}
+                         </span>
+                       </div>
+                     </div>
 
-             {/* Mở rộng biên bản chi tiết (MVP, Thẻ phạt, Cầu thủ ghi bàn) */}
-             <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-               <button
-                 type="button"
-                 onClick={() => setShowMatchSheet((v) => !v)}
-                 className="text-[13px] font-bold text-[#0369a1] hover:underline cursor-pointer"
-               >
-                 {showMatchSheet ? "Ẩn biên bản chi tiết ▲" : "+ Thêm MVP, thẻ phạt & cầu thủ ghi bàn"}
-               </button>
-
-               <button
-                 type="button"
-                 disabled={umpireBusy}
-                 onClick={async () => {
-                   if (umpireMatchId !== activePending.matchId) {
-                     setUmpireMatchId(activePending.matchId);
-                   }
-                   await saveUmpireScore(activePending);
-                 }}
-                 className="px-4 py-2 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-[13px] font-bold cursor-pointer transition-colors disabled:opacity-50 shadow-xs"
-               >
-                 {umpireBusy ? "Đang lưu..." : "Lưu Kết Quả Trận"}
-               </button>
-             </div>
-
-             {showMatchSheet && (
-               <div className="pt-3 border-t border-slate-100 space-y-3">
-                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                   <label className="text-[13px] text-slate-600 space-y-1">
-                     <span className="block font-semibold">Thẻ vàng {activePending.teamA?.name}</span>
-                     <input type="number" min={0} value={yellowCardsA} onChange={(e) => setYellowCardsA(Math.max(0, Number(e.target.value) || 0))} className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-[13px]" />
-                   </label>
-                   <label className="text-[13px] text-slate-600 space-y-1">
-                     <span className="block font-semibold">Thẻ vàng {activePending.teamB?.name}</span>
-                     <input type="number" min={0} value={yellowCardsB} onChange={(e) => setYellowCardsB(Math.max(0, Number(e.target.value) || 0))} className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-[13px]" />
-                   </label>
-                   <label className="text-[13px] text-slate-600 space-y-1">
-                     <span className="block font-semibold">Cầu thủ xuất sắc (MVP)</span>
-                     <input type="text" value={mvpPlayer} onChange={(e) => setMvpPlayer(e.target.value)} placeholder="Tên cầu thủ" className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-[13px]" />
-                   </label>
-                   <label className="text-[13px] text-slate-600 space-y-1">
-                     <span className="block font-semibold">Ghi chú trọng tài</span>
-                     <input type="text" value={matchNotes} onChange={(e) => setMatchNotes(e.target.value)} placeholder="Ví dụ: Đá luân lưu 4-3" className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-[13px]" />
-                   </label>
-                 </div>
-
-                 {/* Thêm cầu thủ ghi bàn */}
-                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-                   <p className="text-[13px] font-bold text-slate-700">Cầu thủ ghi bàn / Kiến tạo</p>
-                   <div className="flex flex-wrap items-center gap-2">
-                     <select
-                       value={newScorerTeam}
-                       onChange={(e) => setNewScorerTeam(e.target.value as "A" | "B")}
-                       className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-[13px] font-semibold"
-                     >
-                       <option value="A">{activePending.teamA?.name}</option>
-                       <option value="B">{activePending.teamB?.name}</option>
-                     </select>
-                     <input
-                       type="text"
-                       value={newScorerName}
-                       onChange={(e) => setNewScorerName(e.target.value)}
-                       list="umpire-roster-datalist"
-                       placeholder="Tên cầu thủ ghi bàn..."
-                       className="flex-1 min-w-[160px] px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-[13px]"
-                     />
-                     <datalist id="umpire-roster-datalist">
-                       {(newScorerTeam === "A" ? umpireRosterOptions.A : umpireRosterOptions.B).map((pName) => (
-                         <option key={pName} value={pName} />
-                       ))}
-                     </datalist>
-                     <input
-                       type="number"
-                       min={0}
-                       value={newScorerGoals}
-                       onChange={(e) => setNewScorerGoals(Math.max(0, Number(e.target.value) || 0))}
-                       className="w-16 px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-center text-[13px]"
-                       title="Số bàn thắng"
-                     />
-                     <span className="text-[13px] text-slate-500">bàn</span>
-                     <button
-                       type="button"
-                       onClick={handleAddScorerRow}
-                       className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-[13px] font-bold cursor-pointer"
-                     >
-                       + Thêm
-                     </button>
+                     <div className="flex items-center justify-end gap-2 shrink-0">
+                       <button
+                         type="button"
+                         onClick={() => {
+                           if (isSheetOpen) {
+                             setShowMatchSheet(false);
+                           } else {
+                             setUmpireMatchId(pm.matchId);
+                             setShowMatchSheet(true);
+                           }
+                         }}
+                         className={`px-2.5 py-1.5 rounded-lg text-[13px] font-semibold border cursor-pointer transition-colors ${
+                           isSheetOpen
+                             ? "bg-sky-50 text-[#0369a1] border-sky-300"
+                             : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+                         }`}
+                       >
+                         {isSheetOpen ? "Ẩn biên bản" : "+ Biên bản"}
+                       </button>
+                       <button
+                         type="button"
+                         disabled={umpireBusy}
+                         onClick={async () => {
+                           setUmpireMatchId(pm.matchId);
+                           await saveUmpireScore(pm, sc.a, sc.b);
+                         }}
+                         className="px-3.5 py-1.5 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-white text-[13px] font-bold cursor-pointer transition-colors disabled:opacity-50"
+                       >
+                         {umpireBusy && umpireMatchId === pm.matchId ? "Đang lưu..." : "Lưu KQ"}
+                       </button>
+                     </div>
                    </div>
-                   {scorerRows.length > 0 && (
-                     <div className="flex flex-wrap gap-1.5 pt-1">
-                       {scorerRows.map((sr, sIdx) => (
-                         <span
-                           key={sIdx}
-                           className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[13px] font-semibold text-slate-700"
-                         >
-                           <span>{sr.playerName} ({sr.teamName}): {sr.goals}⚽</span>
+
+                   {isSheetOpen && (
+                     <div className="pt-3 border-t border-slate-100 space-y-3">
+                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                         <label className="text-[13px] text-slate-600 space-y-1">
+                           <span className="block font-semibold">Thẻ vàng {pm.teamA?.name}</span>
+                           <input type="number" min={0} value={yellowCardsA} onChange={(e) => setYellowCardsA(Math.max(0, Number(e.target.value) || 0))} className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-[13px]" />
+                         </label>
+                         <label className="text-[13px] text-slate-600 space-y-1">
+                           <span className="block font-semibold">Thẻ vàng {pm.teamB?.name}</span>
+                           <input type="number" min={0} value={yellowCardsB} onChange={(e) => setYellowCardsB(Math.max(0, Number(e.target.value) || 0))} className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-[13px]" />
+                         </label>
+                         <label className="text-[13px] text-slate-600 space-y-1">
+                           <span className="block font-semibold">Cầu thủ xuất sắc (MVP)</span>
+                           <input type="text" value={mvpPlayer} onChange={(e) => setMvpPlayer(e.target.value)} placeholder="Tên cầu thủ" className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-[13px]" />
+                         </label>
+                         <label className="text-[13px] text-slate-600 space-y-1">
+                           <span className="block font-semibold">Ghi chú trọng tài</span>
+                           <input type="text" value={matchNotes} onChange={(e) => setMatchNotes(e.target.value)} placeholder="Ví dụ: Đá luân lưu 4-3" className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-[13px]" />
+                         </label>
+                       </div>
+
+                       <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                         <p className="text-[13px] font-bold text-slate-700">Cầu thủ ghi bàn / Kiến tạo</p>
+                         <div className="flex flex-wrap items-center gap-2">
+                           <select
+                             value={newScorerTeam}
+                             onChange={(e) => setNewScorerTeam(e.target.value as "A" | "B")}
+                             className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-[13px] font-semibold"
+                           >
+                             <option value="A">{pm.teamA?.name}</option>
+                             <option value="B">{pm.teamB?.name}</option>
+                           </select>
+                           <input
+                             type="text"
+                             value={newScorerName}
+                             onChange={(e) => setNewScorerName(e.target.value)}
+                             list="umpire-roster-datalist"
+                             placeholder="Tên cầu thủ ghi bàn..."
+                             className="flex-1 min-w-[160px] px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-[13px]"
+                           />
+                           <datalist id="umpire-roster-datalist">
+                             {(newScorerTeam === "A" ? umpireRosterOptions.A : umpireRosterOptions.B).map((pName) => (
+                               <option key={pName} value={pName} />
+                             ))}
+                           </datalist>
+                           <input
+                             type="number"
+                             min={0}
+                             value={newScorerGoals}
+                             onChange={(e) => setNewScorerGoals(Math.max(0, Number(e.target.value) || 0))}
+                             className="w-16 px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-center text-[13px]"
+                             title="Số bàn thắng"
+                           />
+                           <span className="text-[13px] text-slate-500">bàn</span>
                            <button
                              type="button"
-                             onClick={() => handleRemoveScorerRow(sIdx)}
-                             className="text-rose-600 font-bold cursor-pointer"
+                             onClick={handleAddScorerRow}
+                             className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-[13px] font-bold cursor-pointer"
                            >
-                             ×
+                             + Thêm
                            </button>
-                         </span>
-                       ))}
+                         </div>
+                         {scorerRows.length > 0 && (
+                           <div className="flex flex-wrap gap-1.5 pt-1">
+                             {scorerRows.map((sr, sIdx) => (
+                               <span
+                                 key={sIdx}
+                                 className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[13px] font-semibold text-slate-700"
+                               >
+                                 <span>{sr.playerName} ({sr.teamName}): {sr.goals}⚽</span>
+                                 <button
+                                   type="button"
+                                   onClick={() => handleRemoveScorerRow(sIdx)}
+                                   className="text-rose-600 font-bold cursor-pointer"
+                                 >
+                                   ×
+                                 </button>
+                               </span>
+                             ))}
+                           </div>
+                         )}
+                       </div>
                      </div>
                    )}
                  </div>
-               </div>
-             )}
-
-             {umpireMsg && (
-               <p className="text-[13px] font-bold text-[#0369a1] bg-sky-50 border border-sky-200 rounded-lg px-3 py-2">
-                 {umpireMsg}
-               </p>
-             )}
+               );
+             })}
            </div>
+
+           {totalPages > 1 && (
+             <div className="flex items-center justify-between pt-1 text-[13px]">
+               <span className="text-slate-500 font-medium">
+                 Trang {safePage}/{totalPages} ({filteredMatches.length} trận)
+               </span>
+               <div className="flex items-center gap-1.5">
+                 <button
+                   type="button"
+                   disabled={safePage <= 1}
+                   onClick={() => setScorePage((p) => Math.max(1, p - 1))}
+                   className="px-3 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 font-bold disabled:opacity-40 cursor-pointer"
+                 >
+                   Trước
+                 </button>
+                 <button
+                   type="button"
+                   disabled={safePage >= totalPages}
+                   onClick={() => setScorePage((p) => Math.min(totalPages, p + 1))}
+                   className="px-3 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 font-bold disabled:opacity-40 cursor-pointer"
+                 >
+                   Sau
+                 </button>
+               </div>
+             </div>
+           )}
          </div>
        );
      })()}
@@ -4908,11 +5197,23 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
  <p className="text-[14px] text-slate-500">Chưa có trận nào kết thúc.</p>
  ) : (
  <div className="space-y-2">
- {doneMatches.map((m: any) => (
+ {doneMatches.map((m: any) => {
+ const isExpanded = expandedDoneMatchId === m.matchId;
+ const scorersA = (m.scorers || []).filter((s: any) => s.teamName === m.teamA);
+ const scorersB = (m.scorers || []).filter((s: any) => s.teamName === m.teamB);
+ const hostPitch = pitches.find(
+   (p: any) => p?.name && activeTournament?.pitchName && p.name.trim().toLowerCase() === activeTournament.pitchName.trim().toLowerCase()
+ );
+ const hostTypes: string[] = Array.isArray(hostPitch?.pitchTypes) ? hostPitch.pitchTypes : [];
+ const pParts = m.pitchName ? String(m.pitchName).split(" - ") : [];
+ const subRaw = m.subPitch || (pParts.length > 1 ? pParts[pParts.length - 1] : "");
+ const subLabel = subRaw ? formatSubPitchBadge(subRaw, hostTypes) : "";
+ return (
  <div
  key={m.matchId}
- className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-3 text-[14px]"
+ className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5 text-[14px]"
  >
+ <div className="flex flex-wrap items-center justify-between gap-3">
  <div className="flex items-center gap-2.5 min-w-0">
  <span className="font-mono text-slate-500 shrink-0">{m.matchId}</span>
  <span className="font-bold text-slate-800 truncate">
@@ -4930,6 +5231,17 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
  </span>
  <button
  type="button"
+ onClick={() => setExpandedDoneMatchId(isExpanded ? null : m.matchId)}
+ className={`px-2.5 py-1 rounded-lg border text-[13px] font-bold transition-colors cursor-pointer ${
+ isExpanded
+   ? "bg-[#0369a1] text-white border-[#0369a1]"
+   : "bg-white hover:bg-sky-50 text-[#0369a1] border-sky-200"
+ }`}
+ >
+ {isExpanded ? "Ẩn chi tiết" : "Chi tiết"}
+ </button>
+ <button
+ type="button"
  onClick={() => handleUndoMatch(m.matchId)}
  disabled={umpireBusy}
  className="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 text-[13px] font-bold transition-colors cursor-pointer flex items-center gap-1"
@@ -4939,7 +5251,96 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
  </button>
  </div>
  </div>
- ))}
+
+ {isExpanded && (
+   <div className="p-3.5 rounded-xl bg-white border border-slate-200 space-y-3 text-[13px]">
+     <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100 text-slate-600">
+       <div className="flex flex-wrap items-center gap-2">
+         <span className="font-bold text-[#0369a1]">{m.roundName}</span>
+         <span>·</span>
+         <span>{m.matchDate ? m.matchDate.split("-").reverse().join("/") : "Chưa xếp ngày"}</span>
+         {m.timeSlot && <span>· {m.timeSlot}</span>}
+       </div>
+       <div className="flex flex-wrap items-center gap-2">
+         {subLabel && (
+           <span className="px-2 py-0.5 rounded bg-sky-50 text-[#0369a1] border border-sky-200 font-bold">
+             {subLabel}
+           </span>
+         )}
+         {m.refereeName && (
+           <span className="text-slate-700 font-semibold">
+             Trọng tài: {m.refereeName}
+           </span>
+         )}
+       </div>
+     </div>
+
+     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+       <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-100 space-y-1">
+         <p className="font-bold text-slate-900">
+           {m.teamA} ({m.scoreA} bàn)
+         </p>
+         {scorersA.length > 0 ? (
+           <ul className="space-y-0.5 text-slate-700">
+             {scorersA.map((s: any, idx: number) => (
+               <li key={idx}>
+                 ⚽ <strong>{s.playerName}</strong> ({s.goals} bàn{s.assists > 0 ? `, ${s.assists} kiến tạo` : ""})
+               </li>
+             ))}
+           </ul>
+         ) : (
+           <p className="text-slate-500">Chưa ghi nhận cầu thủ ghi bàn.</p>
+         )}
+         {(m.yellowCardsA > 0 || m.redCardsA > 0) && (
+           <p className="text-slate-600 pt-1">
+             Thẻ phạt: {m.yellowCardsA > 0 ? `${m.yellowCardsA} thẻ vàng` : ""} {m.redCardsA > 0 ? `${m.redCardsA} thẻ đỏ` : ""}
+           </p>
+         )}
+       </div>
+
+       <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-100 space-y-1">
+         <p className="font-bold text-slate-900">
+           {m.teamB} ({m.scoreB} bàn)
+         </p>
+         {scorersB.length > 0 ? (
+           <ul className="space-y-0.5 text-slate-700">
+             {scorersB.map((s: any, idx: number) => (
+               <li key={idx}>
+                 ⚽ <strong>{s.playerName}</strong> ({s.goals} bàn{s.assists > 0 ? `, ${s.assists} kiến tạo` : ""})
+               </li>
+             ))}
+           </ul>
+         ) : (
+           <p className="text-slate-500">Chưa ghi nhận cầu thủ ghi bàn.</p>
+         )}
+         {(m.yellowCardsB > 0 || m.redCardsB > 0) && (
+           <p className="text-slate-600 pt-1">
+             Thẻ phạt: {m.yellowCardsB > 0 ? `${m.yellowCardsB} thẻ vàng` : ""} {m.redCardsB > 0 ? `${m.redCardsB} thẻ đỏ` : ""}
+           </p>
+         )}
+       </div>
+     </div>
+
+     {(m.mvpPlayer || m.notes || m.winner) && (
+       <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-slate-700">
+         <div className="flex flex-wrap items-center gap-3">
+           <span>
+             Kết quả: <strong className="text-[#0369a1]">{m.winner ? `${m.winner} thắng` : "Hòa"}</strong>
+           </span>
+           {m.mvpPlayer && (
+             <span>
+               Cầu thủ xuất sắc: <strong className="text-amber-700">{m.mvpPlayer}</strong>
+             </span>
+           )}
+         </div>
+         {m.notes && <span className="text-slate-600">Ghi chú: {m.notes}</span>}
+       </div>
+     )}
+   </div>
+ )}
+ </div>
+ );
+ })}
  </div>
  )}
  </div>

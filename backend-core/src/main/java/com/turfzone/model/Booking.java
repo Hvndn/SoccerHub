@@ -75,6 +75,50 @@ public class Booking {
     @Builder.Default
     private Boolean isRecurring = false;
 
+    /** Phương thức thanh toán: VIETQR, WALLET, CASH_AT_PITCH */
+    @Builder.Default
+    @Column(length = 30)
+    private String paymentMethod = "VIETQR";
+
+    /** Trạng thái đối soát cọc: UNPAID, PROOF_SUBMITTED, CONFIRMED, REJECTED, EXPIRED */
+    @Builder.Default
+    @Column(length = 30)
+    private String paymentStatus = "UNPAID";
+
+    /** Thời hạn giữ chỗ (15 phút cho đơn PENDING_PAYMENT) */
+    private LocalDateTime paymentExpiresAt;
+
+    /** Mã giao dịch ngân hàng hoặc mã tham chiếu */
+    @Column(length = 120)
+    private String transactionRef;
+
+    /** Ảnh chụp biên lai chuyển khoản (URL hoặc base64 nhỏ) */
+    @Column(columnDefinition = "TEXT")
+    private String paymentProofUrl;
+
+    /** Ghi chú minh chứng hoặc lý do từ chối đối soát */
+    @Column(length = 500)
+    private String paymentNote;
+
+    private LocalDateTime paymentSubmittedAt;
+
+    private LocalDateTime paymentConfirmedAt;
+
+    /** Tỷ lệ đặt cọc đã chọn (30, 50, 100) */
+    @Builder.Default
+    private Integer depositPercent = 50;
+
+    /** Số tiền hoàn cọc thực tế theo chính sách hủy */
+    @Builder.Default
+    private Integer refundAmount = 0;
+
+    /** Trạng thái hoàn cọc: NONE, PENDING_REFUND, REFUNDED, FORFEITED */
+    @Builder.Default
+    @Column(length = 30)
+    private String refundStatus = "NONE";
+
+    private LocalDateTime refundedAt;
+
     @Builder.Default
     private LocalDateTime createdAt = LocalDateTime.now();
 

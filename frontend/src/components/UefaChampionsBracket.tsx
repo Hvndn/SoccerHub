@@ -633,7 +633,7 @@ export default function UefaChampionsBracket({
           </span>
         </div>
         <div className="flex items-center gap-2 text-[#0369a1] font-medium">
-          <span>* Bấm vào bất kỳ cặp đấu nào để mở chi tiết trận đấu chuẩn FotMob/Flashscore</span>
+          <span>* Bấm vào bất kỳ cặp đấu nào để mở chi tiết trận đấu</span>
         </div>
       </div>
     </div>

@@ -389,6 +389,33 @@ export async function confirmBookingPaymentApi(
   });
 }
 
+/** Khách gửi minh chứng chuyển khoản / mã giao dịch / ảnh bill để chủ sân đối soát */
+export async function submitBookingPaymentProofApi(
+  bookingId: number | string,
+  payload: {
+    paymentMethod?: string;
+    transactionRef?: string;
+    paymentProofUrl?: string;
+    paymentNote?: string;
+  }
+): Promise<any> {
+  return await apiRequest(`/api/v1/pitches/bookings/${bookingId}/submit-payment-proof`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+/** Chủ sân từ chối minh chứng chuyển khoản nếu chưa nhận được tiền */
+export async function rejectBookingPaymentApi(
+  bookingId: number | string,
+  reason?: string
+): Promise<any> {
+  return await apiRequest(`/api/v1/pitches/bookings/${bookingId}/reject-payment`, {
+    method: 'POST',
+    body: JSON.stringify({ reason: reason || '' }),
+  });
+}
+
 /** Gửi Lời Nhắc Nhở Bàn Giao Sân Văn Minh (đội sau hoặc chủ sân nhắc đội ca trước sắp hết giờ) */
 export async function sendHandoverReminderApi(
   bookingId: number | string,

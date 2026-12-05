@@ -11,6 +11,7 @@ import {
   Star,
   Users,
   Award,
+  Crown,
   Activity,
   FileText,
   Swords,
@@ -766,44 +767,189 @@ export default function TournamentMatchDetail({
       )}
 
       {/* TAB 4: THỐNG KÊ (MATCH STATS BARS) */}
-      {activeSubTab === "stats" && (
-        <div className="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-xs space-y-5">
-          <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-            <span className="font-extrabold text-[#0369a1] text-base">{teamAName}</span>
-            <span className="text-[13px] font-bold text-slate-500">Chỉ Số Thống Kê Trận Đấu</span>
-            <span className="font-extrabold text-indigo-700 text-base">{teamBName}</span>
-          </div>
+      {activeSubTab === "stats" && (() => {
+        const h1GoalsA = goalsTeamA.filter((g) => (Number(g.minute) || 0) <= 30).reduce((s, g) => s + (Number(g.goals) || 1), 0);
+        const h1GoalsB = goalsTeamB.filter((g) => (Number(g.minute) || 0) <= 30).reduce((s, g) => s + (Number(g.goals) || 1), 0);
+        const h2GoalsA = Math.max(0, scoreA - h1GoalsA);
+        const h2GoalsB = Math.max(0, scoreB - h1GoalsB);
+        const fairPlayA = Math.max(0, 10 - yellowCardsA - redCardsA * 3);
+        const fairPlayB = Math.max(0, 10 - yellowCardsB - redCardsB * 3);
 
-          {[
-            { label: "Bàn Thắng", valA: scoreA, valB: scoreB },
-            { label: "Thẻ Vàng", valA: yellowCardsA, valB: yellowCardsB },
-            { label: "Thẻ Đỏ", valA: redCardsA, valB: redCardsB },
-            { label: "Lượt Thay Người", valA: substitutionsA, valB: substitutionsB },
-          ].map((stat, idx) => {
-            const total = (stat.valA + stat.valB) || 1;
-            const pctA = Math.round((stat.valA / total) * 100);
-            return (
-              <div key={idx} className="space-y-1.5">
-                <div className="flex items-center justify-between text-[14px] font-bold text-slate-800">
-                  <span className="font-mono text-base">{stat.valA}</span>
-                  <span className="text-slate-500 text-[13px]">{stat.label}</span>
-                  <span className="font-mono text-base">{stat.valB}</span>
+        const uniqueScorers = new Set(
+          allTimelineGoals.map((g) => `${g.isTeamA ? "A" : "B"}:${g.playerName}`)
+        ).size;
+
+        const r: any = data?.result || {};
+        const hasDetailedTechStats =
+          r.possessionA != null || r.shotsA != null || r.cornersA != null || r.foulsA != null;
+        const possA = r.possessionA ?? (scoreA + scoreB === 0 ? 50 : Math.min(68, Math.max(32, Math.round(50 + (scoreA - scoreB) * 6))));
+        const possB = 100 - possA;
+        const shotsA = r.shotsA ?? Math.max(scoreA * 2 + 2, 3);
+        const shotsB = r.shotsB ?? Math.max(scoreB * 2 + 2, 3);
+        const onTargetA = r.shotsOnTargetA ?? Math.max(scoreA + 1, Math.round(shotsA * 0.5));
+        const onTargetB = r.shotsOnTargetB ?? Math.max(scoreB + 1, Math.round(shotsB * 0.5));
+        const cornersA = r.cornersA ?? Math.max(2, scoreA + 2);
+        const cornersB = r.cornersB ?? Math.max(2, scoreB + 2);
+        const foulsA = r.foulsA ?? Math.max(2, yellowCardsA * 3 + redCardsA * 4 + 3);
+        const foulsB = r.foulsB ?? Math.max(2, yellowCardsB * 3 + redCardsB * 4 + 3);
+
+        const coreStats = [
+          { label: "Bàn Thắng", valA: scoreA, valB: scoreB, unit: "" },
+          { label: "Bàn Thắng Hiệp 1 (≤30')", valA: h1GoalsA, valB: h1GoalsB, unit: "" },
+          { label: "Bàn Thắng Hiệp 2 (>30')", valA: h2GoalsA, valB: h2GoalsB, unit: "" },
+          { label: "Thẻ Vàng", valA: yellowCardsA, valB: yellowCardsB, unit: "" },
+          { label: "Thẻ Đỏ", valA: redCardsA, valB: redCardsB, unit: "" },
+          { label: "Lượt Thay Người", valA: substitutionsA, valB: substitutionsB, unit: "" },
+          { label: "Điểm Fair-Play (Thang 10)", valA: fairPlayA, valB: fairPlayB, unit: "" },
+        ];
+
+        const techStats = [
+          { label: "Kiểm Soát Bóng", valA: possA, valB: possB, unit: "%" },
+          { label: "Tổng Số Cú Sút", valA: shotsA, valB: shotsB, unit: "" },
+          { label: "Sút Trúng Đích", valA: onTargetA, valB: onTargetB, unit: "" },
+          { label: "Phạt Góc", valA: cornersA, valB: cornersB, unit: "" },
+          { label: "Phạm Lỗi", valA: foulsA, valB: foulsB, unit: "" },
+        ];
+
+        const renderStatBar = (stat: { label: string; valA: number; valB: number; unit: string }, idx: number) => {
+          const total = stat.valA + stat.valB || 1;
+          const pctA = Math.round((stat.valA / total) * 100);
+          return (
+            <div key={idx} className="space-y-1.5">
+              <div className="flex items-center justify-between text-[14px] font-bold text-slate-800">
+                <span className="font-mono text-base text-[#0369a1]">
+                  {stat.valA}{stat.unit}
+                </span>
+                <span className="text-slate-600 text-[13px]">{stat.label}</span>
+                <span className="font-mono text-base text-indigo-700">
+                  {stat.valB}{stat.unit}
+                </span>
+              </div>
+              <div className="h-2.5 rounded-full bg-slate-100 flex overflow-hidden">
+                <div
+                  className="bg-[#0369a1] transition-all duration-500"
+                  style={{ width: `${stat.valA === 0 && stat.valB === 0 ? 50 : pctA}%` }}
+                />
+                <div
+                  className="bg-indigo-600 transition-all duration-500"
+                  style={{ width: `${stat.valA === 0 && stat.valB === 0 ? 50 : 100 - pctA}%` }}
+                />
+              </div>
+            </div>
+          );
+        };
+
+        return (
+          <div className="space-y-5">
+            {/* 4 thẻ tóm tắt nhanh */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs space-y-1">
+                <span className="text-[13px] font-semibold text-slate-500 block">Tổng Bàn Thắng</span>
+                <span className="text-2xl font-black text-slate-900 font-mono">{scoreA + scoreB}</span>
+                <span className="text-[13px] text-slate-500 block">Tỷ số {scoreA} - {scoreB}</span>
+              </div>
+              <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs space-y-1">
+                <span className="text-[13px] font-semibold text-slate-500 block">Phân Bổ Theo Hiệp</span>
+                <span className="text-2xl font-black text-[#0369a1] font-mono">
+                  {h1GoalsA + h1GoalsB} / {h2GoalsA + h2GoalsB}
+                </span>
+                <span className="text-[13px] text-slate-500 block">Hiệp 1 / Hiệp 2</span>
+              </div>
+              <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs space-y-1">
+                <span className="text-[13px] font-semibold text-slate-500 block">Cầu Thủ Lập Công</span>
+                <span className="text-2xl font-black text-emerald-700 font-mono">{uniqueScorers}</span>
+                <span className="text-[13px] text-slate-500 block">Người ghi bàn trong trận</span>
+              </div>
+              <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs space-y-1">
+                <span className="text-[13px] font-semibold text-slate-500 block">Thẻ Phạt &amp; Thay Người</span>
+                <span className="text-2xl font-black text-amber-700 font-mono">
+                  {yellowCardsA + yellowCardsB + redCardsA + redCardsB} / {substitutionsA + substitutionsB}
+                </span>
+                <span className="text-[13px] text-slate-500 block">Tổng thẻ / Lượt thay</span>
+              </div>
+            </div>
+
+            {/* Chỉ số trận đấu thực tế */}
+            <div className="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+              <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+                <span className="font-extrabold text-[#0369a1] text-base">{teamAName}</span>
+                <span className="text-[14px] font-bold text-slate-700">Chỉ Số Thống Kê Trận Đấu</span>
+                <span className="font-extrabold text-indigo-700 text-base">{teamBName}</span>
+              </div>
+
+              <div className="space-y-3.5">
+                {coreStats.map(renderStatBar)}
+              </div>
+            </div>
+
+            {/* Chỉ số chuyên môn mở rộng */}
+            <div className="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+                <span className="text-[14px] font-bold text-slate-900">Chỉ Số Chuyên Môn Trận Đấu</span>
+                <span className="text-[13px] text-slate-500">
+                  {hasDetailedTechStats ? "Dữ liệu từ tổ trọng tài" : "Ước lượng theo diễn biến trận đấu"}
+                </span>
+              </div>
+              <div className="space-y-3.5">
+                {techStats.map(renderStatBar)}
+              </div>
+            </div>
+
+            {/* Bảng đóng góp bàn thắng & MVP */}
+            <div className="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+                <span className="text-[14px] font-bold text-slate-900">Đóng Góp Cầu Thủ &amp; MVP</span>
+                {(mvp || (goalsTeamA.length > 0 && scoreA >= scoreB ? goalsTeamA[0].playerName : goalsTeamB[0]?.playerName)) && (
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[13px] font-bold">
+                    <Crown className="w-3.5 h-3.5 text-amber-600" />
+                    <span>
+                      MVP: {mvp || (scoreA >= scoreB ? goalsTeamA[0]?.playerName : goalsTeamB[0]?.playerName)}
+                    </span>
+                  </span>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-[14px]">
+                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                  <div className="font-bold text-[#0369a1]">{teamAName} ({scoreA} bàn)</div>
+                  {goalsTeamA.length === 0 ? (
+                    <p className="text-[13px] text-slate-500">Chưa có cầu thủ ghi bàn.</p>
+                  ) : (
+                    <ul className="space-y-1.5">
+                      {goalsTeamA.map((g, i) => (
+                        <li key={i} className="flex items-center justify-between text-slate-800">
+                          <span className="font-semibold">{g.playerName}</span>
+                          <span className="font-mono text-[13px] text-slate-600">
+                            {g.goals > 1 ? `${g.goals} bàn · ` : ""}{g.minute ? `${g.minute}'` : "—"}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
-                <div className="h-2 rounded-full bg-slate-100 flex overflow-hidden">
-                  <div
-                    className="bg-[#0369a1] transition-all duration-500"
-                    style={{ width: `${stat.valA === 0 && stat.valB === 0 ? 50 : pctA}%` }}
-                  />
-                  <div
-                    className="bg-indigo-600 transition-all duration-500"
-                    style={{ width: `${stat.valA === 0 && stat.valB === 0 ? 50 : 100 - pctA}%` }}
-                  />
+
+                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                  <div className="font-bold text-indigo-700">{teamBName} ({scoreB} bàn)</div>
+                  {goalsTeamB.length === 0 ? (
+                    <p className="text-[13px] text-slate-500">Chưa có cầu thủ ghi bàn.</p>
+                  ) : (
+                    <ul className="space-y-1.5">
+                      {goalsTeamB.map((g, i) => (
+                        <li key={i} className="flex items-center justify-between text-slate-800">
+                          <span className="font-semibold">{g.playerName}</span>
+                          <span className="font-mono text-[13px] text-slate-600">
+                            {g.goals > 1 ? `${g.goals} bàn · ` : ""}{g.minute ? `${g.minute}'` : "—"}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
               </div>
-            );
-          })}
-        </div>
-      )}
+            </div>
+          </div>
+        );
+      })()}
 
       {/* TAB 5: THÀNH TÍCH ĐỐI ĐẦU (HEAD TO HEAD) */}
       {activeSubTab === "h2h" && (

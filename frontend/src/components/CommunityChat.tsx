@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   MessageCircle, Send, Loader2, Users, Search, ArrowLeft, UserPlus,
   Reply, Pin, Trash2, X, Bookmark, Smile, Paperclip, Image, FileText, Check, Eye,
+  Lock, Globe, MapPin,
 } from "lucide-react";
 import { apiRequest } from "@/lib/api";
 import { toastErr, toastOk } from "@/lib/toast";
@@ -22,6 +23,10 @@ interface ChatMessage {
   channel?: string;
   replyToId?: number | null;
   pinned?: boolean;
+  pitchId?: number | null;
+  pitchName?: string | null;
+  pitchOwnerEmail?: string | null;
+  visibility?: "PUBLIC" | "PRIVATE" | string | null;
   content: string;
   createdAt: string;
   // New fields
@@ -109,6 +114,29 @@ export default function CommunityChat({
   const [pubError, setPubError] = useState<string | null>(null);
   const pubBottomRef = useRef<HTMLDivElement>(null);
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
+  const isPitchChannel = channel === "tinh-trang-san" || channel === "khieu-nai";
+  const [pitchOptions, setPitchOptions] = useState<Array<{ id: number; name: string; area?: string }>>([]);
+  const [selectedPitchId, setSelectedPitchId] = useState<string>("");
+  const [visibility, setVisibility] = useState<"PUBLIC" | "PRIVATE">("PUBLIC");
+
+  useEffect(() => {
+    setSelectedPitchId("");
+    setVisibility("PUBLIC");
+  }, [channel]);
+
+  useEffect(() => {
+    if (!isPitchChannel || pitchOptions.length > 0) return;
+    apiRequest<any[]>("/api/v1/pitches")
+      .then((list) => {
+        if (!Array.isArray(list)) return;
+        setPitchOptions(
+          list
+            .filter((p) => p && p.id && p.name)
+            .map((p) => ({ id: Number(p.id), name: String(p.name), area: p.area ? String(p.area) : undefined }))
+        );
+      })
+      .catch(() => {});
+  }, [isPitchChannel, pitchOptions.length]);
 
   // Bật thông báo khi có tin mới và người dùng đang ở tab khác
   useChatPushNotification(mode === "public" && !!user, pubMessages, myEmail);
@@ -174,11 +202,32 @@ export default function CommunityChat({
     const text = pubInput.trim();
     if (!text) return;
     if (!ensureLoggedIn("gửi tin nhắn")) return;
+
+    const effectiveVisibility: "PUBLIC" | "PRIVATE" =
+      replyTo?.visibility === "PRIVATE" ? "PRIVATE" : visibility;
+    const effectivePitchId =
+      replyTo?.visibility === "PRIVATE" && replyTo.pitchId
+        ? replyTo.pitchId
+        : selectedPitchId
+        ? Number(selectedPitchId)
+        : null;
+
+    if (effectiveVisibility === "PRIVATE" && !effectivePitchId) {
+      toastErr("Vui lòng chọn sân cụ thể để gửi tin riêng tư cho chủ sân.");
+      return;
+    }
+
     setPubSending(true);
     try {
       await apiRequest("/api/v1/chat/messages", {
         method: "POST",
-        body: JSON.stringify({ content: text, channel, replyToId: replyTo ? replyTo.id : null }),
+        body: JSON.stringify({
+          content: text,
+          channel,
+          replyToId: replyTo ? replyTo.id : null,
+          pitchId: effectivePitchId,
+          visibility: isPitchChannel || effectiveVisibility === "PRIVATE" ? effectiveVisibility : "PUBLIC",
+        }),
       });
       setPubInput("");
       setReplyTo(null);
@@ -324,8 +373,36 @@ export default function CommunityChat({
             }`}
           >
             {m.pinned && (
-              <div className="flex items-center gap-1 mb-1 text-[14px] font-bold tracking-wide text-amber-600">
+              <div className="flex items-center gap-1 mb-1 text-[13px] font-bold tracking-wide text-amber-600">
                 <Bookmark className="w-3 h-3" /> Tin ghim
+              </div>
+            )}
+            {(m.pitchName || m.visibility === "PRIVATE") && (
+              <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
+                {m.pitchName && (
+                  <span
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[13px] font-semibold ${
+                      mine
+                        ? "bg-white/15 text-white"
+                        : "bg-sky-50 text-[#0369a1] border border-sky-200"
+                    }`}
+                  >
+                    <MapPin className="w-3 h-3 shrink-0" />
+                    <span>{m.pitchName}</span>
+                  </span>
+                )}
+                {m.visibility === "PRIVATE" && (
+                  <span
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[13px] font-semibold ${
+                      mine
+                        ? "bg-amber-400/25 text-amber-100"
+                        : "bg-amber-50 text-amber-800 border border-amber-200"
+                    }`}
+                  >
+                    <Lock className="w-3 h-3 shrink-0" />
+                    <span>Riêng tư · Chủ sân thấy</span>
+                  </span>
+                )}
               </div>
             )}
             {quoted && (
@@ -467,6 +544,56 @@ export default function CommunityChat({
               >
                 <X className="w-3.5 h-3.5" />
               </button>
+            </div>
+          )}
+
+          {isPitchChannel && (
+            <div className="flex flex-wrap items-center gap-2 px-3 py-2 border-t border-slate-200 bg-slate-50/90 text-[13px]">
+              <div className="flex items-center gap-1.5 flex-1 min-w-[200px]">
+                <MapPin className="w-3.5 h-3.5 text-[#0369a1] shrink-0" />
+                <select
+                  value={replyTo?.visibility === "PRIVATE" && replyTo.pitchId ? String(replyTo.pitchId) : selectedPitchId}
+                  onChange={(e) => setSelectedPitchId(e.target.value)}
+                  disabled={!user || replyTo?.visibility === "PRIVATE"}
+                  aria-label="Chọn sân liên quan"
+                  className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-[13px] text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0369a1] disabled:opacity-60"
+                >
+                  <option value="">Chọn sân trực tiếp (không bắt buộc nếu công khai)</option>
+                  {pitchOptions.map((p) => (
+                    <option key={p.id} value={String(p.id)}>
+                      {p.name}{p.area ? ` · ${p.area}` : ""}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="inline-flex items-center gap-1 p-0.5 rounded-lg bg-white border border-slate-200 shrink-0">
+                <button
+                  type="button"
+                  disabled={!user || replyTo?.visibility === "PRIVATE"}
+                  onClick={() => setVisibility("PUBLIC")}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[13px] font-semibold transition-colors cursor-pointer disabled:opacity-60 ${
+                    (replyTo?.visibility === "PRIVATE" ? "PRIVATE" : visibility) === "PUBLIC"
+                      ? "bg-[#0369a1] text-white"
+                      : "text-slate-600 hover:bg-slate-100"
+                  }`}
+                >
+                  <Globe className="w-3.5 h-3.5" />
+                  <span>Công khai</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={!user}
+                  onClick={() => setVisibility("PRIVATE")}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[13px] font-semibold transition-colors cursor-pointer disabled:opacity-60 ${
+                    (replyTo?.visibility === "PRIVATE" ? "PRIVATE" : visibility) === "PRIVATE"
+                      ? "bg-amber-600 text-white"
+                      : "text-slate-600 hover:bg-slate-100"
+                  }`}
+                >
+                  <Lock className="w-3.5 h-3.5" />
+                  <span>Riêng tư (Chủ sân thấy)</span>
+                </button>
+              </div>
             </div>
           )}
 

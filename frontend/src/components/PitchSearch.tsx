@@ -67,18 +67,33 @@ const DISTRICT_COORDS: Record<string, { lat: number; lng: number }> = {
   HOA_VANG: { lat: 15.9850, lng: 108.1500 },
 };
 
+function calcDistanceKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const R = 6371;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+  return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
 export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedSport, setSelectedSport] = useState("ALL");
   const [selectedDistrict, setSelectedDistrict] = useState("ALL");
   const [selectedTimeSlotFilter, setSelectedTimeSlotFilter] = useState("ALL");
   const [maxBudget, setMaxBudget] = useState(800000);
+  const [minRating, setMinRating] = useState<number>(0);
   const [onlyAvailableTonight, setOnlyAvailableTonight] = useState(false);
   const [onlyFavorites, setOnlyFavorites] = useState(false);
   const [favoriteIds, setFavoriteIds] = useState<number[]>([]);
   const [showMobileFilters, setShowMobileFilters] = useState(false);
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [viewMode, setViewMode] = useState<"list" | "map" | "split">("list");
+  const [customerGps, setCustomerGps] = useState<{ lat: number; lng: number } | null>(null);
+  const [locatingGps, setLocatingGps] = useState(false);
+  const [sortMode, setSortMode] = useState<"DEFAULT" | "NEAR_AND_RATED" | "NEAREST" | "TOP_RATED">("DEFAULT");
 
   // AI Recommender states
   const [showAiPanel, setShowAiPanel] = useState(false);
@@ -88,6 +103,13 @@ export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
   const [aiDistrict, setAiDistrict] = useState("HAI_CHAU");
   const [aiTargetBudget, setAiTargetBudget] = useState(400000);
   const [aiPitchType, setAiPitchType] = useState("SAN_7");
+  const [aiMaxRadiusKm, setAiMaxRadiusKm] = useState<number>(0);
+  const [aiTimeSlot, setAiTimeSlot] = useState<"ALL" | "AFTERNOON" | "PEAK" | "NIGHT">("ALL");
+  const [aiOnlyAvailable, setAiOnlyAvailable] = useState<boolean>(true);
+  const [aiMinRating, setAiMinRating] = useState<number>(0);
+  const [aiAmenities, setAiAmenities] = useState<string[]>([]);
+  const [aiPriority, setAiPriority] = useState<"BALANCED" | "NEAREST" | "CHEAPEST" | "TOP_RATED">("BALANCED");
+  const [aiTopN, setAiTopN] = useState<number>(5);
   const [aiGpsStatus, setAiGpsStatus] = useState<string | null>(null);
 
   useEffect(() => {
@@ -102,6 +124,7 @@ export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
     selectedDistrict !== "ALL" ||
     selectedTimeSlotFilter !== "ALL" ||
     maxBudget < 800000 ||
+    minRating > 0 ||
     onlyAvailableTonight;
 
   const [selectedPitchForSlot, setSelectedPitchForSlot] = useState<any>(null);
@@ -274,9 +297,12 @@ export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
             slotDurationMinutes: slotDur,
             sport: sport,
             sportList: sportTabs,
-            sportBadge: pitchTypeLabel(sport) || "Sân 7 người",
-            rating: item.rating ?? null,
-            reviewsCount: item.reviewsCount ?? 0,
+            sportBadge:
+              sportTabs.length > 1
+                ? sportTabs.map((t) => pitchTypeLabel(t) || t).join(" · ")
+                : pitchTypeLabel(sport) || "Sân 7 người",
+            rating: item.rating ?? 5.0,
+            reviewsCount: item.reviewCount ?? item.reviewsCount ?? 0,
             priceOriginal: basePrice,
             priceDiscounted: basePrice,
             peakPrice: peakPrice,
@@ -363,8 +389,51 @@ export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
       setIsAiLoading(true);
       const targetCoords = aiUserGps || DISTRICT_COORDS[aiDistrict] || { lat: 16.0544, lng: 108.2202 };
 
+      const candidates = realPitches.filter((p: any) => {
+        if (aiPitchType !== "ALL") {
+          const pTypes: string[] = Array.isArray(p.sportList) && p.sportList.length > 0
+            ? p.sportList
+            : Array.isArray(p.pitchTypes) && p.pitchTypes.length > 0
+            ? p.pitchTypes
+            : [p.sport || "SAN_7"];
+          const matchesType = pTypes.some(
+            (t) => String(t).trim().toUpperCase() === aiPitchType || (SPORT_CODE_TO_TAB[String(t).trim().toUpperCase()] ?? "") === aiPitchType
+          );
+          if (!matchesType) return false;
+        }
+        if (aiMinRating > 0 && Number(p.rating || 0) < aiMinRating) return false;
+        if (aiMaxRadiusKm > 0 && p.latitude != null && p.longitude != null) {
+          const d = calcDistanceKm(targetCoords.lat, targetCoords.lng, Number(p.latitude), Number(p.longitude));
+          if (d > aiMaxRadiusKm) return false;
+        }
+        if (aiTimeSlot !== "ALL" || aiOnlyAvailable) {
+          const slots: any[] = p.timeSlots ?? [];
+          const hasMatchingSlot = slots.some((s: any) => {
+            if (aiOnlyAvailable && s.status !== "AVAILABLE") return false;
+            if (aiTimeSlot === "PEAK") return isPeakSlot(s.time);
+            if (aiTimeSlot === "AFTERNOON") return /^(14|15|16):/.test(s.time);
+            if (aiTimeSlot === "NIGHT") return /^(20|21|22):/.test(s.time);
+            return true;
+          });
+          if (!hasMatchingSlot) return false;
+        }
+        if (aiAmenities.length > 0) {
+          const pAmenities = (p.amenities || []).map((a: string) => a.toLowerCase());
+          const hasAll = aiAmenities.every((req) =>
+            pAmenities.some((pa: string) => pa.includes(req.toLowerCase()))
+          );
+          if (!hasAll) return false;
+        }
+        return true;
+      });
+
+      if (candidates.length === 0) {
+        toastInfo("Không có sân nào khớp toàn bộ tiêu chí gắt hiện tại. Hãy nới lỏng bán kính hoặc tiện ích!");
+        return;
+      }
+
       // Chuyển đổi dữ liệu sân sang định dạng cho AI Service
-      const clusters: AiPitchCluster[] = realPitches.map((p: any) => ({
+      const clusters: AiPitchCluster[] = candidates.map((p: any) => ({
         id: String(p.id),
         name: p.name,
         latitude: Number(p.latitude || targetCoords.lat),
@@ -381,19 +450,32 @@ export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
         longitude: targetCoords.lng,
         max_budget: aiTargetBudget,
         pitch_type: aiPitchType,
-        top_n: 10,
+        top_n: aiTopN,
       });
 
       if (res && res.recommendations && res.recommendations.length > 0) {
         const map: Record<string, { score: number; distance: number }> = {};
         res.recommendations.forEach((item: any) => {
+          const dist = Number(item.distance_km ?? 0);
+          let score = Number(item.compatibility_score ?? 75);
+          if (aiPriority === "NEAREST") {
+            score = Math.round(score * 0.55 + Math.max(0, 100 - dist * 8) * 0.45);
+          } else if (aiPriority === "CHEAPEST") {
+            const priceRatio = Math.max(0, 1 - Number(item.avg_price_per_hour || 300000) / Math.max(aiTargetBudget, 200000));
+            score = Math.round(score * 0.55 + (50 + priceRatio * 50) * 0.45);
+          } else if (aiPriority === "TOP_RATED") {
+            score = Math.round(score * 0.5 + (Number(item.rating || 4.5) / 5) * 100 * 0.5);
+          } else {
+            score = Math.round(score);
+          }
           map[String(item.id)] = {
-            score: Math.round(item.compatibility_score ?? 0),
-            distance: Number(item.distance_km ?? 0),
+            score: Math.min(99, Math.max(10, score)),
+            distance: dist,
           };
         });
+        setSortMode("DEFAULT");
         setAiResultsMap(map);
-        toastOk(`AI đã phân tích ${res.total_evaluated} sân và xếp hạng ${res.recommendations.length} sân tối ưu nhất!`);
+        toastOk(`AI đã phân tích ${res.total_evaluated} sân phù hợp và xếp hạng Top ${res.recommendations.length} sân tối ưu nhất!`);
       } else {
         toastInfo("AI Service đang bận hoặc phản hồi chậm. Vui lòng thử lại!");
       }
@@ -403,6 +485,34 @@ export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
     } finally {
       setIsAiLoading(false);
     }
+  };
+
+  const handleFindNearMe = () => {
+    if (customerGps && sortMode === "NEAR_AND_RATED") {
+      setSortMode("DEFAULT");
+      toastInfo("Đã trở về thứ tự hiển thị mặc định.");
+      return;
+    }
+    if (typeof window === "undefined" || !navigator.geolocation) {
+      toastErr("Trình duyệt không hỗ trợ định vị GPS.");
+      return;
+    }
+    setLocatingGps(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        setCustomerGps(coords);
+        setAiUserGps(coords);
+        setSortMode("NEAR_AND_RATED");
+        setLocatingGps(false);
+        toastOk("Đã định vị GPS hiện tại và sắp xếp sân gần & đánh giá tốt!");
+      },
+      () => {
+        setLocatingGps(false);
+        toastErr("Không lấy được vị trí GPS (vui lòng cấp quyền vị trí trên trình duyệt).");
+      },
+      { enableHighAccuracy: true, timeout: 8000 }
+    );
   };
 
   const handleClearAi = () => {
@@ -424,6 +534,7 @@ export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
       if (selectedSport !== "ALL" && !(p.sportList ?? [p.sport]).includes(selectedSport)) return false;
       if (selectedDistrict !== "ALL" && p.district !== selectedDistrict) return false;
       if (p.priceDiscounted > maxBudget) return false;
+      if (minRating > 0 && Number(p.rating || 0) < minRating) return false;
       if (selectedTimeSlotFilter !== "ALL") {
         const slots: any[] = p.timeSlots ?? [];
         const hit = slots.some((s: any) => {
@@ -443,9 +554,39 @@ export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
       return true;
     });
 
+    // Gắn khoảng cách thật (km) nếu đã định vị được GPS của khách
+    const enriched = list.map((p) => {
+      if (!customerGps || p.latitude == null || p.longitude == null) return p;
+      return {
+        ...p,
+        distanceKm: calcDistanceKm(customerGps.lat, customerGps.lng, Number(p.latitude), Number(p.longitude)),
+      };
+    });
+
+    if (sortMode === "NEAR_AND_RATED" && customerGps) {
+      return [...enriched].sort((a, b) => {
+        const distA = a.distanceKm ?? 999;
+        const distB = b.distanceKm ?? 999;
+        const scoreA = (Number(a.rating || 0) / 5) * 0.55 + Math.max(0, 1 - distA / 20) * 0.45;
+        const scoreB = (Number(b.rating || 0) / 5) * 0.55 + Math.max(0, 1 - distB / 20) * 0.45;
+        return scoreB - scoreA;
+      });
+    }
+    if (sortMode === "NEAREST" && customerGps) {
+      return [...enriched].sort((a, b) => (a.distanceKm ?? 999) - (b.distanceKm ?? 999));
+    }
+    if (sortMode === "TOP_RATED") {
+      return [...enriched].sort((a, b) => {
+        const rDiff = Number(b.rating || 0) - Number(a.rating || 0);
+        if (Math.abs(rDiff) > 0.05) return rDiff;
+        if (customerGps) return (a.distanceKm ?? 999) - (b.distanceKm ?? 999);
+        return (b.reviewsCount || 0) - (a.reviewsCount || 0);
+      });
+    }
+
     // Nếu có kết quả AI xếp hạng, ưu tiên đưa sân có điểm tương thích cao lên đầu
     if (Object.keys(aiResultsMap).length > 0) {
-      return [...list].sort((a, b) => {
+      return [...enriched].sort((a, b) => {
         const aiA = aiResultsMap[String(a.id)]?.score ?? 0;
         const aiB = aiResultsMap[String(b.id)]?.score ?? 0;
         if (aiB !== aiA) return aiB - aiA;
@@ -456,16 +597,16 @@ export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
     }
 
     // Ưu tiên sân yêu thích (thả tim) được đưa lên đầu danh sách
-    return [...list].sort((a, b) => {
+    return [...enriched].sort((a, b) => {
       const isFavA = favoriteIds.includes(Number(a.id)) ? 1 : 0;
       const isFavB = favoriteIds.includes(Number(b.id)) ? 1 : 0;
       return isFavB - isFavA;
     });
-  }, [realPitches, searchQuery, selectedSport, selectedDistrict, maxBudget, selectedTimeSlotFilter, onlyAvailableTonight, onlyFavorites, favoriteIds, aiResultsMap]);
+  }, [realPitches, searchQuery, selectedSport, selectedDistrict, maxBudget, minRating, selectedTimeSlotFilter, onlyAvailableTonight, onlyFavorites, favoriteIds, aiResultsMap, customerGps, sortMode]);
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, selectedSport, selectedDistrict, maxBudget, selectedTimeSlotFilter, onlyAvailableTonight, onlyFavorites]);
+  }, [searchQuery, selectedSport, selectedDistrict, maxBudget, minRating, selectedTimeSlotFilter, onlyAvailableTonight, onlyFavorites]);
 
   const totalPages = Math.ceil(filteredPitches.length / PITCHES_PER_PAGE) || 1;
   const paginatedPitches = useMemo(() => {
@@ -564,16 +705,36 @@ export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
         </div>
 
         {/* HÀNG LỌC CỐT LÕI (GỌN GÀNG, THẤY NGAY SÂN BÓNG) */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div className="relative flex-1 max-w-full lg:max-w-md">
-            <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Tìm tên sân hoặc tên đường, quận..."
-              className="w-full pl-9 pr-3 py-2 rounded-md border border-slate-300 bg-white text-[14px] font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#0369a1]"
-            />
+        <div className="space-y-3">
+          {/* Hàng trên: Ô tìm kiếm + Nút AI Gợi Ý Sân dài nổi bật */}
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+            <div className="relative flex-1">
+              <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Tìm tên sân hoặc tên đường, quận..."
+                className="w-full pl-10 pr-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-[14px] font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#0369a1]"
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowAiPanel((v) => !v)}
+              className={`sm:min-w-[260px] lg:min-w-[300px] px-4 py-2.5 rounded-lg text-[14px] font-bold border transition-all flex items-center justify-center gap-2 cursor-pointer shrink-0 ${
+                Object.keys(aiResultsMap).length > 0
+                  ? "bg-amber-50 text-amber-900 border-amber-300 ring-1 ring-amber-200 shadow-xs"
+                  : showAiPanel
+                  ? "bg-sky-50 text-[#0369a1] border-sky-300 shadow-xs"
+                  : "bg-gradient-to-r from-amber-50 to-sky-50 text-slate-800 border-amber-300 hover:border-[#0369a1] shadow-2xs"
+              }`}
+              title="AI Gợi ý cụm sân tối ưu theo nhiều tiêu chí"
+            >
+              <Sparkles className={`w-4 h-4 ${Object.keys(aiResultsMap).length > 0 ? "text-amber-600 fill-amber-500 animate-pulse" : "text-amber-600"}`} />
+              <span>AI Gợi Ý Sân {Object.keys(aiResultsMap).length > 0 ? `(${Object.keys(aiResultsMap).length})` : ""}</span>
+              <ChevronDown className={`w-4 h-4 transition-transform ${showAiPanel ? "rotate-180" : ""}`} />
+            </button>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -627,20 +788,37 @@ export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
 
             <button
               type="button"
-              onClick={() => setShowAiPanel((v) => !v)}
+              onClick={handleFindNearMe}
+              disabled={locatingGps}
               className={`px-3 py-1.5 rounded-md text-[13px] font-bold border transition-colors flex items-center gap-1.5 cursor-pointer shrink-0 ${
-                Object.keys(aiResultsMap).length > 0
-                  ? "bg-amber-50 text-amber-900 border-amber-300 ring-1 ring-amber-200"
-                  : showAiPanel
-                  ? "bg-sky-50 text-[#0369a1] border-sky-300"
+                sortMode === "NEAR_AND_RATED" && customerGps
+                  ? "bg-emerald-50 text-emerald-800 border-emerald-300 ring-1 ring-emerald-200"
                   : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50"
               }`}
-              title="AI Gợi ý cụm sân tối ưu theo cự ly và ngân sách"
+              title="Định vị vị trí hiện tại để tìm sân gần và đánh giá tốt"
             >
-              <Sparkles className={`w-3.5 h-3.5 ${Object.keys(aiResultsMap).length > 0 ? "text-amber-600 fill-amber-500 animate-pulse" : "text-amber-500"}`} />
-              <span>AI Gợi ý sân {Object.keys(aiResultsMap).length > 0 ? `(${Object.keys(aiResultsMap).length})` : ""}</span>
-              <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showAiPanel ? "rotate-180" : ""}`} />
+              <Navigation className={`w-3.5 h-3.5 ${locatingGps ? "animate-spin text-[#0369a1]" : "text-[#0369a1]"}`} />
+              <span>{locatingGps ? "Đang định vị..." : "Gần tôi · Đánh giá tốt"}</span>
             </button>
+
+            <select
+              aria-label="Sắp xếp danh sách sân"
+              value={sortMode}
+              onChange={(e) => {
+                const val = e.target.value as "DEFAULT" | "NEAR_AND_RATED" | "NEAREST" | "TOP_RATED";
+                if ((val === "NEAR_AND_RATED" || val === "NEAREST") && !customerGps) {
+                  handleFindNearMe();
+                  return;
+                }
+                setSortMode(val);
+              }}
+              className="px-2.5 py-1.5 rounded-md text-[13px] font-bold border border-slate-300 bg-white text-slate-700 focus:outline-none focus:border-[#0369a1] cursor-pointer shrink-0"
+            >
+              <option value="DEFAULT">Sắp xếp: Mặc định</option>
+              <option value="NEAR_AND_RATED">Gần &amp; Đánh giá tốt</option>
+              <option value="NEAREST">Gần nhất</option>
+              <option value="TOP_RATED">Đánh giá cao nhất</option>
+            </select>
 
             <button
               type="button"
@@ -677,82 +855,109 @@ export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
 
         {/* BẢNG ĐIỀU KHIỂN AI GỢI Ý CỤM SÂN TỐI ƯU (INLINE ZERO-MODAL) */}
         {showAiPanel && (
-          <div className="pt-3 border-t border-amber-200 bg-gradient-to-br from-amber-50/50 via-white to-sky-50/50 p-3.5 rounded-lg border border-amber-300 space-y-3 animate-fade-in">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-amber-200">
-              <div className="flex items-center gap-2">
-                <span className="p-1.5 rounded-md bg-amber-100 text-amber-800">
-                  <Sparkles className="w-4 h-4 text-amber-600" />
+          <div className="bg-gradient-to-br from-amber-50/60 via-white to-sky-50/60 p-5 sm:p-6 rounded-xl border border-amber-300 space-y-5 animate-fade-in shadow-xs">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-amber-200">
+              <div className="flex items-center gap-3">
+                <span className="p-2 rounded-lg bg-amber-100 text-amber-800 shrink-0">
+                  <Sparkles className="w-5 h-5 text-amber-600" />
                 </span>
                 <div>
-                  <h3 className="text-[14px] font-bold text-slate-900">
-                    Cố Vấn AI Gợi Ý Cụm Sân Tối Ưu
+                  <h3 className="text-[16px] font-extrabold text-slate-900">
+                    AI Gợi Ý Cụm Sân Tối Ưu
                   </h3>
                   <p className="text-[13px] text-slate-600">
-                    Tính toán khoảng cách Haversine & đa tiêu chí ngân sách để tìm sân phù hợp nhất cho bạn
+                    Phân tích đa tiêu chí: vị trí GPS, bán kính, khung giờ trống, số sao, ngân sách và tiện ích sân
                   </p>
                 </div>
               </div>
 
-              {Object.keys(aiResultsMap).length > 0 && (
-                <button
-                  type="button"
-                  onClick={handleClearAi}
-                  className="px-2.5 py-1 rounded text-[13px] font-bold text-rose-700 bg-rose-50 border border-rose-200 hover:bg-rose-100 transition-colors cursor-pointer self-start sm:self-center"
-                >
-                  ✕ Tắt chế độ AI
-                </button>
-              )}
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-[13px]">
-              {/* 1. Vị trí người dùng */}
-              <div>
-                <label className="block text-[13px] font-bold text-slate-700 mb-1">
-                  1. Vị trí của bạn
-                </label>
-                <div className="space-y-1.5">
+              <div className="flex items-center gap-2 self-start sm:self-center">
+                {Object.keys(aiResultsMap).length > 0 && (
                   <button
                     type="button"
-                    onClick={handleGetGpsLocation}
-                    className="w-full px-2.5 py-1.5 rounded-md border border-sky-300 bg-white hover:bg-sky-50 text-[#0369a1] font-bold flex items-center justify-center gap-1.5 cursor-pointer text-[13px] transition-colors"
+                    onClick={handleClearAi}
+                    className="px-3 py-1.5 rounded-lg text-[13px] font-bold text-rose-700 bg-rose-50 border border-rose-200 hover:bg-rose-100 transition-colors cursor-pointer"
                   >
-                    <LocateFixed className="w-3.5 h-3.5 text-[#0369a1]" />
-                    <span>{aiUserGps ? "Cập nhật lại GPS" : "📍 Dùng GPS hiện tại"}</span>
+                    ✕ Tắt chế độ AI
                   </button>
-                  {aiGpsStatus && (
-                    <p className="text-[12px] text-slate-500 truncate" title={aiGpsStatus}>
-                      {aiGpsStatus}
-                    </p>
-                  )}
-                  {!aiUserGps && (
-                    <select
-                      aria-label="Quận trung tâm"
-                      value={aiDistrict}
-                      onChange={(e) => setAiDistrict(e.target.value)}
-                      className="w-full px-2.5 py-1.5 rounded-md border border-slate-300 bg-white font-semibold text-slate-800 text-[13px]"
-                    >
-                      <option value="HAI_CHAU">Quận Hải Châu (Trung tâm)</option>
-                      <option value="THANH_KHE">Quận Thanh Khê</option>
-                      <option value="SON_TRA">Quận Sơn Trà</option>
-                      <option value="NGU_HANH_SON">Quận Ngũ Hành Sơn</option>
-                      <option value="CAM_LE">Quận Cẩm Lệ</option>
-                      <option value="LIEN_CHIEU">Quận Liên Chiểu</option>
-                    </select>
-                  )}
-                </div>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setShowAiPanel(false)}
+                  className="px-3 py-1.5 rounded-lg text-[13px] font-bold text-slate-600 bg-white border border-slate-300 hover:bg-slate-50 transition-colors cursor-pointer"
+                >
+                  Thu gọn
+                </button>
+              </div>
+            </div>
+
+            {/* Hàng 1: Vị trí, Bán kính, Loại sân, Khung giờ */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-[13px]">
+              <div className="space-y-1.5">
+                <label className="block text-[13px] font-bold text-slate-800">
+                  1. Vị trí của bạn
+                </label>
+                <button
+                  type="button"
+                  onClick={handleGetGpsLocation}
+                  className="w-full px-3 py-2 rounded-lg border border-sky-300 bg-white hover:bg-sky-50 text-[#0369a1] font-bold flex items-center justify-center gap-1.5 cursor-pointer text-[13px] transition-colors"
+                >
+                  <LocateFixed className="w-4 h-4 text-[#0369a1]" />
+                  <span>{aiUserGps ? "Cập nhật lại GPS" : "Dùng GPS hiện tại"}</span>
+                </button>
+                {aiGpsStatus && (
+                  <p className="text-[13px] text-slate-600 truncate" title={aiGpsStatus}>
+                    {aiGpsStatus}
+                  </p>
+                )}
+                {!aiUserGps && (
+                  <select
+                    aria-label="Quận trung tâm"
+                    value={aiDistrict}
+                    onChange={(e) => setAiDistrict(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-semibold text-slate-800 text-[13px]"
+                  >
+                    <option value="HAI_CHAU">Quận Hải Châu (Trung tâm)</option>
+                    <option value="THANH_KHE">Quận Thanh Khê</option>
+                    <option value="SON_TRA">Quận Sơn Trà</option>
+                    <option value="NGU_HANH_SON">Quận Ngũ Hành Sơn</option>
+                    <option value="CAM_LE">Quận Cẩm Lệ</option>
+                    <option value="LIEN_CHIEU">Quận Liên Chiểu</option>
+                  </select>
+                )}
               </div>
 
-              {/* 2. Loại sân */}
-              <div>
-                <label className="block text-[13px] font-bold text-slate-700 mb-1">
-                  2. Loại sân mong muốn
+              <div className="space-y-1.5">
+                <label className="block text-[13px] font-bold text-slate-800">
+                  2. Bán kính tìm kiếm
+                </label>
+                <select
+                  aria-label="Bán kính tối đa"
+                  value={aiMaxRadiusKm}
+                  onChange={(e) => setAiMaxRadiusKm(Number(e.target.value))}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-semibold text-slate-800 text-[13px] cursor-pointer"
+                >
+                  <option value={0}>Không giới hạn khoảng cách</option>
+                  <option value={3}>Trong bán kính 3 km</option>
+                  <option value={5}>Trong bán kính 5 km</option>
+                  <option value={10}>Trong bán kính 10 km</option>
+                </select>
+                <p className="text-[13px] text-slate-500">
+                  Tính theo tọa độ GPS thực tế của từng sân
+                </p>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block text-[13px] font-bold text-slate-800">
+                  3. Loại sân mong muốn
                 </label>
                 <select
                   aria-label="Loại sân AI"
                   value={aiPitchType}
                   onChange={(e) => setAiPitchType(e.target.value)}
-                  className="w-full px-2.5 py-2 rounded-md border border-slate-300 bg-white font-semibold text-slate-800 text-[13px] cursor-pointer"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-semibold text-slate-800 text-[13px] cursor-pointer"
                 >
+                  <option value="ALL">Tất cả loại sân</option>
                   <option value="SAN_5">Sân 5 người (Cỏ nhân tạo)</option>
                   <option value="SAN_7">Sân 7 người (Phổ biến)</option>
                   <option value="SAN_11">Sân 11 người (Tiêu chuẩn)</option>
@@ -760,11 +965,39 @@ export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
                 </select>
               </div>
 
-              {/* 3. Ngân sách tối đa */}
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="text-[13px] font-bold text-slate-700">
-                    3. Ngân sách / giờ
+              <div className="space-y-1.5">
+                <label className="block text-[13px] font-bold text-slate-800">
+                  4. Khung giờ mong muốn
+                </label>
+                <select
+                  aria-label="Khung giờ AI"
+                  value={aiTimeSlot}
+                  onChange={(e) => setAiTimeSlot(e.target.value as any)}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-semibold text-slate-800 text-[13px] cursor-pointer"
+                >
+                  <option value="ALL">Mọi khung giờ trong ngày</option>
+                  <option value="AFTERNOON">Ca chiều (14:00 - 17:00)</option>
+                  <option value="PEAK">Giờ vàng (17:00 - 20:00)</option>
+                  <option value="NIGHT">Ca tối muộn (20:00 - 22:30)</option>
+                </select>
+                <label className="inline-flex items-center gap-2 text-[13px] font-semibold text-slate-700 cursor-pointer select-none pt-0.5">
+                  <input
+                    type="checkbox"
+                    checked={aiOnlyAvailable}
+                    onChange={(e) => setAiOnlyAvailable(e.target.checked)}
+                    className="w-4 h-4 accent-[#0369a1] rounded cursor-pointer"
+                  />
+                  <span>Chỉ gợi ý sân còn ca trống</span>
+                </label>
+              </div>
+            </div>
+
+            {/* Hàng 2: Ngân sách, Số sao tối thiểu, Ưu tiên AI, Top N */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-[13px]">
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label className="text-[13px] font-bold text-slate-800">
+                    5. Ngân sách tối đa / giờ
                   </label>
                   <span className="font-mono font-bold text-[#0369a1] text-[13px]">
                     {aiTargetBudget.toLocaleString("vi-VN")}đ
@@ -779,20 +1012,117 @@ export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
                   onChange={(e) => setAiTargetBudget(Number(e.target.value))}
                   className="w-full accent-[#0369a1] cursor-pointer"
                 />
-                <div className="flex justify-between text-[11px] text-slate-600 font-mono mt-0.5">
+                <div className="flex justify-between text-[13px] text-slate-600 font-mono">
                   <span>200k</span>
                   <span>500k</span>
                   <span>800k</span>
                 </div>
               </div>
 
-              {/* 4. Nút hành động */}
-              <div className="flex items-end">
+              <div className="space-y-1.5">
+                <label className="block text-[13px] font-bold text-slate-800">
+                  6. Đánh giá tối thiểu
+                </label>
+                <select
+                  aria-label="Số sao tối thiểu AI"
+                  value={aiMinRating}
+                  onChange={(e) => setAiMinRating(Number(e.target.value))}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-semibold text-slate-800 text-[13px] cursor-pointer"
+                >
+                  <option value={0}>Mọi mức sao</option>
+                  <option value={4}>Từ 4.0★ trở lên</option>
+                  <option value={4.5}>Từ 4.5★ trở lên</option>
+                  <option value={4.8}>Từ 4.8★ trở lên</option>
+                </select>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block text-[13px] font-bold text-slate-800">
+                  7. Ưu tiên xếp hạng
+                </label>
+                <select
+                  aria-label="Ưu tiên xếp hạng AI"
+                  value={aiPriority}
+                  onChange={(e) => setAiPriority(e.target.value as any)}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-semibold text-slate-800 text-[13px] cursor-pointer"
+                >
+                  <option value="BALANCED">Cân bằng mọi tiêu chí</option>
+                  <option value="NEAREST">Ưu tiên gần vị trí nhất</option>
+                  <option value="CHEAPEST">Ưu tiên giá tiết kiệm nhất</option>
+                  <option value="TOP_RATED">Ưu tiên đánh giá cao nhất</option>
+                </select>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block text-[13px] font-bold text-slate-800">
+                  8. Số lượng sân gợi ý
+                </label>
+                <select
+                  aria-label="Số lượng sân gợi ý"
+                  value={aiTopN}
+                  onChange={(e) => setAiTopN(Number(e.target.value))}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-semibold text-slate-800 text-[13px] cursor-pointer"
+                >
+                  <option value={3}>Top 3 sân phù hợp nhất</option>
+                  <option value={5}>Top 5 sân phù hợp nhất</option>
+                  <option value={8}>Top 8 sân phù hợp nhất</option>
+                </select>
+              </div>
+            </div>
+
+            {/* Hàng 3: Tiện ích ưu tiên + Nút chạy AI lớn */}
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pt-2 border-t border-amber-200/80">
+              <div className="space-y-2 flex-1">
+                <label className="block text-[13px] font-bold text-slate-800">
+                  9. Tiện ích ưu tiên (chọn nhiều nếu cần)
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  {["Đèn chiếu sáng", "Bãi xe", "Phòng thay đồ", "Căng tin", "Nước uống", "WiFi"].map((am) => {
+                    const active = aiAmenities.includes(am);
+                    return (
+                      <button
+                        key={am}
+                        type="button"
+                        onClick={() =>
+                          setAiAmenities((prev) =>
+                            prev.includes(am) ? prev.filter((x) => x !== am) : [...prev, am]
+                          )
+                        }
+                        className={`px-3 py-1.5 rounded-lg text-[13px] font-semibold border transition-colors cursor-pointer ${
+                          active
+                            ? "bg-[#0369a1] text-white border-[#0369a1]"
+                            : "bg-white text-slate-700 border-slate-300 hover:bg-sky-50"
+                        }`}
+                      >
+                        {am}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAiMaxRadiusKm(0);
+                    setAiTimeSlot("ALL");
+                    setAiOnlyAvailable(true);
+                    setAiMinRating(0);
+                    setAiAmenities([]);
+                    setAiPriority("BALANCED");
+                    setAiTopN(5);
+                    setAiTargetBudget(400000);
+                  }}
+                  className="px-4 py-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-bold text-[13px] cursor-pointer"
+                >
+                  Đặt lại tiêu chí
+                </button>
                 <button
                   type="button"
                   onClick={handleRunAiRecommendation}
                   disabled={isAiLoading}
-                  className="w-full px-3 py-2 rounded-md bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white font-bold text-[13px] flex items-center justify-center gap-1.5 shadow-sm transition-all cursor-pointer disabled:opacity-50"
+                  className="px-6 py-2.5 rounded-lg bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white font-bold text-[14px] flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer disabled:opacity-50"
                 >
                   {isAiLoading ? (
                     <>
@@ -802,7 +1132,7 @@ export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
                   ) : (
                     <>
                       <Sparkles className="w-4 h-4 text-white" />
-                      <span>⚡ Phân Tích & Gợi Ý</span>
+                      <span>Phân Tích &amp; Gợi Ý Sân Ngay</span>
                     </>
                   )}
                 </button>
@@ -865,6 +1195,21 @@ export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
                 <option value={300000}>Dưới 300.000đ/giờ</option>
                 <option value={400000}>Dưới 400.000đ/giờ</option>
                 <option value={500000}>Dưới 500.000đ/giờ</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[13px] font-bold text-slate-600 mb-1">Số Sao Tối Thiểu</label>
+              <select
+                aria-label="Số sao tối thiểu"
+                value={minRating}
+                onChange={(e) => setMinRating(Number(e.target.value))}
+                className="w-full px-3 py-2 rounded-md border border-slate-300 bg-white font-semibold text-slate-900 focus:outline-none focus:border-[#0369a1] cursor-pointer"
+              >
+                <option value={0}>Mọi mức sao</option>
+                <option value={4}>Từ 4.0★ trở lên</option>
+                <option value={4.5}>Từ 4.5★ trở lên</option>
+                <option value={4.8}>Từ 4.8★ trở lên</option>
               </select>
             </div>
 
@@ -999,18 +1344,27 @@ export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
                     >
                       <Heart className={`w-3.5 h-3.5 ${isFav ? "fill-rose-500 text-rose-500" : ""}`} />
                     </button>
-                    {pitch.rating && (
-                      <span className="inline-flex items-center gap-1 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded text-[13px] font-bold text-slate-900 shrink-0">
-                        <Star className="w-3 h-3 text-amber-500 fill-amber-500" />
-                        {pitch.rating}
+                    {pitch.rating ? (
+                      <span
+                        className="inline-flex items-center gap-1 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded text-[13px] font-bold text-slate-900 shrink-0"
+                        title={`${Number(pitch.rating).toFixed(1)} sao (${pitch.reviewsCount || 0} đánh giá)`}
+                      >
+                        <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
+                        <span>{Number(pitch.rating).toFixed(1)}</span>
+                        <span className="font-normal text-slate-500">({pitch.reviewsCount || 0})</span>
                       </span>
-                    )}
+                    ) : null}
                   </div>
                 </div>
 
                 <p className="text-[13px] text-slate-600 truncate flex items-center gap-1">
                   <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                   <span className="truncate">{pitch.address}</span>
+                  {typeof pitch.distanceKm === "number" && (
+                    <span className="shrink-0 ml-1 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">
+                      Cách {pitch.distanceKm.toFixed(1)} km
+                    </span>
+                  )}
                 </p>
 
                 <div className="flex items-center justify-between pt-2 border-t border-slate-100">
@@ -1123,9 +1477,13 @@ export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
                       </h2>
                     </PitchHoverPreview>
                     {pitch.rating ? (
-                      <span className="inline-flex items-center gap-1 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded text-[14px] font-bold text-slate-900 shrink-0">
+                      <span
+                        className="inline-flex items-center gap-1 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded text-[13px] font-bold text-slate-900 shrink-0"
+                        title={`${Number(pitch.rating).toFixed(1)} sao (${pitch.reviewsCount || 0} đánh giá)`}
+                      >
                         <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
-                        {pitch.rating}
+                        <span>{Number(pitch.rating).toFixed(1)}</span>
+                        <span className="font-normal text-slate-500">({pitch.reviewsCount || 0})</span>
                       </span>
                     ) : null}
                   </div>
@@ -1142,6 +1500,11 @@ export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
                       <MapPin className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
                       <span className="truncate">{pitch.address}</span>
                     </p>
+                    {typeof pitch.distanceKm === "number" && (
+                      <span className="shrink-0 px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[13px] font-bold">
+                        Cách {pitch.distanceKm.toFixed(1)} km
+                      </span>
+                    )}
                     <button
                       type="button"
                       onClick={(e) => {

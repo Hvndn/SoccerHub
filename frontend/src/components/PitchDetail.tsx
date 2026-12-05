@@ -31,7 +31,8 @@ import {
   MessageCircle,
 } from "lucide-react";
 import PitchInteractiveMap from "./PitchInteractiveMap";
-import { apiRequest } from "@/lib/api";
+import { apiRequest, ensureLoggedIn } from "@/lib/api";
+import { toastOk, toastErr } from "@/lib/toast";
 import { pitchTypeLabel, isPeakSlot } from "@/lib/pitchLabels";
 import PitchHoverPreview from "@/components/PitchHoverPreview";
 import { getPitchVisual } from "@/lib/pitchVisuals";
@@ -40,6 +41,7 @@ import {
   cancelBookingByCustomerApi,
   confirmBookingPaymentApi,
   cancelBookingApi,
+  submitBookingPaymentProofApi,
 } from "@/lib/pitchService";
 import {
   isFavoritePitch,
@@ -127,7 +129,17 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
   const [selectedDate, setSelectedDate] = useState<string>(upcomingDays[0].iso);
   const [selectedCategory, setSelectedCategory] = useState<string>("ALL");
   const [selectedTimeFilter, setSelectedTimeFilter] = useState<string>("ALL");
-  const [depositOption, setDepositOption] = useState<"50%" | "100%">("50%");
+  const [depositOption, setDepositOption] = useState<"30%" | "50%" | "100%">("50%");
+  const [paymentMethod, setPaymentMethod] = useState<"VIETQR" | "WALLET" | "CASH_AT_PITCH">("VIETQR");
+  const [txRefInput, setTxRefInput] = useState("");
+  const [proofImageInput, setProofImageInput] = useState("");
+  const [proofNoteInput, setProofNoteInput] = useState("");
+  const [submittingProof, setSubmittingProof] = useState(false);
+  const [paymentCountdownSec, setPaymentCountdownSec] = useState<number>(900);
+  const [showCustomTestQr, setShowCustomTestQr] = useState(false);
+  const [testBankCode, setTestBankCode] = useState("970422");
+  const [testBankAccount, setTestBankAccount] = useState("");
+  const [testAccountName, setTestAccountName] = useState("");
   const [copiedLink, setCopiedLink] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [isFav, setIsFav] = useState(false);
@@ -236,6 +248,126 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
     return () => unsubscribe();
   }, [pitchId, selectedDate, fixedSlotDuration]);
 
+  const [pitchReviews, setPitchReviews] = useState<any[]>([]);
+  const [liveRating, setLiveRating] = useState<number | null>(null);
+  const [liveReviewCount, setLiveReviewCount] = useState<number | null>(null);
+  const [reviewStars, setReviewStars] = useState<number>(5);
+  const [reviewComment, setReviewComment] = useState<string>("");
+  const [submittingReview, setSubmittingReview] = useState<boolean>(false);
+
+  const loadPitchReviews = async (pid: any) => {
+    if (!pid) return;
+    try {
+      const res = await apiRequest<any>(`/api/v1/pitches/${pid}/reviews`);
+      if (res) {
+        if (typeof res.rating === "number") setLiveRating(res.rating);
+        if (typeof res.reviewCount === "number") setLiveReviewCount(res.reviewCount);
+        setPitchReviews(Array.isArray(res.reviews) ? res.reviews : []);
+      }
+    } catch {
+      // Ignore if offline
+    }
+  };
+
+  useEffect(() => {
+    loadPitchReviews(pitchId);
+  }, [pitchId]);
+
+  const handleSubmitReview = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!ensureLoggedIn("đánh giá sân")) return;
+    setSubmittingReview(true);
+    try {
+      const res = await apiRequest<any>(`/api/v1/pitches/${pitchId}/reviews`, {
+        method: "POST",
+        body: JSON.stringify({
+          stars: reviewStars,
+          comment: reviewComment.trim(),
+        }),
+      });
+      if (res) {
+        if (typeof res.rating === "number") setLiveRating(res.rating);
+        if (typeof res.reviewCount === "number") setLiveReviewCount(res.reviewCount);
+        if (Array.isArray(res.reviews)) setPitchReviews(res.reviews);
+      }
+      setReviewComment("");
+      toastOk("Đã lưu đánh giá sân của bạn.");
+    } catch (err: any) {
+      toastErr(err?.message || "Không thể gửi đánh giá lúc này.");
+    } finally {
+      setSubmittingReview(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!showQrModal || !bookingConfirmed) return;
+    const calcRemaining = () => {
+      if (bookingConfirmed.paymentExpiresAt) {
+        const diff = Math.floor((new Date(bookingConfirmed.paymentExpiresAt).getTime() - Date.now()) / 1000);
+        return Math.max(0, diff);
+      }
+      return 900;
+    };
+    setPaymentCountdownSec(calcRemaining());
+    const timer = window.setInterval(() => {
+      setPaymentCountdownSec((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [showQrModal, bookingConfirmed?.id, bookingConfirmed?.paymentExpiresAt]);
+
+  const handleProofFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      toastErr("Ảnh biên lai tối đa 2MB.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") setProofImageInput(reader.result);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleSubmitPaymentProof = async () => {
+    if (!bookingConfirmed?.id) return;
+    setSubmittingProof(true);
+    try {
+      const res = await submitBookingPaymentProofApi(bookingConfirmed.id, {
+        paymentMethod,
+        transactionRef: txRefInput.trim(),
+        paymentProofUrl: proofImageInput,
+        paymentNote: proofNoteInput.trim(),
+      });
+      if (res?.booking) {
+        setBookingConfirmed((prev: any) => ({ ...prev, ...res.booking }));
+      } else {
+        setBookingConfirmed((prev: any) => ({ ...prev, paymentStatus: "PROOF_SUBMITTED" }));
+      }
+      setPaymentDone(true);
+      await fetchPitchMatrix(selectedDate, fixedSlotDuration);
+      toastOk("Đã gửi minh chứng thanh toán cho chủ sân đối soát!");
+      broadcastBookingEvent({
+        type: "BOOKING_CREATED",
+        pitchId: pitchId,
+        bookingId: bookingConfirmed.id,
+        code: bookingConfirmed.code,
+        customerName: bookingConfirmed.customerName,
+        customerPhone: bookingConfirmed.customerPhone,
+        courtName: bookingConfirmed.courtName,
+        timeSlot: bookingConfirmed.timeSlot,
+        bookingDate: selectedDate,
+        totalPrice: bookingConfirmed.totalPrice,
+        depositPaid: bookingConfirmed.depositPaid,
+        via: "Đặt qua Website",
+      });
+    } catch (err: any) {
+      toastErr(err?.message || "Không gửi được minh chứng thanh toán.");
+    } finally {
+      setSubmittingProof(false);
+    }
+  };
+
   const venueData = useMemo(() => {
     return {
       name: pitchDetails?.name || pitch?.name || "Cụm sân bóng đá",
@@ -244,8 +376,8 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
       openTime: pitchDetails?.openTime || pitch?.openTime || "14:00",
       closeTime: pitchDetails?.closeTime || pitch?.closeTime || "22:30",
       slotDuration: pitchDetails?.slotDurationMinutes || pitch?.slotDurationMinutes || 120,
-      rating: pitchDetails?.rating ?? pitch?.rating ?? null,
-      reviewsCount: pitchDetails?.reviewsCount ?? pitch?.reviewsCount ?? 0,
+      rating: liveRating ?? pitchDetails?.rating ?? pitch?.rating ?? 5.0,
+      reviewsCount: liveReviewCount ?? pitchDetails?.reviewCount ?? pitchDetails?.reviewsCount ?? pitch?.reviewCount ?? pitch?.reviewsCount ?? 0,
       ownerName: pitchDetails?.ownerName || pitch?.ownerName || "Chủ sân",
       mainImage:
         pitchDetails?.imageUrl ||
@@ -302,7 +434,10 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
 
   const originalPrice = fullDayBooking ? fullDayTotal : selectedSlot?.price || 0;
   const totalPrice = originalPrice + addOnsTotal;
-  const depositAmount = depositOption === "50%" ? Math.round(totalPrice * 0.5) : totalPrice;
+  const minDepositPercent = Number(pitchDetails?.minDepositPercent ?? pitch?.minDepositPercent ?? 30);
+  const depositPctNum = depositOption === "100%" ? 100 : depositOption === "30%" ? 30 : 50;
+  const effectiveDepositPct = Math.max(depositPctNum, minDepositPercent);
+  const depositAmount = Math.round(totalPrice * (effectiveDepositPct / 100));
   const splitPerPlayer = Math.round(totalPrice / Math.max(1, splitCount));
 
   const selectedDayObj = useMemo(() => {
@@ -560,7 +695,8 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
         bookingDate: selectedDate,
         customerName: customerName,
         customerPhone: customerPhone,
-        depositPercent: depositOption === "100%" ? 100 : 50,
+        depositPercent: effectiveDepositPct,
+        paymentMethod,
         isClubBooking: bookingMode === "CLUB",
         clubName: clubNameFinal,
         via: (() => {
@@ -593,6 +729,9 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
         res.totalPrice = totalPrice;
         setBookingConfirmed(res);
         setPaymentDone(false);
+        setTxRefInput("");
+        setProofImageInput("");
+        setProofNoteInput("");
         setShowQrModal(true);
         fetchPitchMatrix(selectedDate, fixedSlotDuration);
         showToast("Đã tạo đơn giữ chỗ thành công.");
@@ -785,7 +924,8 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
               {venueData.rating ? (
                 <span className="inline-flex items-center gap-1 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded text-[14px] font-bold text-slate-900">
                   <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
-                  <span>{venueData.rating}</span>
+                  <span>{Number(venueData.rating).toFixed(1)}</span>
+                  <span className="font-normal text-slate-500">({venueData.reviewsCount} đánh giá)</span>
                 </span>
               ) : null}
             </div>
@@ -1215,7 +1355,10 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
                                     totalPrice: pendingSlotItem.slot.totalPrice || 350000,
                                     depositPaid: pendingSlotItem.slot.depositPaid || 175000,
                                   });
-                                  setShowQrModal(true);
+                                  setTxRefInput("");
+        setProofImageInput("");
+        setProofNoteInput("");
+        setShowQrModal(true);
                                 }}
                                 className="px-4 py-2 rounded-md bg-[#0369a1] hover:bg-[#075985] text-white text-[14px] font-bold cursor-pointer"
                               >
@@ -1289,14 +1432,36 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
         {/* CỘT PHẢI: PHIẾU ĐẶT SÂN & MÃ GIỮ CHỖ INLINE */}
         <aside className="lg:col-span-4 lg:sticky lg:top-20 space-y-4">
           {/* HIỂN THỊ MÃ GIỮ CHỖ / VÉ ĐIỆN TỬ INLINE KHI ĐÃ ĐẶT */}
-          {showQrModal && bookingConfirmed ? (
+          {showQrModal && bookingConfirmed ? (() => {
+            const pStatus = String(bookingConfirmed.paymentStatus || "UNPAID").toUpperCase();
+            const isProofSubmitted = pStatus === "PROOF_SUBMITTED";
+            const isConfirmed = pStatus === "CONFIRMED" || String(bookingConfirmed.status || "").toUpperCase() === "BOOKED";
+            const isRejected = pStatus === "REJECTED";
+            const activeBankCode = (showCustomTestQr && testBankCode.trim()) || pitchDetails?.bankCode || pitch?.bankCode || "970436";
+            const activeBankAccount = (showCustomTestQr && testBankAccount.trim()) || pitchDetails?.bankAccount || pitch?.bankAccount || "190020262026";
+            const activeAccountName = (showCustomTestQr && testAccountName.trim()) || pitchDetails?.accountName || pitch?.accountName || venueData.name;
+            const qrAmount = bookingConfirmed.depositPaid || depositAmount;
+            const qrAddInfo = bookingConfirmed.code || `DATSAN-${pitchId}`;
+            const vietQrImgUrl = `https://img.vietqr.io/image/${encodeURIComponent(activeBankCode)}-${encodeURIComponent(activeBankAccount)}-compact2.png?amount=${qrAmount}&addInfo=${encodeURIComponent(qrAddInfo)}&accountName=${encodeURIComponent(activeAccountName)}`;
+            const mins = String(Math.floor(paymentCountdownSec / 60)).padStart(2, "0");
+            const secs = String(paymentCountdownSec % 60).padStart(2, "0");
+
+            return (
             <div className="bg-white rounded-lg p-5 border-2 border-[#0369a1] shadow-sm space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-slate-200">
                 <div>
-                  <span className="text-[14px] font-bold text-emerald-700 block">
-                    {paymentDone ? "Đã xác nhận giữ chỗ" : "Đơn đặt sân đã tạo"}
+                  <span className={`text-[13px] font-bold block ${
+                    isConfirmed ? "text-emerald-700" : isRejected ? "text-rose-700" : isProofSubmitted ? "text-amber-700" : "text-[#0369a1]"
+                  }`}>
+                    {isConfirmed
+                      ? "Đã xác nhận nhận cọc"
+                      : isRejected
+                      ? "Đối soát bị từ chối — Vui lòng kiểm tra lại"
+                      : isProofSubmitted
+                      ? "Đã gửi minh chứng · Chờ chủ sân đối soát"
+                      : "Đơn đang giữ chỗ · Chờ thanh toán"}
                   </span>
-                  <h3 className="text-lg font-bold text-slate-900">Phiếu Giữ Chỗ Điện Tử</h3>
+                  <h3 className="text-lg font-bold text-slate-900">Thanh Toán &amp; Phiếu Giữ Chỗ</h3>
                 </div>
                 <button
                   type="button"
@@ -1306,6 +1471,40 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
                   Đóng
                 </button>
               </div>
+
+              {/* Thanh tiến trình 4 bước */}
+              <div className="grid grid-cols-4 gap-1.5 text-center text-[13px]">
+                {[
+                  { label: "1. Tạo đơn", done: true },
+                  { label: "2. Quét QR", done: true },
+                  { label: "3. Gửi bill", done: isProofSubmitted || isConfirmed },
+                  { label: "4. Duyệt cọc", done: isConfirmed },
+                ].map((st, idx) => (
+                  <div
+                    key={idx}
+                    className={`py-1.5 px-1 rounded font-bold border ${
+                      st.done
+                        ? "bg-sky-50 border-[#0369a1] text-[#0369a1]"
+                        : "bg-slate-50 border-slate-200 text-slate-500"
+                    }`}
+                  >
+                    {st.label}
+                  </div>
+                ))}
+              </div>
+
+              {!isConfirmed && !isProofSubmitted && (
+                <div className="flex items-center justify-between px-3 py-2 rounded-md bg-amber-50 border border-amber-200 text-[13px]">
+                  <span className="font-semibold text-amber-900">Thời gian giữ chỗ còn lại:</span>
+                  <span className="font-mono font-black text-rose-700 text-[15px]">{mins}:{secs}</span>
+                </div>
+              )}
+
+              {isRejected && bookingConfirmed.paymentNote && (
+                <div className="p-3 rounded-md bg-rose-50 border border-rose-200 text-[13px] text-rose-800 font-semibold">
+                  Lý do từ chối: {bookingConfirmed.paymentNote}
+                </div>
+              )}
 
               <div className="bg-slate-50 rounded-md p-3.5 border border-slate-200 space-y-2 text-[14px]">
                 <div className="flex justify-between">
@@ -1324,26 +1523,149 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
                   </strong>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-600">Ngày đá:</span>
-                  <strong className="font-mono text-slate-900">{selectedDate}</strong>
+                  <span className="text-slate-600">Phương thức:</span>
+                  <strong className="text-slate-900">
+                    {paymentMethod === "VIETQR" ? "Chuyển khoản VietQR" : paymentMethod === "WALLET" ? "Ví MoMo / ZaloPay" : "Cọc tại quầy"}
+                  </strong>
                 </div>
                 <div className="flex justify-between pt-2 border-t border-slate-200">
-                  <span className="font-bold text-slate-800">Số tiền cọc ({depositOption}):</span>
+                  <span className="font-bold text-slate-800">Số tiền cần cọc ({depositOption}):</span>
                   <strong className="font-mono text-[#0369a1] font-bold text-base">
-                    {depositAmount.toLocaleString("vi-VN")}đ
+                    {qrAmount.toLocaleString("vi-VN")}đ
                   </strong>
                 </div>
               </div>
 
-              <div className="flex flex-col items-center justify-center p-4 bg-white rounded-md border border-slate-300">
-                <QrCode className="w-36 h-36 text-slate-900" />
-                <span className="text-[14px] font-mono font-bold text-slate-800 mt-2">
-                  Mã vé: {bookingConfirmed.code || "—"}
-                </span>
-                <p className="text-[14px] text-slate-600 text-center mt-1">
-                  Xuất trình mã này hoặc đọc số điện thoại cho chủ sân khi đến nhận sân.
-                </p>
-              </div>
+              {/* Mã QR VietQR thật quét được bằng app ngân hàng */}
+              {paymentMethod !== "CASH_AT_PITCH" && (
+                <div className="flex flex-col items-center justify-center p-4 bg-white rounded-md border border-slate-300 space-y-2.5">
+                  <img
+                    src={vietQrImgUrl}
+                    alt="Mã VietQR chuyển khoản thật"
+                    className="w-56 h-auto rounded-md border border-slate-200 bg-white"
+                  />
+                  <div className="w-full text-[13px] bg-slate-50 p-2.5 rounded border border-slate-200 space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-slate-500">Chủ TK:</span>
+                      <strong className="text-slate-900 truncate">{activeAccountName}</strong>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-slate-500">Số TK ({activeBankCode}):</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard?.writeText(activeBankAccount);
+                          toastOk("Đã copy số tài khoản.");
+                        }}
+                        className="font-mono font-bold text-[#0369a1] hover:underline cursor-pointer"
+                      >
+                        {activeBankAccount} (Copy)
+                      </button>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-slate-500">Nội dung CK:</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard?.writeText(qrAddInfo);
+                          toastOk("Đã copy nội dung chuyển khoản.");
+                        }}
+                        className="font-mono font-bold text-slate-900 hover:underline cursor-pointer"
+                      >
+                        {qrAddInfo} (Copy)
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Tùy chọn thử bằng STK ngân hàng thật */}
+                  <button
+                    type="button"
+                    onClick={() => setShowCustomTestQr((v) => !v)}
+                    className="text-[13px] font-bold text-[#0369a1] hover:underline cursor-pointer"
+                  >
+                    {showCustomTestQr ? "▲ Đóng cấu hình QR thử nghiệm" : "▼ Thử với STK ngân hàng thật của bạn"}
+                  </button>
+
+                  {showCustomTestQr && (
+                    <div className="w-full p-3 rounded-md bg-sky-50/70 border border-sky-200 space-y-2 text-[13px]">
+                      <select
+                        aria-label="Chọn ngân hàng"
+                        value={testBankCode}
+                        onChange={(e) => setTestBankCode(e.target.value)}
+                        className="w-full px-2.5 py-1.5 rounded border border-slate-300 bg-white font-semibold text-slate-800"
+                      >
+                        <option value="970422">MBBank (970422)</option>
+                        <option value="970436">Vietcombank (970436)</option>
+                        <option value="970418">BIDV (970418)</option>
+                        <option value="970407">Techcombank (970407)</option>
+                        <option value="970416">ACB (970416)</option>
+                        <option value="970432">VPBank (970432)</option>
+                        <option value="970423">TPBank (970423)</option>
+                        <option value="970415">VietinBank (970415)</option>
+                      </select>
+                      <input
+                        type="text"
+                        value={testBankAccount}
+                        onChange={(e) => setTestBankAccount(e.target.value)}
+                        placeholder="Nhập số tài khoản thật để tạo QR..."
+                        className="w-full px-2.5 py-1.5 rounded border border-slate-300 bg-white font-mono text-slate-900"
+                      />
+                      <input
+                        type="text"
+                        value={testAccountName}
+                        onChange={(e) => setTestAccountName(e.target.value)}
+                        placeholder="Tên chủ tài khoản (không dấu)..."
+                        className="w-full px-2.5 py-1.5 rounded border border-slate-300 bg-white text-slate-900"
+                      />
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Form gửi minh chứng chuyển khoản */}
+              {!isConfirmed && (!isProofSubmitted || isRejected) && (
+                <div className="p-3.5 rounded-md bg-slate-50 border border-slate-200 space-y-2.5 text-[13px]">
+                  <div className="font-bold text-slate-900">Bước 3: Gửi minh chứng thanh toán</div>
+                  <input
+                    type="text"
+                    value={txRefInput}
+                    onChange={(e) => setTxRefInput(e.target.value)}
+                    placeholder="Nhập mã giao dịch ngân hàng (nếu có)..."
+                    className="w-full px-3 py-2 rounded border border-slate-300 bg-white text-slate-900 font-mono"
+                  />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="px-3 py-1.5 rounded border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-semibold cursor-pointer">
+                      <span>{proofImageInput ? "Đổi ảnh biên lai" : "Tải ảnh chụp biên lai"}</span>
+                      <input type="file" accept="image/*" onChange={handleProofFileUpload} className="hidden" />
+                    </label>
+                    {proofImageInput && (
+                      <span className="text-emerald-700 font-semibold">Đã đính kèm ảnh bill</span>
+                    )}
+                  </div>
+                  <input
+                    type="text"
+                    value={proofNoteInput}
+                    onChange={(e) => setProofNoteInput(e.target.value)}
+                    placeholder="Ghi chú thêm cho chủ sân (tùy chọn)..."
+                    className="w-full px-3 py-2 rounded border border-slate-300 bg-white text-slate-900"
+                  />
+                  <button
+                    type="button"
+                    disabled={submittingProof}
+                    onClick={handleSubmitPaymentProof}
+                    className="w-full py-2.5 rounded-md bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[14px] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                  >
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span>{submittingProof ? "Đang gửi đối soát..." : "Tôi Đã Chuyển Khoản — Gửi Đối Soát"}</span>
+                  </button>
+                </div>
+              )}
+
+              {isProofSubmitted && !isConfirmed && (
+                <div className="p-3 rounded-md bg-amber-50 border border-amber-200 text-[13px] text-amber-900 font-semibold">
+                  Đã gửi minh chứng chuyển khoản. Chủ sân sẽ kiểm tra và xác nhận ca cho bạn trong ít phút.
+                </div>
+              )}
 
               {/* Trang bị đã chọn (nếu có) */}
               {bookingConfirmed?.addOnsList && bookingConfirmed.addOnsList.length > 0 && (
@@ -1499,29 +1821,19 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
                 />
               </div>
 
-              {!paymentDone ? (
-                <button
-                  type="button"
-                  onClick={handleCompletePayment}
-                  className="w-full py-3 rounded-md bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[15px] flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>Hoàn Tất Giữ Chỗ</span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowQrModal(false);
-                    setSelectedSlot(null);
-                  }}
-                  className="w-full py-2.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[14px] cursor-pointer"
-                >
-                  Đặt Thêm Ca Khác
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setShowQrModal(false);
+                  setSelectedSlot(null);
+                }}
+                className="w-full py-2.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[14px] cursor-pointer"
+              >
+                Đặt Thêm Ca Khác
+              </button>
             </div>
-          ) : selectedSlot ? (
+            );
+          })() : selectedSlot ? (
             <div className="bg-white rounded-lg p-5 border border-slate-300 shadow-sm space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-slate-200">
                 <div className="flex items-center gap-2">
@@ -1711,41 +2023,75 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
                 />
               </div>
 
-              {/* Mức đặt cọc */}
               <div className="space-y-2">
                 <label className="text-[14px] font-bold text-slate-700 block">
-                  Mức thanh toán giữ chỗ:
+                  Phương thức thanh toán cọc:
                 </label>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setDepositOption("50%")}
-                    className={`p-2.5 rounded-md border text-left cursor-pointer ${
-                      depositOption === "50%"
-                        ? "bg-sky-50 border-[#0369a1] text-slate-900"
-                        : "bg-white border-slate-300 text-slate-700"
-                    }`}
-                  >
-                    <div className="font-bold text-[14px]">Đặt cọc 50%</div>
-                    <div className="font-mono font-bold text-[#0369a1] text-[15px]">
-                      {Math.round(totalPrice * 0.5).toLocaleString("vi-VN")}đ
-                    </div>
-                  </button>
+                <div className="grid grid-cols-3 gap-2 text-[13px]">
+                  {[
+                    { id: "VIETQR", label: "VietQR 24/7" },
+                    { id: "WALLET", label: "Ví MoMo / ZaloPay" },
+                    { id: "CASH_AT_PITCH", label: "Cọc tại quầy" },
+                  ].map((pm) => (
+                    <button
+                      key={pm.id}
+                      type="button"
+                      onClick={() => setPaymentMethod(pm.id as any)}
+                      className={`p-2 rounded-md border font-bold text-center cursor-pointer transition-colors ${
+                        paymentMethod === pm.id
+                          ? "bg-sky-50 border-[#0369a1] text-[#0369a1]"
+                          : "bg-white border-slate-300 text-slate-700 hover:bg-slate-50"
+                      }`}
+                    >
+                      {pm.label}
+                    </button>
+                  ))}
+                </div>
+                <p className="text-[13px] text-slate-500">
+                  Chính sách hoàn cọc: Hủy trước 24h hoàn 100%, trước 6h hoàn 50%. Giữ chỗ tối đa 15 phút khi chờ chuyển khoản.
+                </p>
+              </div>
 
-                  <button
-                    type="button"
-                    onClick={() => setDepositOption("100%")}
-                    className={`p-2.5 rounded-md border text-left cursor-pointer ${
-                      depositOption === "100%"
-                        ? "bg-sky-50 border-[#0369a1] text-slate-900"
-                        : "bg-white border-slate-300 text-slate-700"
-                    }`}
-                  >
-                    <div className="font-bold text-[14px]">Trả đủ 100%</div>
-                    <div className="font-mono font-bold text-slate-900 text-[15px]">
-                      {totalPrice.toLocaleString("vi-VN")}đ
-                    </div>
-                  </button>
+              {/* Mức đặt cọc */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-[14px] font-bold text-slate-700">
+                    Mức thanh toán giữ chỗ:
+                  </label>
+                  <span className="text-[13px] text-slate-500">
+                    Tối thiểu {minDepositPercent}%
+                  </span>
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  {[
+                    { key: "30%" as const, pct: 30, label: "Cọc 30%" },
+                    { key: "50%" as const, pct: 50, label: "Cọc 50%" },
+                    { key: "100%" as const, pct: 100, label: "Trả đủ 100%" },
+                  ].map((opt) => {
+                    const disabled = opt.pct < minDepositPercent;
+                    const active = effectiveDepositPct === opt.pct;
+                    const amt = Math.round(totalPrice * (opt.pct / 100));
+                    return (
+                      <button
+                        key={opt.key}
+                        type="button"
+                        disabled={disabled}
+                        onClick={() => setDepositOption(opt.key)}
+                        className={`p-2.5 rounded-md border text-left transition-colors ${
+                          disabled
+                            ? "bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed opacity-60"
+                            : active
+                            ? "bg-sky-50 border-[#0369a1] text-slate-900 cursor-pointer"
+                            : "bg-white border-slate-300 text-slate-700 hover:bg-slate-50 cursor-pointer"
+                        }`}
+                      >
+                        <div className="font-bold text-[13px]">{opt.label}</div>
+                        <div className={`font-mono font-bold text-[14px] ${active ? "text-[#0369a1]" : "text-slate-900"}`}>
+                          {amt.toLocaleString("vi-VN")}đ
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -1862,6 +2208,117 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
           </div>
         </aside>
       </div>
+
+      {/* 4. ĐÁNH GIÁ & NHẬN XÉT SÂN (INLINE) */}
+      <section className="bg-white rounded-lg p-4 sm:p-5 border border-slate-300 shadow-sm space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200">
+          <div className="flex items-center gap-2.5">
+            <Star className="w-5 h-5 text-amber-500 fill-amber-500 shrink-0" />
+            <div>
+              <h2 className="text-base sm:text-lg font-bold text-slate-900">
+                Đánh Giá &amp; Nhận Xét Sân
+              </h2>
+              <p className="text-[13px] text-slate-500">
+                Điểm trung bình được tính trực tiếp từ phản hồi của người chơi tại sân
+              </p>
+            </div>
+          </div>
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-amber-50 border border-amber-200">
+            <Star className="w-4 h-4 text-amber-500 fill-amber-500" />
+            <span className="text-[16px] font-black text-slate-900">
+              {Number(venueData.rating || 5).toFixed(1)} / 5.0
+            </span>
+            <span className="text-[13px] font-semibold text-slate-600">
+              ({venueData.reviewsCount} đánh giá)
+            </span>
+          </div>
+        </div>
+
+        <form onSubmit={handleSubmitReview} className="p-3.5 rounded-lg bg-slate-50 border border-slate-200 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-[14px] font-bold text-slate-800">Chấm điểm của bạn:</span>
+            <div className="inline-flex items-center gap-1">
+              {[1, 2, 3, 4, 5].map((star) => (
+                <button
+                  key={star}
+                  type="button"
+                  onClick={() => setReviewStars(star)}
+                  aria-label={`Chọn ${star} sao`}
+                  className="p-1 rounded-md hover:bg-amber-50 transition-colors cursor-pointer"
+                >
+                  <Star
+                    className={`w-5 h-5 transition-colors ${
+                      star <= reviewStars
+                        ? "text-amber-500 fill-amber-500"
+                        : "text-slate-300"
+                    }`}
+                  />
+                </button>
+              ))}
+              <span className="ml-2 text-[13px] font-bold text-amber-700">{reviewStars} sao</span>
+            </div>
+          </div>
+
+          <div className="flex flex-col sm:flex-row gap-2">
+            <input
+              type="text"
+              value={reviewComment}
+              onChange={(e) => setReviewComment(e.target.value)}
+              maxLength={1000}
+              placeholder="Chia sẻ trải nghiệm về mặt cỏ, đèn, chỗ gửi xe, thái độ phục vụ..."
+              className="flex-1 px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-[14px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#0369a1]"
+            />
+            <button
+              type="submit"
+              disabled={submittingReview}
+              className="px-4 py-2 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-white text-[14px] font-bold transition-colors cursor-pointer disabled:opacity-60 shrink-0"
+            >
+              {submittingReview ? "Đang gửi..." : "Gửi đánh giá"}
+            </button>
+          </div>
+        </form>
+
+        {pitchReviews.length === 0 ? (
+          <div className="text-[14px] text-slate-500 py-3 text-center">
+            Chưa có nhận xét nào. Hãy là người đầu tiên chia sẻ cảm nhận về sân này!
+          </div>
+        ) : (
+          <div className="space-y-2.5">
+            {pitchReviews.map((rv: any) => (
+              <div
+                key={rv.id}
+                className="p-3.5 rounded-lg border border-slate-200 bg-white space-y-1.5"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[14px] font-bold text-slate-900">
+                      {rv.reviewerName || "Người chơi"}
+                    </span>
+                    <span className="inline-flex items-center gap-0.5 text-amber-500">
+                      {[1, 2, 3, 4, 5].map((s) => (
+                        <Star
+                          key={s}
+                          className={`w-3.5 h-3.5 ${
+                            s <= Number(rv.stars || 0) ? "fill-amber-500 text-amber-500" : "text-slate-200"
+                          }`}
+                        />
+                      ))}
+                    </span>
+                  </div>
+                  {rv.updatedAt && (
+                    <span className="text-[13px] text-slate-400">
+                      {new Date(rv.updatedAt).toLocaleDateString("vi-VN")}
+                    </span>
+                  )}
+                </div>
+                {rv.comment && (
+                  <p className="text-[14px] text-slate-700 leading-relaxed">{rv.comment}</p>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   );
 }
