@@ -148,18 +148,26 @@ export interface SiteConfigData {
     GUEST: RoleSpecificConfig & {
       canViewPrices: boolean;
       canViewPhone: boolean;
+      canViewMap: boolean;
+      canViewReviews: boolean;
       guestBannerTitle: string;
     };
     PLAYER: RoleSpecificConfig & {
       defaultTab: "home" | "booking" | "matchmaking";
       canCreateMatch: boolean;
+      canAcceptMatch: boolean;
       canJoinTournament: boolean;
       canChat: boolean;
+      canSendMedia: boolean;
+      canCreateGroup: boolean;
       showClubTab: boolean;
       showMembershipTab: boolean;
     };
     OWNER: RoleSpecificConfig & {
       canEditPrice: boolean;
+      showRevenueStats: boolean;
+      canCreatePitch: boolean;
+      canExportReport: boolean;
       ownerTabs: {
         matrix: boolean;
         pitches: boolean;
@@ -173,6 +181,9 @@ export interface SiteConfigData {
     };
     ORGANIZER: RoleSpecificConfig & {
       canBroadcast: boolean;
+      canCreateTournament: boolean;
+      canDrawBracket: boolean;
+      canEditScore: boolean;
       organizerTabs: {
         bracket: boolean;
         teams: boolean;
@@ -328,20 +339,28 @@ export const DEFAULT_SITE_CONFIG: SiteConfigData = {
       ...createDefaultRoleBase(),
       canViewPrices: true,
       canViewPhone: true,
+      canViewMap: true,
+      canViewReviews: true,
       guestBannerTitle: "Đăng nhập để mở khoá toàn bộ tính năng đặt sân & ghép kèo",
     },
     PLAYER: {
       ...createDefaultRoleBase(),
       defaultTab: "home",
       canCreateMatch: true,
+      canAcceptMatch: true,
       canJoinTournament: true,
       canChat: true,
+      canSendMedia: true,
+      canCreateGroup: true,
       showClubTab: true,
       showMembershipTab: true,
     },
     OWNER: {
       ...createDefaultRoleBase(),
       canEditPrice: true,
+      showRevenueStats: true,
+      canCreatePitch: true,
+      canExportReport: true,
       ownerTabs: {
         matrix: true,
         pitches: true,
@@ -356,6 +375,9 @@ export const DEFAULT_SITE_CONFIG: SiteConfigData = {
     ORGANIZER: {
       ...createDefaultRoleBase(),
       canBroadcast: true,
+      canCreateTournament: true,
+      canDrawBracket: true,
+      canEditScore: true,
       organizerTabs: {
         bracket: true,
         teams: true,

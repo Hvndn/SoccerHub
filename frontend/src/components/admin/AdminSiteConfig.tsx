@@ -845,6 +845,34 @@ export default function AdminSiteConfig({
                       }))
                     }
                   />
+                  <ToggleRow
+                    label="Cho Khách xem Bản đồ vị trí sân"
+                    desc="Tắt nếu muốn ẩn khung bản đồ và nút chỉ đường đối với Khách."
+                    checked={draft.roles.GUEST.canViewMap}
+                    onChange={(checked) =>
+                      setDraft((prev) => ({
+                        ...prev,
+                        roles: {
+                          ...prev.roles,
+                          GUEST: { ...prev.roles.GUEST, canViewMap: checked },
+                        },
+                      }))
+                    }
+                  />
+                  <ToggleRow
+                    label="Cho Khách xem Đánh giá & Số sao sân"
+                    desc="Tắt nếu chỉ cho thành viên đã đăng nhập xem điểm đánh giá."
+                    checked={draft.roles.GUEST.canViewReviews}
+                    onChange={(checked) =>
+                      setDraft((prev) => ({
+                        ...prev,
+                        roles: {
+                          ...prev.roles,
+                          GUEST: { ...prev.roles.GUEST, canViewReviews: checked },
+                        },
+                      }))
+                    }
+                  />
                 </div>
                 <div>
                   <label className={labelCls}>Câu mời trên Banner Chế Độ Khách</label>
@@ -913,6 +941,20 @@ export default function AdminSiteConfig({
                     }
                   />
                   <ToggleRow
+                    label="Cho phép Cầu thủ nhận kèo / Thách đấu"
+                    desc="Nếu tắt, Cầu thủ chỉ xem được chợ kèo mà không nhận kèo được."
+                    checked={draft.roles.PLAYER.canAcceptMatch}
+                    onChange={(checked) =>
+                      setDraft((prev) => ({
+                        ...prev,
+                        roles: {
+                          ...prev.roles,
+                          PLAYER: { ...prev.roles.PLAYER, canAcceptMatch: checked },
+                        },
+                      }))
+                    }
+                  />
+                  <ToggleRow
                     label="Cho phép Cầu thủ đăng ký giải đấu"
                     desc="Bật/tắt nút ghi danh đội bóng vào giải đấu."
                     checked={draft.roles.PLAYER.canJoinTournament}
@@ -936,6 +978,34 @@ export default function AdminSiteConfig({
                         roles: {
                           ...prev.roles,
                           PLAYER: { ...prev.roles.PLAYER, canChat: checked },
+                        },
+                      }))
+                    }
+                  />
+                  <ToggleRow
+                    label="Cho phép gửi ảnh & tệp trong Chat"
+                    desc="Tắt nếu chỉ cho phép nhắn văn bản thuần trong Cộng đồng."
+                    checked={draft.roles.PLAYER.canSendMedia}
+                    onChange={(checked) =>
+                      setDraft((prev) => ({
+                        ...prev,
+                        roles: {
+                          ...prev.roles,
+                          PLAYER: { ...prev.roles.PLAYER, canSendMedia: checked },
+                        },
+                      }))
+                    }
+                  />
+                  <ToggleRow
+                    label="Cho phép tạo Nhóm Chat mới"
+                    desc="Bật/tắt quyền tự lập phòng chat nhóm của Cầu thủ."
+                    checked={draft.roles.PLAYER.canCreateGroup}
+                    onChange={(checked) =>
+                      setDraft((prev) => ({
+                        ...prev,
+                        roles: {
+                          ...prev.roles,
+                          PLAYER: { ...prev.roles.PLAYER, canCreateGroup: checked },
                         },
                       }))
                     }
@@ -1015,6 +1085,48 @@ export default function AdminSiteConfig({
                     }))
                   }
                 />
+                <ToggleRow
+                  label="Hiển thị Số liệu Doanh Thu (Tiền)"
+                  desc="Tắt nếu muốn ẩn con số doanh thu tiền (dùng cho tài khoản nhân viên trực sân)."
+                  checked={draft.roles.OWNER.showRevenueStats}
+                  onChange={(checked) =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      roles: {
+                        ...prev.roles,
+                        OWNER: { ...prev.roles.OWNER, showRevenueStats: checked },
+                      },
+                    }))
+                  }
+                />
+                <ToggleRow
+                  label="Cho phép Chủ sân tạo Cụm Sân Mới"
+                  desc="Bật/tắt nút + Cụm Sân Mới ở đầu bảng điều hành."
+                  checked={draft.roles.OWNER.canCreatePitch}
+                  onChange={(checked) =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      roles: {
+                        ...prev.roles,
+                        OWNER: { ...prev.roles.OWNER, canCreatePitch: checked },
+                      },
+                    }))
+                  }
+                />
+                <ToggleRow
+                  label="Cho phép Xuất Báo Cáo CSV/Excel"
+                  desc="Bật/tắt công cụ xuất file báo cáo doanh thu trong tab Báo Cáo."
+                  checked={draft.roles.OWNER.canExportReport}
+                  onChange={(checked) =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      roles: {
+                        ...prev.roles,
+                        OWNER: { ...prev.roles.OWNER, canExportReport: checked },
+                      },
+                    }))
+                  }
+                />
               </div>
             </ConfigCard>
           )}
@@ -1060,6 +1172,62 @@ export default function AdminSiteConfig({
                     />
                   );
                 })}
+                <ToggleRow
+                  label="Cho phép BTC tạo Giải Đấu Mới"
+                  desc="Hiện hoặc ẩn nút + Tạo Giải Mới ở Cổng Ban Tổ Chức."
+                  checked={draft.roles.ORGANIZER.canCreateTournament}
+                  onChange={(checked) =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      roles: {
+                        ...prev.roles,
+                        ORGANIZER: { ...prev.roles.ORGANIZER, canCreateTournament: checked },
+                      },
+                    }))
+                  }
+                />
+                <ToggleRow
+                  label="Cho phép BTC Bốc Thăm Chia Bảng"
+                  desc="Nếu tắt, BTC không thể bấm bốc thăm tạo nhánh đấu mới."
+                  checked={draft.roles.ORGANIZER.canDrawBracket}
+                  onChange={(checked) =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      roles: {
+                        ...prev.roles,
+                        ORGANIZER: { ...prev.roles.ORGANIZER, canDrawBracket: checked },
+                      },
+                    }))
+                  }
+                />
+                <ToggleRow
+                  label="Cho phép BTC Cập Nhật Tỷ Số Trực Tiếp"
+                  desc="Khoá hoặc mở nút Nhập tỷ số trên sơ đồ nhánh đấu."
+                  checked={draft.roles.ORGANIZER.canEditScore}
+                  onChange={(checked) =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      roles: {
+                        ...prev.roles,
+                        ORGANIZER: { ...prev.roles.ORGANIZER, canEditScore: checked },
+                      },
+                    }))
+                  }
+                />
+                <ToggleRow
+                  label="Cho phép BTC Phát Thông Báo Giải"
+                  desc="Bật/tắt quyền gửi thông báo tới các đội tham gia giải."
+                  checked={draft.roles.ORGANIZER.canBroadcast}
+                  onChange={(checked) =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      roles: {
+                        ...prev.roles,
+                        ORGANIZER: { ...prev.roles.ORGANIZER, canBroadcast: checked },
+                      },
+                    }))
+                  }
+                />
               </div>
             </ConfigCard>
           )}

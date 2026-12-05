@@ -2776,7 +2776,7 @@ const handleConfirmCheckin = async (slot: any) => {
 
             {/* Các nút hành động phân cấp rõ ràng: Đặt Ca Quầy (Primary) -> Thêm Sân Con (Secondary) -> Cụm Mới (Tertiary) */}
             <div className="flex items-center gap-2 shrink-0">
-              {onNavigateTab && (
+              {onNavigateTab && siteConfig.roles.OWNER.canCreatePitch && (
                 <button
                   type="button"
                   onClick={() => onNavigateTab("owner-onboarding")}
@@ -3193,7 +3193,7 @@ const handleConfirmCheckin = async (slot: any) => {
  Doanh Thu {matrixDate === upcomingDays[0]?.iso ? "Hôm Nay" : `Ngày ${matrixDate.split("-").reverse().join("/")}`}
  </span>
  <div className="text-2xl sm:text-3xl font-black text-emerald-500 font-mono">
- {(pitchStats.totalRevenue || 0).toLocaleString("vi-VN")} VNĐ
+ {siteConfig.roles.OWNER.showRevenueStats ? `${(pitchStats.totalRevenue || 0).toLocaleString("vi-VN")} VNĐ` : "Đã ẩn"}
  </div>
  <span className="text-[14px] font-bold text-sky-700 flex items-center">
  <TrendingUp className="w-4 h-4 mr-1 shrink-0" /> Online {pitchStats.onlineBookings} ca • Quầy {pitchStats.counterBookings} ca
@@ -3228,7 +3228,7 @@ const handleConfirmCheckin = async (slot: any) => {
  </div>
 
  {/* === XUẤT BÁO CÁO THỐNG KÊ (CSV cho Excel + gửi email) === */}
- <OwnerReportExport />
+ {siteConfig.roles.OWNER.canExportReport && <OwnerReportExport />}
  </div>
  )}
 
@@ -4446,6 +4446,7 @@ const handleConfirmCheckin = async (slot: any) => {
  <input
  type="number"
  step={10000}
+ disabled={!siteConfig.roles.OWNER.canEditPrice}
  value={draft.avg}
  onChange={(e) =>
  setPriceDraft({
@@ -4453,7 +4454,7 @@ const handleConfirmCheckin = async (slot: any) => {
  [String(p.id)]: { ...draft, avg: e.target.value },
  })
  }
- className="w-full bg-white px-3 py-2 rounded-xl border border-slate-200 text-sm font-mono focus:outline-none focus:border-[#0369a1]"
+ className="w-full bg-white px-3 py-2 rounded-xl border border-slate-200 text-sm font-mono focus:outline-none focus:border-[#0369a1] disabled:bg-slate-100 disabled:text-slate-500"
  />
  </label>
  <label className="space-y-1">
@@ -4463,6 +4464,7 @@ const handleConfirmCheckin = async (slot: any) => {
  <input
  type="number"
  step={10000}
+ disabled={!siteConfig.roles.OWNER.canEditPrice}
  value={draft.peak}
  onChange={(e) =>
  setPriceDraft({
@@ -4470,10 +4472,11 @@ const handleConfirmCheckin = async (slot: any) => {
  [String(p.id)]: { ...draft, peak: e.target.value },
  })
  }
- className="w-full bg-white px-3 py-2 rounded-xl border border-slate-200 text-sm font-mono focus:outline-none focus:border-[#0369a1]"
+ className="w-full bg-white px-3 py-2 rounded-xl border border-slate-200 text-sm font-mono focus:outline-none focus:border-[#0369a1] disabled:bg-slate-100 disabled:text-slate-500"
  />
  </label>
  </div>
+ {siteConfig.roles.OWNER.canEditPrice ? (
  <button
  type="button"
  disabled={saving}
@@ -4483,6 +4486,11 @@ const handleConfirmCheckin = async (slot: any) => {
  {saving && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
  {saving ? "Đang lưu..." : "Lưu giá sân"}
  </button>
+ ) : (
+ <p className="text-[13px] font-semibold text-amber-700">
+ Ban Quản Trị đang tạm khoá quyền tự thay đổi giá sân.
+ </p>
+ )}
  </div>
  );
  })

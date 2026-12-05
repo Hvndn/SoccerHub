@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import FormDots from "./FormDots";
 import { useAuth } from "@/context/AuthContext";
+import { useSiteConfig } from "@/components/SiteConfigContext";
 import TournamentBracket from "./TournamentBracket";
 import DrawLotteryOverlay from "./DrawLotteryOverlay";
 import SafeImage from "@/components/SafeImage";
@@ -86,6 +87,10 @@ export const TournamentLeaderboard: React.FC<TournamentLeaderboardProps> = ({
   initialTournamentId,
 }) => {
   const { user: authUser } = useAuth();
+  const { config: siteConfig } = useSiteConfig();
+  const canJoinTournament = siteConfig.roles.PLAYER.canJoinTournament;
+  const showPrize = siteConfig.microUi.showTournamentPrize;
+  const showTeamCount = siteConfig.microUi.showTournamentTeamCount;
   const currentUser = user || authUser;
   const [activeSport, setActiveSport] = useState<SportType | "all">("all");
   const [activeTab, setActiveTab] = useState<TabKey>("open");
@@ -327,6 +332,7 @@ export const TournamentLeaderboard: React.FC<TournamentLeaderboardProps> = ({
             </p>
           </div>
 
+          {canJoinTournament && (
           <Link
             href="/tournaments/register"
             className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2.5 rounded-md text-[13px] sm:text-[14px] font-bold bg-[#0369a1] hover:bg-[#075985] text-white shrink-0 shadow-xs"
@@ -334,6 +340,7 @@ export const TournamentLeaderboard: React.FC<TournamentLeaderboardProps> = ({
             <PlusCircle className="w-4 h-4" />
             <span>Đăng Ký Đội</span>
           </Link>
+          )}
         </div>
 
         {/* 4 Tab chức năng chính của trang Giải Đấu - Cuộn ngang mượt mà trên mobile */}
@@ -727,13 +734,17 @@ export const TournamentLeaderboard: React.FC<TournamentLeaderboardProps> = ({
 
                       {/* Tiền thưởng nổi bật ở góc dưới ảnh */}
                       <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-white">
-                        <span className="text-[13px] font-semibold text-amber-300 flex items-center gap-1">
-                          <Trophy className="w-3.5 h-3.5" />
-                          <span>Thưởng: {formatMoney(t.prizePool)}</span>
-                        </span>
-                        <span className="text-[13px] text-slate-200 font-medium">
-                          {reg}/{cap || "—"} đội
-                        </span>
+                        {showPrize ? (
+                          <span className="text-[13px] font-semibold text-amber-300 flex items-center gap-1">
+                            <Trophy className="w-3.5 h-3.5" />
+                            <span>Thưởng: {formatMoney(t.prizePool)}</span>
+                          </span>
+                        ) : <span />}
+                        {showTeamCount && (
+                          <span className="text-[13px] text-slate-200 font-medium">
+                            {reg}/{cap || "—"} đội
+                          </span>
+                        )}
                       </div>
                     </div>
 
@@ -784,12 +795,14 @@ export const TournamentLeaderboard: React.FC<TournamentLeaderboardProps> = ({
                               {formatMoney(t.entryFee)}
                             </strong>
                           </div>
+                          {showTeamCount && (
                           <div>
                             <span className="text-slate-500 block">Tiến độ ghi danh</span>
                             <strong className="text-[#0369a1] font-mono text-[14px]">
                               {reg}/{cap || "—"} đội
                             </strong>
                           </div>
+                          )}
                         </div>
 
                       {/* Danh sách đội đã đăng ký */}
@@ -866,6 +879,10 @@ export const TournamentLeaderboard: React.FC<TournamentLeaderboardProps> = ({
                         ) : full ? (
                           <span className="px-3.5 py-2 rounded-md text-[14px] font-bold bg-slate-100 text-slate-500 border border-slate-300">
                             Đã đủ đội
+                          </span>
+                        ) : !canJoinTournament ? (
+                          <span className="px-3.5 py-2 rounded-md text-[13px] font-semibold bg-slate-100 text-slate-500 border border-slate-200">
+                            Đang tạm khoá ghi danh
                           </span>
                         ) : (
                           <Link

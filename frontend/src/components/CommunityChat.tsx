@@ -12,6 +12,7 @@ import { ensureLoggedIn } from "@/lib/api";
 import PageSpinner from "./PageSpinner";
 import { useChatPushNotification } from "@/lib/pushNotify";
 import { uploadChatFile } from "@/lib/groupChat";
+import { useSiteConfig } from "@/components/SiteConfigContext";
 
 interface ChatMessage {
   id: number;
@@ -103,6 +104,8 @@ export default function CommunityChat({
   channelName?: string;
   channelDesc?: string;
 }) {
+  const { config: siteConfig } = useSiteConfig();
+  const canChat = user?.role !== "PLAYER" || siteConfig.roles.PLAYER.canChat;
   const [mode, setMode] = useState<"public" | "dm">(initialMode);
   const myEmail = (user?.email || "").toLowerCase();
 
@@ -602,8 +605,8 @@ export default function CommunityChat({
               type="text"
               value={pubInput}
               onChange={(e) => setPubInput(e.target.value)}
-              placeholder={user ? `Nhắn vào ${channelName}…` : "Đăng nhập để gửi tin nhắn"}
-              disabled={!user || pubSending}
+              placeholder={!canChat ? "Ban Quản Trị đang tạm khoá quyền gửi tin nhắn." : user ? `Nhắn vào ${channelName}…` : "Đăng nhập để gửi tin nhắn"}
+              disabled={!user || !canChat || pubSending}
               maxLength={500}
               className="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0369a1] disabled:opacity-60"
             />
@@ -611,7 +614,7 @@ export default function CommunityChat({
               type="submit"
             aria-label="Gửi tin nhắn"
             title="Gửi tin nhắn"
-              disabled={!user || pubSending || !pubInput.trim()}
+              disabled={!user || !canChat || pubSending || !pubInput.trim()}
               className="shrink-0 w-10 h-10 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white flex items-center justify-center transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
             >
               {pubSending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
@@ -761,8 +764,8 @@ export default function CommunityChat({
                     type="text"
                     value={dmInput}
                     onChange={(e) => setDmInput(e.target.value)}
-                    placeholder="Nhập tin nhắn…"
-                    disabled={dmSending}
+                    placeholder={canChat ? "Nhập tin nhắn…" : "Ban Quản Trị đang tạm khoá quyền gửi tin nhắn."}
+                    disabled={!canChat || dmSending}
                     maxLength={500}
                     className="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0369a1] disabled:opacity-60"
                   />
@@ -770,7 +773,7 @@ export default function CommunityChat({
                     type="submit"
                   aria-label="Gửi tin nhắn"
                   title="Gửi tin nhắn"
-                    disabled={dmSending || !dmInput.trim()}
+                    disabled={!canChat || dmSending || !dmInput.trim()}
                     className="shrink-0 w-10 h-10 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white flex items-center justify-center transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     {dmSending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}

@@ -13,6 +13,7 @@ import {
 } from "@/lib/groupChat";
 import { toastOk } from "@/lib/toast";
 import { useChatPushNotification } from "@/lib/pushNotify";
+import { useSiteConfig } from "@/components/SiteConfigContext";
 
 const ROLE_LABEL: Record<string, string> = {
   ADMIN: "Quản Trị",
@@ -47,6 +48,9 @@ export default function GroupChatPanel({ user, myEmail }: { user?: any; myEmail?
   const my = (myEmail || user?.email || "").toLowerCase();
 
   const [groups, setGroups] = useState<GroupSummary[]>([]);
+  const { config: siteConfig } = useSiteConfig();
+  const canCreateGroup = siteConfig.roles.PLAYER.canCreateGroup;
+  const canChat = siteConfig.roles.PLAYER.canChat;
   const [loading, setLoading] = useState(true);
   const [activeId, setActiveId] = useState<number | null>(null);
   const [detail, setDetail] = useState<GroupSummary | null>(null);
@@ -234,7 +238,7 @@ export default function GroupChatPanel({ user, myEmail }: { user?: any; myEmail?
             <Users className="w-3.5 h-3.5 text-[#0369a1]" />
             Nhóm chat của tôi
           </h3>
-          {groups.length > 0 && (
+          {groups.length > 0 && canCreateGroup && (
           <button
             type="button"
             onClick={() => setShowCreate(true)}
@@ -564,14 +568,14 @@ export default function GroupChatPanel({ user, myEmail }: { user?: any; myEmail?
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Nhắn vào nhóm…"
-          disabled={sending}
+          placeholder={canChat ? "Nhắn vào nhóm…" : "Ban Quản Trị đang tạm khoá quyền gửi tin nhắn."}
+          disabled={!canChat || sending}
           maxLength={500}
           className="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0369a1] disabled:opacity-60"
         />
         <button
           type="submit"
-          disabled={sending || !input.trim()}
+          disabled={!canChat || sending || !input.trim()}
           className="shrink-0 w-10 h-10 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white flex items-center justify-center transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}

@@ -1820,6 +1820,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
               <RefreshCw className={`w-3.5 h-3.5 ${loadingDb ? "animate-spin text-[#0369a1]" : ""}`} />
             </button>
 
+            {siteConfig.roles.ORGANIZER.canCreateTournament && (
             <Link
               href="/tournaments/new"
               className="px-3 py-2 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-[13px] font-bold flex items-center gap-1 shadow-xs cursor-pointer shrink-0"
@@ -1827,6 +1828,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
               <Plus className="w-3.5 h-3.5 stroke-[3]" />
               <span>Tạo Giải Mới</span>
             </Link>
+            )}
           </div>
         </div>
       </div>
@@ -1859,6 +1861,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
             <span>Tải Lại</span>
           </button>
 
+          {siteConfig.roles.ORGANIZER.canCreateTournament && (
           <Link
             href="/tournaments/new"
             className="px-4 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#0284c7] text-white text-[13px] font-bold transition-all flex items-center gap-1.5 shadow-xs cursor-pointer active:scale-95"
@@ -1866,6 +1869,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
             <Plus className="w-4 h-4 stroke-[3]" />
             <span>Tạo Giải Mới</span>
           </Link>
+          )}
         </div>
       </div>
 
@@ -2825,6 +2829,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
                   )}
 
                   <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
+                    {siteConfig.roles.ORGANIZER.canDrawBracket ? (
                     <button
                       type="button"
                       disabled={isDrawingBracket}
@@ -2873,6 +2878,11 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
                         </>
                       )}
                     </button>
+                    ) : (
+                      <span className="px-3.5 py-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-[13px] font-semibold">
+                        Ban Quản Trị đang tạm khoá quyền bốc thăm
+                      </span>
+                    )}
 
                     <button
                       type="button"
@@ -3110,6 +3120,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
                         const isPlaceholderName = (n: string) =>
                           !n || n === "?" || n.startsWith("Thắng ") || n.startsWith("Nhất ") || n.startsWith("Nhì ");
                         const canEnterScore =
+                          siteConfig.roles.ORGANIZER.canEditScore &&
                           dm.status !== "DONE" &&
                           dm.status !== "BYE" &&
                           !isPlaceholderName(dispA) &&
@@ -4885,11 +4896,17 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
 
  <button
  type="submit"
- disabled={broadcastBusy || !broadcastTitle.trim() || !broadcastContent.trim()}
+ disabled={!siteConfig.roles.ORGANIZER.canBroadcast || broadcastBusy || !broadcastTitle.trim() || !broadcastContent.trim()}
  className="px-5 py-2.5 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-white text-[13px] font-bold transition-colors disabled:opacity-50 cursor-pointer flex items-center gap-2"
  >
  <Megaphone className="w-4 h-4" />
- <span>{broadcastBusy ? "Đang phát thông báo..." : "Phát Thông Báo Ngay"}</span>
+ <span>
+   {!siteConfig.roles.ORGANIZER.canBroadcast
+     ? "Đang tạm khoá phát thông báo"
+     : broadcastBusy
+     ? "Đang phát thông báo..."
+     : "Phát Thông Báo Ngay"}
+ </span>
  </button>
  </div>
  </form>

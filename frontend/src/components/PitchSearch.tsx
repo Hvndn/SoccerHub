@@ -39,6 +39,7 @@ import {
 } from "@/lib/favoritePitchService";
 import { toastOk, toastInfo, toastErr } from "@/lib/toast";
 import { recommendPitches, AiPitchCluster } from "@/lib/aiService";
+import { useSiteConfig } from "@/components/SiteConfigContext";
 
 interface PitchSearchProps {
   user?: any;
@@ -79,6 +80,14 @@ function calcDistanceKm(lat1: number, lng1: number, lat2: number, lng2: number):
 }
 
 export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
+  const { config } = useSiteConfig();
+  const isGuest = !user;
+  const canSeePrice = config.microUi.showPitchPrice && (!isGuest || config.roles.GUEST.canViewPrices);
+  const canSeePhone = config.microUi.showPitchPhone && (!isGuest || config.roles.GUEST.canViewPhone);
+  const canSeeMap = config.microUi.showPitchMapBtn && (!isGuest || config.roles.GUEST.canViewMap);
+  const canSeeRating = config.microUi.showPitchRating && (!isGuest || config.roles.GUEST.canViewReviews);
+  const canSeeAddress = config.microUi.showPitchAddress;
+  const canSeeFavorite = config.microUi.showPitchFavorite;
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedSport, setSelectedSport] = useState("ALL");
   const [selectedDistrict, setSelectedDistrict] = useState("ALL");
@@ -1344,7 +1353,7 @@ export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
                     >
                       <Heart className={`w-3.5 h-3.5 ${isFav ? "fill-rose-500 text-rose-500" : ""}`} />
                     </button>
-                    {pitch.rating ? (
+                    {canSeeRating && pitch.rating ? (
                       <span
                         className="inline-flex items-center gap-1 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded text-[13px] font-bold text-slate-900 shrink-0"
                         title={`${Number(pitch.rating).toFixed(1)} sao (${pitch.reviewsCount || 0} đánh giá)`}
@@ -1357,6 +1366,7 @@ export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
                   </div>
                 </div>
 
+                {canSeeAddress && (
                 <p className="text-[13px] text-slate-600 truncate flex items-center gap-1">
                   <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                   <span className="truncate">{pitch.address}</span>
@@ -1366,11 +1376,22 @@ export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
                     </span>
                   )}
                 </p>
+                )}
 
                 <div className="flex items-center justify-between pt-2 border-t border-slate-100">
-                  <span className="text-[14px] font-mono font-bold text-[#0369a1]">
-                    {pitch.priceDiscounted.toLocaleString("vi-VN")}đ/h
-                  </span>
+                  {canSeePrice ? (
+                    <span className="text-[14px] font-mono font-bold text-[#0369a1]">
+                      {pitch.priceDiscounted.toLocaleString("vi-VN")}đ/h
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => onOpenAuth?.("login", "PLAYER")}
+                      className="text-[13px] font-bold text-[#0369a1] hover:underline cursor-pointer"
+                    >
+                      Đăng nhập xem giá
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => handleOpenPitch(pitch)}
@@ -1385,6 +1406,7 @@ export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
             })}
           </div>
 
+          {canSeeMap && (
           <div className="xl:col-span-7 sticky top-24">
             <PitchInteractiveMap
               pitches={filteredPitches}
@@ -1396,6 +1418,7 @@ export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
               height="620px"
             />
           </div>
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -1476,7 +1499,7 @@ export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
                         <Camera className="w-3.5 h-3.5 text-slate-400 hover:text-[#0369a1] shrink-0" />
                       </h2>
                     </PitchHoverPreview>
-                    {pitch.rating ? (
+                    {canSeeRating && pitch.rating ? (
                       <span
                         className="inline-flex items-center gap-1 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded text-[13px] font-bold text-slate-900 shrink-0"
                         title={`${Number(pitch.rating).toFixed(1)} sao (${pitch.reviewsCount || 0} đánh giá)`}
@@ -1496,15 +1519,18 @@ export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
                   )}
 
                   <div className="flex items-center justify-between gap-2">
+                    {canSeeAddress && (
                     <p className="text-[14px] text-slate-600 flex items-start gap-1.5 line-clamp-1 flex-1">
                       <MapPin className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
                       <span className="truncate">{pitch.address}</span>
                     </p>
+                    )}
                     {typeof pitch.distanceKm === "number" && (
                       <span className="shrink-0 px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[13px] font-bold">
                         Cách {pitch.distanceKm.toFixed(1)} km
                       </span>
                     )}
+                    {canSeeMap && (
                     <button
                       type="button"
                       onClick={(e) => {
@@ -1517,9 +1543,10 @@ export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
                       <Map className="w-3.5 h-3.5" />
                       <span>Bản đồ</span>
                     </button>
+                    )}
                   </div>
 
-                  {pitch.phone && (
+                  {canSeePhone && pitch.phone && (
                     <p className="text-[14px] text-slate-600 flex items-center gap-1.5">
                       <PhoneCall className="w-3.5 h-3.5 text-slate-500 shrink-0" />
                       <span>Liên hệ: <strong className="text-slate-800 font-mono">{pitch.phone}</strong></span>
@@ -1562,13 +1589,25 @@ export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
                 {/* Giá tiền & Nút đặt sân */}
                 <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-slate-200">
                   <div>
-                    <span className="text-[14px] text-slate-500 block">Giá thuê từ</span>
-                    <div className="flex items-baseline gap-1">
-                      <span className="text-lg font-bold text-[#0369a1] font-mono">
-                        {pitch.priceDiscounted.toLocaleString("vi-VN")}đ
-                      </span>
-                      <span className="text-[14px] text-slate-600">/giờ</span>
-                    </div>
+                    {canSeePrice ? (
+                      <>
+                        <span className="text-[14px] text-slate-500 block">Giá thuê từ</span>
+                        <div className="flex items-baseline gap-1">
+                          <span className="text-lg font-bold text-[#0369a1] font-mono">
+                            {pitch.priceDiscounted.toLocaleString("vi-VN")}đ
+                          </span>
+                          <span className="text-[14px] text-slate-600">/giờ</span>
+                        </div>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => onOpenAuth?.("login", "PLAYER")}
+                        className="text-[14px] font-bold text-[#0369a1] hover:underline cursor-pointer"
+                      >
+                        Đăng nhập để xem giá thuê sân
+                      </button>
+                    )}
                   </div>
 
                   <button

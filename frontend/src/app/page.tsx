@@ -41,6 +41,7 @@ export default function Home() {
   const getDefaultHomeTab = (role?: string) => {
     if (role === "OWNER") return "admin";
     if (role === "ORGANIZER") return "organizer";
+    if (role === "PLAYER") return config.roles.PLAYER.defaultTab || "home";
     return "home"; // Landing Page là trang bắt đầu mặc định!
   };
 

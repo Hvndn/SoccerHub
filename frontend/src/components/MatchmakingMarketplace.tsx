@@ -37,6 +37,7 @@ import { getFavoritePitchIds, subscribeFavorites } from "@/lib/favoritePitchServ
 import { getEloRankInfo } from "@/lib/eloUtils";
 import CommunityChat from "@/components/CommunityChat";
 import FormDots from "./FormDots";
+import { useSiteConfig } from "@/components/SiteConfigContext";
 
 interface MatchmakingMarketplaceProps {
   user?: any;
@@ -103,6 +104,10 @@ export default function MatchmakingMarketplace({
   onCreateMatch,
   onOpenAuth,
 }: MatchmakingMarketplaceProps) {
+  const { config } = useSiteConfig();
+  const canCreateMatch = config.roles.PLAYER.canCreateMatch;
+  const canAcceptMatch = config.roles.PLAYER.canAcceptMatch;
+  const showMatchmakingElo = config.microUi.showMatchmakingElo;
   const [activeTab, setActiveTab] = useState<"open" | "matched" | "my_posts">("open");
   const [favoriteIds, setFavoriteIds] = useState<number[]>([]);
   const [onlyFavoritePitches, setOnlyFavoritePitches] = useState(false);
@@ -845,6 +850,8 @@ export default function MatchmakingMarketplace({
             </p>
           </div>
           <div className="grid grid-cols-2 gap-2 w-full sm:w-auto sm:flex sm:items-center shrink-0">
+            {canCreateMatch && (
+            <>
             <button
               type="button"
               onClick={() => {
@@ -887,6 +894,8 @@ export default function MatchmakingMarketplace({
                 )}
               </span>
             </button>
+            </>
+            )}
           </div>
         </div>
 
@@ -1646,11 +1655,13 @@ export default function MatchmakingMarketplace({
                                 {pitchLabel(post.pitchType)}
                               </span>
                               {/* ELO Rating & Rank (Mục 3) */}
+                              {showMatchmakingElo && (
                               <span className={`px-2.5 py-0.5 rounded border text-[13px] font-bold inline-flex items-center gap-1 ${postRank.badgeClass}`}>
                                 <span>{postRank.badge}</span>
                                 <span>{postElo} ELO</span>
                                 <span className="text-[12px] opacity-75 font-semibold">• {postRank.name}</span>
                               </span>
+                              )}
                               {/* Kèo mời đích danh (Mục 5) */}
                               {Boolean(post.isDirectInvite && post.invitedContact) && (
                                 <span className="px-2.5 py-0.5 rounded bg-indigo-50 text-indigo-800 border border-indigo-200 font-bold text-[13px] flex items-center gap-1">
@@ -1930,7 +1941,7 @@ export default function MatchmakingMarketplace({
                           <span className="px-3.5 py-1.5 rounded-md bg-slate-100 text-slate-600 font-bold text-[13px] border border-slate-200">
                             Kèo do bạn tạo
                           </span>
-                        ) : (
+                        ) : canAcceptMatch ? (
                           <button
                             type="button"
                             onClick={() => {
@@ -1949,6 +1960,10 @@ export default function MatchmakingMarketplace({
                             {!user ? <Lock className="w-4 h-4" /> : isSos ? <UserCheck className="w-4 h-4" /> : <Zap className="w-4 h-4" />}
                             <span>{isSos ? "Nhận Chân Ngay" : "Nhận Kèo"}</span>
                           </button>
+                        ) : (
+                          <span className="px-3 py-1.5 rounded-md bg-slate-100 text-slate-500 font-semibold text-[13px] border border-slate-200">
+                            Đang tạm khoá nhận kèo
+                          </span>
                         )}
                       </div>
                     )}

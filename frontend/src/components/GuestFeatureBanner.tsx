@@ -2,6 +2,7 @@
 
 import React from "react";
 import { LogIn, Sparkles } from "lucide-react";
+import { useSiteConfig } from "@/components/SiteConfigContext";
 
 interface GuestFeatureBannerProps {
   currentTab?: string;
@@ -12,10 +13,15 @@ export default function GuestFeatureBanner({
   currentTab = "booking",
   onOpenAuth,
 }: GuestFeatureBannerProps) {
+  const { config } = useSiteConfig();
   const getMessage = () => {
+    const customTitle = config.roles.GUEST.guestBannerTitle?.trim();
+    if (customTitle && currentTab === "booking") {
+      return customTitle;
+    }
     switch (currentTab) {
       case "booking":
-        return "Chế độ xem thử: Đăng nhập để cọc sân và giữ chỗ.";
+        return customTitle || "Chế độ xem thử: Đăng nhập để cọc sân và giữ chỗ.";
       case "matchmaking":
         return "Chế độ xem thử: Đăng nhập để đăng bài và nhận kèo.";
       case "tournaments":
@@ -23,7 +29,7 @@ export default function GuestFeatureBanner({
       case "community":
         return "Chế độ xem thử: Đăng nhập để bình luận và nhắn tin.";
       default:
-        return "Chế độ xem thử: Đăng nhập để dùng đầy đủ tính năng.";
+        return customTitle || "Chế độ xem thử: Đăng nhập để dùng đầy đủ tính năng.";
     }
   };
 
@@ -43,14 +49,14 @@ export default function GuestFeatureBanner({
           className="px-3 py-1 rounded-md bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[13px] flex items-center gap-1.5 transition-colors cursor-pointer"
         >
           <LogIn className="w-3.5 h-3.5" />
-          <span>Đăng Nhập</span>
+          <span>{config.microUi.loginBtnText || "Đăng Nhập"}</span>
         </button>
         <button
           type="button"
           onClick={() => onOpenAuth("register", "PLAYER")}
           className="text-[13px] font-semibold text-sky-800 hover:text-sky-950 px-2 py-1 cursor-pointer"
         >
-          Đăng Ký
+          {config.microUi.registerBtnText || "Đăng Ký"}
         </button>
       </div>
     </div>
