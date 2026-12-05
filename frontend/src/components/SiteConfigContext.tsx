@@ -57,6 +57,9 @@ export function SiteConfigProvider({ children }: { children: React.ReactNode }) 
       "--tz-font-base",
       cfg.theme.fontSizeScale || "14px"
     );
+    if (cfg.microUi?.browserTabTitle?.trim()) {
+      document.title = cfg.microUi.browserTabTitle.trim();
+    }
   }, []);
 
   const refreshSiteConfig = useCallback(async () => {

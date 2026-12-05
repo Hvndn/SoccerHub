@@ -852,6 +852,7 @@ export default function MatchmakingMarketplace({
           <div className="grid grid-cols-2 gap-2 w-full sm:w-auto sm:flex sm:items-center shrink-0">
             {canCreateMatch && (
             <>
+            {config.microUi.showMatchmakingSosBtn && (
             <button
               type="button"
               onClick={() => {
@@ -869,6 +870,7 @@ export default function MatchmakingMarketplace({
               <span>🚨 Báo SOS</span>
               <span className="hidden sm:inline">Thiếu Chân</span>
             </button>
+            )}
             <button
               type="button"
               onClick={() => {
@@ -1927,6 +1929,7 @@ export default function MatchmakingMarketplace({
                           <span className="text-[13px] text-slate-500">
                             {isSos ? `Đang thiếu ${neededSlots} người` : "Sẵn sàng ghép đội ngay"}
                           </span>
+                          {config.microUi.showMatchmakingZaloBtn && (
                           <button
                             type="button"
                             onClick={() => handleShareZalo(post)}
@@ -1936,6 +1939,7 @@ export default function MatchmakingMarketplace({
                             <Copy className="w-3.5 h-3.5 text-[#0369a1]" />
                             <span>Rủ Zalo</span>
                           </button>
+                          )}
                         </div>
                         {Boolean(user?.phone && post.captainPhone && user.phone.trim() === post.captainPhone.trim()) ? (
                           <span className="px-3.5 py-1.5 rounded-md bg-slate-100 text-slate-600 font-bold text-[13px] border border-slate-200">
@@ -2038,6 +2042,7 @@ export default function MatchmakingMarketplace({
                           </span>
                         </div>
 
+                        {config.microUi.showMatchmakingZaloBtn && (
                         <button
                           type="button"
                           onClick={() => handleShareZalo(post)}
@@ -2047,6 +2052,7 @@ export default function MatchmakingMarketplace({
                           <Copy className="w-3.5 h-3.5 text-[#0369a1]" />
                           <span>Rủ Zalo</span>
                         </button>
+                        )}
                       </div>
 
                       <div>

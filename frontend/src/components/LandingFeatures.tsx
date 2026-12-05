@@ -389,7 +389,7 @@ export default function LandingFeatures({ onExplore, onNavigateTab }: LandingFea
                           </span>
                           <span className="flex items-center gap-1">
                             <QrCode className="w-3.5 h-3.5 text-emerald-600" />
-                            <span>Giữ ca VietQR</span>
+                            <span>{config.microUi.pitchQuickCommitText || "Giữ ca VietQR"}</span>
                           </span>
                         </div>
                       </div>

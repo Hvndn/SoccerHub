@@ -752,17 +752,19 @@ export const TournamentLeaderboard: React.FC<TournamentLeaderboardProps> = ({
                       <div className="space-y-3">
                         {/* Hình thức đăng ký & Đơn vị tổ chức */}
                         <div className="flex items-center justify-between gap-2">
-                          {t.joinMode === "INVITE_ONLY" ? (
-                            <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-300 font-bold text-[13px] inline-flex items-center gap-1">
-                              <Lock className="w-3 h-3" />
-                              Mời qua email
-                            </span>
-                          ) : (
-                            <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold text-[13px] inline-flex items-center gap-1">
-                              <Unlock className="w-3 h-3" />
-                              Đăng ký tự do
-                            </span>
-                          )}
+                          {siteConfig.microUi.showTournamentJoinMode ? (
+                            t.joinMode === "INVITE_ONLY" ? (
+                              <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-300 font-bold text-[13px] inline-flex items-center gap-1">
+                                <Lock className="w-3 h-3" />
+                                Mời qua email
+                              </span>
+                            ) : (
+                              <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold text-[13px] inline-flex items-center gap-1">
+                                <Unlock className="w-3 h-3" />
+                                Đăng ký tự do
+                              </span>
+                            )
+                          ) : <span />}
 
                           <span className="text-slate-400 group-hover:text-[#0369a1] shrink-0 flex items-center gap-1 text-[13px] font-semibold">
                             <span>Vào xem</span>
@@ -788,13 +790,16 @@ export const TournamentLeaderboard: React.FC<TournamentLeaderboardProps> = ({
                         </div>
 
                         {/* Thông số chi phí & giải thưởng */}
+                        {(siteConfig.microUi.showTournamentEntryFee || showTeamCount) && (
                         <div className="grid grid-cols-2 gap-2 p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-[13px]">
+                          {siteConfig.microUi.showTournamentEntryFee && (
                           <div>
                             <span className="text-slate-500 block">Lệ phí giải</span>
                             <strong className="text-slate-900 font-mono text-[14px]">
                               {formatMoney(t.entryFee)}
                             </strong>
                           </div>
+                          )}
                           {showTeamCount && (
                           <div>
                             <span className="text-slate-500 block">Tiến độ ghi danh</span>
@@ -804,9 +809,10 @@ export const TournamentLeaderboard: React.FC<TournamentLeaderboardProps> = ({
                           </div>
                           )}
                         </div>
+                        )}
 
                       {/* Danh sách đội đã đăng ký */}
-                      {t.teams && t.teams.length > 0 && (
+                      {siteConfig.microUi.showTournamentTeamList && t.teams && t.teams.length > 0 && (
                         <div className="text-[14px] space-y-1">
                           <span className="font-semibold text-slate-600 block">
                             Các đội đã ghi danh ({t.teams.length}):

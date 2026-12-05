@@ -57,8 +57,11 @@ export interface SiteConfigData {
     contactEmail: string;
   };
   microUi: {
+    browserTabTitle: string;
     loginBtnText: string;
     registerBtnText: string;
+    aiAssistantLabel: string;
+    aiAssistantPosition: "right" | "left";
     showNotificationBell: boolean;
     showChatBadge: boolean;
     showUserAvatar: boolean;
@@ -70,9 +73,26 @@ export interface SiteConfigData {
     showPitchAddress: boolean;
     showPitchPhone: boolean;
     showPitchMapBtn: boolean;
+    showPitchQuickSlots: boolean;
+    showPitchAmenities: boolean;
+    showPitchDistance: boolean;
+    showPitchAiTag: boolean;
+    pitchBookBtnText: string;
+    pitchQuickCommitText: string;
+    pitchesPerPage: 6 | 8 | 12;
+    heroAreaLabel: string;
+    heroTypeLabel: string;
+    heroTimeLabel: string;
+    showMatchmakingSosBtn: boolean;
+    showMatchmakingZaloBtn: boolean;
+    showMatchmakingElo: boolean;
     showTournamentPrize: boolean;
     showTournamentTeamCount: boolean;
-    showMatchmakingElo: boolean;
+    showTournamentTeamList: boolean;
+    showTournamentEntryFee: boolean;
+    showTournamentJoinMode: boolean;
+    showChatPrivateToggle: boolean;
+    showChatPinnedBar: boolean;
   };
   navbarLabels: {
     home: string;
@@ -239,8 +259,11 @@ export const DEFAULT_SITE_CONFIG: SiteConfigData = {
     contactEmail: "support@turfzone.vn",
   },
   microUi: {
+    browserTabTitle: "",
     loginBtnText: "Đăng Nhập",
     registerBtnText: "Đăng Ký",
+    aiAssistantLabel: "Hỗ trợ",
+    aiAssistantPosition: "right",
     showNotificationBell: true,
     showChatBadge: true,
     showUserAvatar: true,
@@ -252,9 +275,26 @@ export const DEFAULT_SITE_CONFIG: SiteConfigData = {
     showPitchAddress: true,
     showPitchPhone: true,
     showPitchMapBtn: true,
+    showPitchQuickSlots: true,
+    showPitchAmenities: true,
+    showPitchDistance: true,
+    showPitchAiTag: true,
+    pitchBookBtnText: "Chọn Ca Đặt Sân",
+    pitchQuickCommitText: "Giữ ca VietQR",
+    pitchesPerPage: 8,
+    heroAreaLabel: "Khu vực",
+    heroTypeLabel: "Mặt sân",
+    heroTimeLabel: "Khung giờ",
+    showMatchmakingSosBtn: true,
+    showMatchmakingZaloBtn: true,
+    showMatchmakingElo: true,
     showTournamentPrize: true,
     showTournamentTeamCount: true,
-    showMatchmakingElo: true,
+    showTournamentTeamList: true,
+    showTournamentEntryFee: true,
+    showTournamentJoinMode: true,
+    showChatPrivateToggle: true,
+    showChatPinnedBar: true,
   },
   navbarLabels: {
     home: "Trang chủ",

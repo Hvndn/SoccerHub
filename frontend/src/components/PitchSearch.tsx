@@ -88,6 +88,11 @@ export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
   const canSeeRating = config.microUi.showPitchRating && (!isGuest || config.roles.GUEST.canViewReviews);
   const canSeeAddress = config.microUi.showPitchAddress;
   const canSeeFavorite = config.microUi.showPitchFavorite;
+  const showQuickSlots = config.microUi.showPitchQuickSlots;
+  const showAmenities = config.microUi.showPitchAmenities;
+  const showDistance = config.microUi.showPitchDistance;
+  const showAiTag = config.microUi.showPitchAiTag;
+  const perPage = config.microUi.pitchesPerPage || 8;
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedSport, setSelectedSport] = useState("ALL");
   const [selectedDistrict, setSelectedDistrict] = useState("ALL");
@@ -617,11 +622,11 @@ export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
     setCurrentPage(1);
   }, [searchQuery, selectedSport, selectedDistrict, maxBudget, minRating, selectedTimeSlotFilter, onlyAvailableTonight, onlyFavorites]);
 
-  const totalPages = Math.ceil(filteredPitches.length / PITCHES_PER_PAGE) || 1;
+  const totalPages = Math.ceil(filteredPitches.length / perPage) || 1;
   const paginatedPitches = useMemo(() => {
-    const start = (currentPage - 1) * PITCHES_PER_PAGE;
-    return filteredPitches.slice(start, start + PITCHES_PER_PAGE);
-  }, [filteredPitches, currentPage]);
+    const start = (currentPage - 1) * perPage;
+    return filteredPitches.slice(start, start + perPage);
+  }, [filteredPitches, currentPage, perPage]);
 
   const resetFilters = () => {
     setSearchQuery("");
@@ -1370,7 +1375,7 @@ export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
                 <p className="text-[13px] text-slate-600 truncate flex items-center gap-1">
                   <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                   <span className="truncate">{pitch.address}</span>
-                  {typeof pitch.distanceKm === "number" && (
+                  {showDistance && typeof pitch.distanceKm === "number" && (
                     <span className="shrink-0 ml-1 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">
                       Cách {pitch.distanceKm.toFixed(1)} km
                     </span>
@@ -1511,7 +1516,7 @@ export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
                     ) : null}
                   </div>
 
-                  {aiResultsMap[String(pitch.id)] && (
+                  {showAiTag && aiResultsMap[String(pitch.id)] && (
                     <div className="inline-flex items-center gap-1.5 bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-300 text-amber-900 px-2.5 py-0.5 rounded-full text-[13px] font-bold shadow-2xs self-start">
                       <Sparkles className="w-3.5 h-3.5 text-amber-600 fill-amber-500 animate-pulse" />
                       <span>⭐ AI Khuyên Chọn • {aiResultsMap[String(pitch.id)].score}% phù hợp ({aiResultsMap[String(pitch.id)].distance} km)</span>
@@ -1525,7 +1530,7 @@ export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
                       <span className="truncate">{pitch.address}</span>
                     </p>
                     )}
-                    {typeof pitch.distanceKm === "number" && (
+                    {showDistance && typeof pitch.distanceKm === "number" && (
                       <span className="shrink-0 px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[13px] font-bold">
                         Cách {pitch.distanceKm.toFixed(1)} km
                       </span>
@@ -1553,7 +1558,7 @@ export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
                     </p>
                   )}
 
-                  {(pitch.amenities ?? []).length > 0 && (
+                  {showAmenities && (pitch.amenities ?? []).length > 0 && (
                     <div className="flex flex-wrap gap-1.5 pt-1">
                       {pitch.amenities.slice(0, 3).map((a: string) => (
                         <span
@@ -1568,6 +1573,7 @@ export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
                 </div>
 
                 {/* Khung giờ đặt nhanh */}
+                {showQuickSlots && (
                 <div className="space-y-1.5 pt-1">
                   <span className="text-[14px] font-semibold text-slate-600 block">
                     Ca sân trong ngày ({pitch.slotDurationMinutes} phút/ca):
@@ -1585,6 +1591,7 @@ export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
                     ))}
                   </div>
                 </div>
+                )}
 
                 {/* Giá tiền & Nút đặt sân */}
                 <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-slate-200">
@@ -1615,7 +1622,7 @@ export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
                     onClick={() => handleOpenPitch(pitch)}
                     className="px-4 py-2 rounded-md bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[14px] flex items-center gap-1 cursor-pointer"
                   >
-                    <span>Chọn Ca Đặt Sân</span>
+                    <span>{config.microUi.pitchBookBtnText || "Chọn Ca Đặt Sân"}</span>
                     <ChevronRight className="w-4 h-4" />
                   </button>
                 </div>

@@ -497,7 +497,7 @@ export default function CommunityChat({
       {mode === "public" && (
         <>
           {/* Tin ghim của kênh */}
-          {pinnedMsg && (
+          {siteConfig.microUi.showChatPinnedBar && pinnedMsg && (
             <div className="flex items-start gap-2 px-3 sm:px-4 py-2 bg-amber-50 border-b border-amber-200">
               <Pin className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
               <div className="min-w-0 flex-1">
@@ -569,6 +569,7 @@ export default function CommunityChat({
                   ))}
                 </select>
               </div>
+              {siteConfig.microUi.showChatPrivateToggle && (
               <div className="inline-flex items-center gap-1 p-0.5 rounded-lg bg-white border border-slate-200 shrink-0">
                 <button
                   type="button"
@@ -597,6 +598,7 @@ export default function CommunityChat({
                   <span>Riêng tư (Chủ sân thấy)</span>
                 </button>
               </div>
+              )}
             </div>
           )}
 

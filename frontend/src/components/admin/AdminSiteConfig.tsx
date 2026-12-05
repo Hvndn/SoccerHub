@@ -1453,6 +1453,267 @@ export default function AdminSiteConfig({
                   }))
                 }
               />
+              <ToggleRow
+                label="Hiện 4 Chip Khung Giờ Đặt Nhanh trên Thẻ Sân"
+                desc="Bật/tắt dải khung giờ nhanh ngay trên thẻ cụm sân."
+                checked={draft.microUi.showPitchQuickSlots}
+                onChange={(checked) =>
+                  setDraft((prev) => ({
+                    ...prev,
+                    microUi: { ...prev.microUi, showPitchQuickSlots: checked },
+                  }))
+                }
+              />
+              <ToggleRow
+                label="Hiện Nhãn Tiện Ích Sân (Wifi, Giữ xe...)"
+                desc="Hiển thị tối đa 3 tiện ích nổi bật trên thẻ sân."
+                checked={draft.microUi.showPitchAmenities}
+                onChange={(checked) =>
+                  setDraft((prev) => ({
+                    ...prev,
+                    microUi: { ...prev.microUi, showPitchAmenities: checked },
+                  }))
+                }
+              />
+              <ToggleRow
+                label="Hiện Khoảng Cách GPS (Cách X km)"
+                desc="Hiển thị khoảng cách từ vị trí người dùng tới sân."
+                checked={draft.microUi.showPitchDistance}
+                onChange={(checked) =>
+                  setDraft((prev) => ({
+                    ...prev,
+                    microUi: { ...prev.microUi, showPitchDistance: checked },
+                  }))
+                }
+              />
+              <ToggleRow
+                label="Hiện Nhãn Gợi Ý 'AI Khuyên Chọn' trên Sân"
+                desc="Bật/tắt badge chấm điểm phù hợp của AI."
+                checked={draft.microUi.showPitchAiTag}
+                onChange={(checked) =>
+                  setDraft((prev) => ({
+                    ...prev,
+                    microUi: { ...prev.microUi, showPitchAiTag: checked },
+                  }))
+                }
+              />
+              <ToggleRow
+                label="Hiện Nút 'Báo SOS Thiếu Chân' ở Chợ Kèo"
+                desc="Tắt nếu chỉ muốn giữ nút Đăng Kèo Giao Lưu tiêu chuẩn."
+                checked={draft.microUi.showMatchmakingSosBtn}
+                onChange={(checked) =>
+                  setDraft((prev) => ({
+                    ...prev,
+                    microUi: { ...prev.microUi, showMatchmakingSosBtn: checked },
+                  }))
+                }
+              />
+              <ToggleRow
+                label="Hiện Nút Chia Sẻ 'Rủ Zalo' trên Thẻ Kèo"
+                desc="Bật/tắt nút sao chép lời mời kèo gửi Zalo."
+                checked={draft.microUi.showMatchmakingZaloBtn}
+                onChange={(checked) =>
+                  setDraft((prev) => ({
+                    ...prev,
+                    microUi: { ...prev.microUi, showMatchmakingZaloBtn: checked },
+                  }))
+                }
+              />
+              <ToggleRow
+                label="Hiện Danh Sách Tên Đội Đã Ghi Danh trên Thẻ Giải"
+                desc="Hiển thị các badge tên đội tham gia ngay ngoài danh sách giải."
+                checked={draft.microUi.showTournamentTeamList}
+                onChange={(checked) =>
+                  setDraft((prev) => ({
+                    ...prev,
+                    microUi: { ...prev.microUi, showTournamentTeamList: checked },
+                  }))
+                }
+              />
+              <ToggleRow
+                label="Hiện Lệ Phí Giải & Hình Thức Đăng Ký"
+                desc="Hiển thị ô Lệ phí giải và nhãn Đăng ký tự do / Mời qua email."
+                checked={draft.microUi.showTournamentEntryFee}
+                onChange={(checked) =>
+                  setDraft((prev) => ({
+                    ...prev,
+                    microUi: {
+                      ...prev.microUi,
+                      showTournamentEntryFee: checked,
+                      showTournamentJoinMode: checked,
+                    },
+                  }))
+                }
+              />
+              <ToggleRow
+                label="Hiện Chế Độ Nhắn 'Riêng Tư (Chủ sân thấy)'"
+                desc="Cho phép bật/tắt tuỳ chọn nhắn riêng với chủ sân trong phòng chat."
+                checked={draft.microUi.showChatPrivateToggle}
+                onChange={(checked) =>
+                  setDraft((prev) => ({
+                    ...prev,
+                    microUi: { ...prev.microUi, showChatPrivateToggle: checked },
+                  }))
+                }
+              />
+              <ToggleRow
+                label="Hiện Thanh Tin Nhắn Đã Ghim trong Phòng Chat"
+                desc="Bật/tắt banner tin ghim ở đầu phòng thảo luận."
+                checked={draft.microUi.showChatPinnedBar}
+                onChange={(checked) =>
+                  setDraft((prev) => ({
+                    ...prev,
+                    microUi: { ...prev.microUi, showChatPinnedBar: checked },
+                  }))
+                }
+              />
+            </div>
+          </ConfigCard>
+
+          <ConfigCard
+            title="Tuỳ Chỉnh Câu Chữ Nhỏ, Phân Trang & Trợ Lý AI"
+            subtitle="Đổi nhãn tiêu đề tab trình duyệt, nhãn các ô tìm kiếm, chữ nút đặt sân và nút Hỗ trợ AI."
+            icon={<SlidersHorizontal className="w-5 h-5" />}
+          >
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label className={labelCls}>Tiêu đề Tab Trình Duyệt (để trống = mặc định)</label>
+                <input
+                  type="text"
+                  placeholder="VD: Turfzone - Đặt Sân Bóng Đà Nẵng"
+                  className={inputCls}
+                  value={draft.microUi.browserTabTitle}
+                  onChange={(e) =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      microUi: { ...prev.microUi, browserTabTitle: e.target.value },
+                    }))
+                  }
+                />
+              </div>
+              <div>
+                <label className={labelCls}>Chữ nút Đặt Sân trên Thẻ Sân</label>
+                <input
+                  type="text"
+                  className={inputCls}
+                  value={draft.microUi.pitchBookBtnText}
+                  onChange={(e) =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      microUi: { ...prev.microUi, pitchBookBtnText: e.target.value },
+                    }))
+                  }
+                />
+              </div>
+              <div>
+                <label className={labelCls}>Số cụm sân mỗi trang (Đặt sân)</label>
+                <select
+                  className={inputCls}
+                  value={draft.microUi.pitchesPerPage}
+                  onChange={(e) =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      microUi: {
+                        ...prev.microUi,
+                        pitchesPerPage: Number(e.target.value) as 6 | 8 | 12,
+                      },
+                    }))
+                  }
+                >
+                  <option value={6}>6 sân / trang</option>
+                  <option value={8}>8 sân / trang (Mặc định)</option>
+                  <option value={12}>12 sân / trang</option>
+                </select>
+              </div>
+              <div>
+                <label className={labelCls}>Chữ nút Trợ Lý AI nổi</label>
+                <input
+                  type="text"
+                  className={inputCls}
+                  value={draft.microUi.aiAssistantLabel}
+                  onChange={(e) =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      microUi: { ...prev.microUi, aiAssistantLabel: e.target.value },
+                    }))
+                  }
+                />
+              </div>
+              <div>
+                <label className={labelCls}>Vị trí nút Trợ Lý AI nổi</label>
+                <select
+                  className={inputCls}
+                  value={draft.microUi.aiAssistantPosition}
+                  onChange={(e) =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      microUi: {
+                        ...prev.microUi,
+                        aiAssistantPosition: e.target.value as "right" | "left",
+                      },
+                    }))
+                  }
+                >
+                  <option value="right">Góc dưới bên phải</option>
+                  <option value="left">Góc dưới bên trái</option>
+                </select>
+              </div>
+              <div>
+                <label className={labelCls}>Nhãn cam kết trên Thẻ Sân</label>
+                <input
+                  type="text"
+                  className={inputCls}
+                  value={draft.microUi.pitchQuickCommitText}
+                  onChange={(e) =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      microUi: { ...prev.microUi, pitchQuickCommitText: e.target.value },
+                    }))
+                  }
+                />
+              </div>
+              <div>
+                <label className={labelCls}>Nhãn ô 1 Hero (Khu vực)</label>
+                <input
+                  type="text"
+                  className={inputCls}
+                  value={draft.microUi.heroAreaLabel}
+                  onChange={(e) =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      microUi: { ...prev.microUi, heroAreaLabel: e.target.value },
+                    }))
+                  }
+                />
+              </div>
+              <div>
+                <label className={labelCls}>Nhãn ô 2 Hero (Mặt sân)</label>
+                <input
+                  type="text"
+                  className={inputCls}
+                  value={draft.microUi.heroTypeLabel}
+                  onChange={(e) =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      microUi: { ...prev.microUi, heroTypeLabel: e.target.value },
+                    }))
+                  }
+                />
+              </div>
+              <div>
+                <label className={labelCls}>Nhãn ô 3 Hero (Khung giờ)</label>
+                <input
+                  type="text"
+                  className={inputCls}
+                  value={draft.microUi.heroTimeLabel}
+                  onChange={(e) =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      microUi: { ...prev.microUi, heroTimeLabel: e.target.value },
+                    }))
+                  }
+                />
+              </div>
             </div>
           </ConfigCard>
         </div>

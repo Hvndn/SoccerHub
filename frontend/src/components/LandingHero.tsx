@@ -304,7 +304,7 @@ export default function LandingHero({ onOpenAuth, onNavigateTab }: LandingHeroPr
             {config.hero.showQuickSearch && (
             <div className="bg-slate-50/90 rounded-2xl p-2.5 sm:p-3 border border-slate-200/90 shadow-2xs grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
               <div className="sm:col-span-4 px-3 py-1 border-b sm:border-b-0 sm:border-r border-slate-200">
-                <label htmlFor="quick-city" className="block text-[11px] font-bold text-slate-500 tracking-wide">KHU VỰC</label>
+                <label htmlFor="quick-city" className="block text-[11px] font-bold text-slate-500 tracking-wide">{config.microUi.heroAreaLabel || "Khu vực"}</label>
                 <select
                   id="quick-city"
                   value={city}
@@ -319,7 +319,7 @@ export default function LandingHero({ onOpenAuth, onNavigateTab }: LandingHeroPr
                 </select>
               </div>
               <div className="sm:col-span-3 px-3 py-1 border-b sm:border-b-0 sm:border-r border-slate-200">
-                <label htmlFor="quick-type" className="block text-[11px] font-bold text-slate-500 tracking-wide">MẶT SÂN</label>
+                <label htmlFor="quick-type" className="block text-[11px] font-bold text-slate-500 tracking-wide">{config.microUi.heroTypeLabel || "Mặt sân"}</label>
                 <select
                   id="quick-type"
                   value={pitchType}
@@ -332,7 +332,7 @@ export default function LandingHero({ onOpenAuth, onNavigateTab }: LandingHeroPr
                 </select>
               </div>
               <div className="sm:col-span-3 px-3 py-1">
-                <label htmlFor="quick-time" className="block text-[11px] font-bold text-slate-500 tracking-wide">KHUNG GIỜ</label>
+                <label htmlFor="quick-time" className="block text-[11px] font-bold text-slate-500 tracking-wide">{config.microUi.heroTimeLabel || "Khung giờ"}</label>
                 <select
                   id="quick-time"
                   value={timeSlot}
