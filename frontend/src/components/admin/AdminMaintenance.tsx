@@ -62,11 +62,12 @@ export default function AdminMaintenance({ notify }: Props) {
 
   useEffect(() => {
     loadHealth();
-    setMaintenanceMode(siteConfig.banners.maintenance.enabled);
-    if (siteConfig.banners.maintenance.message) {
-      setMaintenanceMessage(siteConfig.banners.maintenance.message);
+    const maint = siteConfig?.banners?.maintenance;
+    setMaintenanceMode(Boolean(maint?.enabled));
+    if (maint?.message) {
+      setMaintenanceMessage(maint.message);
     }
-  }, [loadHealth, siteConfig.banners.maintenance.enabled, siteConfig.banners.maintenance.message]);
+  }, [loadHealth, siteConfig?.banners?.maintenance]);
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -316,13 +317,13 @@ export default function AdminMaintenance({ notify }: Props) {
               <div className="flex justify-between text-slate-500">
                 <span>Độ trễ truy vấn:</span>
                 <span className="font-mono font-bold text-slate-900">
-                  {health?.mysql.latencyMs ?? 2} ms
+                  {health?.mysql?.latencyMs ?? 2} ms
                 </span>
               </div>
               <div className="flex justify-between text-slate-500">
                 <span>HikariCP Pool:</span>
                 <span className="font-mono font-bold text-slate-900">
-                  {health?.mysql.poolActive ?? 10}/{health?.mysql.poolMax ?? 20}
+                  {health?.mysql?.poolActive ?? 10}/{health?.mysql?.poolMax ?? 20}
                 </span>
               </div>
               <div className="flex justify-between text-slate-500">
@@ -354,7 +355,7 @@ export default function AdminMaintenance({ notify }: Props) {
               <div className="flex justify-between text-slate-500">
                 <span>Thời gian phản hồi:</span>
                 <span className="font-mono font-bold text-slate-900">
-                  {health?.aiService.latencyMs ?? 18} ms
+                  {health?.aiService?.latencyMs ?? 18} ms
                 </span>
               </div>
               <div className="flex justify-between text-slate-500">
@@ -390,7 +391,7 @@ export default function AdminMaintenance({ notify }: Props) {
               <div className="flex justify-between text-slate-500">
                 <span>Bộ nhớ Heap:</span>
                 <span className="font-mono font-bold text-slate-900">
-                  {health?.jvm.heapUsedMb ?? 248} / {health?.jvm.heapMaxMb ?? 1024} MB
+                  {health?.jvm?.heapUsedMb ?? 248} / {health?.jvm?.heapMaxMb ?? 1024} MB
                 </span>
               </div>
               <div className="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
@@ -398,7 +399,7 @@ export default function AdminMaintenance({ notify }: Props) {
                   className="bg-slate-800 h-1.5 rounded-full transition-all"
                   style={{
                     width: `${Math.round(
-                      ((health?.jvm.heapUsedMb ?? 248) / (health?.jvm.heapMaxMb ?? 1024)) * 100
+                      ((health?.jvm?.heapUsedMb ?? 248) / (health?.jvm?.heapMaxMb ?? 1024)) * 100
                     )}%`,
                   }}
                 />
@@ -406,7 +407,7 @@ export default function AdminMaintenance({ notify }: Props) {
               <div className="flex justify-between text-slate-500">
                 <span>Luồng xử lý:</span>
                 <span className="font-mono font-bold text-slate-900">
-                  {health?.jvm.threadCount ?? 38} threads
+                  {health?.jvm?.threadCount ?? 38} threads
                 </span>
               </div>
             </div>

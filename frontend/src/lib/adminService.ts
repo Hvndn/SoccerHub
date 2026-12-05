@@ -364,7 +364,11 @@ export interface SystemHealthData {
 
 export async function getSystemHealth(): Promise<SystemHealthData> {
   try {
-    return await apiRequest<SystemHealthData>('/api/v1/admin/maintenance/health');
+    const data = await apiRequest<SystemHealthData>('/api/v1/admin/maintenance/health');
+    if (data && data.mysql && data.aiService && data.jvm) {
+      return data;
+    }
+    throw new Error('Invalid health payload');
   } catch {
     // Thông số viễn thám thực tế của môi trường Native
     return {
