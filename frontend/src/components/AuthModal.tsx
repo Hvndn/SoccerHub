@@ -16,6 +16,7 @@ import {
  User,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { apiRequest } from "@/lib/api";
 import GoogleLoginButton from "@/components/GoogleLoginButton";
 import { markPlayerSetupPending } from "@/components/PlayerSetup";
 
@@ -95,6 +96,16 @@ export default function AuthModal({
  const [errorMsg, setErrorMsg] = useState<string | null>(null);
  const [isSubmitting, setIsSubmitting] = useState(false);
 
+ // Forgot password inline states
+ const [forgotOpen, setForgotOpen] = useState(false);
+ const [forgotStep, setForgotStep] = useState<1 | 2>(1);
+ const [forgotEmail, setForgotEmail] = useState("");
+ const [forgotOtp, setForgotOtp] = useState("");
+ const [forgotNewPassword, setForgotNewPassword] = useState("");
+ const [forgotBusy, setForgotBusy] = useState(false);
+ const [forgotNotice, setForgotNotice] = useState<string | null>(null);
+ const [forgotDevOtp, setForgotDevOtp] = useState<string | null>(null);
+
  const cardRef = useRef<HTMLDivElement>(null);
 
  useEffect(() => {
@@ -106,8 +117,75 @@ export default function AuthModal({
       setIdentifier("");
       setPassword("");
       setCapsOn(false);
+      setForgotOpen(false);
+      setForgotStep(1);
+      setForgotEmail("");
+      setForgotOtp("");
+      setForgotNewPassword("");
+      setForgotNotice(null);
+      setForgotDevOtp(null);
     }
   }, [isOpen, initialMode, initialRole]);
+
+  const handleSendForgotOtp = async () => {
+    const emailClean = forgotEmail.trim().toLowerCase();
+    if (!emailClean || !emailClean.includes("@")) {
+      setErrorMsg("Vui lòng nhập email hợp lệ để nhận mã OTP.");
+      return;
+    }
+    setErrorMsg(null);
+    setForgotNotice(null);
+    setForgotBusy(true);
+    try {
+      const res = await apiRequest<any>("/api/v1/auth/forgot-password", {
+        method: "POST",
+        body: JSON.stringify({ email: emailClean }),
+      });
+      setForgotStep(2);
+      setForgotNotice(res?.message || "Đã gửi mã OTP 6 số tới email của bạn.");
+      setForgotDevOtp(res?.devOtp ? String(res.devOtp) : null);
+    } catch (err: any) {
+      setErrorMsg(err?.message || "Không thể gửi mã OTP lúc này.");
+    } finally {
+      setForgotBusy(false);
+    }
+  };
+
+  const handleResetPasswordSubmit = async () => {
+    const emailClean = forgotEmail.trim().toLowerCase();
+    if (!forgotOtp.trim()) {
+      setErrorMsg("Vui lòng nhập mã OTP 6 số.");
+      return;
+    }
+    if (forgotNewPassword.length < 6) {
+      setErrorMsg("Mật khẩu mới phải có ít nhất 6 ký tự.");
+      return;
+    }
+    setErrorMsg(null);
+    setForgotBusy(true);
+    try {
+      const res = await apiRequest<any>("/api/v1/auth/reset-password", {
+        method: "POST",
+        body: JSON.stringify({
+          email: emailClean,
+          otp: forgotOtp.trim(),
+          newPassword: forgotNewPassword,
+        }),
+      });
+      setForgotOpen(false);
+      setForgotStep(1);
+      setForgotOtp("");
+      setForgotNewPassword("");
+      setForgotDevOtp(null);
+      setIdentifier(emailClean);
+      setPassword("");
+      setForgotNotice(res?.message || "Đặt lại mật khẩu thành công! Hãy đăng nhập bằng mật khẩu mới.");
+    } catch (err: any) {
+      setErrorMsg(err?.message || "Mã OTP không đúng hoặc đã hết hạn.");
+    } finally {
+      setForgotBusy(false);
+    }
+  };
 
  // ESC + focus-trap + khóa scroll nền + trả focus khi đóng
  useEffect(() => {
@@ -408,6 +486,111 @@ export default function AuthModal({
 
  {mode === "login" ? (
  <form onSubmit={handleLogin} className="mt-2.5 space-y-2.5" noValidate={false}>
+ {forgotNotice && !forgotOpen && (
+   <div className="flex items-start gap-2 px-3 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[13px] font-semibold">
+     <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-600" />
+     <span>{forgotNotice}</span>
+   </div>
+ )}
+
+ {forgotOpen ? (
+   <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+     <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-200">
+       <span className="text-[14px] font-bold text-slate-900">
+         Khôi phục mật khẩu
+       </span>
+       <button
+         type="button"
+         onClick={() => {
+           setForgotOpen(false);
+           setErrorMsg(null);
+         }}
+         className="text-[13px] font-bold text-[#0369a1] hover:underline cursor-pointer"
+       >
+         Quay lại đăng nhập
+       </button>
+     </div>
+
+     {forgotNotice && (
+       <p className="text-[13px] text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2 font-semibold">
+         {forgotNotice}
+       </p>
+     )}
+
+     {forgotDevOtp && (
+       <p className="text-[13px] text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 font-mono font-bold">
+         Mã OTP kiểm thử (chưa bật SMTP): {forgotDevOtp}
+       </p>
+     )}
+
+     {forgotStep === 1 ? (
+       <div className="space-y-2.5">
+         <div>
+           <label htmlFor="forgot-email" className={labelCls}>Email tài khoản</label>
+           <input
+             id="forgot-email"
+             type="email"
+             value={forgotEmail}
+             onChange={(e) => setForgotEmail(e.target.value)}
+             placeholder="vidu@Turfzone.vn"
+             className={inputCls}
+           />
+         </div>
+         <button
+           type="button"
+           disabled={forgotBusy}
+           onClick={handleSendForgotOtp}
+           className="w-full py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[14px] cursor-pointer disabled:opacity-60"
+         >
+           {forgotBusy ? "Đang gửi OTP..." : "Gửi mã OTP qua Email"}
+         </button>
+       </div>
+     ) : (
+       <div className="space-y-2.5">
+         <div>
+           <label htmlFor="forgot-otp" className={labelCls}>Mã OTP 6 số</label>
+           <input
+             id="forgot-otp"
+             type="text"
+             value={forgotOtp}
+             onChange={(e) => setForgotOtp(e.target.value)}
+             placeholder="Nhập 6 chữ số OTP..."
+             className={`${inputCls} font-mono`}
+           />
+         </div>
+         <div>
+           <label htmlFor="forgot-newpw" className={labelCls}>Mật khẩu mới</label>
+           <input
+             id="forgot-newpw"
+             type="password"
+             value={forgotNewPassword}
+             onChange={(e) => setForgotNewPassword(e.target.value)}
+             placeholder="Tối thiểu 6 ký tự..."
+             className={inputCls}
+           />
+         </div>
+         <div className="flex gap-2">
+           <button
+             type="button"
+             onClick={() => setForgotStep(1)}
+             className="px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-700 font-bold text-[13px] cursor-pointer"
+           >
+             Gửi lại OTP
+           </button>
+           <button
+             type="button"
+             disabled={forgotBusy}
+             onClick={handleResetPasswordSubmit}
+             className="flex-1 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[14px] cursor-pointer disabled:opacity-60"
+           >
+             {forgotBusy ? "Đang cập nhật..." : "Đặt lại mật khẩu"}
+           </button>
+         </div>
+       </div>
+     )}
+   </div>
+ ) : (
+ <>
  <div>
  <label htmlFor="auth-identifier" className={labelCls}>Email hoặc số điện thoại</label>
  <input
@@ -422,7 +605,23 @@ export default function AuthModal({
  />
  </div>
  <div>
- <label htmlFor="auth-password" className={labelCls}>Mật khẩu</label>
+ <div className="flex items-center justify-between mb-1">
+   <label htmlFor="auth-password" className="text-[13px] font-bold text-slate-700">Mật khẩu</label>
+   <button
+     type="button"
+     onClick={() => {
+       setForgotOpen(true);
+       setForgotStep(1);
+       setForgotEmail(identifier.includes("@") ? identifier : "");
+       setForgotNotice(null);
+       setForgotDevOtp(null);
+       setErrorMsg(null);
+     }}
+     className="text-[13px] font-bold text-[#0369a1] hover:underline cursor-pointer"
+   >
+     Quên mật khẩu?
+   </button>
+ </div>
  <div className="relative">
  <input
  id="auth-password"
@@ -465,6 +664,8 @@ export default function AuthModal({
  <span>Đăng nhập</span>
  )}
  </button>
+ </>
+ )}
 
  {/* Google Sign-In */}
  <div className="mt-4 pt-4 border-t border-slate-100">

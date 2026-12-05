@@ -38,12 +38,12 @@ export default function AdminOverview({ notify }: { notify: (type: "ok" | "err",
 
  const kpis = data
  ? [
- { label: "Người dùng", value: data.totalUsers, icon: <Users className="w-5 h-5" />, tone: "bg-slate-100 text-slate-700 " },
- { label: "Cụm sân", value: data.totalPitches, icon: <MapPin className="w-5 h-5" />, tone: "bg-slate-100 text-slate-700 " },
- { label: "Giải đấu (mở)", value: data.openTournaments, suffix: `/${data.totalTournaments}`, icon: <Trophy className="w-5 h-5" />, tone: "bg-slate-100 text-slate-700 " },
- { label: "Đơn đặt sân", value: data.totalBookings, icon: <Ticket className="w-5 h-5" />, tone: "bg-slate-100 text-slate-700 " },
- { label: "Tin chợ kèo", value: data.totalMatchmakingPosts, icon: <MessagesSquare className="w-5 h-5" />, tone: "bg-slate-100 text-slate-700 " },
- { label: "Cọc thu (đ)", value: data.totalRevenue, money: true, icon: <Wallet className="w-5 h-5" />, tone: "bg-slate-100 text-slate-700 " },
+ { label: "Người dùng", value: Number(data.totalUsers ?? 0), icon: <Users className="w-5 h-5" />, tone: "bg-slate-100 text-slate-700 " },
+ { label: "Cụm sân", value: Number(data.totalPitches ?? 0), icon: <MapPin className="w-5 h-5" />, tone: "bg-slate-100 text-slate-700 " },
+ { label: "Giải đấu (mở)", value: Number(data.openTournaments ?? 0), suffix: `/${Number(data.totalTournaments ?? 0)}`, icon: <Trophy className="w-5 h-5" />, tone: "bg-slate-100 text-slate-700 " },
+ { label: "Đơn đặt sân", value: Number(data.totalBookings ?? 0), icon: <Ticket className="w-5 h-5" />, tone: "bg-slate-100 text-slate-700 " },
+ { label: "Tin chợ kèo", value: Number(data.totalMatchmakingPosts ?? 0), icon: <MessagesSquare className="w-5 h-5" />, tone: "bg-slate-100 text-slate-700 " },
+ { label: "Cọc thu (đ)", value: Number(data.totalRevenue ?? 0), money: true, icon: <Wallet className="w-5 h-5" />, tone: "bg-slate-100 text-slate-700 " },
  ]
  : [];
 

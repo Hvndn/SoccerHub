@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { API_BASE_URL, fetchWithTimeout } from "@/lib/api";
 import PitchInteractiveMap, { type PitchMapItem } from "./PitchInteractiveMap";
+import { useSiteConfig } from "@/components/SiteConfigContext";
 
 interface LandingHeroProps {
   onOpenAuth: (mode: "login" | "register", role?: "PLAYER" | "OWNER" | "ORGANIZER") => void;
@@ -63,6 +64,7 @@ function AnimatedCounter({ value, loading }: { value: number; loading: boolean }
 }
 
 export default function LandingHero({ onOpenAuth, onNavigateTab }: LandingHeroProps) {
+  const { config } = useSiteConfig();
   const [city, setCity] = useState("dn");
   const [pitchType, setPitchType] = useState("7");
   const [timeSlot, setTimeSlot] = useState("gold");
@@ -223,7 +225,7 @@ export default function LandingHero({ onOpenAuth, onNavigateTab }: LandingHeroPr
   return (
     <div className="w-full space-y-6">
       {/* 1. THANH THÔNG TIN TĨNH TRANG NHÃ (KHÔNG CHẠY CHỮ GÂY RỐI MẮT) */}
-      {liveItems.length > 0 && (
+      {config.sections.showLiveStatusBar && liveItems.length > 0 && (
         <div className="bg-slate-50/90 text-slate-800 rounded-xl px-4 py-2 border border-slate-200/90 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[13px]">
           <div className="flex items-center gap-2 font-semibold text-slate-700 min-w-0">
             <Radio className="w-4 h-4 text-emerald-600 shrink-0" />
@@ -241,8 +243,21 @@ export default function LandingHero({ onOpenAuth, onNavigateTab }: LandingHeroPr
         </div>
       )}
 
-      {/* 2. HERO BANNER NỀN TRẮNG PHẲNG TỐI GIẢN */}
-      <div className="relative overflow-hidden landing-shell-radius bg-gradient-to-br from-white via-slate-50/40 to-sky-50/20 text-slate-900 border border-slate-200 shadow-xs">
+      {/* 2. HERO BANNER NỀN TRẮNG PHẲNG TỐI GIẢN HOẶC ẢNH NỀN ADMIN */}
+      {config.hero.enabled && (
+      <div
+        className="relative overflow-hidden landing-shell-radius bg-gradient-to-br from-white via-slate-50/40 to-sky-50/20 text-slate-900 border border-slate-200 shadow-xs"
+        style={
+          config.hero.bannerImageUrl
+            ? {
+                backgroundImage: `linear-gradient(to right, rgba(255,255,255,${(config.hero.overlayOpacity ?? 85) / 100}), rgba(255,255,255,${Math.max(0.45, ((config.hero.overlayOpacity ?? 85) - 15) / 100)})), url(${config.hero.bannerImageUrl})`,
+                backgroundSize: "cover",
+                backgroundPosition: "center",
+                borderRadius: config.theme.borderRadius || "16px",
+              }
+            : { borderRadius: config.theme.borderRadius || "16px" }
+        }
+      >
 
         {/* Đường nét sân bóng trang nhã đơn sắc */}
         <svg
@@ -263,23 +278,30 @@ export default function LandingHero({ onOpenAuth, onNavigateTab }: LandingHeroPr
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-            className="lg:col-span-7 space-y-5"
+            className={`${config.sections.showHeroMap ? "lg:col-span-7" : "lg:col-span-12"} space-y-5`}
           >
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-50 border border-sky-200 text-[#0369a1] text-[13px] font-bold">
+            <div
+              className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-50 border border-sky-200 text-[13px] font-bold"
+              style={{ color: config.theme.accentColor || "#0369a1" }}
+            >
               <span className="w-2 h-2 rounded-full bg-emerald-500" />
-              <span>Nền tảng đặt sân &amp; tổ chức giải đấu bóng đá Đà Nẵng</span>
+              <span>{config.hero.badgeText}</span>
             </div>
 
             <h1 className="text-2xl sm:text-4xl lg:text-[40px] font-black tracking-tight leading-[1.18] text-slate-900">
-              Đặt Sân Nhanh Chóng,{" "}
-              <span className="text-[#0369a1]">Ghép Kèo Tự Động</span> Tại Đà Nẵng
+              {config.hero.title}{" "}
+              <span style={{ color: config.theme.accentColor || "#0369a1" }}>
+                {config.hero.highlightTitle}
+              </span>{" "}
+              Tại Đà Nẵng
             </h1>
 
             <p className="text-sm sm:text-base text-slate-600 leading-relaxed max-w-2xl font-medium">
-              Tra cứu ca trống theo thời gian thực, cọc sân an toàn qua VietQR và giao lưu cùng hàng trăm đội bóng phong trào.
+              {config.hero.subtitle}
             </p>
 
             {/* THANH TÌM KIẾM TRUNG TÂM KIỂU AIRBNB (TIỆN LỢI, GỌN GÀNG, ÍT RỐI MẮT) */}
+            {config.hero.showQuickSearch && (
             <div className="bg-slate-50/90 rounded-2xl p-2.5 sm:p-3 border border-slate-200/90 shadow-2xs grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
               <div className="sm:col-span-4 px-3 py-1 border-b sm:border-b-0 sm:border-r border-slate-200">
                 <label htmlFor="quick-city" className="block text-[11px] font-bold text-slate-500 tracking-wide">KHU VỰC</label>
@@ -326,13 +348,15 @@ export default function LandingHero({ onOpenAuth, onNavigateTab }: LandingHeroPr
                 <button
                   type="button"
                   onClick={() => onNavigateTab ? onNavigateTab("booking") : onOpenAuth("login", "PLAYER")}
-                  className="w-full h-11 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[14px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+                  style={{ backgroundColor: config.theme.accentColor || "#0369a1" }}
+                  className="w-full h-11 rounded-xl hover:opacity-90 text-white font-bold text-[14px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer shadow-xs"
                 >
                   <Search className="w-4 h-4" />
-                  <span>Tìm Sân</span>
+                  <span>{config.hero.searchBtnText || "Tìm Sân"}</span>
                 </button>
               </div>
             </div>
+            )}
 
             {/* Lối tắt nhanh & cam kết */}
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-[13px]">
@@ -361,6 +385,7 @@ export default function LandingHero({ onOpenAuth, onNavigateTab }: LandingHeroPr
           </motion.div>
 
           {/* Cột Phải: Bản Đồ Cụm Sân Tương Tác */}
+          {config.sections.showHeroMap && (
           <div className="lg:col-span-5">
             <div className="landing-card-radius bg-slate-50 border border-slate-200 p-3.5 sm:p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2 px-1">
@@ -405,10 +430,13 @@ export default function LandingHero({ onOpenAuth, onNavigateTab }: LandingHeroPr
               />
             </div>
           </div>
+          )}
         </div>
       </div>
+      )}
 
       {/* 3. DẢI SỐ LIỆU TINH GỌN (1 DÒNG DUY NHẤT, KHÔNG RỐI MẮT) */}
+      {config.hero.showStatsBar && (
       <div className="bg-white rounded-xl border border-slate-200/90 p-3.5 sm:p-4 grid grid-cols-2 lg:grid-cols-4 gap-3.5 divide-y sm:divide-y-0 sm:divide-x divide-slate-100 shadow-2xs">
         {[
           { label: "Cụm sân đối tác", val: stats.pitches, icon: MapPin },
@@ -434,6 +462,7 @@ export default function LandingHero({ onOpenAuth, onNavigateTab }: LandingHeroPr
           );
         })}
       </div>
+      )}
     </div>
   );
 }

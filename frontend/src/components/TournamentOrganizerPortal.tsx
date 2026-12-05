@@ -9,6 +9,7 @@ import Link from "next/link";
 import { API_BASE_URL, apiRequest, fetchWithTimeout } from '@/lib/api';
 import { getMyPitchesApi, getAllPitchesApi, type PitchModel } from '@/lib/pitchService';
 import { pitchTypeLabel } from '@/lib/pitchLabels';
+import { useSiteConfig } from '@/components/SiteConfigContext';
 
 function formatSubPitchBadge(rawSub: string, hostTypes: string[] = []): string {
   const clean = (rawSub || "").trim();
@@ -110,6 +111,7 @@ export default function TournamentOrganizerPortal({
   onStartDm,
   onOpenTournamentChat
 }: TournamentOrganizerPortalProps) {
+ const { config: siteConfig } = useSiteConfig();
  // Sport Filter State
  const [selectedSport, setSelectedSport] = useState<string>("all");
  const [showInlineChat, setShowInlineChat] = useState<boolean>(false);
@@ -2291,16 +2293,17 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
    const isInviteOnly = joinMode === "INVITE_ONLY";
    const isProOrganizer = user?.role === "ORGANIZER" || user?.role === "ADMIN";
 
+   const orgTabs = siteConfig.roles.ORGANIZER.organizerTabs;
    const allTabs = [
-     { id: "teams", label: "Duyệt Đội & Đăng Ký", badge: pendingTeams.length > 0 ? pendingTeams.length : null, visible: true },
-     { id: "bracket", label: bracketCopy.tabLabel, badge: hasDrawn ? null : "Chưa bốc", visible: true },
-     { id: "schedule", label: "Lịch Thi Đấu", badge: null, visible: true },
-     { id: "var_logs", label: "Kết Quả & Ghi Bàn", badge: null, visible: true },
+     { id: "teams", label: "Duyệt Đội & Đăng Ký", badge: pendingTeams.length > 0 ? pendingTeams.length : null, visible: orgTabs.teams },
+     { id: "bracket", label: bracketCopy.tabLabel, badge: hasDrawn ? null : "Chưa bốc", visible: orgTabs.bracket },
+     { id: "schedule", label: "Lịch Thi Đấu", badge: null, visible: orgTabs.schedule },
+     { id: "var_logs", label: "Kết Quả & Ghi Bàn", badge: null, visible: orgTabs.varLogs },
      { id: "info", label: "Thông Tin Giải Đấu", badge: null, visible: true },
-     { id: "referees", label: "Tổ Trọng Tài", badge: referees.length > 0 ? referees.length : null, visible: isProOrganizer },
+     { id: "referees", label: "Tổ Trọng Tài", badge: referees.length > 0 ? referees.length : null, visible: isProOrganizer && orgTabs.referees },
      { id: "invites", label: "Mời Giải Qua Email", badge: isInviteOnly ? inviteEmails.length : null, visible: isProOrganizer && !isCompleted && (isInviteOnly || tStatus === "OPEN") },
-     { id: "broadcast", label: "Thông Báo BTC", badge: null, visible: isProOrganizer },
-     { id: "finance", label: "Tài Chính Giải", badge: null, visible: isProOrganizer },
+     { id: "broadcast", label: "Thông Báo BTC", badge: null, visible: isProOrganizer && orgTabs.broadcast },
+     { id: "finance", label: "Tài Chính Giải", badge: null, visible: isProOrganizer && orgTabs.finance },
    ].filter((t) => t.visible);
 
    const primaryIds = isCompleted

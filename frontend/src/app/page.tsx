@@ -28,9 +28,12 @@ import { MapPin, Trophy, Users, ShieldCheck, ShieldAlert, X } from "lucide-react
 import { AnimatePresence, motion, MotionConfig } from "framer-motion";
 import AuthModal from "@/components/AuthModal";
 import { useAuth } from "@/context/AuthContext";
+import { useSiteConfig, useRoleUi } from "@/components/SiteConfigContext";
+import SiteFooter from "@/components/SiteFooter";
 
 export default function Home() {
  const router = useRouter();
+ const { config } = useSiteConfig();
  const [targetTournamentId, setTargetTournamentId] = useState<number | null>(null);
   const [activeTab, setActiveTab] = useState<string>("home");
 
@@ -559,11 +562,19 @@ const handleTabChange = (newTab: string, tournamentId?: number | null) => {
     setActiveTab("booking");
   };
 
+ const { roleKey, roleCfg, effectiveAccent } = useRoleUi(currentUser?.role);
+
  // Thanh điều hướng dưới mobile hiển thị cho khách / Cầu thủ / Ban tổ chức
- const showBottomNav = currentUser?.role !== "OWNER" && currentUser?.role !== "ADMIN";
+ const showBottomNav = currentUser?.role !== "OWNER" && currentUser?.role !== "ADMIN" && config.microUi.showMobileBottomNav;
 
  return (
- <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col selection:bg-[#0369a1] selection:text-white relative transition-colors duration-300">
+ <div
+   className="min-h-screen bg-slate-50 text-slate-900 flex flex-col selection:bg-[#0369a1] selection:text-white relative transition-colors duration-300"
+   style={{
+     backgroundColor: config.theme.pageBackground || "#f8fafc",
+     fontSize: config.theme.fontSizeScale || "14px",
+   }}
+ >
 {/* Báo toàn cục khi mất kết nối máy chủ + thông báo đã kết nối lại */}
 <BackendStatusBanner />
 <BackendRestoredToast />
@@ -603,9 +614,47 @@ const handleTabChange = (newTab: string, tournamentId?: number | null) => {
  )}
 
  {/* Main Content Body */}
- <main className={`flex-1 max-w-[1720px] w-full mx-auto px-3 sm:px-6 xl:px-8 2xl:px-[50px] pb-12 lg:pb-14 space-y-5 sm:space-y-12 pt-3 sm:pt-5 ${showBottomNav ? "pb-28 lg:pb-14" : ""}`}>
+ <main
+   className={`flex-1 max-w-[1720px] w-full mx-auto px-3 sm:px-6 xl:px-8 2xl:px-[50px] pb-12 lg:pb-14 space-y-5 sm:space-y-12 pt-3 sm:pt-5 ${showBottomNav ? "pb-28 lg:pb-14" : ""}`}
+   style={{ maxWidth: config.theme.containerWidth || "1720px" }}
+ >
+  {/* Thẻ thông báo riêng theo Role (Admin xuất bản cho đúng Role đang đăng nhập) */}
+  {roleCfg.spotlight.enabled && (roleCfg.spotlight.title || roleCfg.spotlight.message) && (
+    <div
+      className={`rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs ${
+        roleCfg.spotlight.tone === "warning"
+          ? "bg-amber-50 border-amber-200 text-amber-950"
+          : roleCfg.spotlight.tone === "success"
+          ? "bg-emerald-50 border-emerald-200 text-emerald-950"
+          : "bg-sky-50 border-sky-200 text-slate-900"
+      }`}
+    >
+      <div className="space-y-0.5">
+        {roleCfg.spotlight.title && (
+          <p className="text-[14px] font-black">{roleCfg.spotlight.title}</p>
+        )}
+        {roleCfg.spotlight.message && (
+          <p className="text-[13px] opacity-90 font-medium">{roleCfg.spotlight.message}</p>
+        )}
+      </div>
+      {roleCfg.spotlight.ctaText && (
+        <button
+          type="button"
+          onClick={() => {
+            if (roleCfg.spotlight.ctaUrl) {
+              window.location.assign(roleCfg.spotlight.ctaUrl);
+            }
+          }}
+          style={{ backgroundColor: effectiveAccent }}
+          className="shrink-0 px-4 py-2 rounded-xl text-white text-[13px] font-bold cursor-pointer hover:opacity-90"
+        >
+          {roleCfg.spotlight.ctaText}
+        </button>
+      )}
+    </div>
+  )}
   {/* AnimatePresence đã bỏ: exit animation treo khi đổi tab (motion.div cũ không được gỡ -> 2 nội dung chồng nhau, đọc sai trạng thái). Giữ animation khi vào tab. */}
-  <MotionConfig reducedMotion="never">
+  <MotionConfig reducedMotion={config.theme.enableAnimations ? "never" : "always"}>
  <motion.div
  key={activeTab}
  initial={{ opacity: 0, y: 28 }}
@@ -614,27 +663,100 @@ const handleTabChange = (newTab: string, tournamentId?: number | null) => {
  transition={{ duration: 1.0, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
  >
   {/* Biểu ngữ Chế Độ Khách Khám Phá khi chưa đăng nhập ở các tab khác Landing Page */}
-  {!currentUser && activeTab !== "home" && activeTab !== "landing" && (
+  {config.sections.showGuestBanner && !currentUser && activeTab !== "home" && activeTab !== "landing" && (
     <GuestFeatureBanner
       currentTab={activeTab}
       onOpenAuth={handleOpenAuth}
     />
   )}
 
- {(activeTab === "home" || activeTab === "landing") && (
+ {(activeTab === "home" || activeTab === "landing") && (() => {
+  const activePromoBanners = config.banners.promoBanners.filter((b) => {
+    if (!b.enabled) return false;
+    if (!b.targetRoles || b.targetRoles.length === 0) return true;
+    return b.targetRoles.includes(roleKey);
+  });
+  const promoBlock = activePromoBanners.length > 0 ? (
+    <div className="space-y-4">
+      {activePromoBanners.map((banner) => {
+        const styleMap = {
+          navy: "bg-[#0f172a] text-white border-slate-800",
+          sky: "bg-sky-50 text-slate-900 border-sky-200",
+          emerald: "bg-emerald-900 text-white border-emerald-800",
+          amber: "bg-amber-50 text-slate-900 border-amber-200",
+        };
+        const cls = styleMap[banner.bgStyle] || styleMap.navy;
+        return (
+          <div
+            key={banner.id}
+            className={`relative overflow-hidden border p-5 sm:p-7 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xs ${cls}`}
+            style={{
+              borderRadius: config.theme.borderRadius || "16px",
+              ...(banner.imageUrl
+                ? {
+                    backgroundImage: `linear-gradient(to right, rgba(15,23,42,0.88), rgba(15,23,42,0.65)), url(${banner.imageUrl})`,
+                    backgroundSize: "cover",
+                    backgroundPosition: "center",
+                    color: "#ffffff",
+                  }
+                : {}),
+            }}
+          >
+            <div className="space-y-1.5 max-w-2xl">
+              {banner.badge && (
+                <span className="inline-block px-3 py-0.5 rounded-full bg-white/15 border border-white/25 text-[13px] font-bold">
+                  {banner.badge}
+                </span>
+              )}
+              <h2 className="text-lg sm:text-2xl font-black leading-snug">
+                {banner.title}
+              </h2>
+              {banner.subtitle && (
+                <p className="text-[14px] opacity-90 font-medium">{banner.subtitle}</p>
+              )}
+            </div>
+            {banner.ctaText && (
+              <a
+                href={banner.ctaUrl || "/?tab=booking"}
+                style={{ backgroundColor: config.theme.accentColor || "#0369a1" }}
+                className="shrink-0 inline-flex items-center justify-center px-5 py-2.5 rounded-xl hover:opacity-90 text-white text-[14px] font-bold shadow-xs transition-all"
+              >
+                {banner.ctaText}
+              </a>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  ) : null;
+
+  return (
  <div className="space-y-8 sm:space-y-12">
+  {config.banners.promoBannerPosition !== "below-hero" && promoBlock}
  <LandingHero 
  onOpenAuth={handleOpenAuth} 
  onNavigateTab={handleTabChange}
  />
+  {config.banners.promoBannerPosition === "below-hero" && promoBlock}
+ {config.sections.showLandingFeatures && (
  <LandingFeatures
  onExplore={(role) => handleOpenAuth("login", role || "PLAYER")}
  onNavigateTab={handleTabChange}
  />
+ )}
  </div>
+  );
+ })()}
+
+ {activeTab === "booking" && !config.sections.showBookingTab && (
+   <div className="py-12 max-w-xl mx-auto text-center space-y-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
+     <h2 className="text-xl font-black text-slate-900">Phân hệ Đặt Sân đang tạm ẩn</h2>
+     <p className="text-[14px] text-slate-500">Ban Quản Trị đang bảo trì hoặc nâng cấp phân hệ này. Vui lòng quay lại sau.</p>
+     <button type="button" onClick={handleBackToHome} className="px-5 py-2.5 rounded-xl bg-[#0369a1] text-white text-[14px] font-bold cursor-pointer">Về Trang Chủ</button>
+   </div>
  )}
 
- {activeTab === "booking" && (
+ {activeTab === "booking" && config.sections.showBookingTab && (
  currentUser?.role === "OWNER" ? (
  <div className="py-10 sm:py-24 max-w-xl mx-auto text-center space-y-5 bg-white p-5 sm:p-8 rounded-2xl sm:rounded-3xl border border-slate-200 shadow-xl animate-fade-in">
  <div className="w-16 h-16 rounded-2xl bg-[#0369a1]/10 text-[#0b4f6c] mx-auto flex items-center justify-center">
@@ -697,20 +819,44 @@ const handleTabChange = (newTab: string, tournamentId?: number | null) => {
  )}
 
  {activeTab === "tournaments" && (
+            config.sections.showTournamentsTab ? (
             <TournamentLeaderboard
               user={currentUser}
               initialTournamentId={targetTournamentId}
               onBackToHome={handleBackToHome}
               onRequestLogin={() => handleOpenAuth("login", "PLAYER")}
             />
+            ) : (
+              <div className="py-12 max-w-xl mx-auto text-center space-y-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
+                <h2 className="text-xl font-black text-slate-900">Phân hệ Giải Đấu đang tạm ẩn</h2>
+                <p className="text-[14px] text-slate-500">Ban Quản Trị đang bảo trì hoặc nâng cấp phân hệ này. Vui lòng quay lại sau.</p>
+                <button type="button" onClick={handleBackToHome} className="px-5 py-2.5 rounded-xl bg-[#0369a1] text-white text-[14px] font-bold cursor-pointer">Về Trang Chủ</button>
+              </div>
+            )
           )}
 
  {activeTab === "matchmaking" && (
+  config.sections.showMatchmakingTab ? (
   <MatchmakingMarketplace user={currentUser} onOpenAuth={handleOpenAuth} />
+  ) : (
+    <div className="py-12 max-w-xl mx-auto text-center space-y-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
+      <h2 className="text-xl font-black text-slate-900">Phân hệ Chợ Kèo đang tạm ẩn</h2>
+      <p className="text-[14px] text-slate-500">Ban Quản Trị đang bảo trì hoặc nâng cấp phân hệ này. Vui lòng quay lại sau.</p>
+      <button type="button" onClick={handleBackToHome} className="px-5 py-2.5 rounded-xl bg-[#0369a1] text-white text-[14px] font-bold cursor-pointer">Về Trang Chủ</button>
+    </div>
+  )
   )}
 
 {activeTab === "community" && (
+  config.sections.showCommunityTab ? (
   <CommunityHub user={currentUser} onOpenAuth={handleOpenAuth} onNavigateTab={handleTabChange} initialDmPartner={pendingDmPartner} initialChannel={pendingChannel} />
+  ) : (
+    <div className="py-12 max-w-xl mx-auto text-center space-y-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
+      <h2 className="text-xl font-black text-slate-900">Phân hệ Cộng Đồng đang tạm ẩn</h2>
+      <p className="text-[14px] text-slate-500">Ban Quản Trị đang bảo trì hoặc nâng cấp phân hệ này. Vui lòng quay lại sau.</p>
+      <button type="button" onClick={handleBackToHome} className="px-5 py-2.5 rounded-xl bg-[#0369a1] text-white text-[14px] font-bold cursor-pointer">Về Trang Chủ</button>
+    </div>
+  )
  )}
 
  {(activeTab === "team-management" || activeTab === "club") && (
@@ -948,16 +1094,8 @@ const handleTabChange = (newTab: string, tournamentId?: number | null) => {
  onLoginSuccess={handleLoginSuccess}
  />
 
- {/* Footer */}
- <footer className={`glass-panel border-t border-slate-200 pt-6 transition-colors duration-300 ${showBottomNav ? "pb-28 lg:pb-6" : "pb-6"}`}>
- <div className="w-full max-w-full mx-auto px-4 sm:px-6 lg:px-10 text-center text-[14px] text-slate-500 space-y-1.5">
- <p>
- © 2026 <strong>Turfzone</strong>
- <span className="hidden sm:inline"></span>
- </p>
- 
- </div>
- </footer>
+ {/* Footer động do Admin quản lý */}
+ <SiteFooter showBottomNav={showBottomNav} onNavigateTab={handleTabChange} />
  </div>
  );
 }

@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { useAuth } from "@/context/AuthContext";
+import { useSiteConfig } from "@/components/SiteConfigContext";
 import {
   listCanteenItems, createCanteenItem, updateCanteenItem, sellCanteenItem, deleteCanteenItem,
 } from "@/lib/canteenService";
@@ -94,6 +95,7 @@ interface AdminDashboardProps {
 
 export default function AdminDashboard({ onBackToHome, onNavigateTab, onStartDm }: AdminDashboardProps = {}) {
  const { user: currentUser } = useAuth();
+ const { config: siteConfig } = useSiteConfig();
  const [mounted, setMounted] = useState(false);
  const [realPitches, setRealPitches] = useState<any[]>([]);
  const [activePitch, setActivePitch] = useState<any | null>(null);
@@ -2809,6 +2811,7 @@ const handleConfirmCheckin = async (slot: any) => {
 
         {/* ==================== 3. SUB TAB NAVIGATION TOOLBAR (Segmented Bar) ==================== */}
         <div className="p-1 sm:p-1.5 rounded-2xl bg-slate-100/90 border border-slate-200/80 flex items-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar">
+          {siteConfig.roles.OWNER.ownerTabs.matrix && (
           <button
             type="button"
             onClick={() => setActiveSubTab("matrix")}
@@ -2821,7 +2824,9 @@ const handleConfirmCheckin = async (slot: any) => {
             <BarChart2 className="w-4 h-4 text-[#0369a1] shrink-0" />
             <span>Ma Trận</span>
           </button>
+          )}
 
+          {siteConfig.roles.OWNER.ownerTabs.pitches && (
           <button
             type="button"
             onClick={() => setActiveSubTab("pitches")}
@@ -2839,7 +2844,9 @@ const handleConfirmCheckin = async (slot: any) => {
               {pitchMatrix.length}
             </span>
           </button>
+          )}
 
+          {siteConfig.roles.OWNER.ownerTabs.pricing && (
           <button
             type="button"
             onClick={() => setActiveSubTab("pricing")}
@@ -2852,7 +2859,9 @@ const handleConfirmCheckin = async (slot: any) => {
             <Sliders className="w-4 h-4 text-amber-500 shrink-0" />
             <span>Bảng Giá</span>
           </button>
+          )}
 
+          {siteConfig.roles.OWNER.ownerTabs.canteen && (
           <button
             type="button"
             onClick={() => { setActiveSubTab("canteen"); loadCanteen(); }}
@@ -2865,7 +2874,9 @@ const handleConfirmCheckin = async (slot: any) => {
             <Coffee className="w-4 h-4 text-emerald-600 shrink-0" />
             <span>Canteen</span>
           </button>
+          )}
 
+          {siteConfig.roles.OWNER.ownerTabs.reports && (
           <button
             type="button"
             onClick={() => setActiveSubTab("reports")}
@@ -2878,6 +2889,7 @@ const handleConfirmCheckin = async (slot: any) => {
             <PieChart className="w-4 h-4 text-sky-600 shrink-0" />
             <span>Báo Cáo</span>
           </button>
+          )}
 
           <button
             type="button"

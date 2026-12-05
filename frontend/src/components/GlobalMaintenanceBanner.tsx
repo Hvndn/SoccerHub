@@ -2,10 +2,14 @@
 
 import React, { useState, useEffect } from "react";
 import { Wrench, X } from "lucide-react";
+import { useSiteConfig, useRoleUi } from "@/components/SiteConfigContext";
+import { useAuth } from "@/context/AuthContext";
 
 export default function GlobalMaintenanceBanner() {
-  const [active, setActive] = useState(false);
-  const [message, setMessage] = useState(
+  const { user } = useAuth();
+  const { config, roleCfg } = useRoleUi(user?.role);
+  const [localActive, setLocalActive] = useState(false);
+  const [localMessage, setLocalMessage] = useState(
     "Hệ thống TurfZone đang tiến hành bảo trì nâng cấp định kỳ máy chủ. Vui lòng quay lại sau ít phút!"
   );
   const [dismissed, setDismissed] = useState(false);
@@ -16,8 +20,8 @@ export default function GlobalMaintenanceBanner() {
     const checkMaintenance = () => {
       const mode = localStorage.getItem("turfzone_maintenance_mode");
       const msg = localStorage.getItem("turfzone_maintenance_msg");
-      setActive(mode === "true");
-      if (msg) setMessage(msg);
+      setLocalActive(mode === "true");
+      if (msg) setLocalMessage(msg);
     };
 
     checkMaintenance();
@@ -38,6 +42,14 @@ export default function GlobalMaintenanceBanner() {
       window.removeEventListener("turfzone_maintenance_changed", handleCustomEvent);
     };
   }, []);
+
+  const active =
+    config.banners.maintenance.enabled || roleCfg.maintenance.enabled || localActive;
+  const message = roleCfg.maintenance.enabled
+    ? roleCfg.maintenance.message
+    : config.banners.maintenance.enabled
+    ? config.banners.maintenance.message
+    : localMessage;
 
   if (!active || dismissed) return null;
 

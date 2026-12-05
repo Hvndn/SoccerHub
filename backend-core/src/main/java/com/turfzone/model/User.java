@@ -90,6 +90,13 @@ public class User {
     @Builder.Default
     private Boolean isClubRep = false;
 
+    /** Mã OTP 6 số khôi phục mật khẩu */
+    @Column(length = 12)
+    private String resetOtpCode;
+
+    /** Thời điểm hết hạn OTP khôi phục mật khẩu */
+    private LocalDateTime resetOtpExpiresAt;
+
     @Builder.Default
     private LocalDateTime createdAt = LocalDateTime.now();
 

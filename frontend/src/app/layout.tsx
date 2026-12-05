@@ -7,7 +7,8 @@ import BootSplash from "@/components/BootSplash";
 import Toaster from "@/components/Toaster";
 import GlobalMaintenanceBanner from "@/components/GlobalMaintenanceBanner";
 import SmartAnnouncementTicker from "@/components/SmartAnnouncementTicker";
-import TurfzoneAiAssistant from "@/components/TurfzoneAiAssistant";
+import { SiteConfigProvider } from "@/components/SiteConfigContext";
+import SiteAiAssistantSlot from "@/components/SiteAiAssistantSlot";
 
 /**
  * Be Vietnam Pro: font thiết kế cho tiếng Việt, hỗ trợ đầy đủ dấu và toàn bộ
@@ -146,6 +147,7 @@ export default function RootLayout({
   />
   <script async defer src="https://accounts.google.com/gsi/client"></script>
  <AuthProvider>
+ <SiteConfigProvider>
  <ThemeProvider>
  {/* Vòng xoay hiện ngay khi F5, tự ẩn sau khi React mount */}
  <BootSplash />
@@ -154,8 +156,9 @@ export default function RootLayout({
  <GlobalMaintenanceBanner />
  <SmartAnnouncementTicker />
  {children}
- <TurfzoneAiAssistant />
+ <SiteAiAssistantSlot />
  </ThemeProvider>
+ </SiteConfigProvider>
  </AuthProvider>
  </body>
  </html>

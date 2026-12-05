@@ -23,12 +23,15 @@ import {
   exportSystemSnapshot,
   type SystemHealthData,
 } from "@/lib/adminService";
+import { useSiteConfig } from "@/components/SiteConfigContext";
+import { saveAdminSiteConfig } from "@/lib/siteConfigService";
 
 interface Props {
   notify: (type: "ok" | "err", text: string) => void;
 }
 
 export default function AdminMaintenance({ notify }: Props) {
+  const { config: siteConfig, applyLocalSiteConfig } = useSiteConfig();
   const [health, setHealth] = useState<SystemHealthData | null>(null);
   const [loadingHealth, setLoadingHealth] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -59,13 +62,11 @@ export default function AdminMaintenance({ notify }: Props) {
 
   useEffect(() => {
     loadHealth();
-    if (typeof window !== "undefined") {
-      const savedMode = localStorage.getItem("turfzone_maintenance_mode");
-      const savedMsg = localStorage.getItem("turfzone_maintenance_msg");
-      if (savedMode === "true") setMaintenanceMode(true);
-      if (savedMsg) setMaintenanceMessage(savedMsg);
+    setMaintenanceMode(siteConfig.banners.maintenance.enabled);
+    if (siteConfig.banners.maintenance.message) {
+      setMaintenanceMessage(siteConfig.banners.maintenance.message);
     }
-  }, [loadHealth]);
+  }, [loadHealth, siteConfig.banners.maintenance.enabled, siteConfig.banners.maintenance.message]);
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -73,32 +74,55 @@ export default function AdminMaintenance({ notify }: Props) {
     notify("ok", "Đã cập nhật chỉ số viễn thám mới nhất.");
   };
 
-  const handleToggleMaintenance = () => {
+  const handleToggleMaintenance = async () => {
     const nextState = !maintenanceMode;
     setMaintenanceMode(nextState);
-    if (typeof window !== "undefined") {
-      localStorage.setItem("turfzone_maintenance_mode", String(nextState));
-      localStorage.setItem("turfzone_maintenance_msg", maintenanceMessage);
-      window.dispatchEvent(new Event("turfzone_maintenance_changed"));
+    try {
+      const nextConfig = {
+        ...siteConfig,
+        banners: {
+          ...siteConfig.banners,
+          maintenance: {
+            enabled: nextState,
+            message: maintenanceMessage,
+          },
+        },
+      };
+      const saved = await saveAdminSiteConfig(nextConfig);
+      applyLocalSiteConfig(saved.config);
+      notify(
+        "ok",
+        nextState
+          ? "Đã kích hoạt chế độ bảo trì sàn (đã đồng bộ MySQL toàn sàn)."
+          : "Đã tắt chế độ bảo trì. Hệ thống mở cửa hoạt động bình thường."
+      );
+    } catch (e: unknown) {
+      setMaintenanceMode(!nextState);
+      notify("err", e instanceof Error ? e.message : "Không thể cập nhật trạng thái bảo trì.");
     }
-    notify(
-      "ok",
-      nextState
-        ? "Đã kích hoạt chế độ bảo trì sàn. Người dùng sẽ thấy biểu ngữ thông báo."
-        : "Đã tắt chế độ bảo trì. Hệ thống mở cửa hoạt động bình thường."
-    );
   };
 
-  const handleSaveMessage = () => {
+  const handleSaveMessage = async () => {
     setIsSavingMsg(true);
-    if (typeof window !== "undefined") {
-      localStorage.setItem("turfzone_maintenance_msg", maintenanceMessage);
-      window.dispatchEvent(new Event("turfzone_maintenance_changed"));
-    }
-    setTimeout(() => {
+    try {
+      const nextConfig = {
+        ...siteConfig,
+        banners: {
+          ...siteConfig.banners,
+          maintenance: {
+            enabled: maintenanceMode,
+            message: maintenanceMessage,
+          },
+        },
+      };
+      const saved = await saveAdminSiteConfig(nextConfig);
+      applyLocalSiteConfig(saved.config);
+      notify("ok", "Đã lưu nội dung thông điệp bảo trì xuống hệ thống.");
+    } catch (e: unknown) {
+      notify("err", e instanceof Error ? e.message : "Lưu thông điệp bảo trì thất bại.");
+    } finally {
       setIsSavingMsg(false);
-      notify("ok", "Đã lưu nội dung thông điệp bảo trì hệ thống.");
-    }, 300);
+    }
   };
 
   // Thực thi dọn dẹp dữ liệu

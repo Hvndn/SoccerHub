@@ -4,6 +4,8 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { Megaphone, ExternalLink, X, Sparkles, AlertTriangle, ShieldCheck, Wrench } from "lucide-react";
 import { fetchTournaments } from "@/lib/tournamentService";
+import { useSiteConfig, useRoleUi } from "@/components/SiteConfigContext";
+import { useAuth } from "@/context/AuthContext";
 
 export interface TickerData {
   id: string;
@@ -30,8 +32,56 @@ const DEFAULT_TICKER: TickerData = {
 };
 
 export default function SmartAnnouncementTicker() {
+  const { user } = useAuth();
+  const { config, loaded: configLoaded } = useSiteConfig();
+  const { roleCfg } = useRoleUi(user?.role);
   const [ticker, setTicker] = useState<TickerData | null>(null);
   const [dismissed, setDismissed] = useState(false);
+
+  useEffect(() => {
+    if (!configLoaded) return;
+    if (roleCfg.customTicker.enabled && roleCfg.customTicker.message) {
+      setDismissed(false);
+      setTicker({
+        id: `role-custom-ticker-${user?.role || "GUEST"}-${roleCfg.customTicker.message}`,
+        enabled: true,
+        scope: "ADMIN",
+        badge: roleCfg.customTicker.badge || "Thông Báo Riêng",
+        badgeColor: "blue",
+        message: roleCfg.customTicker.message,
+        linkText: config.banners.ticker.linkText,
+        linkUrl: config.banners.ticker.linkUrl,
+      });
+      return;
+    }
+    const adminTicker = config.banners.ticker;
+    if (!adminTicker.enabled) {
+      setTicker({
+        id: "admin-disabled",
+        enabled: false,
+        scope: "ADMIN",
+        badge: adminTicker.badge,
+        badgeColor: adminTicker.badgeColor,
+        message: adminTicker.message,
+        linkText: adminTicker.linkText,
+        linkUrl: adminTicker.linkUrl,
+      });
+      return;
+    }
+    if (adminTicker.overrideAutoTournament) {
+      setDismissed(false);
+      setTicker({
+        id: `admin-custom-ticker-${adminTicker.message}`,
+        enabled: true,
+        scope: "ADMIN",
+        badge: adminTicker.badge,
+        badgeColor: adminTicker.badgeColor,
+        message: adminTicker.message,
+        linkText: adminTicker.linkText,
+        linkUrl: adminTicker.linkUrl,
+      });
+    }
+  }, [configLoaded, config.banners.ticker, roleCfg.customTicker, user?.role]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -187,7 +237,7 @@ export default function SmartAnnouncementTicker() {
   return (
     <aside
       aria-label="Băng rôn thông báo hệ thống"
-      className="sticky top-0 z-40 w-full bg-sky-50/95 text-slate-800 border-b border-sky-200/90 shadow-2xs backdrop-blur-md transition-colors"
+      className="relative z-40 w-full bg-sky-50/95 text-slate-800 border-b border-sky-200/90 shadow-2xs backdrop-blur-md transition-colors"
     >
       <div className="max-w-[1720px] w-full mx-auto px-3 sm:px-6 py-1.5 flex items-center gap-3 overflow-hidden">
         {/* Nhãn Huy Hiệu Cố Định Bên Trái */}

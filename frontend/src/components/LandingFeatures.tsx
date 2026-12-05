@@ -27,6 +27,7 @@ import {
   subscribeFavorites,
 } from "@/lib/favoritePitchService";
 import { toastOk, toastInfo } from "@/lib/toast";
+import { useSiteConfig } from "@/components/SiteConfigContext";
 
 interface LandingFeaturesProps {
   onExplore: (role?: "PLAYER" | "OWNER" | "ORGANIZER") => void;
@@ -35,6 +36,7 @@ interface LandingFeaturesProps {
 
 export default function LandingFeatures({ onExplore, onNavigateTab }: LandingFeaturesProps) {
   const { user } = useAuth();
+  const { config } = useSiteConfig();
   const [allPitches, setAllPitches] = useState<any[]>([]);
   const [loadingPitches, setLoadingPitches] = useState(true);
   const [typeFilter, setTypeFilter] = useState<string>("all");
@@ -96,8 +98,8 @@ export default function LandingFeatures({ onExplore, onNavigateTab }: LandingFea
       const isFavB = favoriteIds.includes(Number(b.id)) ? 1 : 0;
       return isFavB - isFavA;
     });
-    return sorted.slice(0, 3);
-  }, [allPitches, typeFilter, districtFilter, favoriteIds]);
+    return sorted.slice(0, config.featuresSection.pitchesLimit || 6);
+  }, [allPitches, typeFilter, districtFilter, favoriteIds, config.featuresSection.pitchesLimit]);
 
   const [selectedServiceId, setSelectedServiceId] = useState<string>("booking");
 
@@ -223,12 +225,15 @@ export default function LandingFeatures({ onExplore, onNavigateTab }: LandingFea
         <section className="space-y-5">
           <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 pb-3.5">
             <div>
-              <span className="inline-flex items-center gap-1.5 text-[13px] font-bold text-[#0369a1] mb-1">
+              <span
+                className="inline-flex items-center gap-1.5 text-[13px] font-bold mb-1"
+                style={{ color: config.theme.accentColor || "#0369a1" }}
+              >
                 <Star className="w-4 h-4 fill-amber-400 text-amber-500" />
-                <span>Sân bóng tiêu biểu tại Đà Nẵng</span>
+                <span>{config.featuresSection.pitchesSubtitle}</span>
               </span>
               <h2 className="text-xl sm:text-2xl font-black text-slate-900">
-                Cụm Sân Sẵn Sàng Phục Vụ Hôm Nay
+                {config.featuresSection.pitchesTitle}
               </h2>
             </div>
 
@@ -343,6 +348,7 @@ export default function LandingFeatures({ onExplore, onNavigateTab }: LandingFea
                         </div>
 
                         {/* Nút Thả Tim / Yêu Thích Sân */}
+                        {config.microUi.showPitchFavorite && (
                         <button
                           type="button"
                           onClick={(e) => {
@@ -363,13 +369,16 @@ export default function LandingFeatures({ onExplore, onNavigateTab }: LandingFea
                         >
                           <Heart className={`w-4 h-4 ${isFav ? "fill-rose-500 text-rose-500" : ""}`} />
                         </button>
+                        )}
                       </div>
 
-                      <div className="p-5 space-y-2.5">
+                      <div className={config.theme.density === "compact" ? "p-3.5 space-y-2" : "p-5 space-y-2.5"}>
+                        {config.microUi.showPitchAddress && (
                         <div className="text-[13px] font-bold text-[#0369a1] flex items-center gap-1 line-clamp-1">
                           <MapPin className="w-3.5 h-3.5 shrink-0" />
                           <span>{pitch.location || pitch.address || "Đà Nẵng"}</span>
                         </div>
+                        )}
                         <h3 className="text-base sm:text-lg font-extrabold text-slate-900 group-hover:text-[#0369a1] transition-colors line-clamp-2">
                           {pitch.name}
                         </h3>
@@ -388,13 +397,21 @@ export default function LandingFeatures({ onExplore, onNavigateTab }: LandingFea
 
                     <div className="px-5 py-3.5 bg-slate-50/80 border-t border-slate-100 flex items-center justify-between gap-2">
                       <div>
-                        <span className="text-[13px] text-slate-500 font-semibold block">
-                          Giá thuê từ
-                        </span>
-                        <span className="text-base font-black text-[#0369a1]">
-                          {price.toLocaleString("vi-VN")}đ
-                          <span className="text-[13px] font-semibold text-slate-500">/giờ</span>
-                        </span>
+                        {config.microUi.showPitchPrice && (user || config.roles.GUEST.canViewPrices) ? (
+                          <>
+                            <span className="text-[13px] text-slate-500 font-semibold block">
+                              Giá thuê từ
+                            </span>
+                            <span className="text-base font-black" style={{ color: config.theme.accentColor || "#0369a1" }}>
+                              {price.toLocaleString("vi-VN")}đ
+                              <span className="text-[13px] font-semibold text-slate-500">/giờ</span>
+                            </span>
+                          </>
+                        ) : (
+                          <span className="text-[13px] font-bold text-slate-500">
+                            {!user && !config.roles.GUEST.canViewPrices ? "Đăng nhập xem giá" : "Liên hệ chủ sân"}
+                          </span>
+                        )}
                       </div>
 
                       <span className="px-3.5 py-2 rounded-xl bg-[#0369a1] group-hover:bg-[#075985] text-white font-bold text-[13px] flex items-center gap-1.5 transition-colors">
@@ -568,17 +585,21 @@ export default function LandingFeatures({ onExplore, onNavigateTab }: LandingFea
       </section>
 
       {/* PHẦN 4: BANNER KÊU GỌI HÀNH ĐỘNG GIAO DIỆN SÁNG (TINH GIẢN CHỮ, TẬP TRUNG HÀNH ĐỘNG) */}
+      {config.sections.showFeaturesCtaBanner && (
       <section className="relative overflow-hidden rounded-2xl bg-white text-slate-900 p-6 sm:p-8 border border-slate-200">
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
           <div className="space-y-1.5 max-w-xl">
-            <span className="inline-block px-2.5 py-0.5 rounded-md bg-sky-50 text-[#0369a1] border border-sky-200 text-[13px] font-bold">
-              ⚡ Sân bóng phủi • Kèo đấu • Giải đấu
+            <span
+              className="inline-block px-2.5 py-0.5 rounded-md bg-sky-50 border border-sky-200 text-[13px] font-bold"
+              style={{ color: config.theme.accentColor || "#0369a1" }}
+            >
+              ⚡ {config.featuresCta.badgeText}
             </span>
             <h3 className="text-xl sm:text-2xl font-black text-slate-900 leading-snug">
-              Sẵn sàng cho trận bóng tiếp theo của bạn?
+              {config.featuresCta.title}
             </h3>
             <p className="text-[14px] text-slate-600 font-medium">
-              Tìm sân trống gần nhất hoặc hợp tác đăng ký quản lý sân cùng Turfzone.
+              {config.featuresCta.subtitle}
             </p>
           </div>
 
@@ -586,10 +607,11 @@ export default function LandingFeatures({ onExplore, onNavigateTab }: LandingFea
             <button
               type="button"
               onClick={() => onExplore("PLAYER")}
-              className="px-5 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[14px] transition-all active:scale-95 cursor-pointer flex items-center gap-2 shadow-xs"
+              style={{ backgroundColor: config.theme.accentColor || "#0369a1" }}
+              className="px-5 py-2.5 rounded-xl hover:opacity-90 text-white font-bold text-[14px] transition-all active:scale-95 cursor-pointer flex items-center gap-2 shadow-xs"
             >
               <Users className="w-4 h-4" />
-              <span>Đặt Sân Ngay</span>
+              <span>{config.featuresCta.primaryBtnText}</span>
             </button>
 
             <button
@@ -597,12 +619,13 @@ export default function LandingFeatures({ onExplore, onNavigateTab }: LandingFea
               onClick={() => onExplore("OWNER")}
               className="px-5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-bold text-[14px] transition-all active:scale-95 cursor-pointer flex items-center gap-2"
             >
-              <Store className="w-4 h-4 text-[#0369a1]" />
-              <span>Dành Cho Chủ Sân</span>
+              <Store className="w-4 h-4" style={{ color: config.theme.accentColor || "#0369a1" }} />
+              <span>{config.featuresCta.secondaryBtnText}</span>
             </button>
           </div>
         </div>
       </section>
+      )}
     </div>
   );
 }

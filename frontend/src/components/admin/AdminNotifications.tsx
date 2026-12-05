@@ -18,6 +18,8 @@ import {
 } from "lucide-react";
 import { SectionCard } from "./AdminUI";
 import { broadcastNotification } from "@/lib/adminService";
+import { useSiteConfig } from "@/components/SiteConfigContext";
+import { saveAdminSiteConfig } from "@/lib/siteConfigService";
 
 const TARGET_ROLES = [
   { value: "ALL", label: "Tất cả người dùng (Toàn sàn)" },
@@ -75,6 +77,7 @@ export default function AdminNotifications({
 }: {
   notify: (type: "ok" | "err", text: string) => void;
 }) {
+  const { config: siteConfig, applyLocalSiteConfig } = useSiteConfig();
   const [title, setTitle] = useState("");
   const [message, setMessage] = useState("");
   const [targetRole, setTargetRole] = useState("ALL");
@@ -92,45 +95,45 @@ export default function AdminNotifications({
   const [tickerLinkText, setTickerLinkText] = useState("Xem Thể Lệ");
   const [tickerLinkUrl, setTickerLinkUrl] = useState("/?tab=tournaments");
 
-  // Đọc cấu hình ticker hiện tại từ local storage
+  // Đồng bộ cấu hình ticker hiện tại từ MySQL SiteConfig
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    try {
-      const saved = localStorage.getItem("turfzone_smart_ticker");
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        setTickerEnabled(parsed.enabled ?? true);
-        setTickerBadge(parsed.badge || "Thông Báo Sàn");
-        setTickerBadgeColor(parsed.badgeColor || "emerald");
-        setTickerMessage(parsed.message || "");
-        setTickerLinkText(parsed.linkText || "Xem Chi Tiết");
-        setTickerLinkUrl(parsed.linkUrl || "");
-      }
-    } catch {
-      // fallback
-    }
-  }, []);
+    const tk = siteConfig.banners.ticker;
+    setTickerEnabled(tk.enabled);
+    setTickerBadge(tk.badge || "Thông Báo Sàn");
+    setTickerBadgeColor(tk.badgeColor || "blue");
+    setTickerMessage(tk.message || "");
+    setTickerLinkText(tk.linkText || "Xem Chi Tiết");
+    setTickerLinkUrl(tk.linkUrl || "");
+  }, [siteConfig.banners.ticker]);
 
-  const handleSaveTicker = () => {
+  const handleSaveTicker = async () => {
     const text = tickerMessage.trim();
     if (!text) {
       notify("err", "Nội dung băng rôn chạy chữ không được để trống.");
       return;
     }
-    const payload = {
-      id: "ticker-" + Date.now(),
-      enabled: tickerEnabled,
-      scope: "ADMIN",
-      badge: tickerBadge.trim() || "Thông Báo Sàn",
-      badgeColor: tickerBadgeColor,
-      message: text,
-      linkText: tickerLinkText.trim() || undefined,
-      linkUrl: tickerLinkUrl.trim() || undefined,
-      updatedAt: new Date().toISOString(),
-    };
-    localStorage.setItem("turfzone_smart_ticker", JSON.stringify(payload));
-    window.dispatchEvent(new Event("turfzone_ticker_changed"));
-    notify("ok", "Đã cập nhật và phát Băng Rôn Chạy Chữ Toàn Sàn thành công!");
+    try {
+      const nextConfig = {
+        ...siteConfig,
+        banners: {
+          ...siteConfig.banners,
+          ticker: {
+            enabled: tickerEnabled,
+            overrideAutoTournament: true,
+            badge: tickerBadge.trim() || "Thông Báo Sàn",
+            badgeColor: tickerBadgeColor,
+            message: text,
+            linkText: tickerLinkText.trim(),
+            linkUrl: tickerLinkUrl.trim(),
+          },
+        },
+      };
+      const saved = await saveAdminSiteConfig(nextConfig);
+      applyLocalSiteConfig(saved.config);
+      notify("ok", "Đã lưu và phát Băng Rôn Chạy Chữ Toàn Sàn xuống MySQL thành công!");
+    } catch (e: unknown) {
+      notify("err", e instanceof Error ? e.message : "Lưu băng rôn thất bại.");
+    }
   };
 
   const applyTickerPreset = (preset: {

@@ -44,6 +44,7 @@ import {
 } from "lucide-react";
 import { listMyGroups, listMyConversations, getUnreadCount } from "@/lib/groupChat";
 import { useNotifications, formatNotifTime } from "@/lib/useNotifications";
+import { useSiteConfig, useRoleUi } from "@/components/SiteConfigContext";
 
 interface NavbarProps {
  activeTab: string;
@@ -63,6 +64,8 @@ export default function Navbar({
  onOpenTournament
 }: NavbarProps) {
  const router = useRouter();
+ const { config } = useSiteConfig();
+ const { effectiveAccent, effectiveNavbarStyle } = useRoleUi(user?.role);
 
 
  const [showNotifications, setShowNotifications] = useState(false);
@@ -235,7 +238,7 @@ export default function Navbar({
  };
 
 
-const mobileNav: MobileNavItem[] =
+const rawMobileNav: MobileNavItem[] =
   user?.role === "ORGANIZER"
   ? [
   { key: "home", label: "Trang chủ", tab: "home", icon: Home },
@@ -260,31 +263,46 @@ const mobileNav: MobileNavItem[] =
   { key: "login", label: "Đăng nhập", auth: true, icon: LogIn },
   ];
 
+const mobileNav = rawMobileNav.filter((item) => {
+  if (item.tab === "booking" && !config.sections.showBookingTab) return false;
+  if (item.tab === "matchmaking" && !config.sections.showMatchmakingTab) return false;
+  if (item.tab === "tournaments" && !config.sections.showTournamentsTab) return false;
+  if (item.tab === "community" && !config.sections.showCommunityTab) return false;
+  if (user?.role === "ORGANIZER" && item.tab === "community" && !config.roles.OWNER.ownerTabs.community) return false;
+  return true;
+});
+
   /** 5 mục trên màn hẹp -> chữ nhỏ lại cho vừa, tránh bị cắt chữ. */
   const bottomNavDense = mobileNav.length >= 5;
 
- const showBottomNav = user?.role !== "OWNER";
+ const showBottomNav = user?.role !== "OWNER" && config.microUi.showMobileBottomNav;
 
  return (
  <>
- <header className="fixed top-0 left-0 right-0 z-50 bg-white border-b border-slate-200 shadow-xs transition-colors duration-300 w-full">
- <div className="max-w-[1720px] w-full mx-auto px-3 sm:px-6 xl:px-8 2xl:px-[50px] h-[52px] sm:h-16 flex items-center justify-between gap-2 lg:gap-3 xl:gap-4">
+ <header className={`sticky top-0 left-0 right-0 z-50 border-b shadow-xs transition-colors duration-300 w-full ${
+   effectiveNavbarStyle === "dark"
+     ? "bg-[#0f172a] border-slate-800 text-white"
+     : effectiveNavbarStyle === "glass"
+     ? "bg-white/80 backdrop-blur-md border-slate-200/80"
+     : "bg-white border-slate-200"
+ }`}>
+ <div className="max-w-[1720px] w-full mx-auto px-3 sm:px-6 xl:px-8 2xl:px-[50px] h-[52px] sm:h-16 flex items-center justify-between gap-2 lg:gap-3 xl:gap-4" style={{ maxWidth: config.theme.containerWidth || "1720px" }}>
  {/* BRAND LOGO */}
  <div
  onClick={() => {
  handleSelectSubTab(user?.role === "OWNER" ? "admin" : user?.role === "ORGANIZER" ? "organizer" : "home");
  }}
  className="flex items-center space-x-2 cursor-pointer select-none shrink-0 group"
- title="Turfzone - Hệ Thống Đặt Sân Bóng Đá & Tổ Chức Giải Đấu"
+ title={`${config.theme.brandName || "Turfzone"} - ${config.theme.brandTagline || "Hệ Thống Đặt Sân Bóng Đá & Tổ Chức Giải Đấu"}`}
  >
  {/* Light Mode Logo Image */}
  <SafeImage 
- src="/turfzone-logo.png" 
- alt="TurfZone" 
+ src={config.theme.logoUrl || "/turfzone-logo.png"} 
+ alt={config.theme.brandName || "TurfZone"} 
  className="h-8 sm:h-9 w-auto object-contain transition-transform group-hover:scale-105" 
  fallback={
-   <span className="text-xl font-black tracking-tight text-slate-900">
-     Turf<span className="text-[#0369a1]">Zone</span>
+   <span className={`text-xl font-black tracking-tight ${config.theme.navbarStyle === "dark" ? "text-white" : "text-slate-900"}`}>
+     {config.theme.brandName || "Turfzone"}
    </span>
  }
  />
@@ -314,6 +332,7 @@ const mobileNav: MobileNavItem[] =
  <span>Quản Lý Cụm Sân</span>
  </button>
 
+ {config.roles.OWNER.ownerTabs.multiSport && (
  <button
  type="button"
  onClick={() => handleSelectSubTab("multi-sport")}
@@ -326,9 +345,11 @@ const mobileNav: MobileNavItem[] =
  <Clock className="w-[18px] h-[18px] text-emerald-400 shrink-0" />
  <span>Sơ Đồ Sân</span>
  </button>
+ )}
 
   {/* Chu san cung to chuc giai tai cum san cua ho - page.tsx da cho render tab
   nay cho OWNER nhung truoc day khong co loi vao nao tu giao dien. */}
+  {config.roles.OWNER.ownerTabs.organizer && (
   <button
   type="button"
   onClick={() => handleSelectSubTab("organizer")}
@@ -341,7 +362,9 @@ const mobileNav: MobileNavItem[] =
   <Trophy className="w-[18px] h-[18px] text-sky-700 shrink-0" />
   <span>Điều Hành Giải Đấu</span>
   </button>
+  )}
 
+  {config.roles.OWNER.ownerTabs.community && (
   <button
   type="button"
   onClick={() => handleSelectSubTab("community")}
@@ -353,12 +376,13 @@ const mobileNav: MobileNavItem[] =
   >
   <MessageCircle className="w-[18px] h-[18px] text-emerald-400 shrink-0" />
   <span>Cộng Đồng</span>
-  {chatUnread > 0 && (
+  {config.microUi.showChatBadge && chatUnread > 0 && (
   <span className="min-w-[16px] h-4 px-1 rounded-full bg-[#0369a1] text-white text-[14px] font-black flex items-center justify-center">
   {chatUnread > 9 ? "9+" : chatUnread}
   </span>
   )}
   </button>
+  )}
  </>
  ) : user?.role === "ORGANIZER" ? (
  /* ORGANIZER NAVBAR ITEMS — tập trung điều hành giải */
@@ -433,9 +457,10 @@ const mobileNav: MobileNavItem[] =
   }`}
   >
   <Home className={`w-4 h-4 shrink-0 transition-colors ${activeTab === "home" || activeTab === "landing" ? "text-white" : "text-slate-500"}`} />
-  <span>Trang Chủ</span>
+  <span>{config.navbarLabels.home || "Trang Chủ"}</span>
   </button>
 
+ {config.sections.showBookingTab && (
  <button
  type="button"
  onClick={() => handleSelectSubTab("booking")}
@@ -446,9 +471,11 @@ const mobileNav: MobileNavItem[] =
  }`}
  >
  <Calendar className={`w-4 h-4 shrink-0 transition-colors ${activeTab === "booking" ? "text-white" : "text-slate-500"}`} />
- <span>Đặt Sân</span>
+ <span>{config.navbarLabels.booking || "Đặt Sân"}</span>
  </button>
+ )}
 
+{config.sections.showMatchmakingTab && (
 <button
   type="button"
   onClick={() => handleSelectSubTab("matchmaking")}
@@ -459,9 +486,11 @@ const mobileNav: MobileNavItem[] =
   }`}
   >
   <Flame className={`w-4 h-4 shrink-0 transition-colors ${activeTab === "matchmaking" ? "text-white" : "text-slate-500"}`} />
-  <span>Chợ Kèo</span>
+  <span>{config.navbarLabels.matchmaking || "Chợ Kèo"}</span>
   </button>
+)}
 
+  {config.sections.showCommunityTab && (
   <button
   type="button"
   onClick={() => handleSelectSubTab("community")}
@@ -472,9 +501,11 @@ const mobileNav: MobileNavItem[] =
   }`}
   >
   <MessageCircle className={`w-4 h-4 shrink-0 transition-colors ${activeTab === "community" ? "text-white" : "text-slate-500"}`} />
-  <span>Cộng Đồng</span>
+  <span>{config.navbarLabels.community || "Cộng Đồng"}</span>
   </button>
+  )}
 
+ {config.sections.showTournamentsTab && (
  <button
  type="button"
  onClick={() => handleSelectSubTab("tournaments")}
@@ -485,8 +516,9 @@ const mobileNav: MobileNavItem[] =
  }`}
  >
  <Trophy className={`w-4 h-4 shrink-0 transition-colors ${activeTab === "tournaments" ? "text-white" : "text-slate-500"}`} />
- <span>Giải Đấu</span>
+ <span>{config.navbarLabels.tournaments || "Giải Đấu"}</span>
  </button>
+ )}
 
  <button
  type="button"
@@ -515,9 +547,10 @@ const mobileNav: MobileNavItem[] =
   }`}
   >
   <Home className={`w-4 h-4 shrink-0 transition-colors ${activeTab === "home" || activeTab === "landing" ? "text-white" : "text-slate-500"}`} />
-  <span>Trang Chủ</span>
+  <span>{config.navbarLabels.home || "Trang Chủ"}</span>
   </button>
 
+ {config.sections.showBookingTab && (
  <button
  type="button"
  onClick={() => handleSelectSubTab("booking")}
@@ -528,9 +561,11 @@ const mobileNav: MobileNavItem[] =
  }`}
  >
  <Calendar className={`w-4 h-4 shrink-0 transition-colors ${activeTab === "booking" ? "text-white" : "text-slate-500"}`} />
- <span>Đặt Sân</span>
+ <span>{config.navbarLabels.booking || "Đặt Sân"}</span>
  </button>
+ )}
 
+{config.sections.showMatchmakingTab && (
 <button
   type="button"
   onClick={() => handleSelectSubTab("matchmaking")}
@@ -541,9 +576,11 @@ const mobileNav: MobileNavItem[] =
   }`}
   >
   <Flame className={`w-4 h-4 shrink-0 transition-colors ${activeTab === "matchmaking" ? "text-white" : "text-slate-500"}`} />
-  <span>Chợ Kèo</span>
+  <span>{config.navbarLabels.matchmaking || "Chợ Kèo"}</span>
   </button>
+)}
 
+  {config.sections.showCommunityTab && (
   <button
   type="button"
   onClick={() => handleSelectSubTab("community")}
@@ -554,9 +591,11 @@ const mobileNav: MobileNavItem[] =
   }`}
   >
   <MessageCircle className={`w-4 h-4 shrink-0 transition-colors ${activeTab === "community" ? "text-white" : "text-slate-500"}`} />
-  <span>Cộng Đồng</span>
+  <span>{config.navbarLabels.community || "Cộng Đồng"}</span>
   </button>
+  )}
 
+ {config.sections.showTournamentsTab && (
  <button
  type="button"
  onClick={() => handleSelectSubTab("tournaments")}
@@ -567,8 +606,9 @@ const mobileNav: MobileNavItem[] =
  }`}
  >
  <Trophy className={`w-4 h-4 shrink-0 transition-colors ${activeTab === "tournaments" ? "text-white" : "text-slate-500"}`} />
- <span>Giải Đấu</span>
+ <span>{config.navbarLabels.tournaments || "Giải Đấu"}</span>
  </button>
+ )}
 
  <button
  type="button"
@@ -603,7 +643,7 @@ const mobileNav: MobileNavItem[] =
  
 
 
- {user && (
+ {config.microUi.showNotificationBell && user && (
  <div className="relative" ref={notificationRef}>
  <button
  type="button"
@@ -865,9 +905,11 @@ const mobileNav: MobileNavItem[] =
  }}
  className="flex items-center space-x-2 cursor-pointer p-1 sm:px-2.5 sm:py-1 rounded-xl hover:bg-slate-100 transition-colors border border-transparent hover:border-slate-200 shrink-0"
  >
+ {config.microUi.showUserAvatar && (
  <div className="w-8 h-8 rounded-full bg-[#0369a1] border-2 border-sky-400 text-white font-extrabold text-[13px] flex items-center justify-center shrink-0 shadow-xs overflow-hidden">
  <NavbarAvatar user={user} />
  </div>
+ )}
 
  <div className="text-left hidden sm:block max-w-[110px] md:max-w-[140px] xl:max-w-[160px] overflow-hidden">
  <div className="text-[13px] font-extrabold text-slate-900 leading-tight truncate">
@@ -1152,14 +1194,15 @@ const mobileNav: MobileNavItem[] =
  className="px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 font-extrabold text-[14px] transition-all border border-slate-200 flex items-center space-x-1 active:scale-95 shrink-0"
  >
  <LogIn className="w-3.5 h-3.5 text-[#0b4f6c] " />
- <span>Đăng Nhập</span>
+ <span>{config.microUi.loginBtnText || "Đăng Nhập"}</span>
  </button>
  <button
  type="button"
  onClick={() => onOpenAuth("register")}
- className="px-3.5 py-2 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-extrabold text-[14px] transition-all shadow-md hidden sm:flex items-center space-x-1 active:scale-95"
+ style={{ backgroundColor: effectiveAccent }}
+ className="px-3.5 py-2 rounded-xl hover:opacity-90 text-white font-extrabold text-[14px] transition-all shadow-md hidden sm:flex items-center space-x-1 active:scale-95"
  >
- <span>Đăng Ký</span>
+ <span>{config.microUi.registerBtnText || "Đăng Ký"}</span>
  </button>
  </div>
  )}
@@ -1642,7 +1685,7 @@ const mobileNav: MobileNavItem[] =
               <ChevronRight className={`w-4 h-4 shrink-0 ${activeTab === "team-management" || activeTab === "club" ? "text-white/70" : "text-slate-400"}`} />
             </button>
 
-            {user && (
+            {config.microUi.showNotificationBell && user && (
               <>
 
                 <button
@@ -1715,7 +1758,7 @@ const mobileNav: MobileNavItem[] =
     </div>
 
     {/* Drawer Footer: Logout */}
-    {user && (
+    {config.microUi.showNotificationBell && user && (
       <div className="p-4 border-t border-slate-200 bg-white shrink-0">
         <button
           type="button"

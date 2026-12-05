@@ -9,15 +9,20 @@ import com.turfzone.dto.RegisterRequest;
 import com.turfzone.dto.UpdateProfileRequest;
 import com.turfzone.dto.UserDto;
 import com.turfzone.model.User;
+import com.turfzone.repository.UserRepository;
 import com.turfzone.service.AuthService;
+import com.turfzone.service.EmailService;
 import com.turfzone.service.GoogleAuthService;
 import com.turfzone.security.JwtTokenProvider;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
+import java.security.SecureRandom;
+import java.time.LocalDateTime;
 import java.util.Map;
 
 @RestController
@@ -28,6 +33,10 @@ public class AuthController {
     private final AuthService authService;
     private final GoogleAuthService googleAuthService;
     private final JwtTokenProvider tokenProvider;
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final EmailService emailService;
+    private static final SecureRandom OTP_RANDOM = new SecureRandom();
 
     // ---- Chống brute-force đăng nhập ----
     // Đếm số lần đăng nhập SAI theo (email + IP) trong cửa sổ 5 phút.
@@ -157,5 +166,76 @@ public class AuthController {
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("message", "Đã xảy ra lỗi hệ thống: " + e.getMessage()));
         }
+    }
+
+    @PostMapping("/forgot-password")
+    public ResponseEntity<?> forgotPassword(@RequestBody Map<String, String> body) {
+        String email = body != null && body.get("email") != null ? body.get("email").trim().toLowerCase() : "";
+        if (email.isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Vui lòng nhập email tài khoản."));
+        }
+        User user = userRepository.findByEmail(email).orElse(null);
+        if (user == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("message", "Không tìm thấy tài khoản nào gắn với email này."));
+        }
+
+        String otp = String.valueOf(100000 + OTP_RANDOM.nextInt(900000));
+        user.setResetOtpCode(otp);
+        user.setResetOtpExpiresAt(LocalDateTime.now().plusMinutes(10));
+        userRepository.save(user);
+
+        String html = "<div style='font-family:Arial,sans-serif;line-height:1.6'>"
+                + "<h3>Khôi phục mật khẩu Turfzone</h3>"
+                + "<p>Xin chào <strong>" + (user.getFullName() != null ? user.getFullName() : email) + "</strong>,</p>"
+                + "<p>Mã xác thực OTP đặt lại mật khẩu của bạn là:</p>"
+                + "<p style='font-size:24px;font-weight:bold;letter-spacing:4px;color:#0369a1'>" + otp + "</p>"
+                + "<p>Mã có hiệu lực trong <strong>10 phút</strong>. Nếu bạn không yêu cầu, hãy bỏ qua email này.</p>"
+                + "</div>";
+        boolean emailSent = emailService.sendHtmlDirect(email, "[Turfzone] Mã OTP đặt lại mật khẩu", html);
+
+        if (emailSent) {
+            return ResponseEntity.ok(Map.of(
+                    "message", "Đã gửi mã OTP 6 số đến email " + email + " (có hiệu lực 10 phút).",
+                    "emailSent", true
+            ));
+        }
+        return ResponseEntity.ok(Map.of(
+                "message", "Hệ thống chưa bật gửi Email SMTP. Bạn có thể dùng mã OTP bên dưới để kiểm thử đặt lại mật khẩu.",
+                "emailSent", false,
+                "devOtp", otp
+        ));
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<?> resetPassword(@RequestBody Map<String, String> body) {
+        String email = body != null && body.get("email") != null ? body.get("email").trim().toLowerCase() : "";
+        String otp = body != null && body.get("otp") != null ? body.get("otp").trim() : "";
+        String newPassword = body != null && body.get("newPassword") != null ? body.get("newPassword") : "";
+
+        if (email.isEmpty() || otp.isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Vui lòng nhập đầy đủ email và mã OTP."));
+        }
+        if (newPassword.length() < 6) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Mật khẩu mới phải có ít nhất 6 ký tự."));
+        }
+        User user = userRepository.findByEmail(email).orElse(null);
+        if (user == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("message", "Không tìm thấy tài khoản với email này."));
+        }
+        if (user.getResetOtpCode() == null || !user.getResetOtpCode().equals(otp)) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Mã OTP không chính xác."));
+        }
+        if (user.getResetOtpExpiresAt() == null || user.getResetOtpExpiresAt().isBefore(LocalDateTime.now())) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Mã OTP đã hết hạn. Vui lòng gửi lại mã mới."));
+        }
+
+        user.setPassword(passwordEncoder.encode(newPassword));
+        user.setResetOtpCode(null);
+        user.setResetOtpExpiresAt(null);
+        userRepository.save(user);
+
+        return ResponseEntity.ok(Map.of("message", "Đặt lại mật khẩu thành công! Vui lòng đăng nhập bằng mật khẩu mới."));
     }
 }
