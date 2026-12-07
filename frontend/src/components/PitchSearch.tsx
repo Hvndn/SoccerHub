@@ -45,6 +45,7 @@ import CustomSelect from "@/components/CustomSelect";
 interface PitchSearchProps {
   user?: any;
   onOpenAuth?: (mode: "login" | "register", role?: "PLAYER" | "OWNER" | "ORGANIZER") => void;
+  initialQuickFilter?: { district?: string; sport?: string; timeSlot?: string } | null;
 }
 
 const SPORT_CODE_TO_TAB: Record<string, string> = {
@@ -80,7 +81,7 @@ function calcDistanceKm(lat1: number, lng1: number, lat2: number, lng2: number):
   return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
+export default function PitchSearch({ user, onOpenAuth, initialQuickFilter }: PitchSearchProps) {
   const { config } = useSiteConfig();
   const isGuest = !user;
   const canSeePrice = config.microUi.showPitchPrice && (!isGuest || config.roles.GUEST.canViewPrices);
@@ -134,6 +135,19 @@ export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
     }, user?.id);
     return unsub;
   }, [user?.id]);
+
+  useEffect(() => {
+    if (!initialQuickFilter) return;
+    if (initialQuickFilter.sport) setSelectedSport(initialQuickFilter.sport);
+    if (initialQuickFilter.district) setSelectedDistrict(initialQuickFilter.district);
+    if (initialQuickFilter.timeSlot) setSelectedTimeSlotFilter(initialQuickFilter.timeSlot);
+    if (
+      (initialQuickFilter.district && initialQuickFilter.district !== "ALL") ||
+      (initialQuickFilter.timeSlot && initialQuickFilter.timeSlot !== "ALL")
+    ) {
+      setShowAdvancedFilters(true);
+    }
+  }, [initialQuickFilter]);
 
   const hasAdvancedFilters =
     selectedDistrict !== "ALL" ||

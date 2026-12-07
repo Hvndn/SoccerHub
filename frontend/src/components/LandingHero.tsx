@@ -26,6 +26,7 @@ import CustomSelect from "@/components/CustomSelect";
 interface LandingHeroProps {
   onOpenAuth: (mode: "login" | "register", role?: "PLAYER" | "OWNER" | "ORGANIZER") => void;
   onNavigateTab?: (tab: string) => void;
+  onQuickSearch?: (filters: { district: string; sport: string; timeSlot: string }) => void;
 }
 
 type ShowcaseMode = "pitch" | "tournament" | "matchmaking";
@@ -63,7 +64,7 @@ function AnimatedCounter({ value, loading }: { value: number; loading: boolean }
   return <span>{display}</span>;
 }
 
-export default function LandingHero({ onOpenAuth, onNavigateTab }: LandingHeroProps) {
+export default function LandingHero({ onOpenAuth, onNavigateTab, onQuickSearch }: LandingHeroProps) {
   const { config } = useSiteConfig();
   const [city, setCity] = useState("dn");
   const [pitchType, setPitchType] = useState("7");
@@ -299,8 +300,8 @@ export default function LandingHero({ onOpenAuth, onNavigateTab }: LandingHeroPr
 
             {/* THANH TÌM KIẾM TRUNG TÂM KIỂU AIRBNB (TIỆN LỢI, GỌN GÀNG, ÍT RỐI MẮT) */}
             {config.hero.showQuickSearch && (
-            <div className="bg-slate-50/90 rounded-2xl p-2.5 sm:p-3 border border-slate-200/90 shadow-2xs grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
-              <div className="sm:col-span-4 px-3 py-1 border-b sm:border-b-0 sm:border-r border-slate-200">
+            <div className="bg-slate-50/90 rounded-2xl p-2.5 sm:p-3 border border-slate-200/90 shadow-2xs flex flex-col sm:flex-row sm:items-center gap-2">
+              <div className="flex-1 min-w-0 px-3 py-1 border-b sm:border-b-0 sm:border-r border-slate-200">
                 <label htmlFor="quick-city" className="block text-[13px] font-bold text-slate-500">{config.microUi.heroAreaLabel || "Khu vực"}</label>
                 <CustomSelect
                   id="quick-city"
@@ -315,7 +316,7 @@ export default function LandingHero({ onOpenAuth, onNavigateTab }: LandingHeroPr
                   <option value="ngu-hanh-son">Ngũ Hành Sơn</option>
                 </CustomSelect>
               </div>
-              <div className="sm:col-span-3 px-3 py-1 border-b sm:border-b-0 sm:border-r border-slate-200">
+              <div className="sm:w-[155px] shrink-0 px-3 py-1 border-b sm:border-b-0 sm:border-r border-slate-200">
                 <label htmlFor="quick-type" className="block text-[13px] font-bold text-slate-500">{config.microUi.heroTypeLabel || "Mặt sân"}</label>
                 <CustomSelect
                   id="quick-type"
@@ -328,7 +329,7 @@ export default function LandingHero({ onOpenAuth, onNavigateTab }: LandingHeroPr
                   <option value="11">Sân 11 người</option>
                 </CustomSelect>
               </div>
-              <div className="sm:col-span-3 px-3 py-1">
+              <div className="flex-1 min-w-0 px-3 py-1">
                 <label htmlFor="quick-time" className="block text-[13px] font-bold text-slate-500">{config.microUi.heroTimeLabel || "Khung giờ"}</label>
                 <CustomSelect
                   id="quick-time"
@@ -337,18 +338,47 @@ export default function LandingHero({ onOpenAuth, onNavigateTab }: LandingHeroPr
                   className="w-full bg-transparent font-bold text-[14px] text-slate-800 outline-hidden cursor-pointer"
                 >
                   <option value="gold">Giờ vàng (17h - 20h)</option>
-                  <option value="morning">Sáng sớm</option>
-                  <option value="night">Tối muộn</option>
+                  <option value="morning">Chiều sớm (14h - 17h)</option>
+                  <option value="night">Tối muộn (20h - 22h)</option>
                 </CustomSelect>
               </div>
-              <div className="sm:col-span-2">
+              <div className="shrink-0">
                 <button
                   type="button"
-                  onClick={() => onNavigateTab ? onNavigateTab("booking") : onOpenAuth("login", "PLAYER")}
+                  onClick={() => {
+                    const districtMap: Record<string, string> = {
+                      dn: "ALL",
+                      "hai-chau": "HAI_CHAU",
+                      "son-tra": "SON_TRA",
+                      "thanh-khe": "THANH_KHE",
+                      "ngu-hanh-son": "NGU_HANH_SON",
+                    };
+                    const sportMap: Record<string, string> = {
+                      "5": "SAN5",
+                      "7": "SAN7",
+                      "11": "SAN11",
+                    };
+                    const slotMap: Record<string, string> = {
+                      gold: "PEAK",
+                      morning: "AFTERNOON",
+                      night: "NIGHT",
+                    };
+                    if (onQuickSearch) {
+                      onQuickSearch({
+                        district: districtMap[city] || "ALL",
+                        sport: sportMap[pitchType] || "ALL",
+                        timeSlot: slotMap[timeSlot] || "ALL",
+                      });
+                    } else if (onNavigateTab) {
+                      onNavigateTab("booking");
+                    } else {
+                      onOpenAuth("login", "PLAYER");
+                    }
+                  }}
                   style={{ backgroundColor: config.theme.accentColor || "#0369a1" }}
-                  className="w-full h-11 rounded-xl hover:opacity-90 text-white font-bold text-[14px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+                  className="w-full sm:w-auto h-11 px-5 rounded-xl hover:opacity-90 text-white font-bold text-[14px] flex items-center justify-center gap-2 whitespace-nowrap transition-colors cursor-pointer shadow-xs"
                 >
-                  <Search className="w-4 h-4" />
+                  <Search className="w-4 h-4 shrink-0" />
                   <span>{config.hero.searchBtnText || "Tìm Sân"}</span>
                 </button>
               </div>

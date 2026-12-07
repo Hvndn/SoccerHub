@@ -85,6 +85,7 @@ export default function Home() {
 
  // Transition & Loading States
  const [isTabChanging, setIsTabChanging] = useState(false);
+ const [bookingQuickFilter, setBookingQuickFilter] = useState<{ district?: string; sport?: string; timeSlot?: string } | null>(null);
  const hasNavigatedRef = useRef(false);
 
   /** Nhịp đệm khi chuyển tab để thao tác click có độ êm ái (~320ms). */
@@ -738,6 +739,10 @@ const handleTabChange = (newTab: string, tournamentId?: number | null) => {
  <LandingHero 
  onOpenAuth={handleOpenAuth} 
  onNavigateTab={handleTabChange}
+ onQuickSearch={(filters) => {
+   setBookingQuickFilter(filters);
+   handleTabChange("booking");
+ }}
  />
   {config.banners.promoBannerPosition === "below-hero" && promoBlock}
  {config.sections.showLandingFeatures && (
@@ -794,6 +799,7 @@ const handleTabChange = (newTab: string, tournamentId?: number | null) => {
  <PitchSearch
  user={currentUser}
  onOpenAuth={handleOpenAuth}
+ initialQuickFilter={bookingQuickFilter}
  />
  )
  )}
