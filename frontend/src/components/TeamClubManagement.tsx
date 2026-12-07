@@ -33,6 +33,7 @@ import { fetchTournaments, sportLabel } from "@/lib/tournamentService";
 import CommunityChat from "./CommunityChat";
 import { MessageSquare } from "lucide-react";
 import CustomSelect from "@/components/CustomSelect";
+import { getMyBookingsApi, getAllPitchesApi, type BookingSearchResult } from "@/lib/pitchService";
 
 interface TeamClubManagementProps {
   user?: any;
@@ -372,6 +373,10 @@ export default function TeamClubManagement({
   // New Match Form State
   const [newMatchOpponent, setNewMatchOpponent] = useState("");
   const [newMatchDate, setNewMatchDate] = useState(() => getDefaultMatchIsoDate());
+  const [myBookings, setMyBookings] = useState<BookingSearchResult[]>([]);
+  const [loadingMyBookings, setLoadingMyBookings] = useState(false);
+  const [pitchNameMap, setPitchNameMap] = useState<Record<number, string>>({});
+  const [selectedBookingId, setSelectedBookingId] = useState("");
   const [newMatchTime, setNewMatchTime] = useState("18:00 - 19:30");
   const [newMatchPitch, setNewMatchPitch] = useState("");
   const [newMatchFormat, setNewMatchFormat] = useState<"Sân 5" | "Sân 7" | "Sân 11">("Sân 5");
@@ -864,6 +869,36 @@ export default function TeamClubManagement({
     });
     saveClubs(updated);
   };
+
+  useEffect(() => {
+    if (!showAddMatchForm) return;
+    let alive = true;
+    setLoadingMyBookings(true);
+    setSelectedBookingId("");
+    Promise.all([getMyBookingsApi(), getAllPitchesApi()])
+      .then(([bookingsRes, pitchesRes]) => {
+        if (!alive) return;
+        const pMap: Record<number, string> = {};
+        for (const p of pitchesRes || []) {
+          if (p.id != null && p.name) pMap[Number(p.id)] = p.name;
+        }
+        setPitchNameMap(pMap);
+        const valid = (bookingsRes || []).filter((b) => {
+          const st = String(b.status || "").toUpperCase();
+          return st !== "CANCELLED" && st !== "EXPIRED" && st !== "REJECTED";
+        });
+        setMyBookings(valid);
+      })
+      .catch(() => {
+        if (alive) setMyBookings([]);
+      })
+      .finally(() => {
+        if (alive) setLoadingMyBookings(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [showAddMatchForm]);
 
   // Handle adding new match
   const handleAddMatch = (e: React.FormEvent) => {
@@ -2055,6 +2090,7 @@ export default function TeamClubManagement({
                     Đóng lại ✕
                   </button>
                 </div>
+
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                   <div>
                     <label className="block text-[13px] font-semibold text-slate-700 mb-1">
@@ -2271,6 +2307,62 @@ export default function TeamClubManagement({
                 >
                   Đóng lại ✕
                 </button>
+              </div>
+
+              <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-3 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[13px] font-bold text-slate-700 inline-flex items-center gap-1.5">
+                    <MapPin className="w-4 h-4 text-[#0369a1]" />
+                    Kiểm tra ca sân tài khoản đã đặt
+                  </span>
+                  {loadingMyBookings && (
+                    <span className="text-[13px] text-slate-500 inline-flex items-center gap-1">
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      Đang kiểm tra…
+                    </span>
+                  )}
+                </div>
+
+                {!loadingMyBookings && myBookings.length > 0 ? (
+                  <CustomSelect
+                    aria-label="Chọn từ ca sân đã đặt"
+                    value={selectedBookingId}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setSelectedBookingId(val);
+                      const picked = myBookings.find((b) => String(b.id) === val);
+                      if (!picked) return;
+                      if (picked.bookingDate) setNewMatchDate(picked.bookingDate);
+                      if (picked.timeSlot) setNewMatchTime(picked.timeSlot);
+                      const venueTitle = pitchNameMap[Number(picked.pitchId)] || "";
+                      const courtLabel = picked.courtName || "";
+                      setNewMatchPitch(
+                        venueTitle && courtLabel
+                          ? `${venueTitle} (${courtLabel})`
+                          : venueTitle || courtLabel
+                      );
+                      const lowerCourt = courtLabel.toLowerCase();
+                      if (lowerCourt.includes("11")) setNewMatchFormat("Sân 11");
+                      else if (lowerCourt.includes("7")) setNewMatchFormat("Sân 7");
+                      else setNewMatchFormat("Sân 5");
+                    }}
+                    className="w-full px-3 py-2 rounded-lg border border-sky-300 bg-white text-[13px] font-semibold text-slate-800 cursor-pointer"
+                  >
+                    <option value="">-- Chọn nhanh ca sân đã đặt ({myBookings.length} ca) --</option>
+                    {myBookings.map((b) => {
+                      const venueTitle = pitchNameMap[Number(b.pitchId)] || "Cụm sân";
+                      return (
+                        <option key={b.id} value={String(b.id)}>
+                          {formatVietnameseMatchDate(b.bookingDate)} • {b.timeSlot} • {venueTitle} ({b.courtName})
+                        </option>
+                      );
+                    })}
+                  </CustomSelect>
+                ) : !loadingMyBookings ? (
+                  <p className="text-[13px] text-slate-500">
+                    Tài khoản hiện chưa có ca đặt sân nào. Bạn có thể tự nhập lịch ở bên dưới.
+                  </p>
+                ) : null}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
