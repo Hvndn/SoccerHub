@@ -99,10 +99,11 @@ export default function PitchHoverPreview({
         >
           <div className="w-72 sm:w-80 bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
             {/* Ảnh thực tế của sân */}
-            <div className="relative h-38 w-full bg-slate-900 overflow-hidden">
+            <div className="relative h-40 w-full bg-slate-900 overflow-hidden">
               <SafeImage
                 src={displayImage}
                 alt={displayTitle}
+                priority
                 className="w-full h-full object-cover transition-all duration-700 scale-105"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-900/20 to-black/30" />
@@ -112,7 +113,7 @@ export default function PitchHoverPreview({
                   {visual.shortLabel}
                 </span>
                 {allImages.length > 1 && (
-                  <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-900/80 text-sky-300 border border-slate-700 flex items-center gap-1 shadow-xs">
+                  <span className="px-2 py-0.5 rounded-full text-[13px] font-bold bg-slate-900/80 text-sky-300 border border-slate-700 flex items-center gap-1 shadow-xs">
                     <Images className="w-3 h-3" />
                     <span>{activeImgIdx + 1}/{allImages.length} ảnh</span>
                   </span>
