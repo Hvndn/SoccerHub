@@ -235,6 +235,49 @@ public class AuthController {
         ));
     }
 
+    @PostMapping("/verify-reset-otp")
+    public ResponseEntity<?> verifyResetOtp(@RequestBody Map<String, String> body) {
+        String email = body != null && body.get("email") != null ? body.get("email").trim().toLowerCase() : "";
+        String otp = body != null && body.get("otp") != null ? body.get("otp").trim() : "";
+
+        if (email.isEmpty() || otp.isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Vui lòng nhập đầy đủ email và mã OTP."));
+        }
+        User user = userRepository.findByEmail(email).orElse(null);
+        if (user == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("message", "Không tìm thấy tài khoản với email này."));
+        }
+        if (user.getResetOtpExpiresAt() == null || user.getResetOtpExpiresAt().isBefore(LocalDateTime.now())) {
+            user.setResetOtpCode(null);
+            user.setResetOtpExpiresAt(null);
+            userRepository.save(user);
+            otpWrongAttempts.remove(email);
+            return ResponseEntity.badRequest().body(Map.of("message", "Mã OTP đã hết hạn. Vui lòng gửi lại mã mới."));
+        }
+        if (user.getResetOtpCode() == null || !user.getResetOtpCode().equals(otp)) {
+            int fails = otpWrongAttempts.getOrDefault(email, 0) + 1;
+            if (fails >= MAX_OTP_ATTEMPTS) {
+                user.setResetOtpCode(null);
+                user.setResetOtpExpiresAt(null);
+                userRepository.save(user);
+                otpWrongAttempts.remove(email);
+                return ResponseEntity.badRequest().body(Map.of(
+                        "message", "Bạn đã nhập sai mã OTP quá 5 lần. Mã OTP đã bị hủy, vui lòng yêu cầu mã mới."
+                ));
+            }
+            otpWrongAttempts.put(email, fails);
+            return ResponseEntity.badRequest().body(Map.of(
+                    "message", "Mã OTP không chính xác (còn " + (MAX_OTP_ATTEMPTS - fails) + " lần thử)."
+            ));
+        }
+
+        return ResponseEntity.ok(Map.of(
+                "valid", true,
+                "message", "Xác thực mã OTP thành công! Vui lòng nhập mật khẩu mới."
+        ));
+    }
+
     @PostMapping("/reset-password")
     public ResponseEntity<?> resetPassword(@RequestBody Map<String, String> body) {
         String email = body != null && body.get("email") != null ? body.get("email").trim().toLowerCase() : "";

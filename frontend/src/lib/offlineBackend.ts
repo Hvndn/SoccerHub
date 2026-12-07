@@ -1866,6 +1866,20 @@ export async function handleOfflineApi(urlStr: string, options: RequestInit = {}
     });
   }
 
+  if (
+    path === '/api/v1/auth/forgot-password' ||
+    path === '/api/v1/auth/verify-reset-otp' ||
+    path === '/api/v1/auth/reset-password'
+  ) {
+    return jsonResponse(
+      {
+        message:
+          'Không kết nối được máy chủ Backend để gửi hoặc xác thực Email thật. Vui lòng khởi chạy Backend (cổng 8080) hoặc kiểm tra kết nối mạng.',
+      },
+      503
+    );
+  }
+
   return jsonResponse({ ok: true, message: 'Thành công' });
 }
 

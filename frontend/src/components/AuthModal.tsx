@@ -78,7 +78,7 @@ export default function AuthModal({
 }: AuthModalProps) {
  const { login, register } = useAuth();
  const [mode, setMode] = useState<"login" | "register">(initialMode);
- const [regStep, setRegStep] = useState<1 | 2>(1);
+ const [regStep, setRegStep] = useState<1 | 2 | 3>(1);
  const [role, setRole] = useState<Role>(initialRole);
  const [showPassword, setShowPassword] = useState(false);
  const [capsOn, setCapsOn] = useState(false);
@@ -99,7 +99,7 @@ export default function AuthModal({
 
  // Forgot password inline states
  const [forgotOpen, setForgotOpen] = useState(false);
- const [forgotStep, setForgotStep] = useState<1 | 2>(1);
+ const [forgotStep, setForgotStep] = useState<1 | 2 | 3>(1);
  const [forgotEmail, setForgotEmail] = useState("");
  const [forgotOtp, setForgotOtp] = useState("");
  const [forgotNewPassword, setForgotNewPassword] = useState("");
@@ -158,6 +158,28 @@ export default function AuthModal({
     }
   };
 
+
+  const handleOtpInputChange = async (rawVal: string) => {
+    const digits = rawVal.replace(/\D/g, "").slice(0, 6);
+    setForgotOtp(digits);
+    setErrorMsg(null);
+    if (digits.length === 6 && !forgotBusy) {
+      const emailClean = forgotEmail.trim().toLowerCase();
+      setForgotBusy(true);
+      try {
+        const res = await apiRequest<any>("/api/v1/auth/verify-reset-otp", {
+          method: "POST",
+          body: JSON.stringify({ email: emailClean, otp: digits }),
+        });
+        setForgotStep(3);
+        setForgotNotice(res?.message || "Xác thực mã OTP thành công! Vui lòng nhập mật khẩu mới.");
+      } catch (err: any) {
+        setErrorMsg(err?.message || "Mã OTP không chính xác hoặc đã hết hạn.");
+      } finally {
+        setForgotBusy(false);
+      }
+    }
+  };
   const handleResetPasswordSubmit = async () => {
     const emailClean = forgotEmail.trim().toLowerCase();
     if (!forgotOtp.trim()) {
@@ -531,48 +553,71 @@ export default function AuthModal({
            {forgotBusy ? "Đang gửi OTP..." : "Gửi mã OTP qua Email"}
          </button>
        </div>
-     ) : (
+     ) : forgotStep === 2 ? (
        <div className="space-y-2.5">
          <div>
            <label htmlFor="forgot-otp" className={labelCls}>Mã OTP 6 số</label>
            <input
              id="forgot-otp"
              type="text"
+             inputMode="numeric"
+             maxLength={6}
+             autoFocus
+             disabled={forgotBusy}
              value={forgotOtp}
-             onChange={(e) => setForgotOtp(e.target.value)}
+             onChange={(e) => handleOtpInputChange(e.target.value)}
              placeholder="Nhập 6 chữ số OTP..."
-             className={`${inputCls} font-mono`}
+             className={`${inputCls} font-mono tracking-[0.25em] text-center text-base font-bold`}
            />
+           <p className="mt-1.5 text-[13px] text-slate-500">
+             {forgotBusy ? "Đang xác thực mã OTP..." : "Nhập đủ 6 chữ số để tự động chuyển sang bước đặt mật khẩu mới."}
+           </p>
          </div>
+         <div className="flex gap-2">
+           <button
+             type="button"
+             disabled={forgotBusy}
+             onClick={() => {
+               setForgotStep(1);
+               setForgotOtp("");
+               setErrorMsg(null);
+             }}
+             className="px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-700 font-bold text-[13px] cursor-pointer"
+           >
+             Đổi email
+           </button>
+           <button
+             type="button"
+             disabled={forgotBusy || forgotCooldown > 0}
+             onClick={handleSendForgotOtp}
+             className="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[13px] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+           >
+             {forgotCooldown > 0 ? `Gửi lại (${forgotCooldown}s)` : "Gửi lại OTP"}
+           </button>
+         </div>
+       </div>
+     ) : (
+       <div className="space-y-2.5">
          <div>
            <label htmlFor="forgot-newpw" className={labelCls}>Mật khẩu mới</label>
            <input
              id="forgot-newpw"
              type="password"
+             autoFocus
              value={forgotNewPassword}
              onChange={(e) => setForgotNewPassword(e.target.value)}
              placeholder="Tối thiểu 6 ký tự..."
              className={inputCls}
            />
          </div>
-         <div className="flex gap-2">
-           <button
-             type="button"
-             disabled={forgotBusy || forgotCooldown > 0}
-              onClick={handleSendForgotOtp}
-             className="px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-700 font-bold text-[13px] cursor-pointer"
-           >
-             {forgotCooldown > 0 ? `Gửi lại (${forgotCooldown}s)` : "Gửi lại OTP"}
-           </button>
-           <button
-             type="button"
-             disabled={forgotBusy}
-             onClick={handleResetPasswordSubmit}
-             className="flex-1 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[14px] cursor-pointer disabled:opacity-60"
-           >
-             {forgotBusy ? "Đang cập nhật..." : "Đặt lại mật khẩu"}
-           </button>
-         </div>
+         <button
+           type="button"
+           disabled={forgotBusy}
+           onClick={handleResetPasswordSubmit}
+           className="w-full py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[14px] cursor-pointer disabled:opacity-60"
+         >
+           {forgotBusy ? "Đang cập nhật..." : "Đặt lại mật khẩu"}
+         </button>
        </div>
      )}
    </div>
