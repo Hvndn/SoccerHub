@@ -182,7 +182,7 @@ export default function CustomSelect({
       }
       setPendingValue(null);
       setOpen(false);
-    }, 90);
+    }, 140);
   };
 
   return (
@@ -235,7 +235,7 @@ export default function CustomSelect({
               opacity: visible ? 1 : 0,
               transformOrigin: coords.placeAbove ? "bottom center" : "top center",
               transition:
-                "opacity 240ms cubic-bezier(0.22, 1, 0.36, 1), transform 240ms cubic-bezier(0.22, 1, 0.36, 1)",
+                "opacity 340ms cubic-bezier(0.22, 1, 0.36, 1), transform 340ms cubic-bezier(0.22, 1, 0.36, 1)",
             }}
             className="z-[9999] max-h-[260px] overflow-y-auto rounded-2xl bg-white border border-slate-200/95 shadow-2xl p-1.5 space-y-0.5"
           >

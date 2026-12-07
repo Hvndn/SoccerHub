@@ -318,7 +318,7 @@ export default function LandingFeatures({ onExplore, onNavigateTab }: LandingFea
                     initial={false}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, scale: 0.98 }}
-                    transition={{ duration: 0.36, delay: Math.min(idx, 5) * 0.045, ease: [0.22, 1, 0.36, 1] }}
+                    transition={{ duration: 0.5, delay: Math.min(idx, 5) * 0.06, ease: [0.22, 1, 0.36, 1] }}
                     onClick={() => onExplore("PLAYER")}
                     className={`group bg-white landing-card-interactive overflow-hidden flex flex-col justify-between cursor-pointer border ${
                       isFav ? "border-rose-300 ring-1 ring-rose-200" : "border-slate-200"
