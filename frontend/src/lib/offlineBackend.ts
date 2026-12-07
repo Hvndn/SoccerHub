@@ -927,34 +927,32 @@ export async function handleOfflineApi(urlStr: string, options: RequestInit = {}
   // 2. Auth endpoints
   if (path === '/api/v1/auth/login' && method === 'POST') {
     const emailInput = String(body.email || '').trim().toLowerCase();
-    let found = store.users.find(
+    const passwordInput = String(body.password || '');
+    if (!emailInput || !passwordInput) {
+      return jsonResponse({ message: 'Vui lòng nhập đầy đủ Email/SĐT và Mật khẩu.' }, 400);
+    }
+    const found = store.users.find(
       (u) =>
         String(u.email || '').toLowerCase() === emailInput ||
         (u.phone && String(u.phone).replace(/\s/g, '') === emailInput.replace(/\s/g, ''))
     );
     if (!found) {
-      const roleGuess = emailInput.includes('owner')
-        ? 'OWNER'
-        : emailInput.includes('btc') || emailInput.includes('organizer')
-        ? 'ORGANIZER'
-        : emailInput.includes('admin')
-        ? 'ADMIN'
-        : 'PLAYER';
-      found = {
-        id: Date.now(),
-        fullName: emailInput.split('@')[0] || 'Cầu Thủ Đà Nẵng',
-        email: body.email || 'player@Turfzone.vn',
-        phone: '0912345678',
-        role: roleGuess,
-        area: 'Quận Hải Châu, Đà Nẵng',
-        level: 'Phong trào',
-        position: 'Tiền Vệ (CM)',
-        eloRating: 1250,
-        enabled: true,
-        profileCompleted: true,
-      };
-      store.users.push(found);
-      saveStore(store);
+      return jsonResponse(
+        { message: 'Email hoặc số điện thoại không đúng, hoặc mật khẩu chưa chính xác.' },
+        401
+      );
+    }
+    if (found.password && found.password !== passwordInput) {
+      return jsonResponse(
+        { message: 'Email hoặc số điện thoại không đúng, hoặc mật khẩu chưa chính xác.' },
+        401
+      );
+    }
+    if (found.enabled === false) {
+      return jsonResponse(
+        { message: 'Tài khoản đã bị quản trị viên khóa.' },
+        403
+      );
     }
     return jsonResponse({
       token: `tz-edge-token-${found.role}-${found.id || 1}`,
@@ -965,12 +963,18 @@ export async function handleOfflineApi(urlStr: string, options: RequestInit = {}
   }
 
   if (path === '/api/v1/auth/register' && method === 'POST') {
+    const regEmail = String(body.email || `user${Date.now()}@Turfzone.vn`).trim().toLowerCase();
+    const exists = store.users.some((u) => String(u.email || '').toLowerCase() === regEmail);
+    if (exists) {
+      return jsonResponse({ message: `Email '${regEmail}' đã tồn tại trong hệ thống.` }, 400);
+    }
     const newUser = {
       id: Date.now(),
       fullName: body.fullName || 'Cầu Thủ Mới',
-      email: body.email || `user${Date.now()}@Turfzone.vn`,
+      email: regEmail,
+      password: body.password || '',
       phone: body.phone || '0905111222',
-      role: body.role || 'PLAYER',
+      role: body.role === 'OWNER' ? 'OWNER' : 'PLAYER',
       position: body.position || 'Tiền Vệ (CM)',
       area: body.area || 'Quận Hải Châu, Đà Nẵng',
       favoriteSport: body.favoriteSport || 'Bóng Đá Sân 7',
