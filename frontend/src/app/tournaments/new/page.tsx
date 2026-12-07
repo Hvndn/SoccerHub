@@ -1,4 +1,5 @@
 "use client";
+import CustomSelect from "@/components/CustomSelect";
 
 import React, { Suspense, useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
@@ -424,7 +425,7 @@ function NewTournamentWizard() {
  </div>
  <div>
  <label htmlFor="t-sport" className={labelCls}>Môn / Thể Thức Sân *</label>
- <select
+ <CustomSelect
  id="t-sport"
  value={form.sportType}
  onChange={(e) => set("sportType", e.target.value)}
@@ -433,7 +434,7 @@ function NewTournamentWizard() {
  {SPORT_OPTIONS.map((s) => (
  <option key={s} value={s}>{sportLabel(s)}</option>
  ))}
- </select>
+ </CustomSelect>
  </div>
 
  <div>
@@ -554,7 +555,7 @@ function NewTournamentWizard() {
  </div>
  <div>
  <label htmlFor="t-total" className={labelCls}>Quy Mô Số Đội *</label>
- <select
+ <CustomSelect
  id="t-total"
  value={isOwner && form.totalTeams > 16 ? 16 : form.totalTeams}
  onChange={(e) => set("totalTeams", Number(e.target.value))}
@@ -571,7 +572,7 @@ function NewTournamentWizard() {
    <option value={32}>32 đội (Giải mở rộng quy mô • Đặc quyền BTC)</option>
   </>
  )}
- </select>
+ </CustomSelect>
  {isOwner && (
   <p className="mt-1.5 text-[13px] text-amber-700 font-medium">
    Tài khoản Chủ Sân hỗ trợ mở giải tối đa 16 đội tại cụm sân nhà. Quy mô 24–32 đội đa sân dành riêng cho Ban Tổ Chức (BTC).
@@ -631,7 +632,7 @@ function NewTournamentWizard() {
                     Chọn Cụm Sân Đối Tác Đăng Cai *
                   </label>
                   {pitches.length > 0 ? (
-                    <select
+                    <CustomSelect
                       id="t-pitch"
                       value={form.pitchName}
                       onChange={(e) => {
@@ -659,7 +660,7 @@ function NewTournamentWizard() {
                           {p.name} {p.area ? `(${p.area})` : p.address ? `(${p.address})` : ""}
                         </option>
                       ))}
-                    </select>
+                    </CustomSelect>
                   ) : (
                     <input
                       id="t-pitch"
@@ -769,7 +770,7 @@ function NewTournamentWizard() {
  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
  <div>
  <label htmlFor="t-bank" className={labelCls}>Ngân hàng</label>
- <select
+ <CustomSelect
  id="t-bank"
  value={form.bankCode}
  onChange={(e) => set("bankCode", e.target.value)}
@@ -786,7 +787,7 @@ function NewTournamentWizard() {
  <option value="970405">Agribank</option>
  <option value="970441">VIB</option>
  <option value="970448">OCB</option>
- </select>
+ </CustomSelect>
  </div>
  <div>
  <label htmlFor="t-acc" className={labelCls}>Số tài khoản</label>

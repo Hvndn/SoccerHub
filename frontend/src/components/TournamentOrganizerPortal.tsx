@@ -1,4 +1,5 @@
 "use client";
+import CustomSelect from "@/components/CustomSelect";
 
 import TournamentInviteModal from "./TournamentInviteModal";
 import DrawLotteryOverlay from "./DrawLotteryOverlay";
@@ -1961,7 +1962,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
 
         {/* 2. Lọc thể thức */}
         <div className="lg:col-span-3">
-          <select
+          <CustomSelect
             value={filterFormat}
             onChange={(e) => setFilterFormat(e.target.value)}
             aria-label="Lọc theo thể thức"
@@ -1971,12 +1972,12 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
             <option value="KNOCKOUT">Loại trực tiếp</option>
             <option value="GROUP_STAGE">Chia bảng &amp; Loại trực tiếp</option>
             <option value="ROUND_ROBIN">Vòng tròn tính điểm</option>
-          </select>
+          </CustomSelect>
         </div>
 
         {/* 3. Lọc môn / sân */}
         <div className="lg:col-span-3">
-          <select
+          <CustomSelect
             value={filterSport}
             onChange={(e) => setFilterSport(e.target.value)}
             aria-label="Lọc theo thể thức sân"
@@ -1987,7 +1988,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
             <option value="SAN_5">Bóng Đá Sân 5</option>
             <option value="SAN_11">Bóng Đá Sân 11</option>
             <option value="FUTSAL">Futsal Trong Nhà</option>
-          </select>
+          </CustomSelect>
         </div>
       </div>
     </div>
@@ -4735,7 +4736,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
  placeholder="Email liên hệ"
  className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-[13px] text-slate-900 focus:outline-none focus:border-[#0369a1]"
  />
- <select
+ <CustomSelect
  value={refNotes}
  onChange={(e) => setRefNotes(e.target.value)}
  className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-[13px] font-bold text-slate-800 focus:outline-none focus:border-[#0369a1] cursor-pointer"
@@ -4744,7 +4745,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
  <option value="Trọng tài biên">Trọng tài biên</option>
  <option value="Trọng tài bàn / Giám sát">Trọng tài bàn / Giám sát</option>
  <option value="Tổ Y tế / Hậu cần">Tổ Y tế / Hậu cần</option>
- </select>
+ </CustomSelect>
  <button
  type="submit"
  disabled={refBusy || !refName.trim()}
@@ -5113,14 +5114,14 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
                        <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
                          <p className="text-[13px] font-bold text-slate-700">Cầu thủ ghi bàn / Kiến tạo</p>
                          <div className="flex flex-wrap items-center gap-2">
-                           <select
+                           <CustomSelect
                              value={newScorerTeam}
                              onChange={(e) => setNewScorerTeam(e.target.value as "A" | "B")}
                              className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-[13px] font-semibold"
                            >
                              <option value="A">{pm.teamA?.name}</option>
                              <option value="B">{pm.teamB?.name}</option>
-                           </select>
+                           </CustomSelect>
                            <input
                              type="text"
                              value={newScorerName}
@@ -5450,7 +5451,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
  <div className="space-y-1.5">
  <label className="font-extrabold text-slate-800 text-sm">Môn thi đấu</label>
- <select
+ <CustomSelect
  value={editForm.sportType}
  onChange={(e) => setEditForm((f) => ({ ...f, sportType: e.target.value }))}
  className="w-full p-3 rounded-xl border border-slate-200 bg-slate-50 font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0369a1] text-sm cursor-pointer"
@@ -5459,12 +5460,12 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
  <option value="SAN_5">Bóng Đá Sân 5</option>
  <option value="SAN_11">Bóng Đá Sân 11</option>
  <option value="FUTSAL">Futsal Trong Nhà</option>
- </select>
+ </CustomSelect>
  </div>
 
  <div className="space-y-1.5">
  <label className="font-extrabold text-slate-800 text-sm">Thể thức giải</label>
- <select
+ <CustomSelect
  value={editForm.format}
  disabled={Boolean(activeBracket)}
  onChange={(e) => setEditForm((f) => ({ ...f, format: e.target.value }))}
@@ -5473,7 +5474,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
  <option value="KNOCKOUT">Loại trực tiếp</option>
  <option value="GROUP_STAGE">Chia bảng &amp; Loại trực tiếp</option>
  <option value="ROUND_ROBIN">Đấu vòng tròn</option>
- </select>
+ </CustomSelect>
  {activeBracket && (
    <p className="text-[13px] text-amber-700 font-medium">
      Giải đã bốc thăm chia nhánh nên không thể đổi thể thức.
@@ -5564,7 +5565,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
  )}
  </div>
  {pitches.length > 0 ? (
- <select
+ <CustomSelect
  value={editForm.pitchName}
  onChange={(e) => {
  const val = e.target.value;
@@ -5583,7 +5584,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
  {p.name} {p.area ? `(${p.area})` : p.address ? `(${p.address})` : ""}
  </option>
  ))}
- </select>
+ </CustomSelect>
  ) : (
  <input
  type="text"

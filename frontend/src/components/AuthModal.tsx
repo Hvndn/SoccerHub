@@ -19,6 +19,7 @@ import { useAuth } from "@/context/AuthContext";
 import { apiRequest } from "@/lib/api";
 import GoogleLoginButton from "@/components/GoogleLoginButton";
 import { markPlayerSetupPending } from "@/components/PlayerSetup";
+import CustomSelect from "@/components/CustomSelect";
 
 interface AuthModalProps {
  isOpen: boolean;
@@ -831,7 +832,7 @@ export default function AuthModal({
  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
  <div>
  <label htmlFor="reg-area" className={labelCls}>Khu vực thi đấu</label>
- <select
+ <CustomSelect
  id="reg-area"
  value={area}
  onChange={(e) => setArea(e.target.value)}
@@ -840,12 +841,12 @@ export default function AuthModal({
  {AREAS.map((a) => (
  <option key={a} value={a}>{a}</option>
  ))}
- </select>
+ </CustomSelect>
  </div>
 
  <div>
  <label htmlFor="reg-sport" className={labelCls}>Môn yêu thích</label>
- <select
+ <CustomSelect
  id="reg-sport"
  value={favoriteSport}
  onChange={(e) => setFavoriteSport(e.target.value)}
@@ -854,7 +855,7 @@ export default function AuthModal({
  {SPORTS.map((s) => (
  <option key={s} value={s}>{s}</option>
  ))}
- </select>
+ </CustomSelect>
  </div>
  </div>
  </div>

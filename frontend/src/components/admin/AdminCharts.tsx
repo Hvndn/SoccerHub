@@ -21,6 +21,7 @@ import ChartExport from "./ChartExport";
 import { SectionCard } from "./AdminUI";
 import { apiRequest } from "@/lib/api";
 import { formatMoney } from "@/lib/tournamentService";
+import CustomSelect from "@/components/CustomSelect";
 
 /** Bảng màu thương hiệu — dùng nhất quán với nút #0369a1. */
 const BRAND = ["#0369a1", "#0d9488", "#f59e0b", "#e11d48", "#7c3aed", "#64748b"];
@@ -311,7 +312,7 @@ export default function AdminCharts() {
               </button>
             ))}
             {pitches.length > 1 && (
-              <select
+              <CustomSelect
                 value={pitchId}
                 onChange={(e) => setPitchId(e.target.value)}
                 aria-label="Lọc theo cụm sân"
@@ -323,7 +324,7 @@ export default function AdminCharts() {
                     {p.name}
                   </option>
                 ))}
-              </select>
+              </CustomSelect>
             )}
             <span className="text-[14px] font-mono text-slate-500 ml-1">
               Tổng trong {rangeDays} ngày:{" "}

@@ -13,6 +13,7 @@ import {
 import AdminTable, { type AdminColumn } from "./AdminTable";
 import { SectionCard, StatusBadge } from "./AdminUI";
 import { apiRequest } from "@/lib/api";
+import CustomSelect from "@/components/CustomSelect";
 
 interface ChatMsg {
   id: number;
@@ -248,7 +249,7 @@ export default function AdminChatModeration({
           </div>
 
           <div className="flex items-center gap-2 self-start sm:self-auto">
-            <select
+            <CustomSelect
               value={channel}
               onChange={(e) => setChannel(e.target.value)}
               className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-[13px] font-bold text-slate-700 focus:outline-none focus:ring-1 focus:ring-slate-400 cursor-pointer shadow-2xs"
@@ -258,7 +259,7 @@ export default function AdminChatModeration({
                   {c.label}
                 </option>
               ))}
-            </select>
+            </CustomSelect>
             <button
               type="button"
               onClick={load}

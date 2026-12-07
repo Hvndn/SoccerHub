@@ -69,6 +69,7 @@ import {
  type BracketMatch,
 } from "@/lib/tournamentService";
 import { apiRequest } from "@/lib/api";
+import CustomSelect from "@/components/CustomSelect";
 
 export default function TournamentBracket({
   initialTournamentId,
@@ -235,7 +236,7 @@ const [addCount, setAddCount] = useState("4");
  setTournaments(list);
  setSelectedId((prev) => {
    // List chưa về (cache rỗng) -> giữ lựa chọn hiện tại, không reset về ""
-   // (nếu reset, <select> sẽ hiển thị option đầu tiên dù state đang trỏ giải khác).
+   // (nếu reset, <CustomSelect> sẽ hiển thị option đầu tiên dù state đang trỏ giải khác).
    if (!list.length) return prev;
  if (prev && list.some((t) => String(t.id) === prev)) return prev;
  const open = list.find((t) => (t.status ?? "OPEN") === "OPEN");
@@ -1033,7 +1034,7 @@ const [addCount, setAddCount] = useState("4");
  onChange={(e) => setScorerRow(match.matchId, ri, { player: e.target.value })}
  className="px-1.5 py-1 rounded-md border border-slate-300 bg-white text-[14px] min-w-0 focus:outline-none focus:ring-1 focus:ring-[#0369a1]"
  />
- <select
+ <CustomSelect
  aria-label="Đội của cầu thủ"
  value={row.team}
  onChange={(e) => setScorerRow(match.matchId, ri, { team: e.target.value })}
@@ -1041,7 +1042,7 @@ const [addCount, setAddCount] = useState("4");
  >
  <option value={match.teamA?.name}>{match.teamA?.name}</option>
  <option value={match.teamB?.name}>{match.teamB?.name}</option>
- </select>
+ </CustomSelect>
  <input
  type="number" min={0} aria-label="Số bàn" title="Bàn"
  value={row.goals}
@@ -1237,7 +1238,7 @@ const [addCount, setAddCount] = useState("4");
      <label className="text-[14px] font-bold text-slate-500 tracking-wider" htmlFor="bracket-tournament">
        Giải đấu đang quản lý
      </label>
-     <select
+     <CustomSelect
        id="bracket-tournament"
        value={selectedId}
        onChange={(e) => setSelectedId(e.target.value)}
@@ -1249,7 +1250,7 @@ const [addCount, setAddCount] = useState("4");
            {t.title} ({confirmedCount(t)}/{t.totalTeams ?? "—"} đội • {t.status})
          </option>
        ))}
-     </select>
+     </CustomSelect>
 
      <div className="flex flex-wrap items-center gap-2">
        {selected?.joinMode === "INVITE_ONLY" && (
@@ -1386,7 +1387,7 @@ const [addCount, setAddCount] = useState("4");
        <label className="text-[13px] font-bold text-slate-600 block mb-1" htmlFor="bracket-tournament">
          Chọn giải đấu để theo dõi:
        </label>
-       <select
+       <CustomSelect
          id="bracket-tournament"
          value={selectedId}
          onChange={(e) => setSelectedId(e.target.value)}
@@ -1398,7 +1399,7 @@ const [addCount, setAddCount] = useState("4");
              {t.title} ({confirmedCount(t)}/{t.totalTeams ?? "—"} đội • {sportLabel(t.sportType)})
            </option>
          ))}
-       </select>
+       </CustomSelect>
      </div>
      {!full && !myTeam && !isClosed && (
        <a
@@ -3589,7 +3590,7 @@ const [addCount, setAddCount] = useState("4");
  </p>
  </div>
  <div className="flex items-center gap-2">
- <select
+ <CustomSelect
  value={sheetMatchId}
  onChange={(e) => setSheetMatchId(e.target.value)}
  aria-label="Chọn trận cho biên bản"
@@ -3600,7 +3601,7 @@ const [addCount, setAddCount] = useState("4");
  {p.match.matchId} · {p.match.teamA?.name} vs {p.match.teamB?.name}
  </option>
  ))}
- </select>
+ </CustomSelect>
  <button
  onClick={() => window.print()}
  disabled={!sheetMatch}

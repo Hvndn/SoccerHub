@@ -32,6 +32,7 @@ import {
 import { fetchTournaments, sportLabel } from "@/lib/tournamentService";
 import CommunityChat from "./CommunityChat";
 import { MessageSquare } from "lucide-react";
+import CustomSelect from "@/components/CustomSelect";
 
 interface TeamClubManagementProps {
   user?: any;
@@ -1134,7 +1135,7 @@ export default function TeamClubManagement({
                   {currentClub.level}
                 </span>
                 {clubs.length > 1 && (
-                  <select
+                  <CustomSelect
                     value={activeClubId}
                     onChange={(e) => setActiveClubId(e.target.value)}
                     className="text-[13px] font-medium border border-slate-300 rounded px-2 py-1 bg-white text-slate-700 cursor-pointer"
@@ -1144,7 +1145,7 @@ export default function TeamClubManagement({
                         Đổi sang: {c.name}
                       </option>
                     ))}
-                  </select>
+                  </CustomSelect>
                 )}
               </div>
               <p className="text-[14px] text-slate-600 mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -1286,7 +1287,7 @@ export default function TeamClubManagement({
                 <label className="block text-[13px] font-semibold text-slate-700 mb-1">
                   Trình Độ Hoạt Động
                 </label>
-                <select
+                <CustomSelect
                   value={newClubLevel}
                   onChange={(e: any) => setNewClubLevel(e.target.value)}
                   className="w-full px-3 py-1.5 rounded-md border border-slate-300 bg-white text-[14px] focus:outline-none focus:border-[#0369a1] cursor-pointer"
@@ -1294,7 +1295,7 @@ export default function TeamClubManagement({
                   <option value="Văn Phòng Phong Trào">Văn Phòng Phong Trào</option>
                   <option value="Bán Chuyên Chiến">Bán Chuyên Chiến</option>
                   <option value="Dưỡng Sinh Cuối Tuần">Dưỡng Sinh Cuối Tuần</option>
-                </select>
+                </CustomSelect>
                 <p className="text-[13px] text-slate-500 mt-1">Giúp ghép kèo phù hợp</p>
               </div>
             </div>
@@ -1462,7 +1463,7 @@ export default function TeamClubManagement({
                   <label className="block text-[13px] font-semibold text-slate-700 mb-1">
                     Vị Trí Sở Trường
                   </label>
-                  <select
+                  <CustomSelect
                     value={newMemberPosition}
                     onChange={(e: any) => setNewMemberPosition(e.target.value)}
                     className="w-full px-3 py-1.5 rounded-md border border-slate-300 bg-white text-[14px] focus:outline-none focus:border-[#0369a1] cursor-pointer"
@@ -1471,7 +1472,7 @@ export default function TeamClubManagement({
                     <option value="DF">Hậu Vệ (DF)</option>
                     <option value="MF">Tiền Vệ (MF)</option>
                     <option value="FW">Tiền Đạo (FW)</option>
-                  </select>
+                  </CustomSelect>
                   <p className="text-[13px] text-slate-500 mt-1">Sơ đồ chiến thuật</p>
                 </div>
 
@@ -1479,7 +1480,7 @@ export default function TeamClubManagement({
                   <label className="block text-[13px] font-semibold text-slate-700 mb-1">
                     Vai Trò Trong Đội
                   </label>
-                  <select
+                  <CustomSelect
                     value={newMemberRole}
                     onChange={(e: any) => setNewMemberRole(e.target.value)}
                     className="w-full px-3 py-1.5 rounded-md border border-slate-300 bg-white text-[14px] focus:outline-none focus:border-[#0369a1] cursor-pointer"
@@ -1487,7 +1488,7 @@ export default function TeamClubManagement({
                     <option value="Thành Viên">Thành Viên</option>
                     <option value="Đội Trưởng">Đội Trưởng</option>
                     <option value="Đội Phó">Đội Phó</option>
-                  </select>
+                  </CustomSelect>
                   <p className="text-[13px] text-slate-500 mt-1">Ban cán sự</p>
                 </div>
               </div>
@@ -2036,20 +2037,20 @@ export default function TeamClubManagement({
                     <label className="block text-[13px] font-semibold text-slate-700 mb-1">
                       Loại Giao Dịch
                     </label>
-                    <select
+                    <CustomSelect
                       value={newExpType}
                       onChange={(e: any) => setNewExpType(e.target.value)}
                       className="w-full px-3 py-1.5 rounded-md border border-slate-300 bg-white text-[14px] focus:outline-none focus:border-[#0369a1] cursor-pointer"
                     >
                       <option value="EXPENSE">Khoản Chi (Tiền Sân, Nước...)</option>
                       <option value="INCOME">Khoản Thu (Đóng Quỹ Tháng, Tài Trợ...)</option>
-                    </select>
+                    </CustomSelect>
                   </div>
                   <div>
                     <label className="block text-[13px] font-semibold text-slate-700 mb-1">
                       Danh Mục
                     </label>
-                    <select
+                    <CustomSelect
                       value={newExpCategory}
                       onChange={(e: any) => setNewExpCategory(e.target.value)}
                       className="w-full px-3 py-1.5 rounded-md border border-slate-300 bg-white text-[14px] focus:outline-none focus:border-[#0369a1] cursor-pointer"
@@ -2059,7 +2060,7 @@ export default function TeamClubManagement({
                       <option value="Thu Quỹ Tháng">Thu Quỹ Tháng</option>
                       <option value="Mua Bóng/Áo">Mua Bóng/Áo</option>
                       <option value="Khác">Khác</option>
-                    </select>
+                    </CustomSelect>
                   </div>
                   <div>
                     <label className="block text-[13px] font-semibold text-slate-700 mb-1">
@@ -2331,7 +2332,7 @@ export default function TeamClubManagement({
                   <label className="block text-[13px] font-semibold text-slate-700 mb-1">
                     Thể Thức Sân
                   </label>
-                  <select
+                  <CustomSelect
                     value={newMatchFormat}
                     onChange={(e: any) => setNewMatchFormat(e.target.value)}
                     className="w-full px-3 py-1.5 rounded-md border border-slate-300 bg-white text-[14px] focus:outline-none focus:border-[#0369a1] cursor-pointer"
@@ -2339,7 +2340,7 @@ export default function TeamClubManagement({
                     <option value="Sân 5">Sân 5 Người</option>
                     <option value="Sân 7">Sân 7 Người</option>
                     <option value="Sân 11">Sân 11 Người</option>
-                  </select>
+                  </CustomSelect>
                 </div>
               </div>
 
@@ -2761,7 +2762,7 @@ export default function TeamClubManagement({
                   <label className="block text-[13px] font-semibold text-slate-700 mb-1">
                     Hạng Tài Trợ
                   </label>
-                  <select
+                  <CustomSelect
                     value={sponsorTier}
                     onChange={(e: any) => setSponsorTier(e.target.value)}
                     className="w-full px-3 py-1.5 rounded-md border border-slate-300 bg-white text-[14px] focus:outline-none focus:border-[#0369a1] cursor-pointer"
@@ -2771,7 +2772,7 @@ export default function TeamClubManagement({
                     <option value="Bạc">🥈 Bạc (Tài trợ đồng hành)</option>
                     <option value="Đồng Hành">🤝 Đồng Hành (Tài trợ sự kiện/trận)</option>
                     <option value="Hiện Vật">🎁 Hiện Vật (Áo đấu, bóng, nước uống)</option>
-                  </select>
+                  </CustomSelect>
                 </div>
 
                 {/* Amount */}
@@ -2796,7 +2797,7 @@ export default function TeamClubManagement({
                   <label className="block text-[13px] font-semibold text-slate-700 mb-1">
                     Vị Trí In Logo Thương Hiệu
                   </label>
-                  <select
+                  <CustomSelect
                     value={sponsorPlacement}
                     onChange={(e: any) => setSponsorPlacement(e.target.value)}
                     className="w-full px-3 py-1.5 rounded-md border border-slate-300 bg-white text-[14px] focus:outline-none focus:border-[#0369a1] cursor-pointer"
@@ -2806,7 +2807,7 @@ export default function TeamClubManagement({
                     <option value="Tay Áo">Tay Áo (Bên trái / phải)</option>
                     <option value="Quần Đấu">Ống Quần Đấu</option>
                     <option value="Banner Sân & Nước Uống">Banner Sân & Thùng Nước</option>
-                  </select>
+                  </CustomSelect>
                 </div>
 
                 {/* In-kind Notes */}

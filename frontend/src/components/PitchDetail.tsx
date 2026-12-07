@@ -49,6 +49,7 @@ import {
   subscribeFavorites,
 } from "@/lib/favoritePitchService";
 import { broadcastBookingEvent, subscribeToBookingEvents } from "@/lib/realtimeService";
+import CustomSelect from "@/components/CustomSelect";
 
 export interface AddOnItem {
   id: string;
@@ -1075,7 +1076,7 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
 
               <div className="flex items-center gap-2">
                 <span className="text-[14px] text-slate-600 font-semibold">Khung giờ:</span>
-                <select
+                <CustomSelect
                   aria-label="Lọc giờ đá"
                   value={selectedTimeFilter}
                   onChange={(e) => setSelectedTimeFilter(e.target.value)}
@@ -1084,7 +1085,7 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
                   <option value="ALL">Tất cả giờ</option>
                   <option value="PEAK">Giờ cao điểm (17:00 - 20:00)</option>
                   <option value="OFF_PEAK">Giờ thường</option>
-                </select>
+                </CustomSelect>
               </div>
             </div>
           </div>
@@ -1588,7 +1589,7 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
 
                   {showCustomTestQr && (
                     <div className="w-full p-3 rounded-md bg-sky-50/70 border border-sky-200 space-y-2 text-[13px]">
-                      <select
+                      <CustomSelect
                         aria-label="Chọn ngân hàng"
                         value={testBankCode}
                         onChange={(e) => setTestBankCode(e.target.value)}
@@ -1602,7 +1603,7 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
                         <option value="970432">VPBank (970432)</option>
                         <option value="970423">TPBank (970423)</option>
                         <option value="970415">VietinBank (970415)</option>
-                      </select>
+                      </CustomSelect>
                       <input
                         type="text"
                         value={testBankAccount}
@@ -1706,7 +1707,7 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
                 {myClubs.length > 1 && (
                   <div className="flex items-center gap-2">
                     <span className="text-[13px] font-semibold text-slate-600 shrink-0">Chọn CLB:</span>
-                    <select
+                    <CustomSelect
                       value={selectedChatClubId || String(myClubs[0]?.id || myClubs[0]?.name || "")}
                       onChange={(e) => {
                         setSelectedChatClubId(e.target.value);
@@ -1719,7 +1720,7 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
                           {c.name}
                         </option>
                       ))}
-                    </select>
+                    </CustomSelect>
                   </div>
                 )}
 
@@ -1912,7 +1913,7 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
                   <div className="p-3 rounded-md bg-slate-50 border border-slate-300 space-y-2 text-[14px]">
                     <span className="font-bold text-slate-800 block">Tên CLB / Đội bóng:</span>
                     {myClubs.length > 0 && (
-                      <select
+                      <CustomSelect
                         value={selectedClubName}
                         onChange={(e) => setSelectedClubName(e.target.value)}
                         className="w-full px-3 py-2 rounded-md border border-slate-300 bg-white text-slate-900 font-semibold text-[14px]"
@@ -1923,7 +1924,7 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
                           </option>
                         ))}
                         <option value="__CUSTOM__">+ Nhập tên CLB khác...</option>
-                      </select>
+                      </CustomSelect>
                     )}
 
                     {(myClubs.length === 0 || selectedClubName === "__CUSTOM__") && (

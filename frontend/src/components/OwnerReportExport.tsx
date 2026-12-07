@@ -6,6 +6,7 @@ import { FileSpreadsheet, Download, Loader2, BarChart3, CalendarRange, Clipboard
 import { API_BASE_URL, getAuthToken, fetchWithTimeout } from '@/lib/api';
 import { toastOk, toastErr } from "@/lib/toast";
 import { Mail, Send } from "lucide-react";
+import CustomSelect from "@/components/CustomSelect";
 
 type ReportType = "revenue" | "bookings" | "summary";
 
@@ -207,7 +208,7 @@ export default function OwnerReportExport() {
  <div className="pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-3 gap-3">
  <label className="block">
  <span className="block text-[14px] font-bold text-slate-600 mb-1">Số tháng (báo cáo doanh thu)</span>
- <select
+ <CustomSelect
  value={months}
  onChange={(e) => setMonths(Number(e.target.value))}
  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-[14px] font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#0369a1]"
@@ -217,7 +218,7 @@ export default function OwnerReportExport() {
  {m} tháng gần nhất
  </option>
  ))}
- </select>
+ </CustomSelect>
  </label>
 
  <label className="block">
@@ -241,7 +242,7 @@ export default function OwnerReportExport() {
  onChange={(e) => setTo(e.target.value)}
  className="flex-1 min-w-0 px-2.5 py-2 rounded-xl border border-slate-200 bg-white text-[14px] font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#0369a1]"
  />
- <select
+ <CustomSelect
  value={days}
  onChange={(e) => setDays(Number(e.target.value))}
  aria-label="Số ngày thống kê tổng quan"
@@ -252,7 +253,7 @@ export default function OwnerReportExport() {
  {d} ngày
  </option>
  ))}
- </select>
+ </CustomSelect>
  </div>
  </label>
  </div>
@@ -298,7 +299,7 @@ export default function OwnerReportExport() {
 
  <label className="block">
  <span className="block text-[14px] font-bold text-slate-600 mb-1">Loại báo cáo</span>
- <select
+ <CustomSelect
  value={mailType}
  onChange={(e) => setMailType(e.target.value as ReportType)}
  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-[14px] font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#0369a1]"
@@ -308,7 +309,7 @@ export default function OwnerReportExport() {
  {r.label}
  </option>
  ))}
- </select>
+ </CustomSelect>
  </label>
 
  <button

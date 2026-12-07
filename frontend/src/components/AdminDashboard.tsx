@@ -1,4 +1,5 @@
 "use client";
+import CustomSelect from "@/components/CustomSelect";
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { useAuth } from "@/context/AuthContext";
@@ -1503,7 +1504,7 @@ setIsSavingInfo(false);
                 <span>Ngày Thi Đấu:</span>
               </label>
               <div className="flex items-center space-x-2">
-                <select
+                <CustomSelect
                   value={offlineDate}
                   onChange={(e) => setOfflineDate(e.target.value)}
                   className="flex-1 p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0369a1] text-sm cursor-pointer"
@@ -1513,7 +1514,7 @@ setIsSavingInfo(false);
                       {d.label} ({d.dateFormatted})
                     </option>
                   ))}
-                </select>
+                </CustomSelect>
                 <input
                   type="date"
                   value={offlineDate}
@@ -1533,7 +1534,7 @@ setIsSavingInfo(false);
                   <span className="text-[12px] text-slate-500 font-medium">Cố định theo sân</span>
                 </div>
               ) : (
-                <select
+                <CustomSelect
                   value={offlinePitchId}
                   onChange={(e) => setOfflinePitchId(e.target.value)}
                   className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0369a1] text-sm cursor-pointer"
@@ -1541,7 +1542,7 @@ setIsSavingInfo(false);
                   {pitchMatrix.map(p => (
                     <option key={p.pitchId} value={p.pitchName}>{pitchTypeLabel(p.pitchName) || p.pitchName}</option>
                   ))}
-                </select>
+                </CustomSelect>
               )}
             </div>
           </div>
@@ -1558,7 +1559,7 @@ setIsSavingInfo(false);
                   <span className="text-[12px] font-sans text-slate-500 font-medium">Đã chọn theo ca</span>
                 </div>
               ) : (
-                <select
+                <CustomSelect
                   value={offlineTime}
                   onChange={(e) => setOfflineTime(e.target.value)}
                   className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0369a1] text-sm cursor-pointer"
@@ -1568,7 +1569,7 @@ setIsSavingInfo(false);
                       {slot}
                     </option>
                   ))}
-                </select>
+                </CustomSelect>
               )}
             </div>
 
@@ -2583,7 +2584,7 @@ const handleConfirmCheckin = async (slot: any) => {
           <div className="flex items-center gap-1.5">
             <div className="flex-1 min-w-0 flex items-center gap-1.5 px-2 py-1 rounded-xl border border-slate-200 bg-white shadow-xs focus-within:ring-2 focus-within:ring-[#0369a1]">
               <Building className="w-4 h-4 text-[#0369a1] shrink-0" />
-              <select
+              <CustomSelect
                 value={activePitch?.id || ""}
                 onChange={(e) => {
                   const p = realPitches.find(x => x.id.toString() === e.target.value);
@@ -2598,7 +2599,7 @@ const handleConfirmCheckin = async (slot: any) => {
                 ) : (
                   <option value="">Không thấy cụm sân</option>
                 )}
-              </select>
+              </CustomSelect>
             </div>
 
             <button
@@ -2727,7 +2728,7 @@ const handleConfirmCheckin = async (slot: any) => {
 
               <div className="flex items-center gap-1.5">
                 <span className="text-[13px] font-bold text-slate-500 shrink-0">Cụm:</span>
-                <select
+                <CustomSelect
                   value={activePitch?.id || ""}
                   onChange={(e) => {
                     const p = realPitches.find(x => x.id.toString() === e.target.value);
@@ -2742,7 +2743,7 @@ const handleConfirmCheckin = async (slot: any) => {
                   ) : (
                     <option value="">Không thấy cụm sân</option>
                   )}
-                </select>
+                </CustomSelect>
               </div>
 
               <button
@@ -2957,7 +2958,7 @@ const handleConfirmCheckin = async (slot: any) => {
 
               <div className="space-y-1.5">
                 <label className="font-bold text-slate-800 text-[13px]">Loại Sân Thể Thao:</label>
-                <select
+                <CustomSelect
                   value={newPitchType}
                   onChange={(e) => setNewPitchType(e.target.value)}
                   className="w-full p-3 rounded-xl border border-slate-200 bg-slate-50 font-bold text-slate-900 focus:outline-none focus:border-sky-500 text-sm cursor-pointer"
@@ -2965,7 +2966,7 @@ const handleConfirmCheckin = async (slot: any) => {
                   <option value="Sân 7 Người">Sân 7 Người (Cỏ Nhân Tạo Chuẩn VFF)</option>
                   <option value="Sân 5 Người">Sân 5 Người (Mini Cỏ / Futsal)</option>
                   <option value="Sân 11 Người">Sân 11 Người (Tiêu Chuẩn FIFA)</option>
-                </select>
+                </CustomSelect>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -3071,7 +3072,7 @@ const handleConfirmCheckin = async (slot: any) => {
  <div className="grid grid-cols-2 gap-3">
  <div className="space-y-1.5">
  <label className="font-extrabold text-slate-800 ">Giờ Bắt Đầu Mở Cửa:</label>
- <select
+ <CustomSelect
  value={operatingOpenTime}
  onChange={(e) => setOperatingOpenTime(e.target.value)}
  className="w-full p-3 rounded-xl border border-slate-200 bg-slate-50 font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm cursor-pointer"
@@ -3079,12 +3080,12 @@ const handleConfirmCheckin = async (slot: any) => {
  {["06:00", "07:00", "08:00", "09:00", "10:00", "11:00", "12:00", "13:00", "13:30", "14:00", "14:30", "15:00", "15:30", "16:00"].map((t) => (
  <option key={t} value={t}>{t}</option>
  ))}
- </select>
+ </CustomSelect>
  </div>
 
  <div className="space-y-1.5">
  <label className="font-extrabold text-slate-800 ">Giờ Kết Thúc Đóng Cửa:</label>
- <select
+ <CustomSelect
  value={operatingCloseTime}
  onChange={(e) => setOperatingCloseTime(e.target.value)}
  className="w-full p-3 rounded-xl border border-slate-200 bg-slate-50 font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm cursor-pointer"
@@ -3092,7 +3093,7 @@ const handleConfirmCheckin = async (slot: any) => {
  {["20:00", "20:30", "21:00", "21:30", "22:00", "22:30", "23:00", "23:30", "24:00"].map((t) => (
  <option key={t} value={t}>{t}</option>
  ))}
- </select>
+ </CustomSelect>
  </div>
  </div>
 
@@ -3436,7 +3437,7 @@ const handleConfirmCheckin = async (slot: any) => {
  <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0" />
  <div className="min-w-0 flex-1">
  <label className="block text-[13px] font-bold text-slate-500 leading-none mb-1.5">Trạng thái ca</label>
- <select
+ <CustomSelect
  value={matrixFilterStatus}
  aria-label="Lọc ca theo trạng thái"
  onChange={(e) => setMatrixFilterStatus(e.target.value)}
@@ -3448,7 +3449,7 @@ const handleConfirmCheckin = async (slot: any) => {
  <option value="PENDING">🟡 Chờ Xác Nhận Cọc</option>
  <option value="EMPTY">⚪ Ca Trống</option>
  <option value="RESALE">🟠 Sàn Nhượng Gấp</option>
- </select>
+ </CustomSelect>
  </div>
  </div>
 
@@ -3457,7 +3458,7 @@ const handleConfirmCheckin = async (slot: any) => {
  <div className="w-2.5 h-2.5 rounded-full bg-sky-500 shrink-0" />
  <div className="min-w-0 flex-1">
  <label className="block text-[13px] font-bold text-slate-500 leading-none mb-1.5">Loại sân bóng</label>
- <select
+ <CustomSelect
  value={matrixFilterType}
  aria-label="Lọc ca theo loại sân"
  onChange={(e) => setMatrixFilterType(e.target.value)}
@@ -3467,7 +3468,7 @@ const handleConfirmCheckin = async (slot: any) => {
  <option value="Sân 5">Sân 5 Người</option>
  <option value="Sân 7">Sân 7 Người</option>
  <option value="Sân 11">Sân 11 Tiêu Chuẩn</option>
- </select>
+ </CustomSelect>
  </div>
  </div>
 
@@ -3476,7 +3477,7 @@ const handleConfirmCheckin = async (slot: any) => {
  <Clock className="w-4 h-4 text-amber-500 shrink-0" />
  <div className="min-w-0 flex-1">
  <label className="block text-[13px] font-bold text-slate-500 leading-none mb-1.5">Khung giờ thi đấu</label>
- <select
+ <CustomSelect
  value={matrixFilterTime}
  aria-label="Lọc ca theo khung giờ"
  onChange={(e) => setMatrixFilterTime(e.target.value)}
@@ -3489,7 +3490,7 @@ const handleConfirmCheckin = async (slot: any) => {
  {slot}
  </option>
  ))}
- </select>
+ </CustomSelect>
  </div>
  </div>
 
@@ -3498,7 +3499,7 @@ const handleConfirmCheckin = async (slot: any) => {
  <Tag className="w-4 h-4 text-emerald-600 shrink-0" />
  <div className="min-w-0 flex-1">
  <label className="block text-[13px] font-bold text-slate-500 leading-none mb-1.5">Hình thức đặt sân</label>
- <select
+ <CustomSelect
  value={matrixFilterMethod}
  aria-label="Lọc ca theo hình thức đặt sân"
  onChange={(e) => setMatrixFilterMethod(e.target.value)}
@@ -3509,7 +3510,7 @@ const handleConfirmCheckin = async (slot: any) => {
  <option value="OFFLINE">☎️ Tạo Tại Quầy</option>
  <option value="RESALE">🔄 Sàn Nhượng Ca Gấp</option>
  <option value="EMPTY">⚪ Ca Trống Chưa Đặt</option>
- </select>
+ </CustomSelect>
  </div>
  </div>
  </div>
@@ -5227,7 +5228,7 @@ const handleConfirmCheckin = async (slot: any) => {
 
                 <div>
                   <label className="block text-[13px] font-bold text-slate-700 mb-1">Hạng thành viên & Chiết khấu</label>
-                  <select
+                  <CustomSelect
                     value={vipForm.tier}
                     onChange={(e) => {
                       const t = e.target.value as "SILVER" | "GOLD" | "DIAMOND";
@@ -5239,7 +5240,7 @@ const handleConfirmCheckin = async (slot: any) => {
                     <option value="SILVER">🥈 Hạng Bạc (Giảm 5%)</option>
                     <option value="GOLD">🥇 Hạng Vàng (Giảm 10%)</option>
                     <option value="DIAMOND">💎 Hạng Kim Cương (Giảm 15%)</option>
-                  </select>
+                  </CustomSelect>
                 </div>
 
                 <div className="sm:col-span-2">

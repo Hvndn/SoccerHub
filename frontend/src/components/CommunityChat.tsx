@@ -13,6 +13,7 @@ import PageSpinner from "./PageSpinner";
 import { useChatPushNotification } from "@/lib/pushNotify";
 import { uploadChatFile } from "@/lib/groupChat";
 import { useSiteConfig } from "@/components/SiteConfigContext";
+import CustomSelect from "@/components/CustomSelect";
 
 interface ChatMessage {
   id: number;
@@ -554,7 +555,7 @@ export default function CommunityChat({
             <div className="flex flex-wrap items-center gap-2 px-3 py-2 border-t border-slate-200 bg-slate-50/90 text-[13px]">
               <div className="flex items-center gap-1.5 flex-1 min-w-[200px]">
                 <MapPin className="w-3.5 h-3.5 text-[#0369a1] shrink-0" />
-                <select
+                <CustomSelect
                   value={replyTo?.visibility === "PRIVATE" && replyTo.pitchId ? String(replyTo.pitchId) : selectedPitchId}
                   onChange={(e) => setSelectedPitchId(e.target.value)}
                   disabled={!user || replyTo?.visibility === "PRIVATE"}
@@ -567,7 +568,7 @@ export default function CommunityChat({
                       {p.name}{p.area ? ` · ${p.area}` : ""}
                     </option>
                   ))}
-                </select>
+                </CustomSelect>
               </div>
               {siteConfig.microUi.showChatPrivateToggle && (
               <div className="inline-flex items-center gap-1 p-0.5 rounded-lg bg-white border border-slate-200 shrink-0">

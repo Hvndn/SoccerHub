@@ -1,4 +1,5 @@
 "use client";
+import CustomSelect from "@/components/CustomSelect";
 
 import React, { useCallback, useEffect, useState } from "react";
 import { Lock, Unlock, ShieldCheck, Trash2, Search, Eye, ChevronLeft, ChevronRight, X, Loader2, CheckCircle2, AlertCircle, Building2, Sparkles } from "lucide-react";
@@ -294,7 +295,7 @@ export default function AdminUsers({ notify }: { notify: (type: "ok" | "err", te
  {r.enabled ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
  </button>
  <div className="relative">
- <select
+ <CustomSelect
  aria-label={`Đổi vai trò của ${r.fullName}`}
  value={r.role ?? ""}
  disabled={busyId === r.id}
@@ -310,7 +311,7 @@ export default function AdminUsers({ notify }: { notify: (type: "ok" | "err", te
  {ROLE_LABEL[role]}
  </option>
  ))}
- </select>
+ </CustomSelect>
  <ShieldCheck className="w-3 h-3 absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" />
  </div>
  <button
@@ -347,7 +348,7 @@ export default function AdminUsers({ notify }: { notify: (type: "ok" | "err", te
   className="pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 bg-white text-[14px] font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0369a1] w-48"
   />
   </div>
-  <select
+  <CustomSelect
   value={roleFilter}
   onChange={(e) => setRoleFilter(e.target.value)}
   aria-label="Lọc theo vai trò"
@@ -359,7 +360,7 @@ export default function AdminUsers({ notify }: { notify: (type: "ok" | "err", te
   {ROLE_LABEL[r]} ({countByRole[r] ?? 0})
   </option>
   ))}
-  </select>
+  </CustomSelect>
   {pendingOwners.some((o: any) => o.approvalStatus === "PENDING_APPROVAL") && (
     <button
       type="button"

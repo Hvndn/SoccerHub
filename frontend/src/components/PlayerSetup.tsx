@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { getAuthToken } from "@/lib/api";
+import CustomSelect from "@/components/CustomSelect";
 
 /** Cờ đánh dấu "tài khoản cầu thủ mới, chưa hoàn tất khởi tạo hồ sơ" — lưu theo từng email. */
 const PENDING_KEY = "Turfzone_player_setup_pending_";
@@ -269,24 +270,24 @@ export default function PlayerSetup() {
 
  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
  <Field label="Vị trí thi đấu" icon={<ChevronRight className="w-3.5 h-3.5" />} required>
- <select value={form.position} onChange={set("position")} className={inputCls} required>
+ <CustomSelect value={form.position} onChange={set("position")} className={inputCls} required>
  <option value="">— Chọn vị trí —</option>
  {POSITIONS.map((p) => (
  <option key={p} value={p}>
  {p}
  </option>
  ))}
- </select>
+ </CustomSelect>
  </Field>
 
  <Field label="Chân thuận" icon={<Footprints className="w-3.5 h-3.5" />} required>
- <select value={form.dominantFoot} onChange={set("dominantFoot")} className={inputCls}>
+ <CustomSelect value={form.dominantFoot} onChange={set("dominantFoot")} className={inputCls}>
  {FEET.map((f) => (
  <option key={f} value={f}>
  {f}
  </option>
  ))}
- </select>
+ </CustomSelect>
  </Field>
 
  <Field label="Số áo" icon={<Shirt className="w-3.5 h-3.5" />} required>
@@ -302,13 +303,13 @@ export default function PlayerSetup() {
  </Field>
 
  <Field label="Môn thể thức yêu thích" icon={<ShieldCheck className="w-3.5 h-3.5" />}>
- <select value={form.favoriteSport} onChange={set("favoriteSport")} className={inputCls}>
+ <CustomSelect value={form.favoriteSport} onChange={set("favoriteSport")} className={inputCls}>
  {SPORTS.map((s) => (
  <option key={s} value={s}>
  {s}
  </option>
  ))}
- </select>
+ </CustomSelect>
  </Field>
 
  <Field label="Chiều cao (cm)" icon={<Ruler className="w-3.5 h-3.5" />} required>
@@ -346,23 +347,23 @@ export default function PlayerSetup() {
  </Field>
 
  <Field label="Khung giờ thường chơi" icon={<Clock className="w-3.5 h-3.5" />}>
- <select value={form.preferredTime} onChange={set("preferredTime")} className={inputCls}>
+ <CustomSelect value={form.preferredTime} onChange={set("preferredTime")} className={inputCls}>
  {TIMES.map((t) => (
  <option key={t} value={t}>
  {t}
  </option>
  ))}
- </select>
+ </CustomSelect>
  </Field>
 
  <Field label="Trình độ hiện tại" icon={<Sparkles className="w-3.5 h-3.5" />}>
- <select value={form.level} onChange={set("level")} className={inputCls}>
+ <CustomSelect value={form.level} onChange={set("level")} className={inputCls}>
  {LEVELS.map((l) => (
  <option key={l} value={l}>
  {l}
  </option>
  ))}
- </select>
+ </CustomSelect>
  </Field>
 
  <Field label="CLB / Đội bóng hiện tại" icon={<Building2 className="w-3.5 h-3.5" />}>

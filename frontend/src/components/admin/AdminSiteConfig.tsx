@@ -33,6 +33,7 @@ import {
   uploadSiteImage,
 } from "@/lib/siteConfigService";
 import { useSiteConfig } from "@/components/SiteConfigContext";
+import CustomSelect from "@/components/CustomSelect";
 
 type SubTab = "banners" | "hero" | "sections" | "roles" | "microui" | "theme" | "footer";
 
@@ -675,7 +676,7 @@ export default function AdminSiteConfig({
 
                 <div>
                   <label className={labelCls}>Kiểu thanh điều hướng (Navbar) cho Role</label>
-                  <select
+                  <CustomSelect
                     className={inputCls}
                     value={currentEditRoleCfg.themeOverride.navbarStyle}
                     onChange={(e) =>
@@ -692,7 +693,7 @@ export default function AdminSiteConfig({
                     <option value="white">Trắng Sáng</option>
                     <option value="glass">Kính Mờ Hiện Đại</option>
                     <option value="dark">Tối Dark Navy</option>
-                  </select>
+                  </CustomSelect>
                 </div>
               </div>
 
@@ -761,7 +762,7 @@ export default function AdminSiteConfig({
                   }
                 />
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <select
+                  <CustomSelect
                     className={inputCls}
                     value={currentEditRoleCfg.spotlight.tone}
                     onChange={(e) =>
@@ -773,7 +774,7 @@ export default function AdminSiteConfig({
                     <option value="info">Thông tin (Xanh dương)</option>
                     <option value="warning">Nhắc nhở / Lưu ý (Vàng cam)</option>
                     <option value="success">Tin vui / Ưu đãi (Xanh ngọc)</option>
-                  </select>
+                  </CustomSelect>
                   <input
                     type="text"
                     placeholder="Tiêu đề thẻ thông báo..."
@@ -904,7 +905,7 @@ export default function AdminSiteConfig({
               <div className="space-y-4">
                 <div>
                   <label className={labelCls}>Màn hình mặc định sau khi Cầu thủ đăng nhập</label>
-                  <select
+                  <CustomSelect
                     className={inputCls}
                     value={draft.roles.PLAYER.defaultTab}
                     onChange={(e) =>
@@ -923,7 +924,7 @@ export default function AdminSiteConfig({
                     <option value="home">Trang Chủ (Landing Page)</option>
                     <option value="booking">Vào thẳng Trang Đặt Sân</option>
                     <option value="matchmaking">Vào thẳng Sàn Ghép Kèo</option>
-                  </select>
+                  </CustomSelect>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                   <ToggleRow
@@ -1246,7 +1247,7 @@ export default function AdminSiteConfig({
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
                 <div>
                   <label className={labelCls}>Cỡ chữ giao diện</label>
-                  <select
+                  <CustomSelect
                     className={inputCls}
                     value={draft.theme.fontSizeScale}
                     onChange={(e) =>
@@ -1262,11 +1263,11 @@ export default function AdminSiteConfig({
                     <option value="13px">Gọn (13px)</option>
                     <option value="14px">Chuẩn TurfZone (14px)</option>
                     <option value="15px">Chữ lớn dễ đọc (15px)</option>
-                  </select>
+                  </CustomSelect>
                 </div>
                 <div>
                   <label className={labelCls}>Mật độ khoảng cách</label>
-                  <select
+                  <CustomSelect
                     className={inputCls}
                     value={draft.theme.density}
                     onChange={(e) =>
@@ -1281,7 +1282,7 @@ export default function AdminSiteConfig({
                   >
                     <option value="normal">Thoáng tiêu chuẩn</option>
                     <option value="compact">Gọn tiết kiệm diện tích</option>
-                  </select>
+                  </CustomSelect>
                 </div>
                 <div>
                   <label className={labelCls}>Chữ nút Đăng Nhập</label>
@@ -1607,7 +1608,7 @@ export default function AdminSiteConfig({
               </div>
               <div>
                 <label className={labelCls}>Số cụm sân mỗi trang (Đặt sân)</label>
-                <select
+                <CustomSelect
                   className={inputCls}
                   value={draft.microUi.pitchesPerPage}
                   onChange={(e) =>
@@ -1623,7 +1624,7 @@ export default function AdminSiteConfig({
                   <option value={6}>6 sân / trang</option>
                   <option value={8}>8 sân / trang (Mặc định)</option>
                   <option value={12}>12 sân / trang</option>
-                </select>
+                </CustomSelect>
               </div>
               <div>
                 <label className={labelCls}>Chữ nút Trợ Lý AI nổi</label>
@@ -1641,7 +1642,7 @@ export default function AdminSiteConfig({
               </div>
               <div>
                 <label className={labelCls}>Vị trí nút Trợ Lý AI nổi</label>
-                <select
+                <CustomSelect
                   className={inputCls}
                   value={draft.microUi.aiAssistantPosition}
                   onChange={(e) =>
@@ -1656,7 +1657,7 @@ export default function AdminSiteConfig({
                 >
                   <option value="right">Góc dưới bên phải</option>
                   <option value="left">Góc dưới bên trái</option>
-                </select>
+                </CustomSelect>
               </div>
               <div>
                 <label className={labelCls}>Nhãn cam kết trên Thẻ Sân</label>
@@ -1822,7 +1823,7 @@ export default function AdminSiteConfig({
                 </div>
                 <div>
                   <label className={labelCls}>Màu nhãn</label>
-                  <select
+                  <CustomSelect
                     className={inputCls}
                     value={draft.banners.ticker.badgeColor}
                     onChange={(e) =>
@@ -1842,7 +1843,7 @@ export default function AdminSiteConfig({
                     <option value="emerald">Xanh Ngọc (Giải Hot)</option>
                     <option value="amber">Vàng Cam (Lưu ý)</option>
                     <option value="rose">Đỏ (Khẩn cấp)</option>
-                  </select>
+                  </CustomSelect>
                 </div>
                 <div>
                   <label className={labelCls}>Chữ nút liên kết</label>
@@ -1919,7 +1920,7 @@ export default function AdminSiteConfig({
           >
             <div className="mb-4">
               <label className={labelCls}>Vị trí hiển thị cụm Banner Quảng cáo</label>
-              <select
+              <CustomSelect
                 className={inputCls}
                 value={draft.banners.promoBannerPosition}
                 onChange={(e) =>
@@ -1934,7 +1935,7 @@ export default function AdminSiteConfig({
               >
                 <option value="above-hero">Hiển thị ngay trên đầu Trang chủ (Phía trên Hero)</option>
                 <option value="below-hero">Hiển thị giữa Trang chủ (Ngay dưới Hero)</option>
-              </select>
+              </CustomSelect>
             </div>
 
             {draft.banners.promoBanners.length === 0 ? (
@@ -2066,7 +2067,7 @@ export default function AdminSiteConfig({
                         </div>
                         <div>
                           <label className={labelCls}>Màu nền (nếu không dùng ảnh)</label>
-                          <select
+                          <CustomSelect
                             className={inputCls}
                             value={b.bgStyle}
                             onChange={(e) =>
@@ -2079,7 +2080,7 @@ export default function AdminSiteConfig({
                             <option value="sky">Xanh Dương Sáng</option>
                             <option value="emerald">Xanh Ngọc Sân Cỏ</option>
                             <option value="amber">Vàng Cam Nổi Bật</option>
-                          </select>
+                          </CustomSelect>
                         </div>
                       </div>
                     </div>
@@ -2275,7 +2276,7 @@ export default function AdminSiteConfig({
                 </div>
                 <div>
                   <label className={labelCls}>Số lượng sân hiển thị</label>
-                  <select
+                  <CustomSelect
                     className={inputCls}
                     value={draft.featuresSection.pitchesLimit}
                     onChange={(e) =>
@@ -2291,7 +2292,7 @@ export default function AdminSiteConfig({
                     <option value={3}>3 cụm sân (Gọn)</option>
                     <option value={6}>6 cụm sân (Tiêu chuẩn)</option>
                     <option value={9}>9 cụm sân (Đầy đủ)</option>
-                  </select>
+                  </CustomSelect>
                 </div>
               </div>
 
@@ -2649,7 +2650,7 @@ export default function AdminSiteConfig({
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                   <label className={labelCls}>Kiểu thanh điều hướng (Navbar)</label>
-                  <select
+                  <CustomSelect
                     className={inputCls}
                     value={draft.theme.navbarStyle}
                     onChange={(e) =>
@@ -2665,11 +2666,11 @@ export default function AdminSiteConfig({
                     <option value="white">Trắng Sáng (Tiêu chuẩn)</option>
                     <option value="glass">Kính Mờ Hiện Đại (Blur)</option>
                     <option value="dark">Tối Dark Navy</option>
-                  </select>
+                  </CustomSelect>
                 </div>
                 <div>
                   <label className={labelCls}>Độ bo góc khối giao diện</label>
-                  <select
+                  <CustomSelect
                     className={inputCls}
                     value={draft.theme.borderRadius}
                     onChange={(e) =>
@@ -2685,11 +2686,11 @@ export default function AdminSiteConfig({
                     <option value="8px">Vuông nhẹ (8px)</option>
                     <option value="16px">Tiêu chuẩn (16px)</option>
                     <option value="24px">Bo tròn mềm (24px)</option>
-                  </select>
+                  </CustomSelect>
                 </div>
                 <div>
                   <label className={labelCls}>Độ rộng khung chứa nội dung</label>
-                  <select
+                  <CustomSelect
                     className={inputCls}
                     value={draft.theme.containerWidth}
                     onChange={(e) =>
@@ -2705,7 +2706,7 @@ export default function AdminSiteConfig({
                     <option value="1440px">Gọn gàng (1440px)</option>
                     <option value="1720px">Tiêu chuẩn TurfZone (1720px)</option>
                     <option value="100%">Toàn chiều rộng màn hình (100%)</option>
-                  </select>
+                  </CustomSelect>
                 </div>
               </div>
 

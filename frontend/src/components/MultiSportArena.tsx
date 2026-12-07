@@ -78,6 +78,7 @@ import { pitchTypeLabel } from "@/lib/pitchLabels";
 import { broadcastBookingEvent } from "@/lib/realtimeService";
 import SafeImage from "@/components/SafeImage";
 import { getPitchVisual } from "@/lib/pitchVisuals";
+import CustomSelect from "@/components/CustomSelect";
 import { Camera } from "lucide-react";
 
 interface MatchQueue {
@@ -1136,7 +1137,7 @@ Nội dung: ${code} - ${court.bookingData?.customerName || "Tien San"}`;
             <label className="font-bold text-slate-800 text-[13px] block">
               Hình Thức Thanh Toán:
             </label>
-            <select
+            <CustomSelect
               value={directPaymentMethod}
               onChange={(e) => setDirectPaymentMethod(e.target.value)}
               className="w-full p-2.5 rounded-lg border border-slate-300 bg-white font-semibold text-slate-900 text-[13px] focus:outline-none focus:border-[#0369a1] cursor-pointer"
@@ -1144,7 +1145,7 @@ Nội dung: ${code} - ${court.bookingData?.customerName || "Tien San"}`;
               <option value="TIEN_MAT">Tiền mặt tại quầy</option>
               <option value="VIETQR">Chuyển khoản VietQR</option>
               <option value="CHUA_THANH_TOAN">Chưa thanh toán (Thu sau trận)</option>
-            </select>
+            </CustomSelect>
           </div>
         </div>
 

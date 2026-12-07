@@ -23,6 +23,7 @@ import {
 import { useAuth } from "@/context/AuthContext";
 import GoogleLoginButton from "@/components/GoogleLoginButton";
 import { markPlayerSetupPending } from "@/components/PlayerSetup";
+import CustomSelect from "@/components/CustomSelect";
 
 type Role = "PLAYER" | "OWNER" | "ORGANIZER";
 
@@ -478,7 +479,7 @@ export default function RegisterPage() {
                       <label className="block text-[14px] font-bold text-slate-700 mb-1.5">
                         Vị trí sở trường trên sân
                       </label>
-                      <select
+                      <CustomSelect
                         value={position}
                         onChange={(e) => setPosition(e.target.value)}
                         className="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm outline-none focus:ring-2 focus:ring-[#0369a1] focus:border-[#0369a1]"
@@ -488,14 +489,14 @@ export default function RegisterPage() {
                             {p}
                           </option>
                         ))}
-                      </select>
+                      </CustomSelect>
                     </div>
 
                     <div>
                       <label className="block text-[14px] font-bold text-slate-700 mb-1.5">
                         Trình độ thi đấu tự đánh giá
                       </label>
-                      <select
+                      <CustomSelect
                         value={level}
                         onChange={(e) => setLevel(e.target.value)}
                         className="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm outline-none focus:ring-2 focus:ring-[#0369a1] focus:border-[#0369a1]"
@@ -505,7 +506,7 @@ export default function RegisterPage() {
                             {lvl}
                           </option>
                         ))}
-                      </select>
+                      </CustomSelect>
                     </div>
                   </div>
 
@@ -514,7 +515,7 @@ export default function RegisterPage() {
                       <label className="block text-[14px] font-bold text-slate-700 mb-1.5">
                         Môn bóng đá yêu thích
                       </label>
-                      <select
+                      <CustomSelect
                         value={favoriteSport}
                         onChange={(e) => setFavoriteSport(e.target.value)}
                         className="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm outline-none focus:ring-2 focus:ring-[#0369a1] focus:border-[#0369a1]"
@@ -524,14 +525,14 @@ export default function RegisterPage() {
                             {s}
                           </option>
                         ))}
-                      </select>
+                      </CustomSelect>
                     </div>
 
                     <div>
                       <label className="block text-[14px] font-bold text-slate-700 mb-1.5">
                         Khu vực hoạt động chính
                       </label>
-                      <select
+                      <CustomSelect
                         value={area}
                         onChange={(e) => setArea(e.target.value)}
                         className="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm outline-none focus:ring-2 focus:ring-[#0369a1] focus:border-[#0369a1]"
@@ -541,7 +542,7 @@ export default function RegisterPage() {
                             {a}
                           </option>
                         ))}
-                      </select>
+                      </CustomSelect>
                     </div>
                   </div>
                 </>
@@ -566,7 +567,7 @@ export default function RegisterPage() {
                     <label className="block text-[14px] font-bold text-slate-700 mb-1.5">
                       Quận / Huyện đặt sân tại Đà Nẵng
                     </label>
-                    <select
+                    <CustomSelect
                       value={area}
                       onChange={(e) => setArea(e.target.value)}
                       className="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm outline-none focus:ring-2 focus:ring-[#0369a1] focus:border-[#0369a1]"
@@ -576,7 +577,7 @@ export default function RegisterPage() {
                           {a}
                         </option>
                       ))}
-                    </select>
+                    </CustomSelect>
                   </div>
                 </div>
               )}
@@ -600,7 +601,7 @@ export default function RegisterPage() {
                     <label className="block text-[14px] font-bold text-slate-700 mb-1.5">
                       Khu vực tổ chức thường niên
                     </label>
-                    <select
+                    <CustomSelect
                       value={area}
                       onChange={(e) => setArea(e.target.value)}
                       className="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm outline-none focus:ring-2 focus:ring-[#0369a1] focus:border-[#0369a1]"
@@ -610,7 +611,7 @@ export default function RegisterPage() {
                           {a}
                         </option>
                       ))}
-                    </select>
+                    </CustomSelect>
                   </div>
                 </div>
               )}

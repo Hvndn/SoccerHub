@@ -1,4 +1,5 @@
 "use client";
+import CustomSelect from "@/components/CustomSelect";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -568,7 +569,7 @@ export const TournamentLeaderboard: React.FC<TournamentLeaderboardProps> = ({
               </div>
 
               <div className="lg:col-span-2">
-                <select
+                <CustomSelect
                   aria-label="Trạng thái giải"
                   value={selectedStatus}
                   onChange={(e) => setSelectedStatus(e.target.value as StatusFilter)}
@@ -578,11 +579,11 @@ export const TournamentLeaderboard: React.FC<TournamentLeaderboardProps> = ({
                   <option value="OPEN">Đang mở đăng ký</option>
                   <option value="ONGOING">Đang diễn ra</option>
                   <option value="COMPLETED">Đã kết thúc</option>
-                </select>
+                </CustomSelect>
               </div>
 
               <div className="lg:col-span-2">
-                <select
+                <CustomSelect
                   aria-label="Thể thức thi đấu"
                   value={selectedFormat}
                   onChange={(e) => setSelectedFormat(e.target.value as typeof selectedFormat)}
@@ -591,11 +592,11 @@ export const TournamentLeaderboard: React.FC<TournamentLeaderboardProps> = ({
                   <option value="ALL">Mọi thể thức</option>
                   <option value="KNOCKOUT">Loại trực tiếp</option>
                   <option value="ROUND_ROBIN">Đấu vòng tròn</option>
-                </select>
+                </CustomSelect>
               </div>
 
               <div className="lg:col-span-3">
-                <select
+                <CustomSelect
                   aria-label="Địa điểm"
                   value={selectedLocation}
                   onChange={(e) => setSelectedLocation(e.target.value)}
@@ -607,7 +608,7 @@ export const TournamentLeaderboard: React.FC<TournamentLeaderboardProps> = ({
                       {loc}
                     </option>
                   ))}
-                </select>
+                </CustomSelect>
               </div>
             </div>
 

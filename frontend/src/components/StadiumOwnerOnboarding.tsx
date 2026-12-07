@@ -26,6 +26,7 @@ import {
  Loader2
 } from "lucide-react";
 import { createPitchApi, getMyPitchesApi, deletePitchApi, updatePitchApi } from "@/lib/pitchService";
+import CustomSelect from "@/components/CustomSelect";
 
 interface StadiumOwnerOnboardingProps {
  onComplete?: () => void;
@@ -639,7 +640,7 @@ export default function StadiumOwnerOnboarding({
  </div>
  <div className="space-y-1">
  <label className="font-bold text-slate-700 ">Bộ Môn Thể Thao:</label>
- <select
+ <CustomSelect
  value={newSport}
  onChange={(e) => setNewSport(e.target.value)}
  className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-bold text-slate-900 "
@@ -648,7 +649,7 @@ export default function StadiumOwnerOnboarding({
  <option>Bóng đá 5 người (Sân Cỏ Nhân Tạo)</option>
  <option>Bóng đá 11 người (Sân Cỏ Tự Nhiên)</option>
  <option>Bóng đá Futsal (Sân Trong Nhà)</option>
- </select>
+ </CustomSelect>
  </div>
  <div className="grid grid-cols-2 gap-2">
  <div className="space-y-1">

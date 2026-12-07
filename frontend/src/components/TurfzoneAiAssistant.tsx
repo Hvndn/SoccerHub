@@ -90,19 +90,25 @@ export default function TurfzoneAiAssistant() {
     }
     setTypingMsgId(msgId);
     setTypedText("");
-    let cursor = 0;
-    // Scale chunk size so long answers finish cleanly in ~0.7s-1.0s without feeling sluggish
-    const step = Math.max(3, Math.ceil(fullText.length / 42));
+    const tokens = fullText.split(/(\s+)/);
+    let tokenIdx = 0;
+    // Scale tokens per tick so answers stream word-by-word in ~1.0s-1.5s smoothly
+    const tokensPerTick = tokens.length > 70 ? 2 : 1;
+    let acc = "";
     typingTimerRef.current = setInterval(() => {
-      cursor = Math.min(fullText.length, cursor + step);
-      setTypedText(fullText.slice(0, cursor));
-      if (cursor >= fullText.length) {
+      const nextEnd = Math.min(tokens.length, tokenIdx + tokensPerTick);
+      for (let i = tokenIdx; i < nextEnd; i++) {
+        acc += tokens[i];
+      }
+      tokenIdx = nextEnd;
+      setTypedText(acc);
+      if (tokenIdx >= tokens.length) {
         stopTypingTimer();
         setTypingMsgId(null);
         setTypedText("");
-        setTimeout(() => inputRef.current?.focus(), 40);
+        setTimeout(() => inputRef.current?.focus(), 60);
       }
-    }, 16);
+    }, 28);
   };
 
   useEffect(() => {
@@ -238,7 +244,7 @@ export default function TurfzoneAiAssistant() {
 
       <div
         aria-hidden={!open}
-        className={`fixed bottom-4 ${isLeftAi ? "left-4 origin-bottom-left" : "right-4 origin-bottom-right"} z-40 w-[calc(100vw-2rem)] sm:w-[375px] max-h-[540px] flex flex-col rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform ${
+        className={`fixed bottom-4 ${isLeftAi ? "left-4 origin-bottom-left" : "right-4 origin-bottom-right"} z-40 w-[calc(100vw-2rem)] sm:w-[375px] max-h-[540px] flex flex-col rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden transition-all duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform ${
           open
             ? "scale-100 translate-y-0 opacity-100 pointer-events-auto"
             : "scale-90 translate-y-4 opacity-0 pointer-events-none"

@@ -40,6 +40,7 @@ import {
 import { toastOk, toastInfo, toastErr } from "@/lib/toast";
 import { recommendPitches, AiPitchCluster } from "@/lib/aiService";
 import { useSiteConfig } from "@/components/SiteConfigContext";
+import CustomSelect from "@/components/CustomSelect";
 
 interface PitchSearchProps {
   user?: any;
@@ -815,7 +816,7 @@ export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
               <span>{locatingGps ? "Đang định vị..." : "Gần tôi · Đánh giá tốt"}</span>
             </button>
 
-            <select
+            <CustomSelect
               aria-label="Sắp xếp danh sách sân"
               value={sortMode}
               onChange={(e) => {
@@ -832,7 +833,7 @@ export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
               <option value="NEAR_AND_RATED">Gần &amp; Đánh giá tốt</option>
               <option value="NEAREST">Gần nhất</option>
               <option value="TOP_RATED">Đánh giá cao nhất</option>
-            </select>
+            </CustomSelect>
 
             <button
               type="button"
@@ -925,7 +926,7 @@ export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
                   </p>
                 )}
                 {!aiUserGps && (
-                  <select
+                  <CustomSelect
                     aria-label="Quận trung tâm"
                     value={aiDistrict}
                     onChange={(e) => setAiDistrict(e.target.value)}
@@ -937,7 +938,7 @@ export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
                     <option value="NGU_HANH_SON">Quận Ngũ Hành Sơn</option>
                     <option value="CAM_LE">Quận Cẩm Lệ</option>
                     <option value="LIEN_CHIEU">Quận Liên Chiểu</option>
-                  </select>
+                  </CustomSelect>
                 )}
               </div>
 
@@ -945,7 +946,7 @@ export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
                 <label className="block text-[13px] font-bold text-slate-800">
                   2. Bán kính tìm kiếm
                 </label>
-                <select
+                <CustomSelect
                   aria-label="Bán kính tối đa"
                   value={aiMaxRadiusKm}
                   onChange={(e) => setAiMaxRadiusKm(Number(e.target.value))}
@@ -955,7 +956,7 @@ export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
                   <option value={3}>Trong bán kính 3 km</option>
                   <option value={5}>Trong bán kính 5 km</option>
                   <option value={10}>Trong bán kính 10 km</option>
-                </select>
+                </CustomSelect>
                 <p className="text-[13px] text-slate-500">
                   Tính theo tọa độ GPS thực tế của từng sân
                 </p>
@@ -965,7 +966,7 @@ export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
                 <label className="block text-[13px] font-bold text-slate-800">
                   3. Loại sân mong muốn
                 </label>
-                <select
+                <CustomSelect
                   aria-label="Loại sân AI"
                   value={aiPitchType}
                   onChange={(e) => setAiPitchType(e.target.value)}
@@ -976,14 +977,14 @@ export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
                   <option value="SAN_7">Sân 7 người (Phổ biến)</option>
                   <option value="SAN_11">Sân 11 người (Tiêu chuẩn)</option>
                   <option value="FUTSAL">Sân Futsal trong nhà</option>
-                </select>
+                </CustomSelect>
               </div>
 
               <div className="space-y-1.5">
                 <label className="block text-[13px] font-bold text-slate-800">
                   4. Khung giờ mong muốn
                 </label>
-                <select
+                <CustomSelect
                   aria-label="Khung giờ AI"
                   value={aiTimeSlot}
                   onChange={(e) => setAiTimeSlot(e.target.value as any)}
@@ -993,7 +994,7 @@ export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
                   <option value="AFTERNOON">Ca chiều (14:00 - 17:00)</option>
                   <option value="PEAK">Giờ vàng (17:00 - 20:00)</option>
                   <option value="NIGHT">Ca tối muộn (20:00 - 22:30)</option>
-                </select>
+                </CustomSelect>
                 <label className="inline-flex items-center gap-2 text-[13px] font-semibold text-slate-700 cursor-pointer select-none pt-0.5">
                   <input
                     type="checkbox"
@@ -1037,7 +1038,7 @@ export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
                 <label className="block text-[13px] font-bold text-slate-800">
                   6. Đánh giá tối thiểu
                 </label>
-                <select
+                <CustomSelect
                   aria-label="Số sao tối thiểu AI"
                   value={aiMinRating}
                   onChange={(e) => setAiMinRating(Number(e.target.value))}
@@ -1047,14 +1048,14 @@ export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
                   <option value={4}>Từ 4.0★ trở lên</option>
                   <option value={4.5}>Từ 4.5★ trở lên</option>
                   <option value={4.8}>Từ 4.8★ trở lên</option>
-                </select>
+                </CustomSelect>
               </div>
 
               <div className="space-y-1.5">
                 <label className="block text-[13px] font-bold text-slate-800">
                   7. Ưu tiên xếp hạng
                 </label>
-                <select
+                <CustomSelect
                   aria-label="Ưu tiên xếp hạng AI"
                   value={aiPriority}
                   onChange={(e) => setAiPriority(e.target.value as any)}
@@ -1064,14 +1065,14 @@ export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
                   <option value="NEAREST">Ưu tiên gần vị trí nhất</option>
                   <option value="CHEAPEST">Ưu tiên giá tiết kiệm nhất</option>
                   <option value="TOP_RATED">Ưu tiên đánh giá cao nhất</option>
-                </select>
+                </CustomSelect>
               </div>
 
               <div className="space-y-1.5">
                 <label className="block text-[13px] font-bold text-slate-800">
                   8. Số lượng sân gợi ý
                 </label>
-                <select
+                <CustomSelect
                   aria-label="Số lượng sân gợi ý"
                   value={aiTopN}
                   onChange={(e) => setAiTopN(Number(e.target.value))}
@@ -1080,7 +1081,7 @@ export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
                   <option value={3}>Top 3 sân phù hợp nhất</option>
                   <option value={5}>Top 5 sân phù hợp nhất</option>
                   <option value={8}>Top 8 sân phù hợp nhất</option>
-                </select>
+                </CustomSelect>
               </div>
             </div>
 
@@ -1168,7 +1169,7 @@ export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
           <div className="pt-3 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-[13px] animate-fade-in">
             <div>
               <label className="block text-[13px] font-bold text-slate-600 mb-1">Khu Vực (Quận)</label>
-              <select
+              <CustomSelect
                 aria-label="Khu vực"
                 value={selectedDistrict}
                 onChange={(e) => setSelectedDistrict(e.target.value)}
@@ -1179,12 +1180,12 @@ export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
                     {d.name}
                   </option>
                 ))}
-              </select>
+              </CustomSelect>
             </div>
 
             <div>
               <label className="block text-[13px] font-bold text-slate-600 mb-1">Khung Giờ Thi Đấu</label>
-              <select
+              <CustomSelect
                 aria-label="Khung giờ"
                 value={selectedTimeSlotFilter}
                 onChange={(e) => setSelectedTimeSlotFilter(e.target.value)}
@@ -1194,12 +1195,12 @@ export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
                 <option value="PEAK">Giờ cao điểm (17:00 - 20:00)</option>
                 <option value="AFTERNOON">Ca chiều (14:00 - 17:00)</option>
                 <option value="NIGHT">Ca tối (20:00 - 22:30)</option>
-              </select>
+              </CustomSelect>
             </div>
 
             <div>
               <label className="block text-[13px] font-bold text-slate-600 mb-1">Mức Giá Tối Đa</label>
-              <select
+              <CustomSelect
                 aria-label="Mức giá tối đa"
                 value={maxBudget}
                 onChange={(e) => setMaxBudget(Number(e.target.value))}
@@ -1209,12 +1210,12 @@ export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
                 <option value={300000}>Dưới 300.000đ/giờ</option>
                 <option value={400000}>Dưới 400.000đ/giờ</option>
                 <option value={500000}>Dưới 500.000đ/giờ</option>
-              </select>
+              </CustomSelect>
             </div>
 
             <div>
               <label className="block text-[13px] font-bold text-slate-600 mb-1">Số Sao Tối Thiểu</label>
-              <select
+              <CustomSelect
                 aria-label="Số sao tối thiểu"
                 value={minRating}
                 onChange={(e) => setMinRating(Number(e.target.value))}
@@ -1224,7 +1225,7 @@ export default function PitchSearch({ user, onOpenAuth }: PitchSearchProps) {
                 <option value={4}>Từ 4.0★ trở lên</option>
                 <option value={4.5}>Từ 4.5★ trở lên</option>
                 <option value={4.8}>Từ 4.8★ trở lên</option>
-              </select>
+              </CustomSelect>
             </div>
 
             <div className="flex items-end pb-2">

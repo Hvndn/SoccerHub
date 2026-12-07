@@ -21,6 +21,7 @@ import {
 import { API_BASE_URL, fetchWithTimeout } from "@/lib/api";
 import PitchInteractiveMap, { type PitchMapItem } from "./PitchInteractiveMap";
 import { useSiteConfig } from "@/components/SiteConfigContext";
+import CustomSelect from "@/components/CustomSelect";
 
 interface LandingHeroProps {
   onOpenAuth: (mode: "login" | "register", role?: "PLAYER" | "OWNER" | "ORGANIZER") => void;
@@ -300,8 +301,8 @@ export default function LandingHero({ onOpenAuth, onNavigateTab }: LandingHeroPr
             {config.hero.showQuickSearch && (
             <div className="bg-slate-50/90 rounded-2xl p-2.5 sm:p-3 border border-slate-200/90 shadow-2xs grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
               <div className="sm:col-span-4 px-3 py-1 border-b sm:border-b-0 sm:border-r border-slate-200">
-                <label htmlFor="quick-city" className="block text-[11px] font-bold text-slate-500 tracking-wide">{config.microUi.heroAreaLabel || "Khu vực"}</label>
-                <select
+                <label htmlFor="quick-city" className="block text-[13px] font-bold text-slate-500">{config.microUi.heroAreaLabel || "Khu vực"}</label>
+                <CustomSelect
                   id="quick-city"
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
@@ -312,11 +313,11 @@ export default function LandingHero({ onOpenAuth, onNavigateTab }: LandingHeroPr
                   <option value="son-tra">Sơn Trà</option>
                   <option value="thanh-khe">Thanh Khê</option>
                   <option value="ngu-hanh-son">Ngũ Hành Sơn</option>
-                </select>
+                </CustomSelect>
               </div>
               <div className="sm:col-span-3 px-3 py-1 border-b sm:border-b-0 sm:border-r border-slate-200">
-                <label htmlFor="quick-type" className="block text-[11px] font-bold text-slate-500 tracking-wide">{config.microUi.heroTypeLabel || "Mặt sân"}</label>
-                <select
+                <label htmlFor="quick-type" className="block text-[13px] font-bold text-slate-500">{config.microUi.heroTypeLabel || "Mặt sân"}</label>
+                <CustomSelect
                   id="quick-type"
                   value={pitchType}
                   onChange={(e) => setPitchType(e.target.value)}
@@ -325,11 +326,11 @@ export default function LandingHero({ onOpenAuth, onNavigateTab }: LandingHeroPr
                   <option value="7">Sân 7 người</option>
                   <option value="5">Sân 5 người</option>
                   <option value="11">Sân 11 người</option>
-                </select>
+                </CustomSelect>
               </div>
               <div className="sm:col-span-3 px-3 py-1">
-                <label htmlFor="quick-time" className="block text-[11px] font-bold text-slate-500 tracking-wide">{config.microUi.heroTimeLabel || "Khung giờ"}</label>
-                <select
+                <label htmlFor="quick-time" className="block text-[13px] font-bold text-slate-500">{config.microUi.heroTimeLabel || "Khung giờ"}</label>
+                <CustomSelect
                   id="quick-time"
                   value={timeSlot}
                   onChange={(e) => setTimeSlot(e.target.value)}
@@ -338,7 +339,7 @@ export default function LandingHero({ onOpenAuth, onNavigateTab }: LandingHeroPr
                   <option value="gold">Giờ vàng (17h - 20h)</option>
                   <option value="morning">Sáng sớm</option>
                   <option value="night">Tối muộn</option>
-                </select>
+                </CustomSelect>
               </div>
               <div className="sm:col-span-2">
                 <button

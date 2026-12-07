@@ -38,6 +38,7 @@ import {
 } from "@/lib/favoritePitchService";
 import { getEloRankInfo } from "@/lib/eloUtils";
 import FormDots from "./FormDots";
+import CustomSelect from "@/components/CustomSelect";
 
 interface PlayerProfileConsoleProps {
   user?: UserProfile | null;
@@ -681,7 +682,7 @@ export default function PlayerProfileConsole({
               </div>
               <div>
                 <label className="block text-[13px] font-bold text-slate-700 mb-1">Trình độ</label>
-                <select
+                <CustomSelect
                   value={editForm.level}
                   onChange={(e) => setEditForm({ ...editForm, level: e.target.value })}
                   className="w-full px-3 py-2 rounded-md border border-slate-300 bg-white focus:border-[#0369a1] outline-none"
@@ -690,11 +691,11 @@ export default function PlayerProfileConsole({
                   <option value="Nghiệp dư">Nghiệp dư</option>
                   <option value="Bán chuyên">Bán chuyên</option>
                   <option value="Chuyên nghiệp / Cựu tuyển">Chuyên nghiệp / Cựu tuyển</option>
-                </select>
+                </CustomSelect>
               </div>
               <div>
                 <label className="block text-[13px] font-bold text-slate-700 mb-1">Chân thuận</label>
-                <select
+                <CustomSelect
                   value={editForm.dominantFoot}
                   onChange={(e) => setEditForm({ ...editForm, dominantFoot: e.target.value })}
                   className="w-full px-3 py-2 rounded-md border border-slate-300 bg-white focus:border-[#0369a1] outline-none"
@@ -703,7 +704,7 @@ export default function PlayerProfileConsole({
                   <option value="Chân Phải">Chân Phải</option>
                   <option value="Chân Trái">Chân Trái</option>
                   <option value="Hai Chân">Hai Chân</option>
-                </select>
+                </CustomSelect>
               </div>
               <div>
                 <label className="block text-[13px] font-bold text-slate-700 mb-1">Số áo ưa thích (0-99)</label>

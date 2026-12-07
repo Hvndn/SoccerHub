@@ -20,6 +20,7 @@ import { SectionCard } from "./AdminUI";
 import { broadcastNotification } from "@/lib/adminService";
 import { useSiteConfig } from "@/components/SiteConfigContext";
 import { saveAdminSiteConfig } from "@/lib/siteConfigService";
+import CustomSelect from "@/components/CustomSelect";
 
 const TARGET_ROLES = [
   { value: "ALL", label: "Tất cả người dùng (Toàn sàn)" },
@@ -285,7 +286,7 @@ export default function AdminNotifications({
               <label className="block text-[13px] font-bold text-slate-700 mb-1">
                 Nhóm đối tượng nhận thông báo
               </label>
-              <select
+              <CustomSelect
                 value={targetRole}
                 onChange={(e) => setTargetRole(e.target.value)}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-[13px] font-bold text-slate-800 focus:outline-none focus:ring-1 focus:ring-slate-400 cursor-pointer shadow-2xs"
@@ -295,7 +296,7 @@ export default function AdminNotifications({
                     {r.label}
                   </option>
                 ))}
-              </select>
+              </CustomSelect>
             </div>
 
             <div>
@@ -514,7 +515,7 @@ export default function AdminNotifications({
               <label className="block text-[13px] font-bold text-slate-700 mb-1">
                 Tông màu chủ đạo
               </label>
-              <select
+              <CustomSelect
                 value={tickerBadgeColor}
                 onChange={(e) => setTickerBadgeColor(e.target.value as any)}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-[13px] font-bold text-slate-800 focus:outline-none focus:ring-1 focus:ring-slate-400 cursor-pointer shadow-2xs"
@@ -523,7 +524,7 @@ export default function AdminNotifications({
                 <option value="amber">Vàng cam (Amber - Cảnh Báo / Khẩn Cấp)</option>
                 <option value="blue">Xanh dương (Sky - Sự Kiện / Giải Đấu)</option>
                 <option value="rose">Đỏ hồng (Rose - Bảo Trì / Lưu Ý Đặc Biệt)</option>
-              </select>
+              </CustomSelect>
             </div>
 
             <div>

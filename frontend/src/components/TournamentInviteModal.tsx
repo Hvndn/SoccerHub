@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { addTournamentInvite, removeTournamentInvite, fetchJoinAccess } from "@/lib/organizerService";
 import { Tournament } from "@/lib/tournamentService";
+import CustomSelect from "@/components/CustomSelect";
 
 interface TournamentInviteModalProps {
   isOpen: boolean;
@@ -230,7 +231,7 @@ export default function TournamentInviteModal({
             <label className="text-[13px] font-bold text-slate-700">
               Chọn Giải Đấu Kín Có Ràng Buộc Email:
             </label>
-            <select
+            <CustomSelect
               value={selectedTournamentId}
               onChange={(e) => setSelectedTournamentId(e.target.value)}
               className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 text-[13px] font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0369a1]"
@@ -240,7 +241,7 @@ export default function TournamentInviteModal({
                   {t.title} ({t.status === "ONGOING" ? "Đang đấu" : "Mở đăng ký"} • {t.registeredTeams ?? 0}/{t.totalTeams ?? "—"} đội)
                 </option>
               ))}
-            </select>
+            </CustomSelect>
           </div>
         )}
 

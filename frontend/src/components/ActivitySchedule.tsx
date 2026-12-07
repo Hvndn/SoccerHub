@@ -26,6 +26,7 @@ import {
   removeBookingAttendanceApi,
   type BookingAttendanceItem,
 } from "@/lib/pitchService";
+import CustomSelect from "@/components/CustomSelect";
 import { UserCheck, UserX, UserMinus, Plus } from "lucide-react";
 import {
   fetchTournaments,
@@ -1007,7 +1008,7 @@ export const ActivitySchedule: React.FC<ActivityScheduleProps> = ({
                                 placeholder="Nhập tên bạn bè (vd: Tuấn Anh, Hải...)"
                                 className="bg-white px-2.5 py-1.5 rounded border border-slate-300 text-[13px] flex-1 min-w-[160px] focus:outline-none focus:border-[#0369a1]"
                               />
-                              <select
+                              <CustomSelect
                                 value={newPlayerStatus}
                                 onChange={(e) => setNewPlayerStatus(e.target.value as any)}
                                 className="bg-white px-2.5 py-1.5 rounded border border-slate-300 text-[13px] font-bold focus:outline-none focus:border-[#0369a1]"
@@ -1015,7 +1016,7 @@ export const ActivitySchedule: React.FC<ActivityScheduleProps> = ({
                                 <option value="GOING">🟢 Đi đá</option>
                                 <option value="MAYBE">🟡 50/50</option>
                                 <option value="ABSENT">🔴 Vắng</option>
-                              </select>
+                              </CustomSelect>
                               <button
                                 type="button"
                                 disabled={!newPlayerName.trim() || votingBookingId === b.id}
@@ -1137,7 +1138,7 @@ export const ActivitySchedule: React.FC<ActivityScheduleProps> = ({
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                           <div>
                             <label className="block font-bold text-slate-700 mb-1">Vị trí cần tuyển:</label>
-                            <select
+                            <CustomSelect
                               value={sosPosition}
                               onChange={(e) => setSosPosition(e.target.value)}
                               className="w-full bg-white px-2.5 py-1.5 rounded border border-slate-300 font-semibold focus:outline-none focus:border-rose-500"
@@ -1147,12 +1148,12 @@ export const ActivitySchedule: React.FC<ActivityScheduleProps> = ({
                               <option value="HAU_VE">🛡️ Hậu Vệ (Thòng/Biên)</option>
                               <option value="TIEN_VE">⚡ Tiền Vệ (Giữa)</option>
                               <option value="TIEN_DAO">🎯 Tiền Đạo</option>
-                            </select>
+                            </CustomSelect>
                           </div>
 
                           <div>
                             <label className="block font-bold text-slate-700 mb-1">Số lượng thiếu:</label>
-                            <select
+                            <CustomSelect
                               value={sosCount}
                               onChange={(e) => setSosCount(Number(e.target.value))}
                               className="w-full bg-white px-2.5 py-1.5 rounded border border-slate-300 font-semibold focus:outline-none focus:border-rose-500"
@@ -1161,19 +1162,19 @@ export const ActivitySchedule: React.FC<ActivityScheduleProps> = ({
                               <option value={2}>Cần 2 người</option>
                               <option value={3}>Cần 3 người</option>
                               <option value={4}>Cần 4+ người</option>
-                            </select>
+                            </CustomSelect>
                           </div>
 
                           <div>
                             <label className="block font-bold text-slate-700 mb-1">Chi phí cho viện binh:</label>
-                            <select
+                            <CustomSelect
                               value={sosFeeModel}
                               onChange={(e) => setSosFeeModel(e.target.value)}
                               className="w-full bg-white px-2.5 py-1.5 rounded border border-slate-300 font-semibold focus:outline-none focus:border-rose-500"
                             >
                               <option value="HOST_COVER">Đội bao sân (Miễn phí 0đ)</option>
                               <option value="SPLIT_EQUAL">Cưa đôi tiền sân ({sosFeeAmount.toLocaleString("vi-VN")}đ)</option>
-                            </select>
+                            </CustomSelect>
                           </div>
                         </div>
 

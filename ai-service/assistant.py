@@ -344,7 +344,21 @@ def answer_turfzone_query(
     if not raw_q:
         return {
             "intent": "GREETING",
-            "answer": "Xin chào! Tôi là Trợ lý Tra Cứu AI Turfzone. Tôi đã nạp dữ liệu cụm sân, giải đấu, BXH, kèo giao hữu và CLB để trả lời bạn ngay.",
+            "answer": "Chào bạn! Mình là Trợ lý Turfzone. Bạn cần tìm sân bóng, bắt kèo giao hữu hay xem lịch giải đấu hôm nay?",
+            "cards": [],
+        }
+
+    # Handle casual greetings cleanly and concisely
+    greeting_phrases = {"xin chao", "chao", "chao ban", "hi", "hello", "alo", "hey", "chao ad", "chao tro ly"}
+    if norm_q in greeting_phrases or (len(norm_q.split()) <= 4 and any(norm_q.startswith(g) for g in ("xin chao", "chao ", "hello", "hi "))):
+        return {
+            "intent": "GREETING",
+            "answer": (
+                "Chào bạn! Mình là Trợ lý Turfzone. Bạn muốn tra cứu nhanh gì hôm nay?\n"
+                "• \"Tìm sân 7 Hải Châu dưới 300k\"\n"
+                "• \"Giải nào đang mở đăng ký?\"\n"
+                "• \"Cách đặt cọc sân qua VietQR\""
+            ),
             "cards": [],
         }
 
@@ -665,11 +679,10 @@ def answer_turfzone_query(
     return {
         "intent": "GENERAL",
         "answer": (
-            "Tôi đã đồng bộ dữ liệu Cụm sân, Giải đấu (kèm nhánh đấu & BXH), Kèo giao hữu và CLB.\n"
-            "Bạn có thể hỏi chi tiết, ví dụ:\n"
-            "• \"Tại giải test bảng, FC Hải Châu gặp đội nào, kết quả và hạng mấy?\"\n"
+            "Mình chưa rõ ý bạn lắm. Bạn thử hỏi cụ thể hơn nhé, ví dụ:\n"
             "• \"Tìm sân 7 ở Hải Châu dưới 300k\"\n"
-            "• \"Giải nào đang mở đăng ký?\""
+            "• \"Giải nào đang mở đăng ký?\"\n"
+            "• \"Tìm kèo giao hữu sân 7\""
         ),
         "cards": [],
     }

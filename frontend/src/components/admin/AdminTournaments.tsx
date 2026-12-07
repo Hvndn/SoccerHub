@@ -24,6 +24,7 @@ import {
   type Tournament,
 } from "@/lib/adminService";
 import { formatDate, formatMoney, registeredCount, sportLabel } from "@/lib/tournamentService";
+import CustomSelect from "@/components/CustomSelect";
 
 const STATUS_TONE: Record<string, "green" | "amber" | "rose" | "sky" | "slate"> = {
   OPEN: "green",
@@ -157,7 +158,7 @@ export default function AdminTournaments({
             {STATUS_LABEL[r.status ?? ""] ?? r.status}
           </StatusBadge>
           <div className="relative">
-            <select
+            <CustomSelect
               aria-label={`Đổi trạng thái giải ${r.title}`}
               value={r.status ?? "OPEN"}
               disabled={busyId === r.id}
@@ -169,7 +170,7 @@ export default function AdminTournaments({
                   {STATUS_LABEL[s]}
                 </option>
               ))}
-            </select>
+            </CustomSelect>
             <Pencil className="w-2.5 h-2.5 absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
           </div>
         </div>

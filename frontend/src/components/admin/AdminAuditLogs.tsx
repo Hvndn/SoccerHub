@@ -5,6 +5,7 @@ import { ScrollText, RefreshCw, ShieldCheck, Search, Filter } from "lucide-react
 import AdminTable, { type AdminColumn } from "./AdminTable";
 import { SectionCard } from "./AdminUI";
 import { apiRequest } from "@/lib/api";
+import CustomSelect from "@/components/CustomSelect";
 
 interface AuditRow {
   id: number;
@@ -174,7 +175,7 @@ export default function AdminAuditLogs({
         </div>
 
         <div className="flex items-center gap-2 self-start sm:self-auto">
-          <select
+          <CustomSelect
             value={group}
             onChange={(e) => setGroup(e.target.value)}
             aria-label="Lọc theo nhóm thao tác"
@@ -185,7 +186,7 @@ export default function AdminAuditLogs({
                 {g.label}
               </option>
             ))}
-          </select>
+          </CustomSelect>
           <button
             type="button"
             onClick={load}

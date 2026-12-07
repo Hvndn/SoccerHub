@@ -87,8 +87,8 @@ export default function Home() {
  const [isTabChanging, setIsTabChanging] = useState(false);
  const hasNavigatedRef = useRef(false);
 
-  /** Mọi lần chuyển trạng thái/trang đều hiện vòng xoay tối thiểu 1 giây. */
-  const MIN_TAB_LOADING_MS = 120;
+  /** Nhịp đệm khi chuyển tab để thao tác click có độ êm ái (~320ms). */
+  const MIN_TAB_LOADING_MS = 320;
 
  // Modals state
  const [isAuthOpen, setIsAuthOpen] = useState(false);
@@ -460,7 +460,7 @@ const handleTabChange = (newTab: string, tournamentId?: number | null) => {
     setTimeout(() => {
       setIsTabChanging(false);
     }, remaining);
-  }, 120);
+  }, 200);
   };
 
  const handleOpenAuth = (
@@ -660,9 +660,9 @@ const handleTabChange = (newTab: string, tournamentId?: number | null) => {
   <MotionConfig reducedMotion={config.theme.enableAnimations ? "user" : "always"}>
  <motion.div
  key={activeTab}
- initial={hasNavigatedRef.current ? { opacity: 0, y: 12 } : false}
+ initial={hasNavigatedRef.current ? { opacity: 0, y: 14 } : false}
  animate={{ opacity: 1, y: 0 }}
- transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+ transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
  >
   {/* Biểu ngữ Chế Độ Khách Khám Phá khi chưa đăng nhập ở các tab khác Landing Page */}
   {config.sections.showGuestBanner && !currentUser && activeTab !== "home" && activeTab !== "landing" && (

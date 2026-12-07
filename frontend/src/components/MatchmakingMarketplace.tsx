@@ -38,6 +38,7 @@ import { getEloRankInfo } from "@/lib/eloUtils";
 import CommunityChat from "@/components/CommunityChat";
 import FormDots from "./FormDots";
 import { useSiteConfig } from "@/components/SiteConfigContext";
+import CustomSelect from "@/components/CustomSelect";
 
 interface MatchmakingMarketplaceProps {
   user?: any;
@@ -989,7 +990,7 @@ export default function MatchmakingMarketplace({
                 <>
                   <div>
                     <label className="block text-[13px] font-bold text-slate-700 mb-1">Vị trí cần tìm *</label>
-                    <select
+                    <CustomSelect
                       value={createNeededPosition}
                       onChange={(e) => setCreateNeededPosition(e.target.value)}
                       className="w-full bg-white px-3 py-2 rounded-md border border-slate-300 font-semibold text-[13px] focus:outline-none focus:border-[#0369a1]"
@@ -999,11 +1000,11 @@ export default function MatchmakingMarketplace({
                       <option value="HAU_VE">🛡️ Hậu Vệ (Thòng/Biên)</option>
                       <option value="TIEN_VE">⚡ Tiền Vệ (Giữa)</option>
                       <option value="TIEN_DAO">🎯 Tiền Đạo (Tiền đạo cắm)</option>
-                    </select>
+                    </CustomSelect>
                   </div>
                   <div>
                     <label className="block text-[13px] font-bold text-slate-700 mb-1">Số lượng thiếu *</label>
-                    <select
+                    <CustomSelect
                       value={createNeededCount}
                       onChange={(e) => setCreateNeededCount(Number(e.target.value))}
                       className="w-full bg-white px-3 py-2 rounded-md border border-slate-300 font-semibold text-[13px] focus:outline-none focus:border-[#0369a1]"
@@ -1012,13 +1013,13 @@ export default function MatchmakingMarketplace({
                       <option value={2}>Cần 2 người</option>
                       <option value={3}>Cần 3 người</option>
                       <option value={4}>Cần 4+ người</option>
-                    </select>
+                    </CustomSelect>
                   </div>
                 </>
               ) : (
                 <div>
                   <label className="block text-[13px] font-bold text-slate-700 mb-1">Loại sân</label>
-                  <select
+                  <CustomSelect
                     value={createPitchType}
                     onChange={(e) => setCreatePitchType(e.target.value)}
                     className="w-full bg-white px-3 py-2 rounded-md border border-slate-300 font-semibold text-[13px] focus:outline-none focus:border-[#0369a1]"
@@ -1027,7 +1028,7 @@ export default function MatchmakingMarketplace({
                     <option value="SAN_5">Sân 5 người</option>
                     <option value="SAN_11">Sân 11 người</option>
                     <option value="FUTSAL">Sân Futsal</option>
-                  </select>
+                  </CustomSelect>
                 </div>
               )}
 
@@ -1092,7 +1093,7 @@ export default function MatchmakingMarketplace({
 
                   {/* 2. Chọn ca thi đấu */}
                   <div className="space-y-1">
-                    <select
+                    <CustomSelect
                       value={matchSlotOption}
                       onChange={(e) => setMatchSlotOption(e.target.value)}
                       className="w-full bg-white px-2.5 py-1.5 rounded border border-slate-300 text-[13px] font-bold text-slate-800 focus:outline-none focus:border-[#0369a1]"
@@ -1102,7 +1103,7 @@ export default function MatchmakingMarketplace({
                           {s.label}
                         </option>
                       ))}
-                    </select>
+                    </CustomSelect>
                     {matchSlotOption === "CUSTOM" && (
                       <input
                         type="text"
@@ -1143,7 +1144,7 @@ export default function MatchmakingMarketplace({
                 <label className="block text-[13px] font-bold text-slate-700 mb-1">
                   {createPostType === "SOS_GUEST" ? "Chi phí cho người đá ké" : "Hình thức tiền sân"}
                 </label>
-                <select
+                <CustomSelect
                   value={createPaymentModel}
                   onChange={(e) => setCreatePaymentModel(e.target.value)}
                   className="w-full bg-white px-3 py-2 rounded-md border border-slate-300 font-semibold focus:outline-none focus:border-[#0369a1]"
@@ -1151,7 +1152,7 @@ export default function MatchmakingMarketplace({
                   <option value="HOST_COVER">Đội bao sân (0đ - Miễn phí viện binh)</option>
                   <option value="SPLIT_EQUAL">Cưa đôi / Đóng góp nhỏ</option>
                   <option value="LOSER_PAYS">Đội thua trả 100%</option>
-                </select>
+                </CustomSelect>
               </div>
 
               <div>
@@ -1187,19 +1188,19 @@ export default function MatchmakingMarketplace({
                     <div className="p-3 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-[13px] animate-fade-in">
                       <div>
                         <label className="block font-bold text-slate-700 mb-1">Tính chất thi đấu</label>
-                        <select
+                        <CustomSelect
                           value={createMatchStyle}
                           onChange={(e) => setCreateMatchStyle(e.target.value as any)}
                           className="w-full bg-white px-2.5 py-1.5 rounded border border-slate-300 font-semibold focus:outline-none focus:border-[#0369a1]"
                         >
                           <option value="DUONG_SINH">🧘 Văn phòng dưỡng sinh</option>
                           <option value="NHIET_HUYET">🔥 Cọ xát nhiệt huyết</option>
-                        </select>
+                        </CustomSelect>
                       </div>
 
                       <div>
                         <label className="block font-bold text-slate-700 mb-1">Độ tuổi đội hình</label>
-                        <select
+                        <CustomSelect
                           value={createAgeGroup}
                           onChange={(e) => setCreateAgeGroup(e.target.value as any)}
                           className="w-full bg-white px-2.5 py-1.5 rounded border border-slate-300 font-semibold focus:outline-none focus:border-[#0369a1]"
@@ -1207,12 +1208,12 @@ export default function MatchmakingMarketplace({
                           <option value="U25_U35">U25 - U35 (Đi làm/Công sở)</option>
                           <option value="U20_U25">U20 - U25 (Sinh viên/Trẻ)</option>
                           <option value="U35_PLUS">U35+ (Lão tướng U35+)</option>
-                        </select>
+                        </CustomSelect>
                       </div>
 
                       <div>
                         <label className="block font-bold text-slate-700 mb-1">Màu áo đội nhà</label>
-                        <select
+                        <CustomSelect
                           value={createHomeKitColor}
                           onChange={(e) => setCreateHomeKitColor(e.target.value)}
                           className="w-full bg-white px-2.5 py-1.5 rounded border border-slate-300 font-bold focus:outline-none focus:border-[#0369a1]"
@@ -1220,19 +1221,19 @@ export default function MatchmakingMarketplace({
                           {KIT_COLORS.map((c) => (
                             <option key={c} value={c}>Áo màu {c}</option>
                           ))}
-                        </select>
+                        </CustomSelect>
                       </div>
 
                       <div>
                         <label className="block font-bold text-slate-700 mb-1">Trọng tài điều khiển</label>
-                        <select
+                        <CustomSelect
                           value={createRefereeOption}
                           onChange={(e) => setCreateRefereeOption(e.target.value as any)}
                           className="w-full bg-white px-2.5 py-1.5 rounded border border-slate-300 font-semibold focus:outline-none focus:border-[#0369a1]"
                         >
                           <option value="TU_BAT">🤝 Hai bên tự bắt Fairplay</option>
                           <option value="THUE_TRONG_TAI">⚖️ Thuê trọng tài (Cưa đôi)</option>
-                        </select>
+                        </CustomSelect>
                       </div>
                     </div>
                   )}
@@ -1458,7 +1459,7 @@ export default function MatchmakingMarketplace({
         {activeTab === "open" && showDetailedFilters && (
           <div className="pt-3 border-t border-slate-200 flex flex-wrap items-center gap-2 text-[13px] animate-fade-in">
             {postTypeFilter === "SOS_GUEST" && (
-              <select
+              <CustomSelect
                 aria-label="Lọc theo vị trí viện binh"
                 value={selectedPosition}
                 onChange={(e) => setSelectedPosition(e.target.value)}
@@ -1469,10 +1470,10 @@ export default function MatchmakingMarketplace({
                 <option value="HAU_VE">🛡️ Hậu Vệ</option>
                 <option value="TIEN_VE">⚡ Tiền Vệ</option>
                 <option value="TIEN_DAO">🎯 Tiền Đạo</option>
-              </select>
+              </CustomSelect>
             )}
 
-            <select
+            <CustomSelect
               aria-label="Lọc theo loại sân"
               value={selectedSport}
               onChange={(e) => setSelectedSport(e.target.value)}
@@ -1483,9 +1484,9 @@ export default function MatchmakingMarketplace({
               <option value="SAN_5">Sân 5 người</option>
               <option value="SAN_11">Sân 11 người</option>
               <option value="FUTSAL">Futsal</option>
-            </select>
+            </CustomSelect>
 
-            <select
+            <CustomSelect
               aria-label="Lọc theo khung giờ"
               value={selectedTimeSlot}
               onChange={(e) => setSelectedTimeSlot(e.target.value)}
@@ -1494,9 +1495,9 @@ export default function MatchmakingMarketplace({
               <option value="ALL">Mọi khung giờ</option>
               <option value="TONIGHT">Tối nay (từ 17h)</option>
               <option value="TOMORROW">Ngày mai</option>
-            </select>
+            </CustomSelect>
 
-            <select
+            <CustomSelect
               aria-label="Lọc theo tiền sân"
               value={paymentModel}
               onChange={(e) => setPaymentModel(e.target.value)}
@@ -1506,7 +1507,7 @@ export default function MatchmakingMarketplace({
               <option value="HOST_COVER">Chủ kèo bao sân (0đ)</option>
               <option value="SPLIT_EQUAL">Chia đôi 50/50</option>
               <option value="LOSER_PAYS">Đội thua trả 100%</option>
-            </select>
+            </CustomSelect>
 
             {/* Bộ chọn số trận phân tích phong độ AI (Mục 6) */}
             <div className="flex items-center gap-1.5 bg-slate-50 px-2 py-1 rounded-md border border-slate-300 text-[13px]">
