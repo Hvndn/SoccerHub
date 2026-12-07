@@ -1638,6 +1638,84 @@ export async function handleOfflineApi(urlStr: string, options: RequestInit = {}
         bracket,
       });
     }
+
+    if (sub === 'simulate-results' && method === 'POST') {
+      if (!tournament.bracketJson) {
+        return jsonResponse({ message: 'Giải đấu chưa bốc thăm chia nhánh.' }, 400);
+      }
+      const nextStageOnly = query.get('nextStageOnly') === 'true';
+      const bracket = JSON.parse(tournament.bracketJson);
+      const rounds: any[] = Array.isArray(bracket.rounds) ? bracket.rounds : [];
+      let simulatedCount = 0;
+      let lastStage = '';
+      let champion = '';
+
+      const advanceWinner = (matchId: string, winnerName: string) => {
+        const marker = `Thắng ${matchId}`;
+        for (const r of rounds) {
+          for (const m of r.matches || []) {
+            if (m.teamA?.name === marker) {
+              m.teamA = { ...m.teamA, name: winnerName, tbd: false };
+            }
+            if (m.teamB?.name === marker) {
+              m.teamB = { ...m.teamB, name: winnerName, tbd: false };
+            }
+            if (m.status === 'TBD' && m.teamA?.name && !m.teamA?.tbd && m.teamB?.name && !m.teamB?.tbd) {
+              m.status = 'UPCOMING';
+            }
+          }
+        }
+      };
+
+      for (const r of rounds) {
+        const playable = (r.matches || []).filter(
+          (m: any) =>
+            m.status !== 'COMPLETED' &&
+            m.teamA?.name &&
+            !m.teamA?.tbd &&
+            m.teamB?.name &&
+            !m.teamB?.tbd
+        );
+        if (playable.length === 0) continue;
+
+        lastStage = r.name || '';
+        for (const m of playable) {
+          let sA = Math.floor(Math.random() * 4) + 1;
+          let sB = Math.floor(Math.random() * 4);
+          if (sA === sB) sA += 1;
+          const winnerName = sA > sB ? m.teamA.name : m.teamB.name;
+          m.scoreA = sA;
+          m.scoreB = sB;
+          m.status = 'COMPLETED';
+          m.winner = winnerName;
+          advanceWinner(m.matchId, winnerName);
+          simulatedCount++;
+          champion = winnerName;
+        }
+        if (nextStageOnly) break;
+      }
+
+      const allDone = rounds.length > 0 && rounds.every((r) => (r.matches || []).every((m: any) => m.status === 'COMPLETED'));
+      if (allDone) {
+        tournament.status = 'COMPLETED';
+      }
+      tournament.bracketJson = JSON.stringify(bracket);
+      saveStore(store);
+
+      return jsonResponse({
+        message:
+          simulatedCount > 0
+            ? nextStageOnly
+              ? `Đã giả lập xong ${simulatedCount} trận thuộc ${lastStage || 'vòng đấu'}!`
+              : `Đã giả lập xong toàn bộ ${simulatedCount} trận đấu! Nhà vô địch: ${champion}`
+            : 'Tất cả các vòng đấu đã hoàn thành kết quả.',
+        simulated: simulatedCount,
+        champion,
+        stage: lastStage,
+        completed: allDone,
+        bracket,
+      });
+    }
   }
 
   // 5. Matchmaking & Community
