@@ -51,6 +51,10 @@ export function isPlayerSetupPending(email: string): boolean {
   }
 }
 
+
+const SKIPPED_KEY = "turfzone_player_setup_skipped_";
+export function markPlayerSetupSkipped(email: string) { if (typeof window === "undefined" || !email) return; try { sessionStorage.setItem(SKIPPED_KEY + email.toLowerCase(), "1"); } catch {} }
+export function isPlayerSetupSkipped(email: string): boolean { if (typeof window === "undefined" || !email) return false; try { return sessionStorage.getItem(SKIPPED_KEY + email.toLowerCase()) === "1"; } catch { return false; } }
 const POSITIONS = [
  "Thủ môn",
  "Hậu vệ cánh phải",
@@ -395,7 +399,7 @@ export default function PlayerSetup() {
  type="button"
  disabled={saving}
  onClick={() => {
- if (user?.email) clearPlayerSetupPending(user.email);
+ if (user?.email) { clearPlayerSetupPending(user.email); markPlayerSetupSkipped(user.email); }
  router.replace("/");
  }}
  className="px-5 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition-all active:scale-95 disabled:opacity-40 whitespace-nowrap"

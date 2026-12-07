@@ -11,7 +11,7 @@ import TournamentLeaderboard from "@/components/TournamentLeaderboard";
 import CommunityForm from "@/components/CommunityForm";
 import CommunityHub from "@/components/CommunityHub";
 import MatchmakingMarketplace from "@/components/MatchmakingMarketplace";
-import { isPlayerSetupPending } from "@/components/PlayerSetup";
+import { isPlayerSetupPending, isPlayerSetupSkipped } from "@/components/PlayerSetup";
 import AdminDashboard from "@/components/AdminDashboard";
 import ActivitySchedule from "@/components/ActivitySchedule";
 import MemberCardPortal from "@/components/MemberCardPortal";
@@ -254,7 +254,7 @@ if (!currentUser) {
   }
 
   // PLAYER mới đăng ký: bắt hoàn tất trang "Khởi tạo hồ sơ cầu thủ" trước khi dùng app
- if (currentUser.role === "PLAYER" && currentUser.profileCompleted === false) {
+ if (currentUser.role === "PLAYER" && currentUser.profileCompleted === false && !isPlayerSetupSkipped(currentUser.email || "")) {
   // Điều hướng client (không reload cả trang) để giữ nguyên phiên đã đăng nhập,
   // tránh phải gọi lại /auth/me và chờ mạng — trước đây dùng window.location.assign
   // nên phải nạp lại toàn bộ trang rồi mới hiện được form.
@@ -316,7 +316,8 @@ const handleTabChange = (newTab: string, tournamentId?: number | null) => {
   // ================================================================
   if (
   currentUser?.role === "PLAYER" &&
-  currentUser.profileCompleted === false
+  currentUser.profileCompleted === false &&
+  !isPlayerSetupSkipped(currentUser.email || "")
   ) {
   router.replace("/player-setup");
   return;
