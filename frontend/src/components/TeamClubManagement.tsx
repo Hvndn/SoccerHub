@@ -264,27 +264,7 @@ const DEFAULT_DEMO_CLUB: GrassrootsClub = {
       note: "Thu quỹ định kỳ tháng 11 (8 anh em)",
     },
   ],
-  matches: [
-    {
-      id: "match-1",
-      opponent: "FC IT Đà Nẵng",
-      date: "Chủ Nhật, 15/11/2026",
-      timeSlot: "19:30 - 21:00",
-      pitchName: "Sân Bóng Chuyên Việt (Sân 5A)",
-      format: "Sân 5",
-      note: "Trận giao hữu chia tiền sân 50/50, mặc áo đấu Xanh",
-      rsvps: {
-        p1: "ATTENDING",
-        p2: "ATTENDING",
-        p3: "ATTENDING",
-        p4: "ATTENDING",
-        p5: "LATE",
-        p6: "ABSENT",
-        p7: "ATTENDING",
-        p8: "ATTENDING",
-      },
-    },
-  ],
+  matches: [],
   sponsors: [
     {
       id: "sp-1",
