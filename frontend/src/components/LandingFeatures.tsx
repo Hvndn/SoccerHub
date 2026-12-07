@@ -8,7 +8,6 @@ import {
   Users,
   Trophy,
   CheckCircle2,
-  Store,
   Calendar,
   MapPin,
   ArrowRight,
@@ -585,51 +584,6 @@ export default function LandingFeatures({ onExplore, onNavigateTab }: LandingFea
         </div>
       </section>
       </SeoReveal>
-
-      {/* PHẦN 4: BANNER KÊU GỌI HÀNH ĐỘNG GIAO DIỆN SÁNG (TINH GIẢN CHỮ, TẬP TRUNG HÀNH ĐỘNG) */}
-      {config.sections.showFeaturesCtaBanner && (
-      <SeoReveal delayMs={60}>
-      <section className="relative overflow-hidden rounded-2xl bg-white text-slate-900 p-6 sm:p-8 border border-slate-200">
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
-          <div className="space-y-1.5 max-w-xl">
-            <span
-              className="inline-block px-2.5 py-0.5 rounded-md bg-sky-50 border border-sky-200 text-[13px] font-bold"
-              style={{ color: config.theme.accentColor || "#0369a1" }}
-            >
-              ⚡ {config.featuresCta.badgeText}
-            </span>
-            <h3 className="text-xl sm:text-2xl font-black text-slate-900 leading-snug">
-              {config.featuresCta.title}
-            </h3>
-            <p className="text-[14px] text-slate-600 font-medium">
-              {config.featuresCta.subtitle}
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => onExplore("PLAYER")}
-              style={{ backgroundColor: config.theme.accentColor || "#0369a1" }}
-              className="px-5 py-2.5 rounded-xl hover:opacity-90 text-white font-bold text-[14px] transition-all active:scale-95 cursor-pointer flex items-center gap-2 shadow-xs"
-            >
-              <Users className="w-4 h-4" />
-              <span>{config.featuresCta.primaryBtnText}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onExplore("OWNER")}
-              className="px-5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-bold text-[14px] transition-all active:scale-95 cursor-pointer flex items-center gap-2"
-            >
-              <Store className="w-4 h-4" style={{ color: config.theme.accentColor || "#0369a1" }} />
-              <span>{config.featuresCta.secondaryBtnText}</span>
-            </button>
-          </div>
-        </div>
-      </section>
-      </SeoReveal>
-      )}
     </div>
   );
 }
