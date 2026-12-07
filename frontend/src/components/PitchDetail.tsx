@@ -383,7 +383,7 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
       mainImage:
         pitchDetails?.imageUrl ||
         pitch?.imageUrl ||
-        "https://images.unsplash.com/photo-1529900241452-f47268d87ec9?auto=format&fit=crop&w=1200&q=80",
+        "/images/pitch-7.jpg",
     };
   }, [pitchDetails, pitch]);
 
@@ -885,6 +885,8 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
             <div className="h-[160px] sm:h-[175px] rounded-md overflow-hidden bg-slate-900 border border-slate-200 relative group shadow-2xs">
               <SafeImage
                 src={venueGallery[selectedGalleryIdx] || venueData.mainImage}
+                fallbackSrc="/images/pitch-7.jpg"
+                priority
                 alt={venueData.name}
                 className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
               />
@@ -1127,6 +1129,8 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
                           <div className="w-14 h-14 rounded-lg overflow-hidden border border-slate-200 relative shrink-0 cursor-pointer group shadow-2xs">
                             <SafeImage
                               src={courtImages[0] || courtVisual.imageUrl}
+                              fallbackSrc={courtVisual.imageUrl}
+                              priority
                               alt={court.pitchName}
                               className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
                             />

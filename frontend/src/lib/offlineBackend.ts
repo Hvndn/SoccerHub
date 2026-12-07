@@ -187,7 +187,7 @@ function buildDefaultStore(): OfflineStore {
       slotDurationMinutes: 90,
       pitchTypes: ['SAN_7', 'SAN_11'],
       amenities: ['Giữ xe', 'Wifi', 'Nước uống', 'Áo bib', 'Đèn LED', 'Phòng thay đồ'],
-      imageUrl: 'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=1200&q=80',
+      imageUrl: '/images/pitch-11.jpg',
       description: 'Cụm sân 7 FIFA và 1 sân 11 chuẩn thi đấu, có khán đài nhỏ, đăng cai giải phủi.',
     },
     {
@@ -412,7 +412,7 @@ function buildDefaultStore(): OfflineStore {
       bankCode: '970436',
       bankAccount: '190020262026',
       accountName: 'BTC TURFZONE DA NANG',
-      bannerUrl: 'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=1200&q=80',
+      bannerUrl: '/images/pitch-11.jpg',
       teams: [
         { teamName: 'FC Đà Nẵng Warriors', captainName: 'Nguyễn Văn Cầu Thủ', captainEmail: 'player@Turfzone.vn', captainPhone: '0912345678', memberCount: 14, registrationStatus: 'CONFIRMED', form: 'WWWDW', record: '4W-1D-0L', winRate: 85, played: 5, won: 4, drawn: 1, lost: 0 },
         { teamName: 'FC Hoàng Nam Hải Châu', captainName: 'Trần Tuấn Anh', captainPhone: '0909333444', memberCount: 12, registrationStatus: 'CONFIRMED', form: 'WDWLW', record: '3W-1D-1L', winRate: 68, played: 5, won: 3, drawn: 1, lost: 1 },
@@ -1047,7 +1047,7 @@ export async function handleOfflineApi(urlStr: string, options: RequestInit = {}
       const savedImages = (store as any).courtImagesMap?.[courtKey];
       const courtImages = savedImages && savedImages.length > 0 ? savedImages : (c.type === 'SAN_5'
         ? ['https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=800&q=80', 'https://images.unsplash.com/photo-1459865264687-595d652de67e?auto=format&fit=crop&w=800&q=80']
-        : ['https://images.unsplash.com/photo-1529900241452-f47268d87ec9?auto=format&fit=crop&w=800&q=80', 'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=800&q=80']);
+        : ['/images/pitch-7.jpg', '/images/pitch-11.jpg']);
       const slots = slotLabels.map((time, idx) => {
         const startHour = parseInt(time.split(':')[0] || '17', 10);
         const isPeak = startHour >= 17 && startHour <= 20;

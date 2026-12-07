@@ -132,7 +132,7 @@ export default function LandingFeatures({ onExplore, onNavigateTab }: LandingFea
       iconTone: "bg-emerald-50 text-emerald-700 border-emerald-200",
       icon: ShieldCheck,
       ctaLabel: "Quản Lý Cụm Sân",
-      image: "https://images.unsplash.com/photo-1529900241452-f47268d87ec9?auto=format&fit=crop&w=1200&q=80",
+      image: "/images/pitch-7.jpg",
       visualTag: "📊 Tự động hóa lịch sân",
       onAction: () => onExplore("OWNER"),
       points: [

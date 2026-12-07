@@ -340,7 +340,7 @@ export default function PitchSearch({ user, onOpenAuth, initialQuickFilter }: Pi
             imageUrl:
               item.imageUrl ||
               (idx % 2 === 0
-                ? "https://images.unsplash.com/photo-1529900241452-f47268d87ec9?auto=format&fit=crop&w=1000&q=80"
+                ? "/images/pitch-7.jpg"
                 : "https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=1000&q=80"),
             timeSlots: dynamicSlots,
           };

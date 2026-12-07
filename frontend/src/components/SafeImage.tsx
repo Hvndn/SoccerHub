@@ -10,7 +10,16 @@ type SafeImageProps = React.ImgHTMLAttributes<HTMLImageElement> & {
  fallback?: React.ReactNode;
  /** Ưu tiên tải ngay cho ảnh vùng đầu trang (LCP), tắt lazy loading */
  priority?: boolean;
+ /** Ảnh dự phòng nếu src chính bị lỗi tải */
+ fallbackSrc?: string;
 };
+
+function normalizeBrokenExternalUrl(url?: string): string | undefined {
+ if (!url) return url;
+ if (url.includes("photo-1529900241452-f47268d87ec9")) return "/images/pitch-7.jpg";
+ if (url.includes("photo-1508098682722-e99c43a406b2")) return "/images/pitch-11.jpg";
+ return url;
+}
 
 /**
  * <img> có ảnh dự phòng.
@@ -26,18 +35,24 @@ export default function SafeImage({
  fallbackLabel,
  fallback,
  priority = false,
+ fallbackSrc,
  loading,
  decoding,
  ...rest
 }: SafeImageProps) {
+ const normalizedSrc = normalizeBrokenExternalUrl(src);
  const [failed, setFailed] = useState(false);
+ const [usedFallbackSrc, setUsedFallbackSrc] = useState(false);
 
  // Đổi sang ảnh khác thì thử lại từ đầu
  useEffect(() => {
  setFailed(false);
- }, [src]);
+ setUsedFallbackSrc(false);
+ }, [normalizedSrc, fallbackSrc]);
 
- if (!src || failed) {
+ const activeSrc = usedFallbackSrc && fallbackSrc ? fallbackSrc : normalizedSrc;
+
+ if (!activeSrc || failed) {
  // Avatar và các chỗ cần giữ bố cục: cho phép truyền nội dung thay thế riêng
  if (fallback) return <>{fallback}</>;
  return (
@@ -57,13 +72,19 @@ export default function SafeImage({
  return (
  // eslint-disable-next-line @next/next/no-img-element
  <img
-  src={src}
+  src={activeSrc}
   alt={alt}
   className={className}
   loading={loading ?? (priority ? "eager" : "lazy")}
   decoding={decoding ?? "async"}
   fetchPriority={priority ? "high" : undefined}
-  onError={() => setFailed(true)}
+  onError={() => {
+   if (!usedFallbackSrc && fallbackSrc && fallbackSrc !== activeSrc) {
+    setUsedFallbackSrc(true);
+   } else {
+    setFailed(true);
+   }
+  }}
   {...rest}
  />
  );

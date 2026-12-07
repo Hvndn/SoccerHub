@@ -398,7 +398,7 @@ export default function PitchInteractiveMap({
                 <img
                   src={
                     activePitch.imageUrl ||
-                    "https://images.unsplash.com/photo-1529900241452-f47268d87ec9?auto=format&fit=crop&w=400&q=80"
+                    "/images/pitch-7.jpg"
                   }
                   alt={activePitch.name}
                   className="w-full h-full object-cover"
