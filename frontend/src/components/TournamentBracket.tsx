@@ -1383,35 +1383,17 @@ const [addCount, setAddCount] = useState("4");
  ) : (
    /* GIAO DIỆN CẦU THỦ & KHÁN GIẢ XEM GIẢI */
    <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
-     <div className="flex-1">
-       <label className="text-[13px] font-bold text-slate-600 block mb-1" htmlFor="bracket-tournament">
-         Chọn giải đấu để theo dõi:
-       </label>
-       <CustomSelect
-         id="bracket-tournament"
-         value={selectedId}
-         onChange={(e) => setSelectedId(e.target.value)}
-         className="w-full bg-slate-50 border border-slate-300 text-[14px] font-bold text-slate-900 rounded-xl px-3 py-2 shadow-xs focus:outline-none focus:ring-2 focus:ring-[#0369a1]"
-       >
-         {tournaments.length === 0 && <option value="">Chưa có giải đấu</option>}
-         {[...tournaments].sort((a, b) => Number(b.id) - Number(a.id)).map((t) => (
-           <option key={t.id} value={t.id}>
-             {t.title} ({confirmedCount(t)}/{t.totalTeams ?? "—"} đội • {sportLabel(t.sportType)})
-           </option>
-         ))}
-       </CustomSelect>
-     </div>
      {!full && !myTeam && !isClosed && (
        <a
          href={`/tournaments/register?tournamentId=${selected?.id}`}
-         className="px-4 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[14px] shadow-sm flex items-center justify-center gap-1.5 transition-all shrink-0 sm:mt-5 cursor-pointer"
+         className="px-4 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[14px] shadow-sm flex items-center justify-center gap-1.5 transition-all shrink-0 cursor-pointer"
        >
          <UserPlus className="w-4 h-4" />
          <span>Đăng Ký Đội</span>
        </a>
      )}
      {myTeam && (
-       <span className="px-3.5 py-2.5 rounded-xl bg-sky-100 border border-sky-300 text-sky-900 font-bold text-[13px] flex items-center justify-center gap-1.5 shadow-2xs shrink-0 sm:mt-5">
+       <span className="px-3.5 py-2.5 rounded-xl bg-sky-100 border border-sky-300 text-sky-900 font-bold text-[13px] flex items-center justify-center gap-1.5 shadow-2xs shrink-0">
          <CheckCircle2 className="w-4 h-4 text-sky-700" />
          <span>Đã Đăng Ký ({myTeam.teamName})</span>
        </span>
