@@ -37,6 +37,10 @@ public class AuthController {
     private final PasswordEncoder passwordEncoder;
     private final EmailService emailService;
     private static final SecureRandom OTP_RANDOM = new SecureRandom();
+    private static final long OTP_RESEND_COOLDOWN_MS = 60_000L;
+    private static final int MAX_OTP_ATTEMPTS = 5;
+    private final Map<String, Long> otpLastSentAt = new ConcurrentHashMap<>();
+    private final Map<String, Integer> otpWrongAttempts = new ConcurrentHashMap<>();
 
     // ---- Chống brute-force đăng nhập ----
     // Đếm số lần đăng nhập SAI theo (email + IP) trong cửa sổ 5 phút.
@@ -174,6 +178,21 @@ public class AuthController {
         if (email.isEmpty()) {
             return ResponseEntity.badRequest().body(Map.of("message", "Vui lòng nhập email tài khoản."));
         }
+        if (!emailService.isReady()) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .body(Map.of("message", "Dịch vụ gửi email thật (SMTP) chưa được kích hoạt trên máy chủ. Vui lòng liên hệ quản trị viên để cấu hình MAIL_ENABLED=true."));
+        }
+        long now = System.currentTimeMillis();
+        Long lastSent = otpLastSentAt.get(email);
+        if (lastSent != null && (now - lastSent) < OTP_RESEND_COOLDOWN_MS) {
+            long waitSec = Math.max(1, (OTP_RESEND_COOLDOWN_MS - (now - lastSent) + 999) / 1000);
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                    .body(Map.of(
+                            "message", "Vui lòng đợi " + waitSec + " giây trước khi yêu cầu gửi lại mã OTP.",
+                            "cooldownSeconds", waitSec
+                    ));
+        }
+
         User user = userRepository.findByEmail(email).orElse(null);
         if (user == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
@@ -185,25 +204,34 @@ public class AuthController {
         user.setResetOtpExpiresAt(LocalDateTime.now().plusMinutes(10));
         userRepository.save(user);
 
-        String html = "<div style='font-family:Arial,sans-serif;line-height:1.6'>"
-                + "<h3>Khôi phục mật khẩu Turfzone</h3>"
-                + "<p>Xin chào <strong>" + (user.getFullName() != null ? user.getFullName() : email) + "</strong>,</p>"
-                + "<p>Mã xác thực OTP đặt lại mật khẩu của bạn là:</p>"
-                + "<p style='font-size:24px;font-weight:bold;letter-spacing:4px;color:#0369a1'>" + otp + "</p>"
-                + "<p>Mã có hiệu lực trong <strong>10 phút</strong>. Nếu bạn không yêu cầu, hãy bỏ qua email này.</p>"
+        String displayName = (user.getFullName() != null && !user.getFullName().isBlank()) ? user.getFullName() : email;
+        String safeName = displayName.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+        String html = "<div style='font-family:Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:16px;background:#ffffff;color:#0f172a;line-height:1.6'>"
+                + "<h2 style='margin:0 0 12px;color:#0369a1;font-size:20px'>Khôi phục mật khẩu Turfzone</h2>"
+                + "<p style='margin:0 0 12px'>Xin chào <strong>" + safeName + "</strong>,</p>"
+                + "<p style='margin:0 0 16px'>Mã xác thực OTP để đặt lại mật khẩu tài khoản Turfzone của bạn là:</p>"
+                + "<div style='text-align:center;padding:16px;border-radius:12px;background:#f0f9ff;border:1px solid #bae6fd;margin:0 0 16px'>"
+                + "<span style='font-size:28px;font-weight:900;letter-spacing:6px;color:#0369a1;font-family:monospace'>" + otp + "</span>"
+                + "</div>"
+                + "<p style='margin:0 0 8px;font-size:14px;color:#475569'>Mã có hiệu lực trong <strong>10 phút</strong> và chỉ sử dụng một lần.</p>"
+                + "<p style='margin:0;font-size:13px;color:#64748b'>Nếu bạn không thực hiện yêu cầu này, vui lòng bỏ qua email và không chia sẻ mã cho bất kỳ ai.</p>"
                 + "</div>";
         boolean emailSent = emailService.sendHtmlDirect(email, "[Turfzone] Mã OTP đặt lại mật khẩu", html);
 
-        if (emailSent) {
-            return ResponseEntity.ok(Map.of(
-                    "message", "Đã gửi mã OTP 6 số đến email " + email + " (có hiệu lực 10 phút).",
-                    "emailSent", true
-            ));
+        if (!emailSent) {
+            user.setResetOtpCode(null);
+            user.setResetOtpExpiresAt(null);
+            userRepository.save(user);
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .body(Map.of("message", "Không thể gửi email OTP qua máy chủ SMTP lúc này. Vui lòng kiểm tra cấu hình SMTP hoặc thử lại sau."));
         }
+
+        otpLastSentAt.put(email, now);
+        otpWrongAttempts.remove(email);
         return ResponseEntity.ok(Map.of(
-                "message", "Hệ thống chưa bật gửi Email SMTP. Bạn có thể dùng mã OTP bên dưới để kiểm thử đặt lại mật khẩu.",
-                "emailSent", false,
-                "devOtp", otp
+                "message", "Đã gửi mã OTP 6 số tới hộp thư " + email + " (vui lòng kiểm tra cả mục Thư rác/Spam nếu chưa thấy).",
+                "emailSent", true,
+                "cooldownSeconds", 60
         ));
     }
 
@@ -224,17 +252,43 @@ public class AuthController {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .body(Map.of("message", "Không tìm thấy tài khoản với email này."));
         }
-        if (user.getResetOtpCode() == null || !user.getResetOtpCode().equals(otp)) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Mã OTP không chính xác."));
-        }
         if (user.getResetOtpExpiresAt() == null || user.getResetOtpExpiresAt().isBefore(LocalDateTime.now())) {
+            user.setResetOtpCode(null);
+            user.setResetOtpExpiresAt(null);
+            userRepository.save(user);
+            otpWrongAttempts.remove(email);
             return ResponseEntity.badRequest().body(Map.of("message", "Mã OTP đã hết hạn. Vui lòng gửi lại mã mới."));
+        }
+        if (user.getResetOtpCode() == null || !user.getResetOtpCode().equals(otp)) {
+            int fails = otpWrongAttempts.getOrDefault(email, 0) + 1;
+            if (fails >= MAX_OTP_ATTEMPTS) {
+                user.setResetOtpCode(null);
+                user.setResetOtpExpiresAt(null);
+                userRepository.save(user);
+                otpWrongAttempts.remove(email);
+                return ResponseEntity.badRequest().body(Map.of(
+                        "message", "Bạn đã nhập sai mã OTP quá 5 lần. Mã OTP đã bị hủy, vui lòng yêu cầu mã mới."
+                ));
+            }
+            otpWrongAttempts.put(email, fails);
+            return ResponseEntity.badRequest().body(Map.of(
+                    "message", "Mã OTP không chính xác (còn " + (MAX_OTP_ATTEMPTS - fails) + " lần thử)."
+            ));
         }
 
         user.setPassword(passwordEncoder.encode(newPassword));
         user.setResetOtpCode(null);
         user.setResetOtpExpiresAt(null);
         userRepository.save(user);
+        otpWrongAttempts.remove(email);
+        otpLastSentAt.remove(email);
+
+        String notifyHtml = "<div style='font-family:Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:16px;background:#ffffff;color:#0f172a;line-height:1.6'>"
+                + "<h2 style='margin:0 0 12px;color:#059669;font-size:20px'>Đặt lại mật khẩu thành công</h2>"
+                + "<p style='margin:0 0 12px'>Mật khẩu cho tài khoản <strong>" + email + "</strong> trên Turfzone vừa được cập nhật thành công.</p>"
+                + "<p style='margin:0;font-size:13px;color:#64748b'>Nếu bạn không thực hiện thay đổi này, vui lòng liên hệ quản trị viên Turfzone ngay lập tức.</p>"
+                + "</div>";
+        emailService.sendHtmlDirect(email, "[Turfzone] Mật khẩu của bạn vừa được thay đổi", notifyHtml);
 
         return ResponseEntity.ok(Map.of("message", "Đặt lại mật khẩu thành công! Vui lòng đăng nhập bằng mật khẩu mới."));
     }

@@ -105,7 +105,7 @@ export default function AuthModal({
  const [forgotNewPassword, setForgotNewPassword] = useState("");
  const [forgotBusy, setForgotBusy] = useState(false);
  const [forgotNotice, setForgotNotice] = useState<string | null>(null);
- const [forgotDevOtp, setForgotDevOtp] = useState<string | null>(null);
+ const [forgotCooldown, setForgotCooldown] = useState(0);
 
  const cardRef = useRef<HTMLDivElement>(null);
 
@@ -124,9 +124,15 @@ export default function AuthModal({
       setForgotOtp("");
       setForgotNewPassword("");
       setForgotNotice(null);
-      setForgotDevOtp(null);
+      setForgotCooldown(0);
     }
   }, [isOpen, initialMode, initialRole]);
+
+  useEffect(() => {
+    if (forgotCooldown <= 0) return;
+    const t = setInterval(() => setForgotCooldown((prev) => (prev > 1 ? prev - 1 : 0)), 1000);
+    return () => clearInterval(t);
+  }, [forgotCooldown]);
 
   const handleSendForgotOtp = async () => {
     const emailClean = forgotEmail.trim().toLowerCase();
@@ -144,7 +150,7 @@ export default function AuthModal({
       });
       setForgotStep(2);
       setForgotNotice(res?.message || "Đã gửi mã OTP 6 số tới email của bạn.");
-      setForgotDevOtp(res?.devOtp ? String(res.devOtp) : null);
+      setForgotCooldown(Number(res?.cooldownSeconds || 60));
     } catch (err: any) {
       setErrorMsg(err?.message || "Không thể gửi mã OTP lúc này.");
     } finally {
@@ -177,7 +183,7 @@ export default function AuthModal({
       setForgotStep(1);
       setForgotOtp("");
       setForgotNewPassword("");
-      setForgotDevOtp(null);
+      setForgotCooldown(0);
       setIdentifier(emailClean);
       setPassword("");
       setForgotNotice(res?.message || "Đặt lại mật khẩu thành công! Hãy đăng nhập bằng mật khẩu mới.");
@@ -503,12 +509,6 @@ export default function AuthModal({
        </p>
      )}
 
-     {forgotDevOtp && (
-       <p className="text-[13px] text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 font-mono font-bold">
-         Mã OTP kiểm thử (chưa bật SMTP): {forgotDevOtp}
-       </p>
-     )}
-
      {forgotStep === 1 ? (
        <div className="space-y-2.5">
          <div>
@@ -558,10 +558,11 @@ export default function AuthModal({
          <div className="flex gap-2">
            <button
              type="button"
-             onClick={() => setForgotStep(1)}
+             disabled={forgotBusy || forgotCooldown > 0}
+              onClick={handleSendForgotOtp}
              className="px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-700 font-bold text-[13px] cursor-pointer"
            >
-             Gửi lại OTP
+             {forgotCooldown > 0 ? `Gửi lại (${forgotCooldown}s)` : "Gửi lại OTP"}
            </button>
            <button
              type="button"
@@ -600,7 +601,7 @@ export default function AuthModal({
        setForgotStep(1);
        setForgotEmail(identifier.includes("@") ? identifier : "");
        setForgotNotice(null);
-       setForgotDevOtp(null);
+       setForgotCooldown(0);
        setErrorMsg(null);
      }}
      className="text-[13px] font-bold text-[#0369a1] hover:underline cursor-pointer"
