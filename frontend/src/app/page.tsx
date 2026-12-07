@@ -14,7 +14,6 @@ import MatchmakingMarketplace from "@/components/MatchmakingMarketplace";
 import { isPlayerSetupPending, isPlayerSetupSkipped } from "@/components/PlayerSetup";
 import AdminDashboard from "@/components/AdminDashboard";
 import ActivitySchedule from "@/components/ActivitySchedule";
-import MemberCardPortal from "@/components/MemberCardPortal";
 import TournamentOrganizerPortal from "@/components/TournamentOrganizerPortal";
 import PlayerProfileConsole from "@/components/PlayerProfileConsole";
 import OwnerProfileConsole from "@/components/OwnerProfileConsole";
@@ -1057,35 +1056,6 @@ const handleTabChange = (newTab: string, tournamentId?: number | null) => {
  className="px-6 py-3 rounded-2xl bg-[#0369a1] hover:bg-[#075985] text-white font-black text-sm shadow-lg transition-all active:scale-95 cursor-pointer"
  >
  Đăng Nhập Ban Tổ Chức
- </button>
- </div>
- )
- )}
-
- {activeTab === "membership" && (
- currentUser ? (
- <MemberCardPortal 
- user={currentUser}
- onBackToHome={handleBackToHome} 
- onNavigateTab={handleTabChange}
- />
- ) : (
- <div className="py-10 sm:py-24 max-w-xl mx-auto text-center space-y-5 bg-white p-5 sm:p-8 rounded-2xl sm:rounded-3xl border border-slate-200 shadow-xl animate-fade-in">
- <div className="w-16 h-16 rounded-2xl bg-amber-500/10 mx-auto flex items-center justify-center">
- <ShieldAlert className="w-8 h-8 text-amber-700" />
- </div>
- <div className="space-y-2">
- <h2 className="text-xl sm:text-2xl font-black text-slate-900">🔒 Yêu Cầu Đăng Nhập</h2>
- <p className="text-[14px] sm:text-sm text-slate-500 leading-relaxed">
- Đăng nhập để xem và quản lý Thẻ Hội Viên, ưu đãi và điểm tích lũy của bạn.
- </p>
- </div>
- <button
- type="button"
- onClick={() => handleOpenAuth("login", "PLAYER")}
- className="px-6 py-3 rounded-2xl bg-[#0369a1] hover:bg-[#075985] text-white font-black text-sm shadow-lg transition-all active:scale-95 cursor-pointer"
- >
- Đăng Nhập Ngay
  </button>
  </div>
  )

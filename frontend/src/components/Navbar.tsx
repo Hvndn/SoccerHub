@@ -1147,18 +1147,6 @@ const mobileNav = rawMobileNav.filter((item) => {
  <button
  type="button"
  onClick={() => {
- handleSelectSubTab("membership");
- setShowUserDropdown(false);
- }}
- className="w-full text-left px-3 py-2 rounded-xl text-[14px] font-bold text-slate-700 hover:bg-slate-100 flex items-center space-x-2 transition-colors cursor-pointer"
- >
- <Award className="w-4 h-4 text-amber-600" />
- <span>Thẻ Hội Viên TurfZone</span>
- </button>
-
- <button
- type="button"
- onClick={() => {
  handleSelectSubTab("my-activities");
  setShowUserDropdown(false);
  }}
@@ -1687,28 +1675,6 @@ const mobileNav = rawMobileNav.filter((item) => {
 
             {config.microUi.showNotificationBell && user && (
               <>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    handleSelectSubTab("membership");
-                    setShowMobileDrawer(false);
-                  }}
-                  className={`w-full text-left p-3 rounded-xl flex items-center justify-between transition-colors ${
-                    activeTab === "membership"
-                      ? "bg-[#0369a1] text-white font-bold shadow-xs"
-                      : "bg-slate-50 hover:bg-slate-100 text-slate-800 border border-slate-200/70"
-                  }`}
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${activeTab === "membership" ? "bg-white/20 text-white" : "bg-sky-50 text-[#0369a1]"}`}>
-                      <Award className="w-4 h-4" />
-                    </div>
-                    <span className="font-bold text-[14px] truncate">Thẻ Hội Viên & Ưu Đãi</span>
-                  </div>
-                  <ChevronRight className={`w-4 h-4 shrink-0 ${activeTab === "membership" ? "text-white/70" : "text-slate-400"}`} />
-                </button>
-
                 <button
                   type="button"
                   onClick={() => {
