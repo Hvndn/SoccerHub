@@ -24,8 +24,7 @@ export default function SeoReveal({ children, className = "", delayMs = 0 }: Seo
     const el = ref.current;
     if (!el || typeof window === "undefined") return;
 
-    const prefersReduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    if (!config.theme.enableAnimations || prefersReduced) {
+    if (!config.theme.enableAnimations) {
       setState("visible");
       return;
     }

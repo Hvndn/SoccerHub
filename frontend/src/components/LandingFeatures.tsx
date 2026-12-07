@@ -306,7 +306,7 @@ export default function LandingFeatures({ onExplore, onNavigateTab }: LandingFea
             </div>
           )}
 
-          <MotionConfig reducedMotion={config.theme.enableAnimations ? "user" : "always"}>
+          <MotionConfig reducedMotion={config.theme.enableAnimations ? "never" : "always"}>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             <AnimatePresence mode="popLayout">
               {filteredPitches.map((pitch, idx) => {

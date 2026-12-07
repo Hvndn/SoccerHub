@@ -658,7 +658,7 @@ const handleTabChange = (newTab: string, tournamentId?: number | null) => {
     </div>
   )}
   {/* AnimatePresence đã bỏ: exit animation treo khi đổi tab (motion.div cũ không được gỡ -> 2 nội dung chồng nhau, đọc sai trạng thái). Giữ animation khi vào tab. */}
-  <MotionConfig reducedMotion={config.theme.enableAnimations ? "user" : "always"}>
+  <MotionConfig reducedMotion={config.theme.enableAnimations ? "never" : "always"}>
  <motion.div
  key={activeTab}
  initial={hasNavigatedRef.current ? { opacity: 0, y: 16 } : false}
