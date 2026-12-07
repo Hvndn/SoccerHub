@@ -213,7 +213,17 @@ button.bg-emerald-700,
   }
 }
 
-/* Đã gỡ bỏ giới hạn prefers-reduced-motion để đảm bảo hiệu ứng mượt mà 1.0s luôn hoạt động trên mọi máy tính */
+/* Respect OS reduced-motion preference and disable animations when Admin turns them off */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
 
 @keyframes fadeIn {
   0% { opacity: 0; }
@@ -255,59 +265,58 @@ button.bg-emerald-700,
   animation: slideLeft 200ms ease-out forwards;
 }
 
-/* --- HỆ THỐNG ĐỘ TRỄ NHỊP ĐIỆU & QUÁN TÍNH CHUYỂN ĐỘNG (STAGGER & INERTIA PACING - 1.0s) --- */
+/* --- GPU-COMPOSITED MICRO-ANIMATION SYSTEM (150ms-280ms, ZERO CLS) --- */
 @keyframes cascadeIn {
   from {
     opacity: 0;
-    transform: translateY(28px) scale(0.975);
+    transform: translate3d(0, 12px, 0) scale(0.985);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
 .animate-cascade-in {
-  animation: cascadeIn 1000ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: cascadeIn 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @keyframes tabSwitchFade {
   0% {
     opacity: 0;
-    transform: translateY(24px);
+    transform: translate3d(0, 10px, 0);
   }
   100% {
     opacity: 1;
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
   }
 }
 
 .animate-tab-switch {
-  animation: tabSwitchFade 1000ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: tabSwitchFade 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 /* Thẻ nổi nhẹ có độ đệm trễ khi rê chuột (Card Interactive Lift) */
 .card-interactive-lift {
-  transition: transform 450ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 450ms cubic-bezier(0.16, 1, 0.3, 1), border-color 350ms ease;
-  will-change: transform;
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1), border-color 180ms ease;
 }
 .card-interactive-lift:hover {
-  transform: translateY(-4px);
+  transform: translate3d(0, -4px, 0);
   box-shadow: 0 14px 28px -6px rgba(15, 23, 42, 0.1), 0 6px 10px -3px rgba(15, 23, 42, 0.05) !important;
 }
 .card-interactive-lift:active {
-  transform: translateY(-1px) scale(0.995);
-  transition-duration: 140ms;
+  transform: translate3d(0, -1px, 0) scale(0.995);
+  transition-duration: 120ms;
 }
 
-/* Bộ class tạo độ trễ so le phân tầng khi nạp danh sách */
-.delay-step-1 { animation-delay: 100ms; }
-.delay-step-2 { animation-delay: 200ms; }
-.delay-step-3 { animation-delay: 300ms; }
-.delay-step-4 { animation-delay: 400ms; }
-.delay-step-5 { animation-delay: 500ms; }
-.delay-step-6 { animation-delay: 600ms; }
-.delay-step-7 { animation-delay: 700ms; }
+/* Bộ class tạo độ trễ so le phân tầng nhanh (40ms step) */
+.delay-step-1 { animation-delay: 40ms; }
+.delay-step-2 { animation-delay: 80ms; }
+.delay-step-3 { animation-delay: 120ms; }
+.delay-step-4 { animation-delay: 160ms; }
+.delay-step-5 { animation-delay: 200ms; }
+.delay-step-6 { animation-delay: 240ms; }
+.delay-step-7 { animation-delay: 280ms; }
 .delay-step-8 { animation-delay: 800ms; }
 .delay-step-9 { animation-delay: 900ms; }
 .delay-step-10 { animation-delay: 1000ms; }
@@ -403,12 +412,43 @@ button.bg-emerald-700,
 }
 
 @keyframes liveRadarPulse {
-  0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.65); }
-  70% { box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+  0% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  70% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
 }
 .live-radar-dot {
-  animation: liveRadarPulse 2s infinite;
+  position: relative;
+}
+.live-radar-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background-color: rgba(16, 185, 129, 0.65);
+  animation: liveRadarPulse 2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  pointer-events: none;
+}
+
+/* SEO-safe below-the-fold scroll reveal (never hides SSR content permanently) */
+.seo-reveal {
+  transition: opacity 280ms cubic-bezier(0.16, 1, 0.3, 1), transform 280ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.seo-reveal[data-reveal="hidden"] {
+  opacity: 0.01;
+  transform: translate3d(0, 14px, 0);
+}
+.seo-reveal[data-reveal="visible"] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
 }
 
 @keyframes buttonShine {

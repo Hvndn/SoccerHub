@@ -28,6 +28,7 @@ import {
 } from "@/lib/favoritePitchService";
 import { toastOk, toastInfo } from "@/lib/toast";
 import { useSiteConfig } from "@/components/SiteConfigContext";
+import SeoReveal from "@/components/SeoReveal";
 
 interface LandingFeaturesProps {
   onExplore: (role?: "PLAYER" | "OWNER" | "ORGANIZER") => void;
@@ -305,20 +306,19 @@ export default function LandingFeatures({ onExplore, onNavigateTab }: LandingFea
             </div>
           )}
 
-          <MotionConfig reducedMotion="never">
-            <motion.div layout className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <MotionConfig reducedMotion={config.theme.enableAnimations ? "user" : "always"}>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             <AnimatePresence mode="popLayout">
               {filteredPitches.map((pitch, idx) => {
                 const price = Number(pitch.pricePerHour || 300000);
                 const isFav = favoriteIds.includes(Number(pitch.id));
                 return (
                   <motion.div
-                    layout
                     key={pitch.id}
-                    initial={{ opacity: 0, y: 28 }}
+                    initial={false}
                     animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, scale: 0.96 }}
-                    transition={{ duration: 0.9, delay: idx * 0.12, ease: [0.16, 1, 0.3, 1] }}
+                    exit={{ opacity: 0, scale: 0.98 }}
+                    transition={{ duration: 0.22, delay: Math.min(idx, 5) * 0.03, ease: [0.16, 1, 0.3, 1] }}
                     onClick={() => onExplore("PLAYER")}
                     className={`group bg-white landing-card-interactive overflow-hidden flex flex-col justify-between cursor-pointer border ${
                       isFav ? "border-rose-300 ring-1 ring-rose-200" : "border-slate-200"
@@ -423,12 +423,13 @@ export default function LandingFeatures({ onExplore, onNavigateTab }: LandingFea
                 );
               })}
             </AnimatePresence>
-          </motion.div>
+          </div>
           </MotionConfig>
         </section>
       )}
 
       {/* PHẦN 2: SHOWCASE HỆ SINH THÁI DỊCH VỤ DỰA TRÊN HÌNH ẢNH & VAI TRÒ */}
+      <SeoReveal>
       <section className="space-y-4">
         <div className="border-b border-slate-200 pb-3 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
           <div>
@@ -583,9 +584,11 @@ export default function LandingFeatures({ onExplore, onNavigateTab }: LandingFea
           })}
         </div>
       </section>
+      </SeoReveal>
 
       {/* PHẦN 4: BANNER KÊU GỌI HÀNH ĐỘNG GIAO DIỆN SÁNG (TINH GIẢN CHỮ, TẬP TRUNG HÀNH ĐỘNG) */}
       {config.sections.showFeaturesCtaBanner && (
+      <SeoReveal delayMs={60}>
       <section className="relative overflow-hidden rounded-2xl bg-white text-slate-900 p-6 sm:p-8 border border-slate-200">
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
           <div className="space-y-1.5 max-w-xl">
@@ -625,6 +628,7 @@ export default function LandingFeatures({ onExplore, onNavigateTab }: LandingFea
           </div>
         </div>
       </section>
+      </SeoReveal>
       )}
     </div>
   );

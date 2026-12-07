@@ -8,6 +8,8 @@ type SafeImageProps = React.ImgHTMLAttributes<HTMLImageElement> & {
  fallbackLabel?: string;
  /** Nội dung thay thế hoàn toàn khi ảnh lỗi (ví dụ chữ viết tắt của avatar) */
  fallback?: React.ReactNode;
+ /** Ưu tiên tải ngay cho ảnh vùng đầu trang (LCP), tắt lazy loading */
+ priority?: boolean;
 };
 
 /**
@@ -17,7 +19,17 @@ type SafeImageProps = React.ImgHTMLAttributes<HTMLImageElement> & {
  * link Unsplash hết hạn, mạng yếu) trình duyệt hiện đúng biểu tượng "ảnh vỡ" —
  * trông như lỗi ứng dụng khi thực ra chỉ là ảnh không tải được.
  */
-export default function SafeImage({ src, alt, className = "", fallbackLabel, fallback, ...rest }: SafeImageProps) {
+export default function SafeImage({
+ src,
+ alt,
+ className = "",
+ fallbackLabel,
+ fallback,
+ priority = false,
+ loading,
+ decoding,
+ ...rest
+}: SafeImageProps) {
  const [failed, setFailed] = useState(false);
 
  // Đổi sang ảnh khác thì thử lại từ đầu
@@ -44,6 +56,15 @@ export default function SafeImage({ src, alt, className = "", fallbackLabel, fal
 
  return (
  // eslint-disable-next-line @next/next/no-img-element
- <img src={src} alt={alt} className={className} loading="lazy" onError={() => setFailed(true)} {...rest} />
+ <img
+  src={src}
+  alt={alt}
+  className={className}
+  loading={loading ?? (priority ? "eager" : "lazy")}
+  decoding={decoding ?? "async"}
+  fetchPriority={priority ? "high" : undefined}
+  onError={() => setFailed(true)}
+  {...rest}
+ />
  );
 }

@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
 import {
   MapPin,
   Trophy,
@@ -274,10 +273,7 @@ export default function LandingHero({ onOpenAuth, onNavigateTab }: LandingHeroPr
 
         <div className="relative z-10 p-6 sm:p-10 lg:p-12 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
           {/* Cột Trái: Thông điệp & Hành động */}
-          <motion.div
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+          <div
             className={`${config.sections.showHeroMap ? "lg:col-span-7" : "lg:col-span-12"} space-y-5`}
           >
             <div
@@ -382,7 +378,7 @@ export default function LandingHero({ onOpenAuth, onNavigateTab }: LandingHeroPr
                 <span>Giữ ca tự động VietQR</span>
               </div>
             </div>
-          </motion.div>
+          </div>
 
           {/* Cột Phải: Bản Đồ Cụm Sân Tương Tác */}
           {config.sections.showHeroMap && (

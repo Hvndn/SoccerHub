@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Navbar from "@/components/Navbar";
 import LandingHero from "@/components/LandingHero";
@@ -85,6 +85,7 @@ export default function Home() {
 
  // Transition & Loading States
  const [isTabChanging, setIsTabChanging] = useState(false);
+ const hasNavigatedRef = useRef(false);
 
   /** Mọi lần chuyển trạng thái/trang đều hiện vòng xoay tối thiểu 1 giây. */
   const MIN_TAB_LOADING_MS = 120;
@@ -437,6 +438,7 @@ const handleTabChange = (newTab: string, tournamentId?: number | null) => {
   }
 
   // Bật vòng xoay loading, giữ tối thiểu 1s để không thấy màn hình nhảy loè
+  hasNavigatedRef.current = true;
   setIsTabChanging(true);
   const startedAt = Date.now();
   setTimeout(() => {
@@ -655,13 +657,12 @@ const handleTabChange = (newTab: string, tournamentId?: number | null) => {
     </div>
   )}
   {/* AnimatePresence đã bỏ: exit animation treo khi đổi tab (motion.div cũ không được gỡ -> 2 nội dung chồng nhau, đọc sai trạng thái). Giữ animation khi vào tab. */}
-  <MotionConfig reducedMotion={config.theme.enableAnimations ? "never" : "always"}>
+  <MotionConfig reducedMotion={config.theme.enableAnimations ? "user" : "always"}>
  <motion.div
  key={activeTab}
- initial={{ opacity: 0, y: 28 }}
+ initial={hasNavigatedRef.current ? { opacity: 0, y: 12 } : false}
  animate={{ opacity: 1, y: 0 }}
- exit={{ opacity: 0, y: -12 }}
- transition={{ duration: 1.0, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
+ transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
  >
   {/* Biểu ngữ Chế Độ Khách Khám Phá khi chưa đăng nhập ở các tab khác Landing Page */}
   {config.sections.showGuestBanner && !currentUser && activeTab !== "home" && activeTab !== "landing" && (

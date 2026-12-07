@@ -1,8 +1,0 @@
-User-agent: *
-Allow: /
-Disallow: /admin
-Disallow: /api/
-Disallow: /notifications
-Disallow: /player-setup
-
-Sitemap: https://soccer-hub-wheat.vercel.app/sitemap.xml

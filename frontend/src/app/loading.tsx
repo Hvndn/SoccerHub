@@ -5,5 +5,5 @@ import LoadingGate from "@/components/LoadingGate";
  * (applies cho toàn bộ route dưới app/). Giữ tối thiểu 1 giây.
  */
 export default function Loading() {
-  return <LoadingGate minMs={1000} className="min-h-screen w-full bg-slate-50" />;
+  return <LoadingGate minMs={0} className="min-h-screen w-full bg-slate-50" />;
 }

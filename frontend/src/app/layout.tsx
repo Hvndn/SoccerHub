@@ -66,21 +66,12 @@ export const metadata: Metadata = {
   title: "Turfzone - Đặt Sân Bóng Đá Trực Tuyến & Tổ Chức Giải Đấu",
   description:
    "Tìm sân bóng gần nhất, đặt cọc tức thì qua VietQR 24/7, bắt kèo cân sức ELO và điều hành giải đấu bóng đá phong trào chuyên nghiệp.",
-  images: [
-   {
-    url: "/turfzone-logo.png",
-    width: 1024,
-    height: 341,
-    alt: "Turfzone - Hệ thống đặt sân bóng đá và tổ chức giải đấu",
-   },
-  ],
  },
  twitter: {
   card: "summary_large_image",
   title: "Turfzone - Đặt Sân Bóng Đá & Tổ Chức Giải Đấu",
   description:
    "Đặt sân bóng đá trực tuyến, thanh toán cọc VietQR 24/7, tìm đối thủ cân sức và tổ chức giải đấu chuyên nghiệp.",
-  images: ["/turfzone-logo.png"],
  },
  robots: {
   index: true,
@@ -123,6 +114,11 @@ export default function RootLayout({
     description:
      "Nền tảng đặt sân bóng đá cỏ nhân tạo trực tuyến, thanh toán cọc VietQR 24/7, ghép kèo giao hữu và tổ chức giải đấu.",
     inLanguage: "vi-VN",
+    potentialAction: {
+     "@type": "SearchAction",
+     target: `${SITE_URL}/?tab=booking&q={search_term_string}`,
+     "query-input": "required name=search_term_string",
+    },
    },
    {
     "@type": "SportsActivityLocation",
