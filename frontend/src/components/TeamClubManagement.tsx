@@ -61,6 +61,49 @@ interface ClubExpense {
   note: string;
 }
 
+const VI_WEEKDAYS = [
+  "Chủ Nhật",
+  "Thứ Hai",
+  "Thứ Ba",
+  "Thứ Tư",
+  "Thứ Năm",
+  "Thứ Sáu",
+  "Thứ Bảy",
+];
+
+function getDefaultMatchIsoDate(): string {
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+function formatVietnameseMatchDate(raw: string): string {
+  const isoMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw.trim());
+  if (isoMatch) {
+    const y = Number(isoMatch[1]);
+    const m = Number(isoMatch[2]);
+    const day = Number(isoMatch[3]);
+    const dt = new Date(y, m - 1, day);
+    if (!Number.isNaN(dt.getTime())) {
+      return `${VI_WEEKDAYS[dt.getDay()]}, ${String(day).padStart(2, "0")}/${String(m).padStart(2, "0")}/${y}`;
+    }
+  }
+  const vnMatch = /(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(raw);
+  if (vnMatch) {
+    const day = Number(vnMatch[1]);
+    const m = Number(vnMatch[2]);
+    const y = Number(vnMatch[3]);
+    const dt = new Date(y, m - 1, day);
+    if (!Number.isNaN(dt.getTime())) {
+      return `${VI_WEEKDAYS[dt.getDay()]}, ${String(day).padStart(2, "0")}/${String(m).padStart(2, "0")}/${y}`;
+    }
+  }
+  return raw;
+}
+
 interface ClubScheduleMatch {
   id: string;
   opponent: string;
@@ -225,7 +268,7 @@ const DEFAULT_DEMO_CLUB: GrassrootsClub = {
     {
       id: "match-1",
       opponent: "FC IT Đà Nẵng",
-      date: "Thứ Sáu, 15/11/2026",
+      date: "Chủ Nhật, 15/11/2026",
       timeSlot: "19:30 - 21:00",
       pitchName: "Sân Bóng Chuyên Việt (Sân 5A)",
       format: "Sân 5",
@@ -348,7 +391,7 @@ export default function TeamClubManagement({
 
   // New Match Form State
   const [newMatchOpponent, setNewMatchOpponent] = useState("");
-  const [newMatchDate, setNewMatchDate] = useState("Thứ Bảy, 16/11/2026");
+  const [newMatchDate, setNewMatchDate] = useState(() => getDefaultMatchIsoDate());
   const [newMatchTime, setNewMatchTime] = useState("18:00 - 19:30");
   const [newMatchPitch, setNewMatchPitch] = useState("");
   const [newMatchFormat, setNewMatchFormat] = useState<"Sân 5" | "Sân 7" | "Sân 11">("Sân 5");
@@ -850,7 +893,7 @@ export default function TeamClubManagement({
     const newMatch: ClubScheduleMatch = {
       id: `match-${Date.now()}`,
       opponent: matchOpponentTrimmed,
-      date: newMatchDate.trim(),
+      date: formatVietnameseMatchDate(newMatchDate.trim()),
       timeSlot: newMatchTime.trim(),
       pitchName: newMatchPitch.trim() || currentClub.homePitch || "Sân Bóng Thân Quen",
       format: newMatchFormat,
@@ -2289,7 +2332,7 @@ export default function TeamClubManagement({
                     Ngày Thi Đấu *
                   </label>
                   <input
-                    type="text"
+                    type="date"
                     required
                     value={newMatchDate}
                     onChange={(e) => setNewMatchDate(e.target.value)}
@@ -2436,7 +2479,7 @@ export default function TeamClubManagement({
                         <p className="text-[14px] text-slate-600 mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
                           <span className="inline-flex items-center gap-1">
                             <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                            {m.date}
+                            {formatVietnameseMatchDate(m.date)}
                           </span>
                           <span>•</span>
                           <span className="inline-flex items-center gap-1">
@@ -2455,7 +2498,7 @@ export default function TeamClubManagement({
                         <button
                           type="button"
                           onClick={() => {
-                            const shareText = `⚽ KÈO ĐẤU CLB ${currentClub.name} vs ${m.opponent}\n📅 Thời gian: ${m.date} (${m.timeSlot})\n📍 Địa điểm: ${m.pitchName}\n📝 Ghi chú: ${m.note}\nAnh em vào Turfzone điểm danh nhé!`;
+                            const shareText = `⚽ KÈO ĐẤU CLB ${currentClub.name} vs ${m.opponent}\n📅 Thời gian: ${formatVietnameseMatchDate(m.date)} (${m.timeSlot})\n📍 Địa điểm: ${m.pitchName}\n📝 Ghi chú: ${m.note}\nAnh em vào Turfzone điểm danh nhé!`;
                             handleCopy(shareText, "thông báo rủ Zalo");
                           }}
                           className="px-3 py-1.5 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold text-[13px] inline-flex items-center gap-1 cursor-pointer"
