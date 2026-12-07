@@ -1842,6 +1842,56 @@ export async function handleOfflineApi(urlStr: string, options: RequestInit = {}
     return jsonResponse(store.notifications);
   }
 
+  if (path === '/api/v1/admin/users/pending-owners' && method === 'GET') {
+    const pending = store.users.filter(
+      (u) => String(u.role || '').toUpperCase() === 'OWNER' && u.approvalStatus === 'PENDING_APPROVAL'
+    );
+    return jsonResponse(pending);
+  }
+
+  if (path === '/api/v1/admin/users' && method === 'GET') {
+    const page = Math.max(0, Number(query.get('page') || 0));
+    const size = Math.max(1, Math.min(200, Number(query.get('size') || 20)));
+    const kw = (query.get('q') || '').trim().toLowerCase();
+    const roleFilter = (query.get('role') || '').trim().toUpperCase();
+
+    const countByRole: Record<string, number> = {};
+    for (const u of store.users) {
+      const r = String(u.role || 'PLAYER').toUpperCase();
+      countByRole[r] = (countByRole[r] || 0) + 1;
+    }
+
+    const filtered = store.users.filter((u) => {
+      const r = String(u.role || '').toUpperCase();
+      if (roleFilter && r !== roleFilter) return false;
+      if (!kw) return true;
+      const hay = `${u.fullName || ''} ${u.email || ''} ${u.phone || ''} ${u.level || ''} ${u.area || ''}`.toLowerCase();
+      return hay.includes(kw);
+    });
+
+    const total = filtered.length;
+    const totalPages = Math.max(1, Math.ceil(total / size));
+    const safePage = Math.min(page, totalPages - 1);
+    const content = filtered.slice(safePage * size, safePage * size + size);
+
+    return jsonResponse({
+      content,
+      total,
+      totalPages,
+      page: safePage,
+      size,
+      countByRole,
+    });
+  }
+
+  if (/^\/api\/v1\/admin\/users\/\d+\/detail$/.test(path) && method === 'GET') {
+    const uid = Number(path.split('/')[4]);
+    const target = store.users.find((u) => Number(u.id) === uid) || null;
+    const userBookings = store.bookings.filter((b) => Number(b.userId) === uid || (target && b.customerEmail === target.email));
+    const userPosts = store.matchmakingPosts.filter((p) => Number(p.userId) === uid || (target && p.authorEmail === target.email));
+    return jsonResponse({ user: target, bookings: userBookings, posts: userPosts });
+  }
+
   if (path === '/api/v1/admin/overview') {
     return jsonResponse({
       totalUsers: store.users.length + 124,

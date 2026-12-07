@@ -135,7 +135,10 @@ export default function AdminUsers({ notify }: { notify: (type: "ok" | "err", te
       q: debouncedQ || undefined,
       role: roleFilter || undefined,
     });
-    setRows(Array.isArray(res.content) ? res.content : []);
+    if (!Array.isArray(res?.content)) {
+      throw new Error("Không nhận được danh sách người dùng hợp lệ từ máy chủ.");
+    }
+    setRows(res.content);
     setTotal(res.total ?? 0);
     setTotalPages(Math.max(1, res.totalPages ?? 1));
     setCountByRole(res.countByRole || {});
