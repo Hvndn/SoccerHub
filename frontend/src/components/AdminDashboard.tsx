@@ -10,7 +10,7 @@ import {
 import { apiRequest } from "@/lib/api";
 import { pitchTypeLabel, isPeakSlot } from "@/lib/pitchLabels";
 import PitchHoverPreview from "@/components/PitchHoverPreview";
-import { getMyPitchesApi, updatePitchGalleryApi, updateCourtImagesApi } from "@/lib/pitchService";
+import { getMyPitchesApi, getPitchBookingsApi, updatePitchGalleryApi, updateCourtImagesApi } from "@/lib/pitchService";
 import { uploadChatFile } from "@/lib/groupChat";
 import { SAMPLE_PITCH_PHOTOS } from "@/lib/pitchVisuals";
 import { formatMoney } from "@/lib/tournamentService";
@@ -483,8 +483,9 @@ ${activePitch?.bankAccount ? `📲 STK Sân: ${activePitch.bankAccount} (${activ
     }
   };
 
-  // =========================================================================
-  // TIỆN ÍCH A2: QUẢN LÝ ĐỘI BÓNG RUỘT & HỘI VIÊN VIP (REGULAR TEAMS)
+    // =========================================================================
+  // TIỆN ÍCH A2: ĐỘI BÓNG RUỘT & HỘI VIÊN VIP (TỰ ĐỘNG TỪ ĐƠN ĐẶT SÂN THẬT)
+  // Điều kiện tự hiện: Khách đặt >= 2 trận hợp lệ tại cụm sân đang chọn.
   // =========================================================================
   interface VipTeam {
     id: string;
@@ -499,144 +500,84 @@ ${activePitch?.bankAccount ? `📲 STK Sân: ${activePitch.bankAccount} (${activ
     joinedDate: string;
   }
 
-  const INITIAL_VIP_TEAMS: VipTeam[] = [
-    {
-      id: "vip-1",
-      teamName: "FC Lão Tướng Hải Châu",
-      captainName: "Anh Tuấn",
-      phone: "0905123456",
-      tier: "GOLD",
-      discountPercent: 10,
-      regularSchedule: "T3 - T5 - T7 (17:30 - 19:30)",
-      matchesPlayed: 28,
-      notes: "Đội ruột đá trên 6 tháng, thường gọi 1 thùng Revive",
-      joinedDate: "15/01/2026",
-    },
-    {
-      id: "vip-2",
-      teamName: "FC Bách Khoa Đà Nẵng",
-      captainName: "Hoàng Nam",
-      phone: "0914888999",
-      tier: "SILVER",
-      discountPercent: 5,
-      regularSchedule: "T2 - T6 (19:30 - 21:30)",
-      matchesPlayed: 16,
-      notes: "Đội sinh viên cựu trào, thanh toán chuyển khoản nhanh",
-      joinedDate: "10/03/2026",
-    },
-    {
-      id: "vip-3",
-      teamName: "FC Xây Dựng Miền Trung",
-      captainName: "Chú Hùng",
-      phone: "0983112233",
-      tier: "DIAMOND",
-      discountPercent: 15,
-      regularSchedule: "Chủ Nhật (16:00 - 18:00)",
-      matchesPlayed: 45,
-      notes: "Hội viên Kim Cương, bao trọn 2 sân 7 đá giải nội bộ",
-      joinedDate: "02/11/2025",
-    },
-  ];
-
-  const [vipTeams, setVipTeams] = useState<VipTeam[]>(() => {
-    if (typeof window !== "undefined") {
-      try {
-        const stored = localStorage.getItem("turfzone_vip_teams");
-        if (stored) return JSON.parse(stored);
-      } catch {}
-    }
-    return INITIAL_VIP_TEAMS;
-  });
-
-  const saveVipTeams = (list: VipTeam[]) => {
-    setVipTeams(list);
-    if (typeof window !== "undefined") {
-      try {
-        localStorage.setItem("turfzone_vip_teams", JSON.stringify(list));
-      } catch {}
-    }
-  };
-
-  const [showAddVipForm, setShowAddVipForm] = useState<boolean>(false);
-  const [editingVipId, setEditingVipId] = useState<string | null>(null);
+  const [vipTeams, setVipTeams] = useState<VipTeam[]>([]);
+  const [peakOccupancyPercent, setPeakOccupancyPercent] = useState<number>(0);
   const [searchVipQuery, setSearchVipQuery] = useState<string>("");
   const [vipTierFilter, setVipTierFilter] = useState<string>("ALL");
-  const [vipForm, setVipForm] = useState({
-    teamName: "",
-    captainName: "",
-    phone: "",
-    tier: "SILVER" as "SILVER" | "GOLD" | "DIAMOND",
-    discountPercent: "5",
-    regularSchedule: "",
-    notes: "",
-  });
 
-  const handleSaveVipTeam = () => {
-    if (!vipForm.teamName.trim()) {
-      showToast("❌ Vui lòng nhập tên đội bóng.");
+  useEffect(() => {
+    if (!activePitch?.id) {
+      setVipTeams([]);
+      setPeakOccupancyPercent(0);
       return;
     }
-    if (!vipForm.captainName.trim()) {
-      showToast("❌ Vui lòng nhập tên đội trưởng.");
-      return;
-    }
-    if (!vipForm.phone.trim()) {
-      showToast("❌ Vui lòng nhập số điện thoại.");
-      return;
-    }
+    let alive = true;
+    getPitchBookingsApi(activePitch.id)
+      .then((rows) => {
+        if (!alive) return;
+        const valid = (rows || []).filter((b) => {
+          const st = String(b.status || "").toUpperCase();
+          return st !== "CANCELLED" && st !== "EXPIRED" && st !== "REJECTED";
+        });
+        if (valid.length === 0) {
+          setVipTeams([]);
+          setPeakOccupancyPercent(0);
+          return;
+        }
+        const peakCount = valid.filter((b) => isPeakSlot(b.timeSlot || "")).length;
+        setPeakOccupancyPercent(Math.round((peakCount * 100) / valid.length));
 
-    if (editingVipId) {
-      const updated = vipTeams.map((t) =>
-        t.id === editingVipId
-          ? {
-              ...t,
-              teamName: vipForm.teamName.trim(),
-              captainName: vipForm.captainName.trim(),
-              phone: vipForm.phone.trim(),
-              tier: vipForm.tier,
-              discountPercent: Number(vipForm.discountPercent) || 5,
-              regularSchedule: vipForm.regularSchedule.trim(),
-              notes: vipForm.notes.trim(),
-            }
-          : t
-      );
-      saveVipTeams(updated);
-      showToast("✅ Đã cập nhật thông tin Đội bóng ruột!");
-    } else {
-      const newVip: VipTeam = {
-        id: "vip-" + Date.now(),
-        teamName: vipForm.teamName.trim(),
-        captainName: vipForm.captainName.trim(),
-        phone: vipForm.phone.trim(),
-        tier: vipForm.tier,
-        discountPercent: Number(vipForm.discountPercent) || 5,
-        regularSchedule: vipForm.regularSchedule.trim(),
-        notes: vipForm.notes.trim(),
-        matchesPlayed: 1,
-        joinedDate: new Date().toLocaleDateString("vi-VN"),
-      };
-      saveVipTeams([newVip, ...vipTeams]);
-      showToast("🎉 Đã thêm Đội bóng ruột mới vào danh sách!");
-    }
+        const grouped = new Map<string, { name: string; phone: string; count: number; slots: Record<string, number>; firstDate: string }>();
+        for (const b of valid) {
+          const phoneClean = String(b.customerPhone || "").replace(/\s+/g, "");
+          const nameClean = String(b.customerName || "Khách đặt sân").trim();
+          const key = phoneClean || nameClean.toLowerCase();
+          if (!key) continue;
+          const prev = grouped.get(key) || {
+            name: nameClean,
+            phone: phoneClean || "Chưa có SĐT",
+            count: 0,
+            slots: {},
+            firstDate: b.bookingDate || "",
+          };
+          prev.count += 1;
+          if (b.timeSlot) prev.slots[b.timeSlot] = (prev.slots[b.timeSlot] || 0) + 1;
+          if (!prev.firstDate && b.bookingDate) prev.firstDate = b.bookingDate;
+          grouped.set(key, prev);
+        }
 
-    setVipForm({
-      teamName: "",
-      captainName: "",
-      phone: "",
-      tier: "SILVER",
-      discountPercent: "5",
-      regularSchedule: "",
-      notes: "",
-    });
-    setEditingVipId(null);
-    setShowAddVipForm(false);
-  };
+        const autoVips: VipTeam[] = [];
+        for (const [key, g] of Array.from(grouped.entries())) {
+          if (g.count < 2) continue; // Điều kiện tối thiểu 2 trận đặt hợp lệ
+          const tier: VipTeam["tier"] = g.count >= 10 ? "DIAMOND" : g.count >= 5 ? "GOLD" : "SILVER";
+          const discountPercent = tier === "DIAMOND" ? 15 : tier === "GOLD" ? 10 : 5;
+          const topSlot = Object.entries(g.slots).sort((a, b) => Number(b[1]) - Number(a[1]))[0]?.[0] || "";
+          autoVips.push({
+            id: `vip-${key}`,
+            teamName: g.name,
+            captainName: g.name,
+            phone: g.phone,
+            tier,
+            discountPercent,
+            regularSchedule: topSlot ? `Khung ${topSlot}` : undefined,
+            matchesPlayed: g.count,
+            joinedDate: g.firstDate || "",
+          });
+        }
+        autoVips.sort((a, b) => b.matchesPlayed - a.matchesPlayed);
+        setVipTeams(autoVips);
+      })
+      .catch(() => {
+        if (alive) {
+          setVipTeams([]);
+          setPeakOccupancyPercent(0);
+        }
+      });
+    return () => {
+      alive = false;
+    };
+  }, [activePitch?.id]);
 
-  const handleRemoveVipTeam = (id: string) => {
-    const updated = vipTeams.filter((t) => t.id !== id);
-    saveVipTeams(updated);
-    showToast("🗑️ Đã xóa đội khỏi danh sách đội ruột.");
-  };
 
 
  // Cancel Reason Modal State
@@ -4558,585 +4499,6 @@ const handleConfirmCheckin = async (slot: any) => {
                 </p>
               </div>
             </div>
-
-            <div className="flex items-center flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={exportWarehouseReportCsv}
-                className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 hover:text-slate-900 hover:bg-slate-100 text-[13px] font-bold transition-all flex items-center gap-1.5 shadow-xs cursor-pointer"
-                title="Xuất bảng kiểm kê kho ra file Excel CSV tiếng Việt"
-              >
-                <FileSpreadsheet className="w-4 h-4 text-slate-600" />
-                <span>Xuất Excel Báo Cáo</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setShowAddWarehouseForm(!showAddWarehouseForm);
-                  if (canteenEditingId) {
-                    setCanteenEditingId(null);
-                    setCanteenForm({ name: "", price: "", stock: "", unit: "" });
-                  }
-                }}
-                className="px-3.5 py-2 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-[13px] font-bold transition-all flex items-center gap-1.5 shadow-xs cursor-pointer"
-              >
-                <Plus className="w-4 h-4" />
-                <span>{showAddWarehouseForm || canteenEditingId ? "Đóng Form Nhập" : "+ Thêm Vật Tư Mới"}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => loadCanteen()}
-                className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-[13px] font-bold hover:bg-slate-100 transition-all cursor-pointer"
-              >
-                Tải lại
-              </button>
-            </div>
-          </div>
-
-          {/* 4 THẺ KPI KHO VẬT TƯ (TỐI GIẢN - ĐỒNG BỘ SLATE & TURF BLUE) */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
-            <div className="p-3.5 sm:p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-1">
-              <div className="flex items-center justify-between text-slate-500 text-[13px] font-semibold">
-                <span>Tổng Mặt Hàng</span>
-                <Package className="w-4 h-4 text-slate-400" />
-              </div>
-              <p className="text-xl sm:text-2xl font-black text-slate-900 font-mono">
-                {canteenItems.length}
-              </p>
-              <p className="text-[13px] text-slate-500">Mặt hàng đang quản lý</p>
-            </div>
-
-            <div className="p-3.5 sm:p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-1">
-              <div className="flex items-center justify-between text-slate-500 text-[13px] font-semibold">
-                <span>Tổng Số Lượng Tồn</span>
-                <CheckCircle2 className="w-4 h-4 text-slate-400" />
-              </div>
-              <p className="text-xl sm:text-2xl font-black text-slate-900 font-mono">
-                {canteenItems.reduce((acc, it) => acc + (Number(it.stock) || 0), 0)}
-              </p>
-              <p className="text-[13px] text-slate-500">Tổng hiện vật trong kho</p>
-            </div>
-
-            <div className="p-3.5 sm:p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-1">
-              <div className="flex items-center justify-between text-slate-500 text-[13px] font-semibold">
-                <span>Giá Trị Tồn Kho</span>
-                <span className="text-[13px] font-bold text-slate-400">VNĐ</span>
-              </div>
-              <p className="text-xl sm:text-2xl font-black text-[#0369a1] font-mono">
-                {(
-                  canteenItems.reduce(
-                    (acc, it) => acc + (Number(it.price) || 0) * (Number(it.stock) || 0),
-                    0
-                  ) / 1000000
-                ).toFixed(1)}{" "}
-                <span className="text-[13px] font-bold">Tr</span>
-              </p>
-              <p className="text-[13px] text-slate-500">Quy đổi theo đơn giá</p>
-            </div>
-
-            <div className="p-3.5 sm:p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-1">
-              <div className="flex items-center justify-between text-slate-500 text-[13px] font-semibold">
-                <span>Cần Nhập Thêm</span>
-                <AlertCircle className="w-4 h-4 text-slate-400" />
-              </div>
-              <p className="text-xl sm:text-2xl font-black text-slate-900 font-mono">
-                {canteenItems.filter((it) => (Number(it.stock) || 0) <= 5).length}
-              </p>
-              <p className="text-[13px] text-slate-500">Mặt hàng có tồn kho &le; 5</p>
-            </div>
-          </div>
-
-          {/* FORM INLINE THÊM / SỬA MÓN & NHẬP KHO */}
-          {(showAddWarehouseForm || canteenEditingId) && (
-            <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3.5 animate-fadeIn">
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                <span className="text-[14px] font-extrabold text-slate-900">
-                  {canteenEditingId ? "✏️ Cập Nhật Thông Tin Mặt Hàng" : "➕ Thêm Mặt Hàng / Vật Tư Mới Vào Kho"}
-                </span>
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="text-[13px] text-slate-500">Gợi ý nhanh:</span>
-                  <button
-                    type="button"
-                    onClick={() => applyWarehousePreset("Nước khoáng đóng chai", "Chai", "10000", "48")}
-                    className="px-2 py-0.5 rounded-lg bg-white border border-slate-200 text-[13px] font-medium text-slate-700 hover:bg-slate-100"
-                  >
-                    🥤 Nước khoáng
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => applyWarehousePreset("Quả bóng đá số 5 FIFA", "Quả", "350000", "8")}
-                    className="px-2 py-0.5 rounded-lg bg-white border border-slate-200 text-[13px] font-medium text-slate-700 hover:bg-slate-100"
-                  >
-                    ⚽ Bóng số 5
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => applyWarehousePreset("Áo bib phân đội (bộ 10 áo)", "Bộ", "150000", "5")}
-                    className="px-2 py-0.5 rounded-lg bg-white border border-slate-200 text-[13px] font-medium text-slate-700 hover:bg-slate-100"
-                  >
-                    🎽 Bộ Áo Bib
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => applyWarehousePreset("Bao hạt cao su bảo trì sân (25kg)", "Bao", "220000", "15")}
-                    className="px-2 py-0.5 rounded-lg bg-white border border-slate-200 text-[13px] font-medium text-slate-700 hover:bg-slate-100"
-                  >
-                    🛠️ Hạt cao su
-                  </button>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
-                <div className="sm:col-span-2">
-                  <label className="block text-[13px] font-bold text-slate-700 mb-1">Tên vật tư / món hàng</label>
-                  <input
-                    value={canteenForm.name}
-                    onChange={(e) => setCanteenForm((f) => ({ ...f, name: e.target.value }))}
-                    placeholder="VD: Nước Revive chanh muối / Bóng số 5 / Lưới 7 người"
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-[14px] font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0369a1]"
-                  />
-                  {canteenErrors.name && canteenForm.name && (
-                    <p className="text-[13px] font-semibold text-rose-600 mt-0.5">{canteenErrors.name}</p>
-                  )}
-                </div>
-
-                <div>
-                  <label className="block text-[13px] font-bold text-slate-700 mb-1">Đơn vị tính</label>
-                  <input
-                    value={canteenForm.unit}
-                    onChange={(e) => setCanteenForm((f) => ({ ...f, unit: e.target.value }))}
-                    placeholder="Chai, Quả, Bộ, Bao, Cái..."
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-[14px] font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0369a1]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[13px] font-bold text-slate-700 mb-1">Đơn giá (VNĐ)</label>
-                  <input
-                    value={canteenForm.price}
-                    onChange={(e) => setCanteenForm((f) => ({ ...f, price: e.target.value }))}
-                    placeholder="VD: 15000"
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-[14px] font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0369a1]"
-                  />
-                  {canteenErrors.price && canteenForm.price && (
-                    <p className="text-[13px] font-semibold text-rose-600 mt-0.5">{canteenErrors.price}</p>
-                  )}
-                </div>
-
-                <div>
-                  <label className="block text-[13px] font-bold text-slate-700 mb-1">Số lượng tồn kho ban đầu</label>
-                  <input
-                    value={canteenForm.stock}
-                    onChange={(e) => setCanteenForm((f) => ({ ...f, stock: e.target.value }))}
-                    placeholder="VD: 24"
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-[14px] font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0369a1]"
-                  />
-                </div>
-
-                <div className="sm:col-span-3 flex items-end gap-2 pt-1">
-                  <button
-                    type="button"
-                    onClick={saveCanteenItem}
-                    disabled={canteenBusy || !isCanteenValid}
-                    className="px-5 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-[14px] font-black shadow-xs transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-                  >
-                    {canteenBusy ? "Đang lưu..." : canteenEditingId ? "Cập Nhật Thông Tin" : "Lưu Vào Kho Hàng"}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCanteenEditingId(null);
-                      setCanteenForm({ name: "", price: "", stock: "", unit: "" });
-                      setShowAddWarehouseForm(false);
-                    }}
-                    className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-600 hover:text-slate-900 text-[14px] font-bold hover:bg-slate-100 transition-all cursor-pointer"
-                  >
-                    Hủy
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* BỘ LỌC DANH MỤC & TÌM KIẾM THEO TÊN (ĐỒNG BỘ TOÀN BỘ VỀ TONE SLATE VÀ TURF BLUE) */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-            {/* 5 Chips phân loại */}
-            <div className="flex items-center gap-1.5 flex-wrap">
-              {[
-                { id: "ALL" as const, label: "Tất cả", count: canteenItems.length },
-                {
-                  id: "CANTEEN" as const,
-                  label: "🥤 Nước & Canteen",
-                  count: canteenItems.filter((i) => detectCategory(i) === "CANTEEN").length,
-                },
-                {
-                  id: "EQUIPMENT" as const,
-                  label: "⚽ Đồ Cho Mượn",
-                  count: canteenItems.filter((i) => detectCategory(i) === "EQUIPMENT").length,
-                },
-                {
-                  id: "MAINTENANCE" as const,
-                  label: "🛠️ Vật Tư Sân",
-                  count: canteenItems.filter((i) => detectCategory(i) === "MAINTENANCE").length,
-                },
-                {
-                  id: "LOW_STOCK" as const,
-                  label: "Cần Nhập Thêm",
-                  count: canteenItems.filter((i) => (Number(i.stock) || 0) <= 5).length,
-                },
-              ].map((chip) => {
-                const isActive = warehouseCategoryFilter === chip.id;
-                return (
-                  <button
-                    key={chip.id}
-                    type="button"
-                    onClick={() => setWarehouseCategoryFilter(chip.id)}
-                    className={`px-3 py-1.5 rounded-xl text-[13px] font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-                      isActive
-                        ? "bg-[#0369a1] text-white shadow-xs"
-                        : "bg-white text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200"
-                    }`}
-                  >
-                    <span>{chip.label}</span>
-                    <span
-                      className={`px-1.5 py-0.2 rounded-full text-[13px] font-mono font-bold ${
-                        isActive
-                          ? "bg-white/20 text-white"
-                          : "bg-slate-100 text-slate-600"
-                      }`}
-                    >
-                      {chip.count}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Ô tìm kiếm nhanh */}
-            <div className="w-full sm:w-64">
-              <input
-                value={searchWarehouseQuery}
-                onChange={(e) => setSearchWarehouseQuery(e.target.value)}
-                placeholder="🔍 Tìm vật tư theo tên..."
-                className="w-full px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-[13px] font-semibold text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0369a1]"
-              />
-            </div>
-          </div>
-
-          {/* DANH SÁCH THẺ VẬT TƯ & KHO HÀNG (CLEAN MINIMALIST SAAS) */}
-          {canteenLoading ? (
-            <div className="py-12 flex flex-col items-center justify-center text-slate-400 space-y-2">
-              <Package className="w-8 h-8 opacity-30 text-slate-400" />
-              <p className="text-[14px] font-medium text-slate-500">Đang tải kho vật tư sân...</p>
-            </div>
-          ) : canteenItems.length === 0 ? (
-            <div className="py-12 flex flex-col items-center justify-center text-center p-6 rounded-2xl bg-slate-50 border border-dashed border-slate-200 space-y-3">
-              <Package className="w-10 h-10 text-slate-300" />
-              <p className="text-[14px] font-bold text-slate-700">Kho vật tư hiện chưa có mặt hàng nào.</p>
-              <p className="text-[13px] text-slate-500 max-w-md">
-                Bấm nút <strong>"+ Thêm Vật Tư Mới"</strong> hoặc chọn nhanh các mẫu gợi ý để bắt đầu quản lý.
-              </p>
-              <button
-                type="button"
-                onClick={() => setShowAddWarehouseForm(true)}
-                className="px-4 py-2 rounded-xl bg-[#0369a1] text-white text-[13px] font-bold shadow-xs hover:bg-[#075985]"
-              >
-                + Khởi Tạo Mặt Hàng Đầu Tiên
-              </button>
-            </div>
-          ) : (
-            (() => {
-              const filteredList = canteenItems.filter((item: any) => {
-                const cat = detectCategory(item);
-                if (warehouseCategoryFilter === "CANTEEN" && cat !== "CANTEEN") return false;
-                if (warehouseCategoryFilter === "EQUIPMENT" && cat !== "EQUIPMENT") return false;
-                if (warehouseCategoryFilter === "MAINTENANCE" && cat !== "MAINTENANCE") return false;
-                if (warehouseCategoryFilter === "LOW_STOCK" && (Number(item.stock) || 0) > 5) return false;
-                if (searchWarehouseQuery.trim()) {
-                  const q = searchWarehouseQuery.trim().toLowerCase();
-                  const name = (item.name || "").toLowerCase();
-                  const unit = (item.unit || "").toLowerCase();
-                  if (!name.includes(q) && !unit.includes(q)) return false;
-                }
-                return true;
-              });
-
-              if (filteredList.length === 0) {
-                return (
-                  <div className="py-8 text-center text-slate-500 text-[14px]">
-                    Không tìm thấy vật tư nào phù hợp với bộ lọc hiện tại.
-                  </div>
-                );
-              }
-
-              return (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-                  {filteredList.map((item: any) => {
-                    const cat = detectCategory(item);
-                    const stockNum = Number(item.stock) || 0;
-                    const isLow = stockNum <= 5 && stockNum > 0;
-                    const isOut = stockNum <= 0;
-                    const isRestocking = restockInlineId === item.id;
-
-                    return (
-                      <div
-                        key={item.id}
-                        className="p-4 rounded-2xl bg-white border border-slate-200/90 hover:border-slate-300 shadow-xs transition-all space-y-3"
-                      >
-                        {/* Header của thẻ: Phân loại & Chỉ thị tình trạng tinh tế */}
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="space-y-1 flex-1 min-w-0">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              {/* Badge phân loại đồng bộ tone Slate */}
-                              <span className="px-2 py-0.5 rounded-md text-[13px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
-                                {cat === "EQUIPMENT"
-                                  ? "⚽ Cho Mượn"
-                                  : cat === "MAINTENANCE"
-                                  ? "🛠️ Vật Tư Sân"
-                                  : "🥤 Canteen"}
-                              </span>
-
-                              {/* Tình trạng hàng dạng Dot tinh tế */}
-                              {isOut ? (
-                                <span className="inline-flex items-center gap-1 text-[13px] font-bold text-rose-600">
-                                  <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
-                                  <span>Hết hàng</span>
-                                </span>
-                              ) : isLow ? (
-                                <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-amber-700">
-                                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                                  <span>Sắp hết</span>
-                                </span>
-                              ) : (
-                                <span className="inline-flex items-center gap-1 text-[13px] font-medium text-slate-500">
-                                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                                  <span>Đủ hàng</span>
-                                </span>
-                              )}
-                            </div>
-
-                            <h3 className="font-extrabold text-[15px] text-slate-900 leading-snug line-clamp-2 pt-0.5">
-                              {item.name}
-                            </h3>
-                          </div>
-
-                          <div className="text-right shrink-0">
-                            <span className="font-mono font-black text-slate-900 text-[15px] block">
-                              {Number(item.price ?? 0).toLocaleString("vi-VN")}đ
-                            </span>
-                            <span className="text-[13px] text-slate-400 font-medium">/{item.unit || "Cái"}</span>
-                          </div>
-                        </div>
-
-                        {/* Chỉ số Tồn kho & Đã xuất hôm nay (Slate Neutral) */}
-                        <div className="p-2.5 rounded-xl bg-slate-50/80 border border-slate-100 flex items-center justify-between text-[13px] font-mono">
-                          <div className="flex flex-col">
-                            <span className="text-slate-500 text-[13px] font-sans">Tồn kho hiện tại:</span>
-                            <span
-                              className={`text-base font-black ${
-                                isOut ? "text-rose-600" : isLow ? "text-amber-700" : "text-[#0369a1]"
-                              }`}
-                            >
-                              {item.stock ?? 0}{" "}
-                              <span className="text-[13px] font-normal text-slate-500 font-sans">
-                                {item.unit || "cái"}
-                              </span>
-                            </span>
-                          </div>
-                          <div className="flex flex-col items-end">
-                            <span className="text-slate-500 text-[13px] font-sans">Đã xuất hôm nay:</span>
-                            <span className="text-base font-black text-slate-900">
-                              {item.soldToday ?? 0}{" "}
-                              <span className="text-[13px] font-normal text-slate-500 font-sans">
-                                {item.unit || "cái"}
-                              </span>
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* PANEL NHẬP KHO NHANH INLINE (ĐỒNG BỘ TONE SLATE) */}
-                        {isRestocking ? (
-                          <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2 animate-fadeIn">
-                            <div className="flex items-center justify-between text-[13px] font-bold text-slate-800">
-                              <span>📦 Nhập thêm vào kho:</span>
-                              <button
-                                type="button"
-                                onClick={() => setRestockInlineId(null)}
-                                className="text-slate-400 hover:text-slate-600 text-[13px] cursor-pointer"
-                              >
-                                Đóng
-                              </button>
-                            </div>
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              <button
-                                type="button"
-                                onClick={() => restockCanteenItem(item, 6)}
-                                className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 text-[13px] font-bold hover:bg-slate-100"
-                              >
-                                +6
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => restockCanteenItem(item, 12)}
-                                className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 text-[13px] font-bold hover:bg-slate-100"
-                              >
-                                +12 (1 lốc)
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => restockCanteenItem(item, 24)}
-                                className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 text-[13px] font-bold hover:bg-slate-100"
-                              >
-                                +24 (1 thùng)
-                              </button>
-                            </div>
-                            <div className="flex items-center gap-1.5 pt-0.5">
-                              <input
-                                type="number"
-                                min="1"
-                                value={customRestockQty}
-                                onChange={(e) => setCustomRestockQty(e.target.value)}
-                                placeholder="Số khác..."
-                                className="w-24 px-2 py-1 rounded-lg border border-slate-300 bg-white text-[13px] font-mono font-bold text-slate-800"
-                              />
-                              <button
-                                type="button"
-                                onClick={() => restockCanteenItem(item, Number(customRestockQty) || 0)}
-                                className="px-3 py-1 rounded-lg bg-[#0369a1] text-white text-[13px] font-bold hover:bg-[#075985] cursor-pointer"
-                              >
-                                Nhập
-                              </button>
-                            </div>
-                          </div>
-                        ) : null}
-
-                        {/* HÀNG NÚT THAO TÁC NGHIỆP VỤ (ĐỒNG BỘ NỀN TRẮNG VIỀN SLATE NHẸ) */}
-                        <div className="flex items-center justify-between gap-1.5 pt-1 border-t border-slate-100">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            {/* Nút Xuất/Bán 1 */}
-                            <button
-                              type="button"
-                              onClick={() => sellOneCanteenItem(item.id)}
-                              className="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-700 hover:text-slate-900 hover:bg-slate-100 text-[13px] font-bold transition-colors flex items-center gap-1 cursor-pointer"
-                              title="Bán hoặc xuất kho 1 sản phẩm"
-                            >
-                              <span>Xuất/Bán 1</span>
-                            </button>
-
-                            {/* Với đồ cho mượn: Nút Trả lại (+1 vào tồn) */}
-                            {cat === "EQUIPMENT" && (
-                              <button
-                                type="button"
-                                onClick={() => restockCanteenItem(item, 1)}
-                                className="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-700 hover:text-slate-900 hover:bg-slate-100 text-[13px] font-bold transition-colors flex items-center gap-1 cursor-pointer"
-                                title="Khách trả bóng/áo: cộng lại 1 vào kho"
-                              >
-                                <span>↩️ Trả (+1)</span>
-                              </button>
-                            )}
-
-                            {/* Nút Nhập Thêm Hàng */}
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setRestockInlineId(isRestocking ? null : item.id);
-                              }}
-                              className="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-[#0369a1] hover:bg-sky-50 text-[13px] font-bold transition-colors flex items-center gap-1 cursor-pointer"
-                              title="Nhập thêm hàng hóa vào kho"
-                            >
-                              <Plus className="w-3.5 h-3.5" />
-                              <span>Nhập Kho</span>
-                            </button>
-                          </div>
-
-                          <div className="flex items-center gap-1">
-                            {/* Nút Sửa */}
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setCanteenEditingId(item.id);
-                                setCanteenForm({
-                                  name: item.name ?? "",
-                                  price: String(item.price ?? ""),
-                                  stock: String(item.stock ?? 0),
-                                  unit: item.unit ?? "",
-                                });
-                                setShowAddWarehouseForm(true);
-                              }}
-                              className="w-8 h-8 rounded-xl border border-slate-200 bg-white text-slate-600 hover:text-slate-900 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer"
-                              title="Sửa thông tin mặt hàng"
-                            >
-                              <Edit3 className="w-4 h-4 text-slate-600" />
-                            </button>
-
-                            {/* Nút Xoá */}
-                            <button
-                              type="button"
-                              onClick={() => removeCanteenItem(item.id)}
-                              className="w-8 h-8 rounded-xl border border-slate-200 bg-white text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition-colors cursor-pointer"
-                              title="Xóa mặt hàng khỏi kho"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              );
-            })()
-          )}
-        </div>
-      )}
-
-
-      {/* --- SUB-TAB CONTENT 6: QUẢN LÝ ĐỘI BÓNG RUỘT & THẺ VIP --- */}
-      {activeSubTab === "vip" && (
-        <div className="glass-panel p-3.5 sm:p-6 rounded-2xl border border-slate-200 space-y-4 sm:space-y-6">
-          {/* HEADER VÀ NÚT THÊM */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-100 pb-4">
-            <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 rounded-2xl bg-[#0369a1]/10 flex items-center justify-center text-[#0369a1] shrink-0">
-                <Crown className="w-5 h-5 text-[#0369a1]" />
-              </div>
-              <div>
-                <h2 className="text-base sm:text-lg font-black text-slate-900 leading-snug">
-                  Đội Bóng Ruột & Hội Viên Thân Thiết
-                </h2>
-                <p className="text-[13px] text-slate-500 font-medium">
-                  Quản lý khách quen cố định, ưu đãi chiết khấu ca đá và tích lũy số trận
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setShowAddVipForm(!showAddVipForm);
-                  if (editingVipId) {
-                    setEditingVipId(null);
-                    setVipForm({
-                      teamName: "",
-                      captainName: "",
-                      phone: "",
-                      tier: "SILVER",
-                      discountPercent: "5",
-                      regularSchedule: "",
-                      notes: "",
-                    });
-                  }
-                }}
-                className="px-3.5 py-2 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-[13px] font-bold transition-all flex items-center gap-1.5 shadow-xs cursor-pointer"
-              >
-                <Plus className="w-4 h-4" />
-                <span>{showAddVipForm || editingVipId ? "Đóng Form" : "+ Thêm Đội Ruột Mới"}</span>
-              </button>
-            </div>
           </div>
 
           {/* 4 THẺ KPI ĐỘI RUỘT */}
@@ -5180,121 +4542,13 @@ const handleConfirmCheckin = async (slot: any) => {
                 <CheckCircle2 className="w-4 h-4 text-slate-400" />
               </div>
               <p className="text-xl sm:text-2xl font-black text-slate-900 font-mono">
-                85%
+                {peakOccupancyPercent}%
               </p>
-              <p className="text-[13px] text-slate-500">Nhờ ca cố định định kỳ</p>
+              <p className="text-[13px] text-slate-500">Tỉ lệ ca giờ vàng trên tổng đơn</p>
             </div>
           </div>
 
-          {/* FORM INLINE THÊM / SỬA ĐỘI RUỘT */}
-          {(showAddVipForm || editingVipId) && (
-            <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3.5 animate-fadeIn">
-              <div className="flex items-center justify-between">
-                <span className="text-[14px] font-extrabold text-slate-900">
-                  {editingVipId ? "✏️ Sửa Thông Tin Đội Bóng Ruột" : "➕ Đăng Ký Đội Bóng Ruột / Hội Viên Thân Thiết Mới"}
-                </span>
-              </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
-                <div>
-                  <label className="block text-[13px] font-bold text-slate-700 mb-1">Tên đội bóng</label>
-                  <input
-                    value={vipForm.teamName}
-                    onChange={(e) => setVipForm({ ...vipForm, teamName: e.target.value })}
-                    placeholder="VD: FC Lão Tướng Hải Châu"
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-[14px] font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0369a1]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[13px] font-bold text-slate-700 mb-1">Tên đội trưởng / đại diện</label>
-                  <input
-                    value={vipForm.captainName}
-                    onChange={(e) => setVipForm({ ...vipForm, captainName: e.target.value })}
-                    placeholder="VD: Anh Tuấn"
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-[14px] font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0369a1]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[13px] font-bold text-slate-700 mb-1">Số điện thoại</label>
-                  <input
-                    value={vipForm.phone}
-                    onChange={(e) => setVipForm({ ...vipForm, phone: e.target.value })}
-                    placeholder="VD: 0905123456"
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-[14px] font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0369a1]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[13px] font-bold text-slate-700 mb-1">Hạng thành viên & Chiết khấu</label>
-                  <CustomSelect
-                    value={vipForm.tier}
-                    onChange={(e) => {
-                      const t = e.target.value as "SILVER" | "GOLD" | "DIAMOND";
-                      const disc = t === "DIAMOND" ? "15" : t === "GOLD" ? "10" : "5";
-                      setVipForm({ ...vipForm, tier: t, discountPercent: disc });
-                    }}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-[14px] font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0369a1]"
-                  >
-                    <option value="SILVER">🥈 Hạng Bạc (Giảm 5%)</option>
-                    <option value="GOLD">🥇 Hạng Vàng (Giảm 10%)</option>
-                    <option value="DIAMOND">💎 Hạng Kim Cương (Giảm 15%)</option>
-                  </CustomSelect>
-                </div>
-
-                <div className="sm:col-span-2">
-                  <label className="block text-[13px] font-bold text-slate-700 mb-1">Lịch đá cố định (nếu có)</label>
-                  <input
-                    value={vipForm.regularSchedule}
-                    onChange={(e) => setVipForm({ ...vipForm, regularSchedule: e.target.value })}
-                    placeholder="VD: Thứ 3 - Thứ 5 ca 17:30 - 19:30"
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-[14px] text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0369a1]"
-                  />
-                </div>
-
-                <div className="sm:col-span-2">
-                  <label className="block text-[13px] font-bold text-slate-700 mb-1">Ghi chú ưu đãi / Thói quen</label>
-                  <input
-                    value={vipForm.notes}
-                    onChange={(e) => setVipForm({ ...vipForm, notes: e.target.value })}
-                    placeholder="VD: Luôn lấy 10 chai Revive ướp lạnh, đá sân 7A..."
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-[14px] text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0369a1]"
-                  />
-                </div>
-
-                <div className="sm:col-span-4 flex items-center gap-2 pt-1">
-                  <button
-                    type="button"
-                    onClick={handleSaveVipTeam}
-                    className="px-5 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-[14px] font-black shadow-xs transition-all active:scale-95 cursor-pointer"
-                  >
-                    {editingVipId ? "Lưu Thay Đổi" : "Lưu Đội Ruột"}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditingVipId(null);
-                      setVipForm({
-                        teamName: "",
-                        captainName: "",
-                        phone: "",
-                        tier: "SILVER",
-                        discountPercent: "5",
-                        regularSchedule: "",
-                        notes: "",
-                      });
-                      setShowAddVipForm(false);
-                    }}
-                    className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-600 hover:text-slate-900 text-[14px] font-bold hover:bg-slate-100 transition-all cursor-pointer"
-                  >
-                    Hủy
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
 
           {/* BỘ LỌC HẠNG THẺ & TÌM KIẾM */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
@@ -5452,38 +4706,6 @@ const handleConfirmCheckin = async (slot: any) => {
                           >
                             <Copy className="w-3 h-3" />
                             <span>Chép SĐT</span>
-                          </button>
-                        </div>
-
-                        <div className="flex items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setEditingVipId(team.id);
-                              setVipForm({
-                                teamName: team.teamName,
-                                captainName: team.captainName,
-                                phone: team.phone,
-                                tier: team.tier,
-                                discountPercent: String(team.discountPercent),
-                                regularSchedule: team.regularSchedule || "",
-                                notes: team.notes || "",
-                              });
-                              setShowAddVipForm(true);
-                            }}
-                            className="w-8 h-8 rounded-xl border border-slate-200 bg-white text-slate-600 hover:text-slate-900 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer"
-                            title="Sửa thông tin đội ruột"
-                          >
-                            <Edit3 className="w-4 h-4 text-slate-600" />
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveVipTeam(team.id)}
-                            className="w-8 h-8 rounded-xl border border-slate-200 bg-white text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition-colors cursor-pointer"
-                            title="Xóa đội ruột"
-                          >
-                            <Trash2 className="w-4 h-4" />
                           </button>
                         </div>
                       </div>
