@@ -358,7 +358,7 @@ export const TournamentLeaderboard: React.FC<TournamentLeaderboardProps> = ({
             }`}
           >
             <Trophy className="w-4 h-4" />
-            <span>Danh Sách ({tournaments.length})</span>
+            <span>Danh Sách</span>
           </button>
 
           <button
@@ -388,7 +388,7 @@ export const TournamentLeaderboard: React.FC<TournamentLeaderboardProps> = ({
             }`}
           >
             <Calendar className="w-4 h-4" />
-            <span>Lịch Thi Đấu &amp; Kết Quả ({allMatches.length})</span>
+            <span>Lịch Thi Đấu &amp; Kết Quả</span>
           </button>
         </div>
       </section>
