@@ -16,7 +16,7 @@ import {
  User,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
-import { apiRequest, setAuthToken } from "@/lib/api";
+import { apiRequest } from "@/lib/api";
 import GoogleLoginButton from "@/components/GoogleLoginButton";
 import { markPlayerSetupPending } from "@/components/PlayerSetup";
 import CustomSelect from "@/components/CustomSelect";
@@ -261,49 +261,6 @@ export default function AuthModal({
  }, [isOpen, onClose]);
 
  if (!isOpen) return null;
-
- // Quick Demo Login Handler
- // Mật khẩu tài khoản demo đã seed ở backend (DataInitializer)
- const DEMO_PASSWORD: Record<Role, string> = {
- PLAYER: "player123",
- OWNER: "owner123",
- ORGANIZER: "organizer123",
- };
-
- const handleQuickDemoLogin = async (demoEmail: string, demoRole: Role) => {
- setIsSubmitting(true);
- setErrorMsg(null);
- setRole(demoRole);
- try {
- const user = await login({ email: demoEmail, password: DEMO_PASSWORD[demoRole] });
- onLoginSuccess({ ...user, role: demoRole, isNewOwner: false });
- onClose();
- } catch {
- // Fallback local demo account if backend offline
- const demoUser = {
- fullName: demoRole === "PLAYER" ? "Trần Hoàng Long" : demoRole === "OWNER" ? "Nguyễn Văn Sân" : "Lê Văn Giải",
- email: demoEmail,
- role: demoRole,
- position: demoRole === "PLAYER" ? "Tiền Vệ (CM)" : demoRole === "OWNER" ? "Chủ Cụm Sân ProHub" : "Ban Tổ Chức Giải Đấu",
- eloRating: 1200,
- form: "",
- record: "0-0-0",
- area: "Đà Nẵng",
- avatar: demoRole === "PLAYER" ? "TL" : demoRole === "OWNER" ? "NS" : "LG",
- isNewOwner: false
- };
- setAuthToken(`tz-edge-token-${demoRole}-${Date.now()}`, demoRole);
- try {
-   localStorage.setItem("Turfzone_user", JSON.stringify(demoUser));
- } catch {
-   /* ignore */
- }
- onLoginSuccess(demoUser);
- onClose();
- } finally {
- setIsSubmitting(false);
- }
- };
 
  const handleLogin = async (e: React.FormEvent) => {
  e.preventDefault();
@@ -940,40 +897,6 @@ export default function AuthModal({
  </form>
  )}
 
- {/* Demo 1-click chỉ hiện khi đăng nhập */}
- {mode === "login" && (
- <div className="mt-4 pt-3 border-t border-slate-100">
- <p className="text-center text-[14px] font-bold tracking-wider text-slate-500">
- Demo
- </p>
- <div className="mt-2 flex items-center justify-center gap-2 flex-wrap">
- <button
- type="button"
- disabled={isSubmitting}
- onClick={() => handleQuickDemoLogin("player@Turfzone.vn", "PLAYER")}
- className="text-[14px] font-bold px-3 py-1.5 rounded-full bg-slate-100 hover:bg-sky-100 text-slate-700 hover:text-sky-900 border border-slate-200 transition-all disabled:opacity-50"
- >
- ⚽ Cầu Thủ
- </button>
- <button
- type="button"
- disabled={isSubmitting}
- onClick={() => handleQuickDemoLogin("owner@Turfzone.vn", "OWNER")}
- className="text-[14px] font-bold px-3 py-1.5 rounded-full bg-slate-100 hover:bg-sky-100 text-slate-700 hover:text-sky-900 border border-slate-200 transition-all disabled:opacity-50"
- >
- 🏟️ Chủ Sân
- </button>
- <button
- type="button"
- disabled={isSubmitting}
- onClick={() => handleQuickDemoLogin("organizer@Turfzone.vn", "ORGANIZER")}
- className="text-[14px] font-bold px-3 py-1.5 rounded-full bg-slate-100 hover:bg-sky-100 text-slate-700 hover:text-sky-900 border border-slate-200 transition-all disabled:opacity-50"
- >
- 🏆 Ban Tổ Chức
- </button>
- </div>
- </div>
- )}
  <p className="mt-2.5 text-center text-[13px] text-slate-500">
  {mode === "login" ? (
  <>Chưa có tài khoản?{" "}

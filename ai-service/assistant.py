@@ -337,10 +337,24 @@ def answer_turfzone_query(
     matchmaking_posts: List[Dict[str, Any]],
     clubs: Optional[List[Dict[str, Any]]] = None,
     current_user: Optional[Dict[str, Any]] = None,
+    top_scorers: Optional[List[Dict[str, Any]]] = None,
+    my_bookings: Optional[List[Dict[str, Any]]] = None,
+    history: Optional[List[Dict[str, Any]]] = None,
 ) -> Dict[str, Any]:
     raw_q = (query or "").strip()
     norm_q = _strip_accents(raw_q)
     clubs = clubs or []
+    top_scorers = top_scorers or []
+    my_bookings = my_bookings or []
+    history = history or []
+
+    # Nếu câu hỏi quá ngắn mang tính hỏi tiếp nối ("giá bao nhiêu", "ở đâu", "mấy giờ"),
+    # ghép thêm ngữ cảnh từ câu trả lời gần nhất của trợ lý để suy luận chính xác.
+    follow_up_triggers = ("gia bao nhieu", "o dau", "may gio", "con trong", "dia chi", "sdt", "so dien thoai")
+    if len(norm_q.split()) <= 5 and any(t in norm_q for t in follow_up_triggers) and history:
+        last_assistant = next((h for h in reversed(history) if h.get("role") == "assistant" and h.get("text")), None)
+        if last_assistant:
+            norm_q = f"{norm_q} {_strip_accents(str(last_assistant.get('text') or ''))[:180]}"
 
     if not raw_q:
         return {
@@ -384,6 +398,59 @@ def answer_turfzone_query(
         for tn, t, b in all_known_teams:
             if tn == found_team_only:
                 return _analyze_team_in_tournament(t, b, tn)
+
+    # 0a. Lịch đặt sân & ca đá cá nhân của người dùng đang đăng nhập
+    if any(k in norm_q for k in ["lich dat", "don dat", "lich da cua toi", "san da dat", "ca da cua toi", "don cua toi"]):
+        if not current_user:
+            return {
+                "intent": "MY_BOOKINGS",
+                "answer": "Bạn chưa đăng nhập nên mình chưa xem được lịch đặt sân riêng của bạn. Hãy đăng nhập hoặc vào mục Đặt Sân để tra cứu bằng SĐT nhé!",
+                "cards": [{"title": "Mở trang Đặt Sân", "subtitle": "Xem lịch trống & tra cứu đơn", "badge": "Đặt sân", "href": "/dat-san"}],
+            }
+        if not my_bookings:
+            return {
+                "intent": "MY_BOOKINGS",
+                "answer": f"Hiện tài khoản {current_user.get('fullName') or ''} chưa có đơn đặt sân nào sắp tới trên hệ thống.",
+                "cards": [{"title": "Đặt sân ngay", "subtitle": "Chọn cụm sân & giờ trống qua VietQR", "badge": "Đặt sân", "href": "/dat-san"}],
+            }
+        lines = []
+        cards = []
+        for b in my_bookings[:4]:
+            p_name = b.get("pitchName") or "Cụm sân Turfzone"
+            slot = f"{b.get('bookingDate') or ''} {b.get('timeSlot') or ''}".strip()
+            st = str(b.get("status") or "")
+            lines.append(f"• {p_name} ({slot}) — Trạng thái: {st}")
+            cards.append({
+                "title": str(p_name),
+                "subtitle": slot or "Ca đặt sân",
+                "badge": st or "Đã đặt",
+                "href": "/dat-san",
+            })
+        return {
+            "intent": "MY_BOOKINGS",
+            "answer": f"Bạn hiện có {len(my_bookings)} đơn đặt sân:\n" + "\n".join(lines),
+            "cards": cards,
+        }
+
+    # 0a-2. Bảng xếp hạng Vua phá lưới / Top ghi bàn toàn hệ thống
+    if any(k in norm_q for k in ["vua pha luoi", "ghi ban nhieu", "top ghi ban", "chan sut", "ban thang nhieu"]):
+        if top_scorers:
+            lines = []
+            for idx, s in enumerate(top_scorers[:5], 1):
+                p_name = s.get("playerName") or s.get("name") or "Cầu thủ"
+                t_name = s.get("teamName") or ""
+                goals = s.get("goals") or 0
+                lines.append(f"{idx}. {p_name}{f' ({t_name})' if t_name else ''} — {goals} bàn")
+            return {
+                "intent": "TOP_SCORERS",
+                "answer": "Bảng xếp hạng Vua phá lưới nổi bật trên Turfzone:\n" + "\n".join(lines),
+                "cards": [{"title": "Xem bảng xếp hạng giải đấu", "subtitle": "Chi tiết vua phá lưới từng giải", "badge": "Giải đấu", "href": "/giai-dau"}],
+            }
+        return {
+            "intent": "TOP_SCORERS",
+            "answer": "Hiện các giải đấu chưa có dữ liệu bàn thắng ghi nhận. Bạn có thể theo dõi trực tiếp khi các trận đấu bắt đầu tại mục Giải Đấu.",
+            "cards": [{"title": "Mở Giải Đấu", "subtitle": "Xem lịch thi đấu & kết quả", "badge": "Giải đấu", "href": "/giai-dau"}],
+        }
 
     # 0b. Tra cứu thông tin Cầu thủ / Thành viên / Chủ sân / Đội trưởng / Hồ sơ cá nhân
     is_self_query = any(k in norm_q for k in ["cua toi", "toi la ai", "ban than", "tai khoan cua toi"])
@@ -782,6 +849,35 @@ def answer_turfzone_query(
                 "• Nếu cần hủy ca đã đặt, bạn vào Lịch Hoạt Động hoặc liên hệ trực tiếp Chủ sân; trường hợp có tranh chấp/khiếu nại, Ban Quản Trị sẽ kiểm tra và hỗ trợ hoàn cọc theo quy định cụm sân."
             ),
             "cards": [{"title": "Quản lý lịch đặt sân", "subtitle": "Xem ca đã đặt & trạng thái cọc", "badge": "Đặt sân", "href": "/dat-san"}],
+        }
+
+    if any(k in norm_q for k in ["doi hinh", "chien thuat", "so do", "vi tri", "tang elo", "elo la gi"]):
+        return {
+            "intent": "TACTICS_ELO_FAQ",
+            "answer": (
+                "Gợi ý chiến thuật & cách tăng điểm ELO trên Turfzone:\n"
+                "• Sân 5 / Futsal: Sơ đồ Kim Cương (1-2-1) kiểm soát bóng tốt hoặc 2-2 phòng ngự phản công.\n"
+                "• Sân 7: Sơ đồ 2-3-1 cân bằng công thủ nhất, hoặc 3-2-1 chắc chắn trước đối thủ mạnh.\n"
+                "• Cách tăng ELO: Giữ chuỗi thắng khi bắt kèo trên Chợ Kèo (thắng đội ELO cao hơn được cộng nhiều điểm hơn) và đá giải chính thức đều đặn."
+            ),
+            "cards": [{"title": "Tìm đối xứng tầm qua AI", "subtitle": "Ghép kèo theo ELO & phong độ", "badge": "Chợ kèo", "href": "/cho-keo"}],
+        }
+
+    if any(k in norm_q for k in ["to chuc giai", "tao giai", "bao nhieu tran", "boc tham", "the thuc"]):
+        m_num = re.search(r"(\d+)\s*doi", norm_q)
+        calc_note = ""
+        if m_num:
+            n = int(m_num.group(1))
+            if 2 <= n <= 64:
+                calc_note = f"\n• Với {n} đội: Loại trực tiếp cần {n - 1} trận (chưa tính tranh hạng 3); Vòng tròn 1 lượt cần {n * (n - 1) // 2} trận."
+        return {
+            "intent": "TOURNAMENT_GUIDE_FAQ",
+            "answer": (
+                "Hướng dẫn tổ chức giải đấu trên Turfzone:\n"
+                "• Tạo giải ở mục Điều Hành Giải: chọn thể thức Loại trực tiếp, Vòng tròn hoặc Chia bảng.\n"
+                "• Hệ thống hỗ trợ bốc thăm AI cân bằng hạt giống theo ELO, tự sinh lịch đấu và cập nhật BXH tự động." + calc_note
+            ),
+            "cards": [{"title": "Xem các Giải Đấu", "subtitle": "Khám phá thể thức & nhánh đấu", "badge": "Giải đấu", "href": "/giai-dau"}],
         }
 
     if any(k in norm_q for k in ["sos", "muon chan", "thieu nguoi", "kiem nguoi"]):

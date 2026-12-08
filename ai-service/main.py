@@ -94,6 +94,9 @@ class AssistantQueryRequest(BaseModel):
     matchmaking_posts: List[Dict[str, Any]] = []
     clubs: List[Dict[str, Any]] = []
     current_user: Optional[Dict[str, Any]] = None
+    top_scorers: List[Dict[str, Any]] = []
+    my_bookings: List[Dict[str, Any]] = []
+    history: List[Dict[str, Any]] = []
 
 # --- API Endpoints ---
 @app.get("/")
@@ -179,6 +182,9 @@ def api_assistant_query(req: AssistantQueryRequest):
         matchmaking_posts=req.matchmaking_posts,
         clubs=req.clubs,
         current_user=req.current_user,
+        top_scorers=req.top_scorers,
+        my_bookings=req.my_bookings,
+        history=req.history,
     )
     return {
         "status": "SUCCESS",

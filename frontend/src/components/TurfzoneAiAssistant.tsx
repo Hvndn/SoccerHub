@@ -81,11 +81,17 @@ export default function TurfzoneAiAssistant() {
     tournaments: any[];
     posts: any[];
     clubs: any[];
-  }>({ loaded: false, pitches: [], tournaments: [], posts: [], clubs: [] });
+    topScorers: any[];
+    myBookings: any[];
+  }>({ loaded: false, pitches: [], tournaments: [], posts: [], clubs: [], topScorers: [], myBookings: [] });
 
   const listEndRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const typingTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  useEffect(() => {
+    contextRef.current.loaded = false;
+  }, [user?.email]);
 
   const stopTypingTimer = () => {
     if (typingTimerRef.current) {
@@ -129,11 +135,15 @@ export default function TurfzoneAiAssistant() {
   }, []);
 
   const loadContextData = async () => {
-    const [pitchesRes, toursRes, postsRes, clubsRes] = await Promise.all([
+    const [pitchesRes, toursRes, postsRes, clubsRes, scorersRes, bookingsRes] = await Promise.all([
       apiRequest<any[]>("/api/v1/pitches").catch(() => []),
       apiRequest<any[]>("/api/v1/tournaments").catch(() => []),
       apiRequest<any[]>("/api/v1/matchmaking/posts").catch(() => []),
       apiRequest<any[]>("/api/v1/clubs").catch(() => []),
+      apiRequest<any[]>("/api/v1/tournaments/top-scorers?limit=20").catch(() => []),
+      user
+        ? apiRequest<any[]>("/api/v1/pitches/bookings/my-bookings").catch(() => [])
+        : Promise.resolve([]),
     ]);
     contextRef.current = {
       loaded: true,
@@ -141,6 +151,8 @@ export default function TurfzoneAiAssistant() {
       tournaments: stripHeavyFields(Array.isArray(toursRes) ? toursRes : []),
       posts: stripHeavyFields(Array.isArray(postsRes) ? postsRes : []),
       clubs: stripHeavyFields(Array.isArray(clubsRes) ? clubsRes : []),
+      topScorers: Array.isArray(scorersRes) ? scorersRes : [],
+      myBookings: Array.isArray(bookingsRes) ? bookingsRes : [],
     };
   };
 
@@ -188,6 +200,11 @@ export default function TurfzoneAiAssistant() {
         await loadContextData();
       }
 
+      const recentHistory = messages.slice(-6).map((m) => ({
+        role: m.role,
+        text: m.text,
+      }));
+
       const res = await queryAiAssistant({
         query: q,
         pitches: contextRef.current.pitches,
@@ -195,6 +212,9 @@ export default function TurfzoneAiAssistant() {
         matchmaking_posts: contextRef.current.posts,
         clubs: contextRef.current.clubs,
         current_user: user || undefined,
+        top_scorers: contextRef.current.topScorers,
+        my_bookings: contextRef.current.myBookings,
+        history: recentHistory,
       });
 
       const elapsed = Date.now() - startedAt;
@@ -216,7 +236,7 @@ export default function TurfzoneAiAssistant() {
         revealMessageSmoothly(replyId, res.answer);
       } else {
         const qNorm = stripVn(q);
-        const { pitches, tournaments, posts, clubs } = contextRef.current;
+        const { pitches, tournaments, posts, clubs, topScorers, myBookings } = contextRef.current;
 
         const isSelfQuery = ["cua toi", "toi la ai", "ho so cua toi", "tai khoan cua toi"].some((k) =>
           qNorm.includes(k)
@@ -230,7 +250,34 @@ export default function TurfzoneAiAssistant() {
         let fallbackText = "";
         let fallbackCards: AiAssistantCard[] = [];
 
-        if (isPersonQuery) {
+        if (["lich dat", "don dat", "lich da cua toi", "san da dat", "ca da cua toi"].some((k) => qNorm.includes(k))) {
+          if (!user) {
+            fallbackText = "Bạn chưa đăng nhập nên mình chưa xem được lịch đặt sân riêng của bạn. Hãy đăng nhập hoặc vào mục Đặt Sân để tra cứu nhé!";
+          } else if (myBookings.length === 0) {
+            fallbackText = `Hiện tài khoản ${user.fullName} chưa có đơn đặt sân nào trên hệ thống.`;
+          } else {
+            fallbackText =
+              `Bạn hiện có ${myBookings.length} đơn đặt sân:\n` +
+              myBookings
+                .slice(0, 4)
+                .map((b: any) => `• ${b.pitchName || "Cụm sân"} (${b.bookingDate || ""} ${b.timeSlot || ""}) — ${b.status || "Đã đặt"}`)
+                .join("\n");
+          }
+          fallbackCards = [{ title: "Quản lý Đặt Sân", subtitle: "Xem chi tiết lịch đặt", badge: "Đặt sân", href: "/dat-san" }];
+        } else if (["vua pha luoi", "ghi ban nhieu", "top ghi ban", "chan sut"].some((k) => qNorm.includes(k))) {
+          fallbackText =
+            topScorers.length > 0
+              ? "Top Vua phá lưới trên hệ thống:\n" +
+                topScorers
+                  .slice(0, 5)
+                  .map((s: any, idx: number) => `${idx + 1}. ${s.playerName || s.name} (${s.teamName || "CLB"}) — ${s.goals || 0} bàn`)
+                  .join("\n")
+              : "Hiện chưa có dữ liệu bàn thắng mới nhất. Bạn có thể theo dõi bảng xếp hạng trực tiếp tại mục Giải Đấu.";
+          fallbackCards = [{ title: "Mở Giải Đấu", subtitle: "Xem bảng xếp hạng ghi bàn", badge: "Giải đấu", href: "/giai-dau" }];
+        } else if (["doi hinh", "chien thuat", "so do", "tang elo", "elo la gi"].some((k) => qNorm.includes(k))) {
+          fallbackText =
+            "Gợi ý chiến thuật & tăng ELO:\n• Sân 5/Futsal: Sơ đồ Kim Cương (1-2-1) hoặc 2-2.\n• Sân 7: Sơ đồ 2-3-1 cân bằng công thủ hoặc 3-2-1 chắc chắn.\n• Cách tăng ELO: Bắt kèo đều đặn trên Chợ Kèo (thắng đối thủ ELO cao được cộng nhiều điểm hơn) và tham gia giải đấu.";
+        } else if (isPersonQuery) {
           const cleanName = qNorm
             .replace(/\b(tim kiem|tim|thong tin|ho so|cua|ve|cau thu|thanh vien|nguoi choi|la ai|o dau|giup|toi|cho|doi truong|chu san)\b/g, " ")
             .replace(/\s+/g, " ")

@@ -187,6 +187,9 @@ export async function queryAiAssistant(payload: {
   matchmaking_posts: any[];
   clubs?: any[];
   current_user?: Record<string, any>;
+  top_scorers?: any[];
+  my_bookings?: any[];
+  history?: Array<{ role: string; text: string }>;
 }): Promise<AiAssistantResult | null> {
   return postAi<AiAssistantResult>("/assistant-query", payload);
 }
