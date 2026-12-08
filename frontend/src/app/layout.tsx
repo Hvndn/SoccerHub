@@ -6,7 +6,6 @@ import { AuthProvider } from "@/context/AuthContext";
 import BootSplash from "@/components/BootSplash";
 import Toaster from "@/components/Toaster";
 import GlobalMaintenanceBanner from "@/components/GlobalMaintenanceBanner";
-import SmartAnnouncementTicker from "@/components/SmartAnnouncementTicker";
 import { SiteConfigProvider } from "@/components/SiteConfigContext";
 import SiteAiAssistantSlot from "@/components/SiteAiAssistantSlot";
 
@@ -150,7 +149,6 @@ export default function RootLayout({
  {/* Thông báo nhỏ góc phải, thay cho window.alert */}
  <Toaster />
  <GlobalMaintenanceBanner />
- <SmartAnnouncementTicker />
  {children}
  <SiteAiAssistantSlot />
  </ThemeProvider>
