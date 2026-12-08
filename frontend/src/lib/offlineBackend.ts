@@ -968,20 +968,22 @@ export async function handleOfflineApi(urlStr: string, options: RequestInit = {}
     if (exists) {
       return jsonResponse({ message: `Email '${regEmail}' đã tồn tại trong hệ thống.` }, 400);
     }
+    const normalizedRole =
+      body.role === 'OWNER' ? 'OWNER' : body.role === 'ORGANIZER' ? 'ORGANIZER' : 'PLAYER';
     const newUser = {
       id: Date.now(),
-      fullName: body.fullName || 'Cầu Thủ Mới',
+      fullName: body.fullName || (normalizedRole === 'ORGANIZER' ? 'Ban Tổ Chức Mới' : 'Cầu Thủ Mới'),
       email: regEmail,
       password: body.password || '',
       phone: body.phone || '0905111222',
-      role: body.role === 'OWNER' ? 'OWNER' : 'PLAYER',
-      position: body.position || 'Tiền Vệ (CM)',
+      role: normalizedRole,
+      position: body.position || (normalizedRole === 'ORGANIZER' ? 'Ban Tổ Chức' : normalizedRole === 'OWNER' ? 'Chủ Cụm Sân' : 'Tiền Vệ (CM)'),
       area: body.area || 'Quận Hải Châu, Đà Nẵng',
       favoriteSport: body.favoriteSport || 'Bóng Đá Sân 7',
-      level: body.level || 'Phong trào',
+      level: body.level || (normalizedRole === 'ORGANIZER' ? 'Ban tổ chức' : 'Phong trào'),
       eloRating: 1200,
       enabled: true,
-      profileCompleted: false,
+      profileCompleted: normalizedRole === 'ORGANIZER',
     };
     store.users.push(newUser);
     saveStore(store);
@@ -1968,6 +1970,65 @@ export async function handleOfflineApi(urlStr: string, options: RequestInit = {}
     const userBookings = store.bookings.filter((b) => Number(b.userId) === uid || (target && b.customerEmail === target.email));
     const userPosts = store.matchmakingPosts.filter((p) => Number(p.userId) === uid || (target && p.authorEmail === target.email));
     return jsonResponse({ user: target, bookings: userBookings, posts: userPosts });
+  }
+
+  if (/^\/api\/v1\/admin\/users\/\d+\/status$/.test(path) && method === 'PATCH') {
+    const uid = Number(path.split('/')[4]);
+    const target = store.users.find((u) => Number(u.id) === uid);
+    if (!target) {
+      return jsonResponse({ message: 'Không tìm thấy người dùng.' }, 404);
+    }
+    target.enabled = Boolean(body.enabled);
+    saveStore(store);
+    return jsonResponse({
+      message: target.enabled
+        ? `Đã mở khóa tài khoản ${target.email}.`
+        : `Đã khóa tài khoản ${target.email}.`,
+      user: target,
+    });
+  }
+
+  if (/^\/api\/v1\/admin\/users\/\d+\/role$/.test(path) && method === 'PATCH') {
+    const uid = Number(path.split('/')[4]);
+    const target = store.users.find((u) => Number(u.id) === uid);
+    if (!target) {
+      return jsonResponse({ message: 'Không tìm thấy người dùng.' }, 404);
+    }
+    const nextRole = String(body.role || '').toUpperCase();
+    if (!['PLAYER', 'OWNER', 'ORGANIZER', 'ADMIN'].includes(nextRole)) {
+      return jsonResponse({ message: 'Vai trò không hợp lệ.' }, 400);
+    }
+    target.role = nextRole;
+    saveStore(store);
+    return jsonResponse({ message: `Đã cập nhật vai trò ${target.email} thành ${nextRole}.`, user: target });
+  }
+
+  if (/^\/api\/v1\/admin\/users\/\d+$/.test(path) && method === 'DELETE') {
+    const uid = Number(path.split('/')[4]);
+    const target = store.users.find((u) => Number(u.id) === uid);
+    if (!target) {
+      return jsonResponse({ message: 'Không tìm thấy người dùng.' }, 404);
+    }
+    if (String(target.role || '').toUpperCase() === 'ADMIN') {
+      const adminCount = store.users.filter((u) => String(u.role || '').toUpperCase() === 'ADMIN').length;
+      if (adminCount <= 1) {
+        return jsonResponse({ message: 'Không thể xóa quản trị viên cuối cùng.' }, 400);
+      }
+    }
+    store.users = store.users.filter((u) => Number(u.id) !== uid);
+    saveStore(store);
+    return jsonResponse({ message: `Đã xóa tài khoản ${target.email}.`, id: uid });
+  }
+
+  if (/^\/api\/v1\/admin\/owners\/\d+\/approval$/.test(path) && method === 'PATCH') {
+    const uid = Number(path.split('/')[4]);
+    const target = store.users.find((u) => Number(u.id) === uid);
+    if (!target) {
+      return jsonResponse({ message: 'Không tìm thấy chủ sân.' }, 404);
+    }
+    target.approvalStatus = body.status === 'REJECTED' ? 'REJECTED' : 'APPROVED';
+    saveStore(store);
+    return jsonResponse({ message: `Đã cập nhật trạng thái duyệt chủ sân ${target.email}.`, user: target });
   }
 
   if (path === '/api/v1/admin/overview') {
