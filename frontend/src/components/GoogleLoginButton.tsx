@@ -36,7 +36,9 @@ export default function GoogleLoginButton({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || "";
+  const clientId =
+    process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ||
+    "494798256995-7p449g3n8mqm8gmaag0vgrgkulvv2tso.apps.googleusercontent.com";
 
   // Khởi tạo GSI khi component mount
   useEffect(() => {

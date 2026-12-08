@@ -56,7 +56,7 @@ jwt:
 #   5. Copy Client ID vào GOOGLE_CLIENT_ID (backend) và NEXT_PUBLIC_GOOGLE_CLIENT_ID (frontend)
 # ============================================================================
 google:
-  client-id: ${GOOGLE_CLIENT_ID:}
+  client-id: ${GOOGLE_CLIENT_ID:494798256995-7p449g3n8mqm8gmaag0vgrgkulvv2tso.apps.googleusercontent.com}
 
 # ============================================================================
 #  GỬI EMAIL (SMTP)
