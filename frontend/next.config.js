@@ -20,6 +20,25 @@ const nextConfig = {
       }
     ],
   },
+  async rewrites() {
+    const tabSlugs = [
+      'trang-chu',
+      'dat-san',
+      'cho-keo',
+      'giai-dau',
+      'cong-dong',
+      'cau-lac-bo',
+      'dieu-hanh-giai',
+      'ho-so',
+      'quan-tri-san',
+      'khoi-tao-san',
+      'da-mon',
+    ];
+    return tabSlugs.map((slug) => ({
+      source: `/${slug}`,
+      destination: '/',
+    }));
+  },
 };
 
 module.exports = nextConfig;
