@@ -377,7 +377,7 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
       openTime: pitchDetails?.openTime || pitch?.openTime || "14:00",
       closeTime: pitchDetails?.closeTime || pitch?.closeTime || "22:30",
       slotDuration: pitchDetails?.slotDurationMinutes || pitch?.slotDurationMinutes || 120,
-      rating: liveRating ?? pitchDetails?.rating ?? pitch?.rating ?? 5.0,
+      rating: (liveReviewCount ?? pitchDetails?.reviewCount ?? pitchDetails?.reviewsCount ?? pitch?.reviewCount ?? pitch?.reviewsCount ?? 0) > 0 ? (liveRating ?? pitchDetails?.rating ?? pitch?.rating ?? 0) : 0,
       reviewsCount: liveReviewCount ?? pitchDetails?.reviewCount ?? pitchDetails?.reviewsCount ?? pitch?.reviewCount ?? pitch?.reviewsCount ?? 0,
       ownerName: pitchDetails?.ownerName || pitch?.ownerName || "Chủ sân",
       mainImage:
@@ -924,13 +924,17 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
               <span className="bg-slate-100 text-slate-700 text-[14px] font-semibold px-2.5 py-0.5 rounded border border-slate-300">
                 {matrixCourts.length > 0 ? `${matrixCourts.length} sân con` : "Cụm sân tiêu chuẩn"}
               </span>
-              {venueData.rating ? (
+              {venueData.reviewsCount > 0 && Number(venueData.rating || 0) > 0 ? (
                 <span className="inline-flex items-center gap-1 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded text-[14px] font-bold text-slate-900">
                   <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
                   <span>{Number(venueData.rating).toFixed(1)}</span>
                   <span className="font-normal text-slate-500">({venueData.reviewsCount} đánh giá)</span>
                 </span>
-              ) : null}
+              ) : (
+                <span className="inline-flex items-center gap-1 bg-slate-100 border border-slate-200 px-2.5 py-0.5 rounded text-[13px] font-semibold text-slate-500">
+                  Chưa có đánh giá
+                </span>
+              )}
             </div>
 
             <h1 className="text-xl sm:text-2xl font-bold text-slate-900">{venueData.name}</h1>
@@ -2230,12 +2234,20 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
           </div>
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-amber-50 border border-amber-200">
             <Star className="w-4 h-4 text-amber-500 fill-amber-500" />
-            <span className="text-[16px] font-black text-slate-900">
-              {Number(venueData.rating || 5).toFixed(1)} / 5.0
-            </span>
-            <span className="text-[13px] font-semibold text-slate-600">
-              ({venueData.reviewsCount} đánh giá)
-            </span>
+            {venueData.reviewsCount > 0 ? (
+              <>
+                <span className="text-[16px] font-black text-slate-900">
+                  {Number(venueData.rating || 0).toFixed(1)} / 5.0
+                </span>
+                <span className="text-[13px] font-semibold text-slate-600">
+                  ({venueData.reviewsCount} đánh giá)
+                </span>
+              </>
+            ) : (
+              <span className="text-[14px] font-bold text-slate-600">
+                Chưa có đánh giá
+              </span>
+            )}
           </div>
         </div>
 

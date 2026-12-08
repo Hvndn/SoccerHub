@@ -330,8 +330,8 @@ export default function PitchSearch({ user, onOpenAuth, initialQuickFilter }: Pi
               sportTabs.length > 1
                 ? sportTabs.map((t) => pitchTypeLabel(t) || t).join(" · ")
                 : pitchTypeLabel(sport) || "Sân 7 người",
-            rating: item.rating ?? 5.0,
-            reviewsCount: item.reviewCount ?? item.reviewsCount ?? 0,
+            rating: Number(item.reviewCount ?? item.reviewsCount ?? 0) > 0 ? Number(item.rating || 0) : 0,
+            reviewsCount: Number(item.reviewCount ?? item.reviewsCount ?? 0),
             priceOriginal: basePrice,
             priceDiscounted: basePrice,
             peakPrice: peakPrice,
@@ -1373,15 +1373,21 @@ export default function PitchSearch({ user, onOpenAuth, initialQuickFilter }: Pi
                     >
                       <Heart className={`w-3.5 h-3.5 ${isFav ? "fill-rose-500 text-rose-500" : ""}`} />
                     </button>
-                    {canSeeRating && pitch.rating ? (
-                      <span
-                        className="inline-flex items-center gap-1 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded text-[13px] font-bold text-slate-900 shrink-0"
-                        title={`${Number(pitch.rating).toFixed(1)} sao (${pitch.reviewsCount || 0} đánh giá)`}
-                      >
-                        <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
-                        <span>{Number(pitch.rating).toFixed(1)}</span>
-                        <span className="font-normal text-slate-500">({pitch.reviewsCount || 0})</span>
-                      </span>
+                    {canSeeRating ? (
+                      (pitch.reviewsCount || 0) > 0 && Number(pitch.rating || 0) > 0 ? (
+                        <span
+                          className="inline-flex items-center gap-1 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded text-[13px] font-bold text-slate-900 shrink-0"
+                          title={`${Number(pitch.rating).toFixed(1)} sao (${pitch.reviewsCount} đánh giá)`}
+                        >
+                          <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
+                          <span>{Number(pitch.rating).toFixed(1)}</span>
+                          <span className="font-normal text-slate-500">({pitch.reviewsCount})</span>
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded text-[13px] font-semibold text-slate-500 shrink-0">
+                          Chưa có đánh giá
+                        </span>
+                      )
                     ) : null}
                   </div>
                 </div>
@@ -1519,15 +1525,21 @@ export default function PitchSearch({ user, onOpenAuth, initialQuickFilter }: Pi
                         <Camera className="w-3.5 h-3.5 text-slate-400 hover:text-[#0369a1] shrink-0" />
                       </h2>
                     </PitchHoverPreview>
-                    {canSeeRating && pitch.rating ? (
-                      <span
-                        className="inline-flex items-center gap-1 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded text-[13px] font-bold text-slate-900 shrink-0"
-                        title={`${Number(pitch.rating).toFixed(1)} sao (${pitch.reviewsCount || 0} đánh giá)`}
-                      >
-                        <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
-                        <span>{Number(pitch.rating).toFixed(1)}</span>
-                        <span className="font-normal text-slate-500">({pitch.reviewsCount || 0})</span>
-                      </span>
+                    {canSeeRating ? (
+                      (pitch.reviewsCount || 0) > 0 && Number(pitch.rating || 0) > 0 ? (
+                        <span
+                          className="inline-flex items-center gap-1 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded text-[13px] font-bold text-slate-900 shrink-0"
+                          title={`${Number(pitch.rating).toFixed(1)} sao (${pitch.reviewsCount} đánh giá)`}
+                        >
+                          <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
+                          <span>{Number(pitch.rating).toFixed(1)}</span>
+                          <span className="font-normal text-slate-500">({pitch.reviewsCount})</span>
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 bg-slate-100 border border-slate-200 px-2.5 py-0.5 rounded text-[13px] font-semibold text-slate-500 shrink-0">
+                          Chưa có đánh giá
+                        </span>
+                      )
                     ) : null}
                   </div>
 

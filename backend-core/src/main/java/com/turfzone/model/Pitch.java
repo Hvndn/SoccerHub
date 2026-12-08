@@ -60,7 +60,7 @@ public class Pitch {
     private Integer peakPricePerHour;
 
     @Builder.Default
-    private Double rating = 5.0;
+    private Double rating = 0.0;
 
     @Builder.Default
     private Integer reviewCount = 0;
