@@ -431,18 +431,6 @@ const mobileNav = rawMobileNav.filter((item) => {
   <span>Cộng Đồng</span>
   </button>
 
-  <button
-  type="button"
-  onClick={() => handleSelectSubTab("team-management")}
-  className={`flex items-center space-x-1.5 xl:space-x-2 px-3 xl:px-4 py-2 rounded-xl text-[14px] xl:text-sm font-bold transition-all ${
-  activeTab === "team-management" || activeTab === "club"
-  ? "bg-[#0369a1] text-white shadow-sm font-black"
-  : "text-slate-700 hover:bg-slate-100"
-  }`}
-  >
-  <Shield className="w-4 h-4 xl:w-[18px] xl:h-[18px] text-[#0369a1] shrink-0" />
-  <span>Câu Lạc Bộ</span>
-  </button>
  </>
  ) : !user ? (
  /* GUEST NAVBAR ITEMS — khám phá + CTA tham gia */
@@ -1652,6 +1640,7 @@ const mobileNav = rawMobileNav.filter((item) => {
               <ChevronRight className={`w-4 h-4 shrink-0 ${activeTab === "tournaments" ? "text-white/70" : "text-slate-400"}`} />
             </button>
 
+            {user?.role !== "ORGANIZER" && (
             <button
               type="button"
               onClick={() => {
@@ -1672,6 +1661,7 @@ const mobileNav = rawMobileNav.filter((item) => {
               </div>
               <ChevronRight className={`w-4 h-4 shrink-0 ${activeTab === "team-management" || activeTab === "club" ? "text-white/70" : "text-slate-400"}`} />
             </button>
+            )}
 
             {config.microUi.showNotificationBell && user && (
               <>

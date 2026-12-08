@@ -17,6 +17,7 @@ import ActivitySchedule from "@/components/ActivitySchedule";
 import TournamentOrganizerPortal from "@/components/TournamentOrganizerPortal";
 import PlayerProfileConsole from "@/components/PlayerProfileConsole";
 import OwnerProfileConsole from "@/components/OwnerProfileConsole";
+import OrganizerProfileConsole from "@/components/OrganizerProfileConsole";
 import TeamClubManagement from "@/components/TeamClubManagement";
 import StadiumOwnerOnboarding from "@/components/StadiumOwnerOnboarding";
 import MultiSportArena from "@/components/MultiSportArena";
@@ -937,8 +938,14 @@ const handleTabChange = (newTab: string, tournamentId?: number | null) => {
 
  {activeTab === "profile" && (
  currentUser ? (
- (currentUser.role === "OWNER" || currentUser.role === "ORGANIZER") ? (
- // Chủ sân & Ban tổ chức dùng trang hồ sơ quản lý riêng, không hiển thị phong độ/thể chất cầu thủ
+ currentUser.role === "ORGANIZER" ? (
+ <OrganizerProfileConsole
+ user={currentUser}
+ onOpenAuth={handleOpenAuth}
+ onNavigateTab={handleTabChange}
+ />
+ ) : currentUser.role === "OWNER" ? (
+ // Chủ sân dùng trang hồ sơ quản lý cụm sân riêng, không hiển thị phong độ/thể chất cầu thủ
  <OwnerProfileConsole
  user={currentUser}
  onOpenAuth={handleOpenAuth}
