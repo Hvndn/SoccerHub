@@ -225,25 +225,6 @@ export default function LandingHero({ onOpenAuth, onNavigateTab, onQuickSearch }
 
   return (
     <div className="w-full space-y-6">
-      {/* 1. THANH THÔNG TIN TĨNH TRANG NHÃ (KHÔNG CHẠY CHỮ GÂY RỐI MẮT) */}
-      {config.sections.showLiveStatusBar && liveItems.length > 0 && (
-        <div className="bg-slate-50/90 text-slate-800 rounded-xl px-4 py-2 border border-slate-200/90 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[13px]">
-          <div className="flex items-center gap-2 font-semibold text-slate-700 min-w-0">
-            <Radio className="w-4 h-4 text-emerald-600 shrink-0" />
-            <span className="truncate">
-              {liveItems[0]?.text || "Hệ thống đặt sân & điều hành giải đấu bóng đá phủi Đà Nẵng"}
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={() => onNavigateTab ? onNavigateTab("booking") : onOpenAuth("login", "PLAYER")}
-            className="text-[13px] font-bold text-[#0369a1] hover:underline shrink-0 text-left cursor-pointer"
-          >
-            Xem lịch ca trống hôm nay →
-          </button>
-        </div>
-      )}
-
       {/* 2. HERO BANNER NỀN TRẮNG PHẲNG TỐI GIẢN HOẶC ẢNH NỀN ADMIN */}
       {config.hero.enabled && (
       <div
@@ -386,29 +367,7 @@ export default function LandingHero({ onOpenAuth, onNavigateTab, onQuickSearch }
             )}
 
             {/* Lối tắt nhanh & cam kết */}
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-[13px]">
-              <div className="flex items-center gap-3 font-semibold text-slate-600">
-                <button
-                  type="button"
-                  onClick={() => onNavigateTab ? onNavigateTab("tournaments") : onOpenAuth("login", "PLAYER")}
-                  className="text-[#0369a1] hover:underline font-bold cursor-pointer"
-                >
-                  Đấu Trường Giải Đấu →
-                </button>
-                <span className="text-slate-300">•</span>
-                <button
-                  type="button"
-                  onClick={() => onNavigateTab ? onNavigateTab("matchmaking") : onOpenAuth("login", "PLAYER")}
-                  className="text-[#0369a1] hover:underline font-bold cursor-pointer"
-                >
-                  Chợ Kèo Phủi →
-                </button>
-              </div>
-              <div className="flex items-center gap-2 text-slate-500 font-medium">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span>Giữ ca tự động VietQR</span>
-              </div>
-            </div>
+           
           </div>
 
           {/* Cột Phải: Bản Đồ Cụm Sân Tương Tác */}
