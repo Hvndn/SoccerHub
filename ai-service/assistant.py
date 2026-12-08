@@ -292,7 +292,7 @@ def _analyze_tournament_overview(t: Dict[str, Any], bracket: Dict[str, Any], nor
                         "title": title,
                         "subtitle": "Xem chi tiết bảng Vua phá lưới",
                         "badge": "Giải đấu",
-                        "href": f"/?tab=tournaments&tournamentId={t.get('id')}",
+                        "href": f"/giai-dau?tournamentId={t.get('id')}",
                     }
                 ],
             }
@@ -336,6 +336,7 @@ def answer_turfzone_query(
     tournaments: List[Dict[str, Any]],
     matchmaking_posts: List[Dict[str, Any]],
     clubs: Optional[List[Dict[str, Any]]] = None,
+    current_user: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     raw_q = (query or "").strip()
     norm_q = _strip_accents(raw_q)
@@ -384,15 +385,65 @@ def answer_turfzone_query(
             if tn == found_team_only:
                 return _analyze_team_in_tournament(t, b, tn)
 
-    # 0b. Tra cứu thông tin Cầu thủ / Thành viên trong CLB & Giải đấu
-    is_player_query = any(k in norm_q for k in ["cau thu", "thanh vien", "nguoi choi", "thong tin cua", "ho so", "la ai"])
+    # 0b. Tra cứu thông tin Cầu thủ / Thành viên / Chủ sân / Đội trưởng / Hồ sơ cá nhân
+    is_self_query = any(k in norm_q for k in ["cua toi", "toi la ai", "ban than", "tai khoan cua toi"])
+    is_player_query = is_self_query or any(
+        k in norm_q for k in ["cau thu", "thanh vien", "nguoi choi", "thong tin cua", "ho so", "la ai", "doi truong", "chu san"]
+    )
     if is_player_query:
         clean_name = re.sub(
-            r"\b(tim kiem|tim|thong tin|ho so|cua|ve|cau thu|thanh vien|nguoi choi|la ai|o dau|giup|toi|cho)\b",
+            r"\b(tim kiem|tim|thong tin|ho so|cua|ve|cau thu|thanh vien|nguoi choi|la ai|o dau|giup|toi|cho|doi truong|chu san)\b",
             " ",
             norm_q,
         )
         clean_name = re.sub(r"\s+", " ", clean_name).strip()
+
+        profile_lines: List[str] = []
+        profile_cards: List[Dict[str, Any]] = []
+
+        # Kiểm tra tài khoản đang đăng nhập (current_user)
+        if isinstance(current_user, dict) and current_user.get("fullName"):
+            cu_name = str(current_user.get("fullName") or "").strip()
+            ncu = _strip_accents(cu_name)
+            if is_self_query or (clean_name and clean_name in ncu) or (len(ncu) >= 4 and ncu in norm_q):
+                role_vi = {
+                    "PLAYER": "Cầu thủ",
+                    "OWNER": "Chủ sân",
+                    "ORGANIZER": "Ban tổ chức",
+                    "ADMIN": "Quản trị viên",
+                }.get(str(current_user.get("role") or "").upper(), "Thành viên")
+                parts = [f"Vai trò: {role_vi}"]
+                if current_user.get("position"):
+                    parts.append(f"Vị trí: {current_user['position']}")
+                if current_user.get("level"):
+                    parts.append(f"Trình độ: {current_user['level']}")
+                if current_user.get("area"):
+                    parts.append(f"Khu vực: {current_user['area']}")
+                if current_user.get("eloRating"):
+                    parts.append(f"ELO: {current_user['eloRating']}")
+                if current_user.get("currentClub"):
+                    parts.append(f"CLB: {current_user['currentClub']}")
+                profile_lines.append(f"• {cu_name} — " + " · ".join(parts))
+                profile_cards.append({
+                    "title": cu_name,
+                    "subtitle": " · ".join(parts[:3]),
+                    "badge": role_vi,
+                    "href": "/ho-so",
+                })
+
+        # Kiểm tra chủ sân trong danh sách cụm sân
+        for p in pitches:
+            owner = str(p.get("ownerName") or "").strip()
+            no = _strip_accents(owner)
+            if owner and ((clean_name and clean_name in no) or (len(no) >= 4 and no in norm_q)):
+                p_name = str(p.get("name") or "Cụm sân")
+                profile_lines.append(f"• {owner} là Chủ sân quản lý {p_name} ({p.get('address') or p.get('location') or 'Đà Nẵng'})")
+                profile_cards.append({
+                    "title": f"{owner} · Chủ sân",
+                    "subtitle": p_name,
+                    "badge": "Chủ sân",
+                    "href": "/dat-san",
+                })
 
         club_hits: List[Dict[str, Any]] = []
         for c in clubs:
@@ -437,6 +488,20 @@ def answer_turfzone_query(
 
             for tm in (t.get("teams") or []):
                 tm_name = str(tm.get("teamName") or tm.get("name") or "")
+                cap_name = str(tm.get("captainName") or "").strip()
+                if cap_name:
+                    ncap = _strip_accents(cap_name)
+                    if (clean_name and clean_name in ncap) or (len(ncap) >= 4 and ncap in norm_q):
+                        matched_display = matched_display or f"{cap_name} (Đội trưởng)"
+                        matched_team = matched_team or tm_name
+                member_names_raw = str(tm.get("memberNames") or "").strip()
+                if member_names_raw:
+                    for raw_m in re.split(r"[,;\n]+", member_names_raw):
+                        m_clean = raw_m.strip()
+                        nmc = _strip_accents(m_clean)
+                        if m_clean and ((clean_name and clean_name in nmc) or (len(nmc) >= 4 and nmc in norm_q)):
+                            matched_display = matched_display or m_clean
+                            matched_team = matched_team or tm_name
                 for pl in (tm.get("players") or tm.get("members") or []):
                     p_name = str(pl.get("fullName") or pl.get("name") or pl if isinstance(pl, str) else "").strip()
                     np_name = _strip_accents(p_name)
@@ -468,9 +533,9 @@ def answer_turfzone_query(
                     "mvp": mvp_count,
                 })
 
-        if club_hits or tour_hits:
-            lines = []
-            cards = []
+        if profile_lines or club_hits or tour_hits:
+            lines = list(profile_lines[:3])
+            cards = list(profile_cards[:3])
             for h in club_hits[:3]:
                 extra = " · ".join([x for x in [h["role"], h["position"], h["level"]] if x])
                 lines.append(f"• {h['name']} thuộc CLB {h['club']} ({h['area']}){f' — {extra}' if extra else ''}")
@@ -589,7 +654,7 @@ def answer_turfzone_query(
                     "title": str(t.get("title") or "Giải đấu Turfzone"),
                     "subtitle": f"{fmt_vi.get(fmt, fmt)} · Lệ phí {fee_txt} · {t.get('location') or 'Đà Nẵng'}",
                     "badge": status_vi.get(st, st),
-                    "href": f"/?tab=tournaments&tournamentId={t.get('id')}",
+                    "href": f"/giai-dau?tournamentId={t.get('id')}",
                 }
             )
         return {
@@ -618,7 +683,7 @@ def answer_turfzone_query(
                 "title": f"{p.get('teamName') or 'Đội bóng'} · {p.get('pitchType') or 'Sân 7'}",
                 "subtitle": f"{p.get('area') or 'Đà Nẵng'} · {p.get('matchDate') or ''} {p.get('timeSlot') or ''}".strip(),
                 "badge": f"ELO {p.get('eloRating') or 1200}",
-                "href": "/?tab=matchmaking",
+                "href": "/cho-keo",
             }
             for p in matched
         ]
@@ -671,18 +736,92 @@ def answer_turfzone_query(
                     "title": str(p.get("name") or "Cụm sân Turfzone"),
                     "subtitle": f"{p.get('area') or p.get('address') or ''} · {price_txt} · Mở {hours}",
                     "badge": f"⭐ {float(p.get('rating') or 5.0):.1f}",
-                    "href": f"/?tab=booking&pitchId={p.get('id')}",
+                    "href": f"/dat-san?pitchId={p.get('id')}",
                 }
             )
         return {"intent": "PITCHES", "answer": prefix if cards else "Hiện chưa có dữ liệu cụm sân.", "cards": cards}
 
+    # 6. Kho tri thức CLB, Tạo giải đấu, Luật bóng đá phủi & Chính sách VietQR/Hoàn cọc
+    if any(k in norm_q for k in ["clb", "cau lac bo", "lap doi", "tao doi", "quy doi"]):
+        club_cards = [
+            {
+                "title": str(c.get("name") or "CLB Turfzone"),
+                "subtitle": f"{c.get('area') or 'Đà Nẵng'} · {(c.get('members') or []).__len__()} thành viên",
+                "badge": "CLB",
+                "href": "/cau-lac-bo",
+            }
+            for c in clubs[:4]
+        ]
+        return {
+            "intent": "CLUBS",
+            "answer": (
+                f"Hệ thống hiện có {len(clubs)} Câu Lạc Bộ đang hoạt động. "
+                "Bạn có thể vào mục Câu Lạc Bộ để tạo CLB mới, quản lý đội hình, thu chi quỹ đội, điểm danh lịch đá hoặc rủ kèo giao hữu."
+            ),
+            "cards": club_cards,
+        }
+
+    if any(k in norm_q for k in ["luat", "san 5", "san 7", "futsal", "viet vi", "the do", "the vang", "phat den"]):
+        return {
+            "intent": "RULES_FAQ",
+            "answer": (
+                "Tóm tắt luật bóng đá phủi phổ biến trên Turfzone:\n"
+                "• Sân 5 / Futsal: 5 người/đội, không việt vị, thay người không giới hạn, đá biên (sân Futsal không dùng tay ném biên mà đặt bóng trên vạch biên).\n"
+                "• Sân 7: 7 người/đội, không áp dụng luật việt vị (tùy điều lệ giải), bóng ngoài biên ném biên hoặc đá biên theo quy định giải.\n"
+                "• Thẻ phạt: 2 thẻ vàng trong 1 trận = 1 thẻ đỏ gián tiếp (rời sân); thẻ đỏ trực tiếp nghỉ ít nhất trận kế tiếp."
+            ),
+            "cards": [{"title": "Xem Điều Lệ & Giải Đấu", "subtitle": "Theo dõi luật riêng từng giải", "badge": "Giải đấu", "href": "/giai-dau"}],
+        }
+
+    if any(k in norm_q for k in ["huy", "hoan coc", "hoan tien", "khieu nai", "su co", "treo"]):
+        return {
+            "intent": "POLICY_FAQ",
+            "answer": (
+                "Chính sách giữ chỗ & hoàn cọc trên Turfzone:\n"
+                "• Đơn giữ chỗ qua VietQR được giữ trong 15 phút để chuyển khoản.\n"
+                "• Nếu cần hủy ca đã đặt, bạn vào Lịch Hoạt Động hoặc liên hệ trực tiếp Chủ sân; trường hợp có tranh chấp/khiếu nại, Ban Quản Trị sẽ kiểm tra và hỗ trợ hoàn cọc theo quy định cụm sân."
+            ),
+            "cards": [{"title": "Quản lý lịch đặt sân", "subtitle": "Xem ca đã đặt & trạng thái cọc", "badge": "Đặt sân", "href": "/dat-san"}],
+        }
+
+    if any(k in norm_q for k in ["sos", "muon chan", "thieu nguoi", "kiem nguoi"]):
+        return {
+            "intent": "SOS_FAQ",
+            "answer": (
+                "Tính năng SOS Mượn Chân trên Chợ Kèo giúp đội đang thiếu người tìm ngay cầu thủ đá thế giờ chót! "
+                "Bạn vào tab Chợ Kèo -> bấm Đăng Kèo / Tin SOS, chọn vị trí cần tuyển (GK, DF, MF, FW) và giờ đá để anh em nhận chân ngay."
+            ),
+            "cards": [{"title": "Mở Chợ Kèo & Tin SOS", "subtitle": "Đăng tin tìm đối hoặc mượn chân", "badge": "Chợ kèo", "href": "/cho-keo"}],
+        }
+
+    # 7. Khớp trực tiếp tên cụm sân nếu người dùng gõ tên ngắn gọn (vd: "Tuyên Sơn", "Đại Nẵng")
+    for p in pitches:
+        p_name = str(p.get("name") or "")
+        np_name = _strip_accents(p_name)
+        if np_name and any(w in np_name for w in norm_q.split() if len(w) >= 4):
+            price = int(p.get("avgPricePerHour") or 0)
+            price_txt = f"{price:,}đ/h".replace(",", ".")
+            hours = f"{p.get('openTime') or '14:00'}–{p.get('closeTime') or '22:30'}"
+            return {
+                "intent": "PITCH_DETAIL",
+                "answer": f"Thông tin {p_name}: Địa chỉ {p.get('address') or p.get('area') or 'Đà Nẵng'}, giá tham khảo {price_txt}, giờ mở cửa {hours}, liên hệ {p.get('phone') or 'qua hệ thống'}.",
+                "cards": [{
+                    "title": p_name,
+                    "subtitle": f"{p.get('area') or p.get('address') or ''} · {price_txt}",
+                    "badge": f"⭐ {float(p.get('rating') or 5.0):.1f}",
+                    "href": f"/dat-san?pitchId={p.get('id')}",
+                }],
+            }
+
     return {
         "intent": "GENERAL",
         "answer": (
-            "Mình chưa rõ ý bạn lắm. Bạn thử hỏi cụ thể hơn nhé, ví dụ:\n"
-            "• \"Tìm sân 7 ở Hải Châu dưới 300k\"\n"
+            f"Hệ thống Turfzone hiện có {len(pitches)} cụm sân, {len(tournaments)} giải đấu, {len(matchmaking_posts)} kèo giao hữu và {len(clubs)} CLB. "
+            "Bạn thử hỏi cụ thể hơn nhé, ví dụ:\n"
+            "• \"Tìm sân 7 ở Hải Châu giá rẻ\"\n"
+            "• \"Tìm thông tin của [Tên cầu thủ / chủ sân]\"\n"
             "• \"Giải nào đang mở đăng ký?\"\n"
-            "• \"Tìm kèo giao hữu sân 7\""
+            "• \"Luật bóng đá sân 7 / Cách đặt cọc VietQR\""
         ),
         "cards": [],
     }

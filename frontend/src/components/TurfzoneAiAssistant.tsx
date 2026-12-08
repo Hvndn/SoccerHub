@@ -6,6 +6,17 @@ import { Send, X, MessageCircle, ArrowUpRight, Bot, RotateCcw, Sparkles, Chevron
 import { queryAiAssistant, type AiAssistantCard } from "@/lib/aiService";
 import { apiRequest } from "@/lib/api";
 import { useSiteConfig } from "@/components/SiteConfigContext";
+import { useAuth } from "@/context/AuthContext";
+
+function stripVn(str: string): string {
+  return String(str || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "D")
+    .toLowerCase()
+    .trim();
+}
 
 interface ChatMessage {
   id: string;
@@ -55,6 +66,7 @@ const WELCOME_MESSAGE: ChatMessage = {
 
 export default function TurfzoneAiAssistant() {
   const router = useRouter();
+  const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -182,6 +194,7 @@ export default function TurfzoneAiAssistant() {
         tournaments: contextRef.current.tournaments,
         matchmaking_posts: contextRef.current.posts,
         clubs: contextRef.current.clubs,
+        current_user: user || undefined,
       });
 
       const elapsed = Date.now() - startedAt;
@@ -202,48 +215,166 @@ export default function TurfzoneAiAssistant() {
         ]);
         revealMessageSmoothly(replyId, res.answer);
       } else {
-        const qLower = q.toLowerCase();
-        const { pitches, tournaments, posts } = contextRef.current;
-        const matchedPitches = pitches.filter(
-          (p: any) =>
-            String(p.name || "").toLowerCase().includes(qLower) ||
-            String(p.address || p.location || "").toLowerCase().includes(qLower)
+        const qNorm = stripVn(q);
+        const { pitches, tournaments, posts, clubs } = contextRef.current;
+
+        const isSelfQuery = ["cua toi", "toi la ai", "ho so cua toi", "tai khoan cua toi"].some((k) =>
+          qNorm.includes(k)
         );
-        const matchedTours = tournaments.filter((t: any) =>
-          String(t.title || "").toLowerCase().includes(qLower)
-        );
+        const isPersonQuery =
+          isSelfQuery ||
+          ["thong tin", "cau thu", "thanh vien", "ho so", "la ai", "doi truong", "chu san"].some((k) =>
+            qNorm.includes(k)
+          );
 
         let fallbackText = "";
-        if (qLower.includes("vietqr") || qLower.includes("cọc") || qLower.includes("thanh toán")) {
+        let fallbackCards: AiAssistantCard[] = [];
+
+        if (isPersonQuery) {
+          const cleanName = qNorm
+            .replace(/\b(tim kiem|tim|thong tin|ho so|cua|ve|cau thu|thanh vien|nguoi choi|la ai|o dau|giup|toi|cho|doi truong|chu san)\b/g, " ")
+            .replace(/\s+/g, " ")
+            .trim();
+          const hits: string[] = [];
+
+          if (user?.fullName) {
+            const nu = stripVn(user.fullName);
+            if (isSelfQuery || (cleanName && nu.includes(cleanName)) || (nu.length >= 4 && qNorm.includes(nu))) {
+              const roleLabel =
+                user.role === "OWNER"
+                  ? "Chủ sân"
+                  : user.role === "ORGANIZER"
+                    ? "Ban tổ chức"
+                    : user.role === "ADMIN"
+                      ? "Quản trị viên"
+                      : "Cầu thủ";
+              const info = [
+                `Vai trò: ${roleLabel}`,
+                user.position ? `Vị trí: ${user.position}` : "",
+                user.level ? `Trình độ: ${user.level}` : "",
+                user.area ? `Khu vực: ${user.area}` : "",
+                user.eloRating ? `ELO: ${user.eloRating}` : "",
+                user.currentClub ? `CLB: ${user.currentClub}` : "",
+              ]
+                .filter(Boolean)
+                .join(" · ");
+              hits.push(`• ${user.fullName} — ${info}`);
+              fallbackCards.push({
+                title: user.fullName,
+                subtitle: info,
+                badge: roleLabel,
+                href: "/ho-so",
+              });
+            }
+          }
+
+          for (const p of pitches) {
+            const owner = String(p.ownerName || "").trim();
+            const no = stripVn(owner);
+            if (owner && ((cleanName && no.includes(cleanName)) || (no.length >= 4 && qNorm.includes(no)))) {
+              hits.push(`• ${owner} là Chủ sân quản lý ${p.name} (${p.address || p.area || "Đà Nẵng"})`);
+              fallbackCards.push({
+                title: `${owner} · Chủ sân`,
+                subtitle: String(p.name || "Cụm sân"),
+                badge: "Chủ sân",
+                href: `/dat-san?pitchId=${p.id}`,
+              });
+            }
+          }
+
+          for (const c of clubs) {
+            for (const mb of c.members || []) {
+              const mName = String(mb?.fullName || mb?.name || "").trim();
+              const nm = stripVn(mName);
+              if (mName && ((cleanName && nm.includes(cleanName)) || (nm.length >= 4 && qNorm.includes(nm)))) {
+                hits.push(`• ${mName} thuộc CLB ${c.name} (${c.area || "Đà Nẵng"})`);
+              }
+            }
+          }
+
+          for (const t of tournaments) {
+            for (const tm of t.teams || []) {
+              const cap = String(tm?.captainName || "").trim();
+              const ncap = stripVn(cap);
+              if (cap && ((cleanName && ncap.includes(cleanName)) || (ncap.length >= 4 && qNorm.includes(ncap)))) {
+                hits.push(`• ${cap} là đội trưởng đội ${tm.teamName} tại giải ${t.title}`);
+              }
+            }
+          }
+
           fallbackText =
-            "Để đặt cọc VietQR: Bạn chọn cụm sân tại mục Đặt Sân → chọn ngày & ca trống → bấm Đặt Ca & Thanh Toán → quét mã VietQR bằng app ngân hàng. Hệ thống sẽ giữ chỗ tức thì sau khi xác nhận giao dịch.";
-        } else if (qLower.includes("giải") || matchedTours.length > 0) {
+            hits.length > 0
+              ? `Thông tin tìm thấy:\n${hits.slice(0, 4).join("\n")}`
+              : `Hiện chưa tìm thấy hồ sơ công khai khớp "${q}" trong dữ liệu CLB, giải đấu hay chủ sân trên hệ thống.`;
+        } else if (qNorm.includes("vietqr") || qNorm.includes("dat coc") || qNorm.includes("thanh toan")) {
+          fallbackText =
+            "Để đặt cọc VietQR: Bạn chọn cụm sân tại mục Đặt Sân → chọn ngày & ca trống → bấm Đặt Ca & Thanh Toán → quét mã VietQR bằng app ngân hàng. Hệ thống sẽ giữ chỗ tức thì trong 15 phút.";
+        } else if (qNorm.includes("luat") || qNorm.includes("futsal") || qNorm.includes("the do") || qNorm.includes("the vang")) {
+          fallbackText =
+            "Tóm tắt luật bóng đá phủi Turfzone: Sân 5/Futsal (5 người, không việt vị, thay người không giới hạn, đá biên); Sân 7 (7 người, ném/đá biên theo điều lệ giải); 2 thẻ vàng = 1 thẻ đỏ gián tiếp.";
+        } else if (qNorm.includes("clb") || qNorm.includes("cau lac bo")) {
+          fallbackText =
+            `Hệ thống hiện có ${clubs.length} Câu Lạc Bộ đang hoạt động. Bạn có thể vào mục Câu Lạc Bộ để tạo đội, quản lý quỹ đội và rủ kèo giao hữu.`;
+          fallbackCards = clubs.slice(0, 3).map((c: any) => ({
+            title: String(c.name || "CLB Turfzone"),
+            subtitle: `${c.area || "Đà Nẵng"} · ${(c.members || []).length} thành viên`,
+            badge: "CLB",
+            href: "/cau-lac-bo",
+          }));
+        } else if (qNorm.includes("giai") || tournaments.some((t: any) => qNorm.includes(stripVn(t.title || "")))) {
+          const matchedTours = tournaments.filter((t: any) =>
+            stripVn(t.title || "").includes(qNorm) || qNorm.includes(stripVn(t.title || ""))
+          );
           const list = (matchedTours.length > 0 ? matchedTours : tournaments).slice(0, 3);
           fallbackText =
             list.length > 0
-              ? `Hiện hệ thống đang có ${tournaments.length} giải đấu. Nổi bật: ${list
+              ? `Hiện hệ thống có ${tournaments.length} giải đấu. Nổi bật: ${list
                   .map((t: any) => `${t.title} (${t.status === "OPEN" ? "Đang mở đăng ký" : t.status || "Đang diễn ra"})`)
-                  .join("; ")}. Bạn có thể mở tab Giải Đấu để xem chi tiết.`
-              : "Hiện chưa có giải đấu phù hợp. Bạn có thể kiểm tra trực tiếp tại tab Giải Đấu.";
-        } else if (qLower.includes("kèo") || qLower.includes("đối") || qLower.includes("giao hữu")) {
+                  .join("; ")}.`
+              : "Hiện chưa có giải đấu phù hợp. Bạn có thể kiểm tra trực tiếp tại mục Giải Đấu.";
+          fallbackCards = list.map((t: any) => ({
+            title: String(t.title || "Giải đấu"),
+            subtitle: String(t.location || "Đà Nẵng"),
+            badge: t.status === "OPEN" ? "Đang mở" : "Giải đấu",
+            href: `/giai-dau?tournamentId=${t.id}`,
+          }));
+        } else if (qNorm.includes("keo") || qNorm.includes("doi thu") || qNorm.includes("giao huu") || qNorm.includes("sos")) {
           fallbackText =
             posts.length > 0
               ? `Trên Chợ Kèo hiện có ${posts.length} kèo giao hữu đang mở (ví dụ: ${posts
                   .slice(0, 2)
                   .map((m: any) => `${m.teamName || "Đội bóng"} tại ${m.pitchName || "Đà Nẵng"}`)
-                  .join(", ")}). Bạn mở tab Chợ Kèo để nhận kèo ngay nhé.`
-              : "Hiện Chợ Kèo chưa có tin phù hợp, bạn có thể vào tab Chợ Kèo để tự đăng tin tìm đối.";
-        } else if (matchedPitches.length > 0 || qLower.includes("sân") || qLower.includes("hải châu") || qLower.includes("đà nẵng")) {
-          const list = (matchedPitches.length > 0 ? matchedPitches : pitches).slice(0, 3);
-          fallbackText =
-            list.length > 0
-              ? `Gợi ý cho bạn ${list.length} cụm sân phù hợp: ${list
-                  .map((p: any) => `${p.name} (${p.address || p.location || "Đà Nẵng"})`)
-                  .join("; ")}. Bạn có thể bấm vào tab Đặt Sân để xem lịch trống theo giờ.`
-              : "Bạn có thể dùng bộ lọc ở trang Đặt Sân để tìm nhanh theo quận, loại sân và khung giờ trống.";
+                  .join(", ")}).`
+              : "Hiện Chợ Kèo chưa có tin mới, bạn có thể vào mục Chợ Kèo để tự đăng tin tìm đối hoặc SOS mượn chân.";
         } else {
-          fallbackText =
-            `Chào bạn! Hệ thống hiện có ${pitches.length} cụm sân, ${tournaments.length} giải đấu và ${posts.length} kèo giao hữu đang mở. Bạn muốn mình tra cứu về sân bóng, giải đấu, kèo giao hữu hay hướng dẫn đặt cọc VietQR?`;
+          const matchedPitches = pitches.filter(
+            (p: any) =>
+              stripVn(p.name || "").includes(qNorm) ||
+              stripVn(p.address || p.location || "").includes(qNorm) ||
+              qNorm.split(/\s+/).some((w) => w.length >= 4 && stripVn(p.name || "").includes(w))
+          );
+          if (matchedPitches.length > 0 || qNorm.includes("san") || qNorm.includes("hai chau") || qNorm.includes("da nang") || qNorm.includes("re")) {
+            const pool = matchedPitches.length > 0 ? matchedPitches : pitches;
+            const sorted = qNorm.includes("re")
+              ? [...pool].sort((a: any, b: any) => Number(a.avgPricePerHour || 0) - Number(b.avgPricePerHour || 0))
+              : pool;
+            const list = sorted.slice(0, 3);
+            fallbackText =
+              list.length > 0
+                ? `Gợi ý ${list.length} cụm sân phù hợp: ${list
+                    .map((p: any) => `${p.name} (${p.address || p.location || "Đà Nẵng"})`)
+                    .join("; ")}.`
+                : "Bạn có thể dùng bộ lọc ở trang Đặt Sân để tìm nhanh theo quận, loại sân và khung giờ trống.";
+            fallbackCards = list.map((p: any) => ({
+              title: String(p.name || "Cụm sân"),
+              subtitle: String(p.address || p.location || "Đà Nẵng"),
+              badge: "Đặt sân",
+              href: `/dat-san?pitchId=${p.id}`,
+            }));
+          } else {
+            fallbackText =
+              `Hệ thống Turfzone hiện có ${pitches.length} cụm sân, ${tournaments.length} giải đấu, ${posts.length} kèo giao hữu và ${clubs.length} CLB. Bạn muốn mình tra cứu tên cầu thủ/chủ sân, tìm sân giá rẻ, xem giải đấu hay hỏi luật bóng đá?`;
+          }
         }
 
         setMessages((prev) => [
@@ -252,6 +383,7 @@ export default function TurfzoneAiAssistant() {
             id: replyId,
             role: "assistant",
             text: fallbackText,
+            cards: fallbackCards,
           },
         ]);
         revealMessageSmoothly(replyId, fallbackText);

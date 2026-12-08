@@ -186,6 +186,7 @@ export async function queryAiAssistant(payload: {
   tournaments: any[];
   matchmaking_posts: any[];
   clubs?: any[];
+  current_user?: Record<string, any>;
 }): Promise<AiAssistantResult | null> {
   return postAi<AiAssistantResult>("/assistant-query", payload);
 }
