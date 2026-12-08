@@ -7,6 +7,9 @@ import { Check, ChevronDown } from "lucide-react";
 export interface CustomSelectOption {
   value: string;
   label: string;
+  description?: string;
+  badge?: string;
+  dotColor?: string;
   disabled?: boolean;
   group?: string;
 }
@@ -56,6 +59,9 @@ function collectOptions(children: React.ReactNode, groupLabel?: string): CustomS
       result.push({
         value: rawVal,
         label: label || rawVal,
+        description: child.props["data-description"] ? String(child.props["data-description"]) : undefined,
+        badge: child.props["data-badge"] ? String(child.props["data-badge"]) : undefined,
+        dotColor: child.props["data-dot"] ? String(child.props["data-dot"]) : undefined,
         disabled: Boolean(child.props.disabled),
         group: groupLabel,
       });
@@ -106,22 +112,30 @@ export default function CustomSelect({
     top: number;
     left: number;
     width: number;
+    maxWidth: number;
     placeAbove: boolean;
-  }>({ top: 0, left: 0, width: 200, placeAbove: false });
+  }>({ top: 0, left: 0, width: 200, maxWidth: 360, placeAbove: false });
+
+  const hasRichOptions = parsedOptions.some(
+    (o) => Boolean(o.description) || Boolean(o.badge) || o.label.length > 22
+  );
 
   const updatePosition = () => {
     const el = triggerRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
     const spaceBelow = window.innerHeight - rect.bottom;
-    const menuMaxH = 260;
+    const menuMaxH = 290;
     const placeAbove = spaceBelow < menuMaxH && rect.top > spaceBelow;
-    const minWidth = Math.max(rect.width, 180);
-    const maxLeft = Math.max(8, window.innerWidth - minWidth - 8);
+    const minWidth = Math.max(rect.width, hasRichOptions ? 265 : 180);
+    const maxWidth = Math.min(360, window.innerWidth - 16);
+    const estWidth = Math.min(minWidth, maxWidth);
+    const maxLeft = Math.max(8, window.innerWidth - estWidth - 8);
     setCoords({
       top: placeAbove ? rect.top - 6 : rect.bottom + 6,
       left: Math.min(Math.max(8, rect.left), maxLeft),
       width: minWidth,
+      maxWidth,
       placeAbove,
     });
   };
@@ -224,7 +238,9 @@ export default function CustomSelect({
               position: "fixed",
               top: coords.top,
               left: coords.left,
-              width: coords.width,
+              minWidth: coords.width,
+              maxWidth: coords.maxWidth,
+              width: hasRichOptions ? "max-content" : coords.width,
               transform: coords.placeAbove
                 ? visible
                   ? "translate3d(0, -100%, 0) scale(1)"
@@ -237,7 +253,7 @@ export default function CustomSelect({
               transition:
                 "opacity 340ms cubic-bezier(0.22, 1, 0.36, 1), transform 340ms cubic-bezier(0.22, 1, 0.36, 1)",
             }}
-            className="z-[9999] max-h-[260px] overflow-y-auto rounded-2xl bg-white border border-slate-200/95 shadow-2xl p-1.5 space-y-0.5"
+            className="z-[9999] max-h-[290px] overflow-y-auto rounded-2xl bg-white border border-slate-200/95 shadow-2xl p-1.5 space-y-0.5"
           >
             {parsedOptions.length === 0 ? (
               <div className="px-3 py-2 text-[13px] text-slate-400">Không có lựa chọn</div>
@@ -252,16 +268,43 @@ export default function CustomSelect({
                     aria-selected={isSelected}
                     disabled={opt.disabled}
                     onClick={() => handleSelect(opt)}
-                    className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-[13px] text-left transition-colors duration-150 cursor-pointer ${
+                    className={`w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-[13px] text-left transition-colors duration-150 cursor-pointer ${
                       opt.disabled
                         ? "text-slate-300 cursor-not-allowed"
                         : isSelected
-                          ? "bg-sky-50 text-[#0369a1] font-bold"
-                          : "text-slate-700 font-medium hover:bg-slate-100/90 hover:text-slate-900"
+                          ? "bg-sky-50 text-[#0369a1]"
+                          : "text-slate-700 hover:bg-slate-100/90 hover:text-slate-900"
                     }`}
                   >
-                    <span className="truncate">{opt.label}</span>
-                    {isSelected && <Check className="w-4 h-4 shrink-0 text-[#0369a1]" />}
+                    <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                      {opt.dotColor && (
+                        <span className={`w-2 h-2 rounded-full shrink-0 mt-1.5 ${opt.dotColor}`} />
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <span className={`block leading-snug ${isSelected ? "font-bold" : "font-semibold"}`}>
+                          {opt.label}
+                        </span>
+                        {opt.description && (
+                          <span className={`block text-[13px] leading-snug mt-0.5 ${isSelected ? "text-sky-700/80" : "text-slate-500"}`}>
+                            {opt.description}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {opt.badge && (
+                        <span
+                          className={`px-2 py-0.5 rounded-md text-[13px] font-semibold ${
+                            isSelected
+                              ? "bg-sky-100 text-[#0369a1]"
+                              : "bg-slate-100 text-slate-600"
+                          }`}
+                        >
+                          {opt.badge}
+                        </span>
+                      )}
+                      {isSelected && <Check className="w-4 h-4 shrink-0 text-[#0369a1]" />}
+                    </div>
                   </button>
                 );
               })
