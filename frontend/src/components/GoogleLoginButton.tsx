@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { LogIn, Loader2 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
-import { setAuthToken } from "@/lib/api";
+import { setAuthToken, API_BASE_URL } from "@/lib/api";
 import { markPlayerSetupPending } from "@/components/PlayerSetup";
 
 /**
@@ -59,8 +59,7 @@ export default function GoogleLoginButton({
             setError(null);
             try {
               const r = await fetch(
-                (process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8080") +
-                  "/api/v1/auth/google",
+                `${API_BASE_URL}/api/v1/auth/google`,
                 {
                   method: "POST",
                   headers: { "Content-Type": "application/json" },
