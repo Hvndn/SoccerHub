@@ -2344,7 +2344,7 @@ const [addCount, setAddCount] = useState("4");
                           ? "bg-emerald-100 text-emerald-800 border border-emerald-300"
                           : "bg-sky-100 text-[#0369a1] border border-sky-300"
                       }`}>
-                        {((selected?.teams ?? []).length >= (teamCap || 16)) ? "Đã đủ đội" : "Đang mở đăng ký"}
+                        {selected.status === "COMPLETED" ? "Đã kết thúc" : selected.status === "ONGOING" ? "Đang diễn ra" : ((selected?.teams ?? []).length >= (teamCap || 16)) ? "Đã đủ đội" : "Đang mở đăng ký"}
                       </span>
                     </div>
                     <h3 className="text-xl font-black text-slate-900">
@@ -2363,7 +2363,7 @@ const [addCount, setAddCount] = useState("4");
                     type="button"
                     onClick={() => {
                       if (typeof window !== "undefined") {
-                        navigator.clipboard.writeText(window.location.origin + "/tournaments?id=" + selected.id);
+                        navigator.clipboard.writeText(`${window.location.origin}/giai-dau?tournamentId=${selected.id}`);
                         triggerToast("✅ Đã sao chép liên kết chia sẻ giải đấu!");
                       }
                     }}
@@ -2400,7 +2400,7 @@ const [addCount, setAddCount] = useState("4");
 
                 <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
                   <span className="text-[13px] text-slate-500 font-medium">Cụm Sân Đăng Cai</span>
-                  <p className="text-lg font-bold text-slate-900 truncate">
+                  <p className="text-[15px] leading-snug font-bold text-slate-900 line-clamp-2">
                     {selected.pitchName || selected.location || "Đà Nẵng"}
                   </p>
                 </div>
@@ -2427,6 +2427,81 @@ const [addCount, setAddCount] = useState("4");
                   <span className="text-[13px] font-bold text-slate-900 font-mono">
                     {formatDate(selected.endDate)}
                   </span>
+                </div>
+              </div>
+
+              {/* Cơ Cấu Giải Thưởng & Điều Lệ Thi Đấu */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div className="p-4 sm:p-5 rounded-2xl bg-slate-50/80 border border-slate-200 space-y-3">
+                  <h4 className="text-[14px] font-black text-slate-900 flex items-center gap-2">
+                    <Trophy className="w-4 h-4 text-[#0369a1]" />
+                    <span>Cơ Cấu Giải Thưởng</span>
+                  </h4>
+                  {(() => {
+                    const totalPrize = Number(selected.prizePool ?? 0);
+                    if (totalPrize <= 0) {
+                      return (
+                        <p className="text-[13px] text-slate-600 leading-relaxed">
+                          Giải đấu giao hữu phong trào — vinh danh nhà vô địch, vua phá lưới và cầu thủ xuất sắc nhất trên bảng vàng Turfzone.
+                        </p>
+                      );
+                    }
+                    const firstPrize = Math.round(totalPrize * 0.6);
+                    const secondPrize = Math.round(totalPrize * 0.25);
+                    const thirdAndSidePrize = Math.max(0, totalPrize - firstPrize - secondPrize);
+                    return (
+                      <div className="space-y-2 text-[13px]">
+                        <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-white border border-amber-200">
+                          <span className="font-bold text-slate-800">Hạng Nhất (Vô địch)</span>
+                          <span className="font-mono font-black text-amber-700">{formatMoney(firstPrize)} + Cúp &amp; HCV</span>
+                        </div>
+                        <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-white border border-slate-200">
+                          <span className="font-bold text-slate-800">Hạng Nhì (Á quân)</span>
+                          <span className="font-mono font-bold text-slate-800">{formatMoney(secondPrize)} + HCB</span>
+                        </div>
+                        <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-white border border-slate-200">
+                          <span className="font-bold text-slate-800">Hạng Ba &amp; Giải phụ (VPL, MVP)</span>
+                          <span className="font-mono font-bold text-[#0369a1]">{formatMoney(thirdAndSidePrize)}</span>
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </div>
+
+                <div className="p-4 sm:p-5 rounded-2xl bg-slate-50/80 border border-slate-200 space-y-3">
+                  <h4 className="text-[14px] font-black text-slate-900 flex items-center gap-2">
+                    <FileText className="w-4 h-4 text-[#0369a1]" />
+                    <span>Điều Lệ Thi Đấu Cốt Lõi</span>
+                  </h4>
+                  <ul className="space-y-2 text-[13px] text-slate-700 leading-relaxed">
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                      <span>
+                        <strong>Quân số &amp; mặt sân:</strong> {sportLabel(selected.sportType)} (
+                        {selected.sportType === "SAN_5" || selected.sportType === "FUTSAL"
+                          ? "5 người/đội, không áp dụng luật việt vị"
+                          : selected.sportType === "SAN_11"
+                          ? "11 người/đội theo luật FIFA chuẩn"
+                          : "7 người/đội, không áp dụng luật việt vị"}
+                        ).
+                      </span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                      <span>
+                        <strong>Thể thức ({formatLabel(selected.format)}):</strong>{" "}
+                        {selected.format === "KNOCKOUT"
+                          ? "Đấu loại trực tiếp; nếu hòa sau 2 hiệp chính sẽ phân định bằng loạt sút luân lưu."
+                          : "Tính điểm vòng tròn (Thắng 3đ, Hòa 1đ, Thua 0đ); xét lần lượt Điểm → Hiệu số → Đối đầu."}
+                      </span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                      <span>
+                        <strong>Kỷ luật &amp; thay người:</strong> Có mặt trước giờ thi đấu 15 phút; 2 thẻ vàng trong trận = 1 thẻ đỏ gián tiếp; thay người theo danh sách đăng ký.
+                      </span>
+                    </li>
+                  </ul>
                 </div>
               </div>
 
@@ -2477,7 +2552,7 @@ const [addCount, setAddCount] = useState("4");
                             ? "Thử nghiệm"
                             : team.registrationStatus === "APPROVED" || Boolean((team as any).paid)
                             ? "Đã duyệt"
-                            : "Chờ phí"}
+                            : (selected.status === "COMPLETED" || selected.status === "ONGOING") ? "Đã tham dự" : "Chờ phí"}
                         </span>
                       </div>
                     ))}
