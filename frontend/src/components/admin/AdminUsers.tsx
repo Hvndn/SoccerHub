@@ -201,9 +201,9 @@ export default function AdminUsers({ notify }: { notify: (type: "ok" | "err", te
  sortable: true,
  sortValue: (r) => r.fullName ?? "",
  render: (r) => (
- <div>
- <p className="font-bold text-slate-900 ">{r.fullName}</p>
- <p className="text-[14px] font-mono text-slate-500 truncate max-w-[220px]">{r.email}</p>
+ <div className="min-w-0 max-w-[165px] xl:max-w-[215px]">
+ <p className="font-bold text-slate-900 truncate">{r.fullName}</p>
+ <p className="text-[13px] font-mono text-slate-500 truncate">{r.email}</p>
  </div>
  ),
  },
@@ -211,6 +211,7 @@ export default function AdminUsers({ notify }: { notify: (type: "ok" | "err", te
  key: "role",
  header: "Vai trò",
  sortable: true,
+ className: "whitespace-nowrap",
  sortValue: (r) => r.role ?? "",
  render: (r) => (
  <StatusBadge tone={ROLE_TONE[r.role ?? ""] ?? "slate"}>
@@ -222,6 +223,7 @@ export default function AdminUsers({ notify }: { notify: (type: "ok" | "err", te
  key: "level",
  header: "Trình độ",
  sortable: true,
+ className: "hidden 2xl:table-cell whitespace-nowrap",
  sortValue: (r) => r.level ?? "",
  render: (r) => <span className="font-bold text-slate-700 ">{r.level || "—"}</span>,
  },
@@ -231,7 +233,7 @@ export default function AdminUsers({ notify }: { notify: (type: "ok" | "err", te
  sortable: true,
  sortValue: (r) => (r.enabled ? 1 : 0),
  render: (r) => (
-  <div className="flex flex-col gap-1 items-start">
+  <div className="flex flex-col gap-1 items-start whitespace-nowrap">
    {r.enabled ? (
     <StatusBadge tone="green">Đang hoạt động</StatusBadge>
    ) : (
@@ -239,16 +241,16 @@ export default function AdminUsers({ notify }: { notify: (type: "ok" | "err", te
    )}
    {r.role === "OWNER" && (
     r.approvalStatus === "PENDING_APPROVAL" ? (
-     <span className="px-1.5 py-0.5 rounded text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-      ⏳ Chờ duyệt sân
+     <span className="px-2 py-0.5 rounded text-[13px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+      Chờ duyệt sân
      </span>
     ) : r.approvalStatus === "REJECTED" ? (
-     <span className="px-1.5 py-0.5 rounded text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
-      ✕ Từ chối sân
+     <span className="px-2 py-0.5 rounded text-[13px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+      Từ chối sân
      </span>
     ) : (
-     <span className="px-1.5 py-0.5 rounded text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-      ✓ Đã duyệt sân
+     <span className="px-2 py-0.5 rounded text-[13px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+      Đã duyệt sân
      </span>
     )
    )}
@@ -260,14 +262,14 @@ export default function AdminUsers({ notify }: { notify: (type: "ok" | "err", te
  header: "Thao tác",
  className: "whitespace-nowrap",
  render: (r) => (
-  <div className="flex items-center gap-1.5">
+  <div className="flex items-center gap-1">
   {r.role === "OWNER" && r.approvalStatus === "PENDING_APPROVAL" && (
    <button
      type="button"
      title="Phê duyệt nhanh chủ sân"
      disabled={busyId === r.id}
      onClick={() => handleApproveOwner(r.id, "APPROVED")}
-     className="px-2 py-1 rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-all text-xs font-bold shrink-0 cursor-pointer"
+     className="px-2 py-1 rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-all text-[13px] font-bold shrink-0 cursor-pointer"
    >
      Duyệt
    </button>
@@ -277,7 +279,7 @@ export default function AdminUsers({ notify }: { notify: (type: "ok" | "err", te
   title="Xem chi tiết tài khoản"
   aria-label={`Xem chi tiết ${r.fullName}`}
   onClick={() => openDetail(r)}
-  className="p-1.5 rounded-lg border border-slate-200 text-[#0369a1] hover:bg-sky-50 transition-all"
+  className="p-1.5 rounded-lg border border-slate-200 text-[#0369a1] hover:bg-sky-50 transition-all shrink-0"
   >
   <Eye className="w-3.5 h-3.5" />
   </button>
@@ -286,7 +288,7 @@ export default function AdminUsers({ notify }: { notify: (type: "ok" | "err", te
   title={r.enabled ? "Khóa tài khoản" : "Mở khóa tài khoản"}
  disabled={busyId === r.id}
  onClick={() => setConfirm({ kind: "status", user: r })}
- className={`p-1.5 rounded-lg border transition-all disabled:opacity-50 ${
+ className={`p-1.5 rounded-lg border transition-all disabled:opacity-50 shrink-0 ${
  r.enabled
  ? "border-rose-200 text-rose-600 hover:bg-rose-50 "
  : "border-sky-200 text-sky-700 hover:bg-sky-50 "
@@ -294,7 +296,7 @@ export default function AdminUsers({ notify }: { notify: (type: "ok" | "err", te
  >
  {r.enabled ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
  </button>
- <div className="relative">
+ <div className="relative shrink-0">
  <CustomSelect
  aria-label={`Đổi vai trò của ${r.fullName}`}
  value={r.role ?? ""}
@@ -304,7 +306,7 @@ export default function AdminUsers({ notify }: { notify: (type: "ok" | "err", te
  setConfirm({ kind: "role", user: r, role: e.target.value });
  }
  }}
- className="pl-2 pr-6 py-1.5 rounded-lg border border-slate-200 bg-white text-[14px] font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#0369a1] disabled:opacity-50 cursor-pointer"
+ className="pl-2 pr-6 py-1 rounded-lg border border-slate-200 bg-white text-[13px] font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#0369a1] disabled:opacity-50 cursor-pointer"
  >
  {ALL_ROLES.map((role) => (
  <option key={role} value={role}>
