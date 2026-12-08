@@ -154,7 +154,7 @@ const NAV_GROUPS: NavGroup[] = [
 ];
 
 const SECTION_TITLE: Record<Section, string> = {
-  overview: "Tổng quan chỉ số sinh mệnh hệ thống",
+  overview: "Tổng quan hệ thống",
   users: "Quản lý người dùng, phân quyền RBAC & duyệt chủ sân",
   tournaments: "Giám sát giải đấu & sơ đồ phân nhánh cúp",
   pitches: "Danh mục cụm sân đối tác & xác thực GPS",
@@ -255,7 +255,7 @@ function AdminConsole() {
           ========================================================================= */}
       <aside
         aria-label="Thanh điều hướng Quản Trị"
-        className="hidden lg:flex w-68 xl:w-72 shrink-0 bg-[#0f172a] text-slate-100 border-r border-slate-800 min-h-screen sticky top-0 h-screen flex-col justify-between z-30 shadow-lg"
+        className="hidden lg:flex fixed inset-y-0 left-0 w-68 xl:w-72 bg-[#0f172a] text-slate-100 border-r border-slate-800 h-screen flex-col justify-between z-30 shadow-lg"
       >
         {/* Top Header: Logo & Danh tính hệ thống */}
         <div className="p-4 border-b border-slate-800">
@@ -441,7 +441,7 @@ function AdminConsole() {
       {/* =========================================================================
           3. MAIN CONTENT AREA: TẬN DỤNG TOÀN BỘ PHẦN MÀN HÌNH CÒN LẠI (EDGE-TO-EDGE)
           ========================================================================= */}
-      <div className="flex-1 min-w-0 flex flex-col min-h-screen bg-slate-50">
+      <div className="flex-1 min-w-0 flex flex-col min-h-screen bg-slate-50 lg:pl-68 xl:pl-72">
         {/* Top Header Bar trên Desktop - Tối giản thanh lịch */}
         <header className="hidden lg:flex sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur-md px-6 xl:px-8 py-3.5 items-center justify-between gap-4 shadow-2xs">
           {/* Breadcrumbs */}
