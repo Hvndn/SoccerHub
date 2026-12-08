@@ -34,6 +34,7 @@ import CommunityChat from "./CommunityChat";
 import { MessageSquare } from "lucide-react";
 import CustomSelect from "@/components/CustomSelect";
 import { getMyBookingsApi, getAllPitchesApi, type BookingSearchResult } from "@/lib/pitchService";
+import { fetchMyClubs, createClub, type Club as BackendClub } from "@/lib/clubService";
 
 interface TeamClubManagementProps {
   user?: any;
@@ -330,7 +331,8 @@ export default function TeamClubManagement({
 
   // Grassroots clubs state
   const [clubs, setClubs] = useState<GrassrootsClub[]>([]);
-  const [activeClubId, setActiveClubId] = useState<string>("club-demo-1");
+  const [loadingClubs, setLoadingClubs] = useState(true);
+  const [activeClubId, setActiveClubId] = useState<string>("");
 
   // Inline forms toggles
   const [showCreateClubForm, setShowCreateClubForm] = useState(false);
@@ -397,47 +399,104 @@ export default function TeamClubManagement({
   const [sponsorToast, setSponsorToast] = useState("");
 
   const myPhone = (user?.phone ?? "").toString().replace(/\s/g, "");
+  const userStorageKey = useMemo(() => {
+    const email = String(user?.email || "").trim().toLowerCase();
+    return email ? `${STORAGE_KEY}_${email}` : `${STORAGE_KEY}_guest`;
+  }, [user?.email]);
 
-  // Load clubs from local storage / API
+  // Load clubs from Backend API (/api/v1/clubs/mine) per user, fallback to user-scoped localStorage
   useEffect(() => {
-    let saved: GrassrootsClub[] = [];
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          saved = parsed;
-        }
-      }
-    } catch {
-      // ignore
-    }
-
-    if (saved.length === 0) {
-      saved = [DEFAULT_DEMO_CLUB];
+    let alive = true;
+    const readLocalUserClubs = (): GrassrootsClub[] => {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+        const raw = localStorage.getItem(userStorageKey);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
       } catch {
         // ignore
       }
-    } else {
-      saved = saved.map((c) => ({
-        ...c,
-        sponsors: Array.isArray(c.sponsors) && c.sponsors.length > 0 ? c.sponsors : DEFAULT_DEMO_CLUB.sponsors,
-      }));
+      return [];
+    };
+
+    const cachedClubs = readLocalUserClubs();
+    const cachedById = new Map<string, GrassrootsClub>();
+    for (const c of cachedClubs) {
+      cachedById.set(String(c.id), c);
     }
 
-    setClubs(saved);
-    if (saved.length > 0) {
-      setActiveClubId(saved[0].id);
+    if (!user?.email) {
+      setClubs([]);
+      setActiveClubId("");
+      setLoadingClubs(false);
+      return;
     }
-  }, []);
 
-  // Save to localStorage whenever clubs update
+    setLoadingClubs(true);
+    fetchMyClubs()
+      .then((apiClubs: BackendClub[]) => {
+        if (!alive) return;
+        const mapped: GrassrootsClub[] = (apiClubs || []).map((c) => {
+          const idStr = String(c.id);
+          const local = cachedById.get(idStr);
+          const backendRoster: SquadPlayer[] = Array.isArray(c.memberList)
+            ? c.memberList.map((m, idx) => ({
+                id: `m-${c.id}-${idx}-${m.email}`,
+                name: m.name || m.email.split("@")[0] || "Thành viên",
+                jerseyNumber: idx + 1,
+                position: m.isRepresentative ? "MF" : "FW",
+                role: m.isRepresentative ? "Đội Trưởng" : "Thành Viên",
+                phone: m.phone || "",
+                rsvpStatus: "ATTENDING",
+                paidFee: true,
+              }))
+            : [];
+          return {
+            id: idStr,
+            name: c.name,
+            slug: c.slug || c.name.toLowerCase().replace(/\s+/g, "-"),
+            slogan: c.description || local?.slogan || "Chơi hết mình, giao lưu hết sức",
+            homePitch: c.area || local?.homePitch || "Chưa chọn sân nhà",
+            primaryColor: local?.primaryColor || "#0284c7",
+            secondaryColor: local?.secondaryColor || "#ffffff",
+            level: local?.level || "Văn Phòng Phong Trào",
+            fundBalance: local?.fundBalance ?? 0,
+            roster: local?.roster && local.roster.length > 0 ? local.roster : backendRoster,
+            expenses: local?.expenses || [],
+            matches: local?.matches || [],
+            sponsors: local?.sponsors || [],
+          };
+        });
+        setClubs(mapped);
+        setActiveClubId((prev) =>
+          mapped.some((m) => m.id === prev) ? prev : mapped[0]?.id || ""
+        );
+        try {
+          localStorage.setItem(userStorageKey, JSON.stringify(mapped));
+        } catch {
+          // ignore
+        }
+      })
+      .catch(() => {
+        if (!alive) return;
+        setClubs(cachedClubs);
+        setActiveClubId(cachedClubs[0]?.id || "");
+      })
+      .finally(() => {
+        if (alive) setLoadingClubs(false);
+      });
+
+    return () => {
+      alive = false;
+    };
+  }, [user?.email, userStorageKey]);
+
+  // Save to user-scoped localStorage whenever clubs update
   const saveClubs = (updated: GrassrootsClub[]) => {
     setClubs(updated);
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+      localStorage.setItem(userStorageKey, JSON.stringify(updated));
     } catch {
       // ignore
     }
@@ -691,15 +750,32 @@ export default function TeamClubManagement({
    * HANDLERS
    * ========================================================= */
 
-  // Handle adding new club
-  const handleCreateClub = (e: React.FormEvent) => {
+  // Handle adding new club (persist to backend DB when online)
+  const handleCreateClub = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isClubValid) return;
 
+    let createdId = `club-${Date.now()}`;
+    let createdSlug = clubNameTrimmed.toLowerCase().replace(/\s+/g, "-");
+    try {
+      const res = await createClub({
+        name: clubNameTrimmed,
+        area: newClubHomePitch.trim() || undefined,
+        description: newClubSlogan.trim() || undefined,
+        phone: user?.phone || undefined,
+      });
+      if (res?.club?.id != null) {
+        createdId = String(res.club.id);
+        createdSlug = res.club.slug || createdSlug;
+      }
+    } catch {
+      // Fallback to local club entry if backend is unavailable
+    }
+
     const newClub: GrassrootsClub = {
-      id: `club-${Date.now()}`,
+      id: createdId,
       name: clubNameTrimmed,
-      slug: clubNameTrimmed.toLowerCase().replace(/\s+/g, "-"),
+      slug: createdSlug,
       slogan: newClubSlogan.trim() || "Chơi hết mình, giao lưu hết sức",
       homePitch: newClubHomePitch.trim() || "Chưa chọn sân nhà",
       primaryColor: "#0284c7",
@@ -720,6 +796,7 @@ export default function TeamClubManagement({
       ],
       expenses: [],
       matches: [],
+      sponsors: [],
     };
 
     const updated = [newClub, ...clubs];
@@ -1174,6 +1251,137 @@ export default function TeamClubManagement({
       shortLabel: "💬 Chat CLB",
     },
   ];
+
+  if (loadingClubs) {
+    return (
+      <div className="bg-white rounded-xl border border-slate-200 p-10 text-center space-y-3">
+        <Loader2 className="w-7 h-7 animate-spin text-[#0369a1] mx-auto" />
+        <p className="text-[14px] font-semibold text-slate-600">
+          Đang tải danh sách câu lạc bộ của bạn…
+        </p>
+      </div>
+    );
+  }
+
+  if (clubs.length === 0) {
+    return (
+      <div className="bg-white rounded-xl border border-slate-200 p-6 sm:p-8 space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3.5">
+            <div className="w-12 h-12 rounded-xl bg-sky-50 border border-sky-200 text-[#0369a1] flex items-center justify-center shrink-0">
+              <Shield className="w-6 h-6" />
+            </div>
+            <div>
+              <h2 className="text-lg sm:text-xl font-bold text-slate-900">
+                Bạn chưa tham gia hoặc sở hữu Câu Lạc Bộ nào
+              </h2>
+              <p className="text-[14px] text-slate-600 mt-0.5">
+                Tạo CLB riêng để quản lý đội hình, quỹ đội, lịch đá và điểm danh ra sân cho tài khoản của bạn.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowCreateClubForm((prev) => !prev)}
+            className="px-4 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[14px] inline-flex items-center justify-center gap-2 cursor-pointer shrink-0"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Tạo CLB Mới</span>
+          </button>
+        </div>
+
+        {showCreateClubForm && (
+          <form
+            onSubmit={handleCreateClub}
+            className="p-4 rounded-xl bg-sky-50 border border-sky-200 space-y-3"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-[15px] font-bold text-[#0369a1] inline-flex items-center gap-1.5">
+                <Shield className="w-4 h-4" />
+                Khởi tạo Câu Lạc Bộ Mới
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowCreateClubForm(false)}
+                className="text-slate-500 hover:text-slate-700 text-[13px] font-medium cursor-pointer"
+              >
+                Đóng lại ✕
+              </button>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div>
+                <label className="block text-[13px] font-semibold text-slate-700 mb-1">
+                  Tên Câu Lạc Bộ *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={newClubName}
+                  onChange={(e) => setNewClubName(e.target.value)}
+                  placeholder="Ví dụ: FC Hải Châu"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-[14px]"
+                />
+              </div>
+              <div>
+                <label className="block text-[13px] font-semibold text-slate-700 mb-1">
+                  Sân Nhà / Khu Vực
+                </label>
+                <input
+                  type="text"
+                  value={newClubHomePitch}
+                  onChange={(e) => setNewClubHomePitch(e.target.value)}
+                  placeholder="Ví dụ: Quận Hải Châu, Đà Nẵng"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-[14px]"
+                />
+              </div>
+              <div>
+                <label className="block text-[13px] font-semibold text-slate-700 mb-1">
+                  Trình Độ
+                </label>
+                <CustomSelect
+                  value={newClubLevel}
+                  onChange={(e) => setNewClubLevel(e.target.value as any)}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-[14px] font-semibold"
+                >
+                  <option value="Văn Phòng Phong Trào">Văn Phòng Phong Trào</option>
+                  <option value="Bán Chuyên Chiến">Bán Chuyên Chiến</option>
+                  <option value="Dưỡng Sinh Cuối Tuần">Dưỡng Sinh Cuối Tuần</option>
+                </CustomSelect>
+              </div>
+              <div>
+                <label className="block text-[13px] font-semibold text-slate-700 mb-1">
+                  Khẩu Hiệu CLB
+                </label>
+                <input
+                  type="text"
+                  value={newClubSlogan}
+                  onChange={(e) => setNewClubSlogan(e.target.value)}
+                  placeholder="Đoàn kết - Giao lưu - Vui khỏe"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-[14px]"
+                />
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setShowCreateClubForm(false)}
+                className="px-3.5 py-2 rounded-lg bg-white border border-slate-300 text-slate-700 font-semibold text-[13px] cursor-pointer"
+              >
+                Hủy
+              </button>
+              <button
+                type="submit"
+                disabled={!isClubValid}
+                className="px-4 py-2 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[13px] disabled:opacity-50 cursor-pointer"
+              >
+                Tạo Câu Lạc Bộ
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">
