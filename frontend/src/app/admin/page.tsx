@@ -255,7 +255,7 @@ function AdminConsole() {
           ========================================================================= */}
       <aside
         aria-label="Thanh điều hướng Quản Trị"
-        className="hidden lg:flex fixed inset-y-0 left-0 w-68 xl:w-72 bg-[#0f172a] text-slate-100 border-r border-slate-800 h-screen flex-col justify-between z-30 shadow-lg"
+        className="hidden lg:flex fixed inset-y-0 left-0 w-[272px] xl:w-[288px] bg-[#0f172a] text-slate-100 border-r border-slate-800 h-screen flex-col justify-between z-30 shadow-lg"
       >
         {/* Top Header: Logo & Danh tính hệ thống */}
         <div className="p-4 border-b border-slate-800">
@@ -441,7 +441,7 @@ function AdminConsole() {
       {/* =========================================================================
           3. MAIN CONTENT AREA: TẬN DỤNG TOÀN BỘ PHẦN MÀN HÌNH CÒN LẠI (EDGE-TO-EDGE)
           ========================================================================= */}
-      <div className="flex-1 min-w-0 flex flex-col min-h-screen bg-slate-50 lg:pl-68 xl:pl-72">
+      <div className="flex-1 min-w-0 flex flex-col min-h-screen bg-slate-50 lg:pl-[272px] xl:pl-[288px]">
         {/* Top Header Bar trên Desktop - Tối giản thanh lịch */}
         <header className="hidden lg:flex sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur-md px-6 xl:px-8 py-3.5 items-center justify-between gap-4 shadow-2xs">
           {/* Breadcrumbs */}
