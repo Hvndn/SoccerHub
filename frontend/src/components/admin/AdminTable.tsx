@@ -23,6 +23,8 @@ interface AdminTableProps<T> {
  emptyTitle: string;
  emptyHint?: string;
  loading?: boolean;
+ isRowExpanded?: (row: T) => boolean;
+ renderExpandedRow?: (row: T) => React.ReactNode;
 }
 
 export default function AdminTable<T>({
@@ -35,6 +37,8 @@ export default function AdminTable<T>({
  emptyTitle,
  emptyHint,
  loading = false,
+ isRowExpanded,
+ renderExpandedRow,
 }: AdminTableProps<T>) {
  const [query, setQuery] = useState("");
  const [page, setPage] = useState(0);
@@ -141,15 +145,28 @@ export default function AdminTable<T>({
  </td>
  </tr>
  ) : (
- pageRows.map((row, idx) => (
- <tr key={rowKey(row, idx)} className="border-b border-slate-100 last:border-0 hover:bg-slate-50 transition-colors">
+ pageRows.map((row, idx) => {
+ const key = rowKey(row, idx);
+ const expanded = Boolean(isRowExpanded && renderExpandedRow && isRowExpanded(row));
+ return (
+ <React.Fragment key={key}>
+ <tr className="border-b border-slate-100 last:border-0 hover:bg-slate-50 transition-colors">
  {columns.map((col, ci) => (
  <td key={col.key} className={`py-2.5 px-2 sm:px-3 align-middle ${col.className ?? ""} ${ci === 0 ? "sticky left-0 bg-white z-10" : ""}`}>
  {col.render(row)}
  </td>
  ))}
  </tr>
- ))
+ {expanded && (
+ <tr className="border-b border-slate-200 bg-sky-50/30">
+ <td colSpan={columns.length} className="p-2 sm:p-3">
+ {renderExpandedRow!(row)}
+ </td>
+ </tr>
+ )}
+ </React.Fragment>
+ );
+ })
  )}
  </tbody>
  </table>

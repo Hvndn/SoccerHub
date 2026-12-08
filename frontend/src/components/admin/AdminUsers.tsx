@@ -104,14 +104,7 @@ export default function AdminUsers({ notify }: { notify: (type: "ok" | "err", te
   const [detail, setDetail] = useState<{ user: AdminUser; data: any } | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
 
-  // Chi tiet nguoi dung hien INLINE -> tu cuon toi.
-  useEffect(() => {
-    if (!detail) return;
-    const raf = requestAnimationFrame(() => {
-      document.getElementById("admin-user-detail-inline")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    });
-    return () => cancelAnimationFrame(raf);
-  }, [detail]);
+  // Chi tiết người dùng mở inline ngay dưới dòng đang chọn (không trôi xuống đáy bảng)
 
   // Gõ xong 400ms mới gọi API, tránh dội request mỗi ký tự
   useEffect(() => {
@@ -155,6 +148,10 @@ export default function AdminUsers({ notify }: { notify: (type: "ok" | "err", te
   }, [load]);
 
   const openDetail = async (u: AdminUser) => {
+    if (detail?.user.id === u.id) {
+      setDetail(null);
+      return;
+    }
     setDetail({ user: u, data: null });
     setDetailLoading(true);
     try {
@@ -474,6 +471,121 @@ export default function AdminUsers({ notify }: { notify: (type: "ok" | "err", te
   pageSize={PAGE_SIZE}
   emptyTitle={total === 0 ? "Không tìm thấy người dùng nào." : "Chưa có người dùng nào."}
   emptyHint="Danh sách lấy trực tiếp từ bảng users , phân trang phía server."
+  isRowExpanded={(r) => detail?.user.id === r.id}
+  renderExpandedRow={() =>
+    detail ? (
+      <div
+        id="admin-user-detail-inline"
+        className="w-full rounded-2xl bg-white border-2 border-sky-600 shadow-lg overflow-hidden animate-fade-in"
+      >
+        <div className="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-slate-200 bg-white">
+          <div className="min-w-0">
+            <h3 className="font-black text-slate-900 text-base truncate">
+              {detail.user.fullName}
+            </h3>
+            <p className="text-[14px] text-slate-500 font-mono truncate">{detail.user.email}</p>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <StatusBadge tone={detail.user.enabled ? "green" : "rose"}>
+              {detail.user.enabled ? "Hoạt động" : "Đã khóa"}
+            </StatusBadge>
+            <button
+              type="button"
+              onClick={() => setDetail(null)}
+              aria-label="Đóng"
+              className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition-colors"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        {detailLoading ? (
+          <div className="py-12 flex items-center justify-center">
+            <Loader2 className="w-6 h-6 animate-spin text-[#0369a1]" />
+          </div>
+        ) : detail.data ? (
+          <div className="p-4 sm:p-5 space-y-5 text-[14px]">
+            {/* Chỉ số nhanh */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="rounded-xl bg-slate-50 border border-slate-200 p-3">
+                <p className="text-[14px] font-bold text-slate-500">Số đơn đặt</p>
+                <p className="font-mono font-black text-lg text-slate-900">{detail.data.bookingCount ?? 0}</p>
+              </div>
+              <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3">
+                <p className="text-[14px] font-bold text-emerald-700">Tổng chi</p>
+                <p className="font-mono font-black text-lg text-emerald-700">
+                  {Number(detail.data.totalSpent ?? 0).toLocaleString("vi-VN")}đ
+                </p>
+              </div>
+              <div className="rounded-xl bg-rose-50 border border-rose-200 p-3">
+                <p className="text-[14px] font-bold text-rose-700">Kèo đã đăng</p>
+                <p className="font-mono font-black text-lg text-rose-700">
+                  {(detail.data.matchmakingPosts || []).length}
+                </p>
+              </div>
+            </div>
+
+            {/* Hồ sơ */}
+            <div>
+              <h4 className="font-black text-slate-900 text-[14px] mb-2 pb-1.5 border-b border-slate-100">
+                Hồ sơ cá nhân
+              </h4>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-2">
+                {[
+                  ["Vai trò", ROLE_LABEL[detail.data.user.role] || detail.data.user.role],
+                  ["Số điện thoại", detail.data.user.phone || "—"],
+                  ["Khu vực", detail.data.user.area || "—"],
+                  ["Trình độ", detail.data.user.level || "—"],
+                  ["Vị trí thi đấu", detail.data.user.position || "—"],
+                  ["Môn thể thức", detail.data.user.favoriteSport || "—"],
+                  ["Chân thuận", detail.data.user.dominantFoot || "—"],
+                  ["Số áo", detail.data.user.jerseyNumber || "—"],
+                  ["Chiều cao", detail.data.user.height ? `${detail.data.user.height} cm` : "—"],
+                  ["Cân nặng", detail.data.user.weight ? `${detail.data.user.weight} kg` : "—"],
+                  ["CLB hiện tại", detail.data.user.currentClub || "—"],
+                  ["Ngày đăng ký", detail.data.user.createdAt ? String(detail.data.user.createdAt).slice(0, 10) : "—"],
+                ].map(([label, val]) => (
+                  <div key={String(label)}>
+                    <p className="text-[14px] font-bold text-slate-400">{label}</p>
+                    <p className="font-bold text-slate-800 truncate">{String(val ?? "—")}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Kèo đã đăng */}
+            {(detail.data.matchmakingPosts || []).length > 0 && (
+              <div>
+                <h4 className="font-black text-slate-900 text-[14px] mb-2 pb-1.5 border-b border-slate-100">
+                  Kèo giao hữu đã đăng
+                </h4>
+                <div className="space-y-1.5">
+                  {detail.data.matchmakingPosts.map((p: any) => (
+                    <div
+                      key={p.id}
+                      className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200"
+                    >
+                      <div className="min-w-0">
+                        <p className="font-bold text-slate-900 truncate">{p.teamName}</p>
+                        <p className="text-[14px] text-slate-500 truncate">
+                          {p.pitchName} · {p.matchTime}
+                          {p.opponentTeamName ? ` · đã ghép với ${p.opponentTeamName}` : ""}
+                        </p>
+                      </div>
+                      <StatusBadge tone={p.status === "OPEN" ? "green" : p.status === "MATCHED" ? "sky" : "slate"}>
+                        {p.status === "OPEN" ? "Đang mở" : p.status === "MATCHED" ? "Đã ghép" : "Đã huỷ"}
+                      </StatusBadge>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        ) : null}
+      </div>
+    ) : null
+  }
   />
 
   {/* Phân trang */}
@@ -546,119 +658,6 @@ export default function AdminUsers({ notify }: { notify: (type: "ok" | "err", te
   />
  </div>
 
-  {/* === BẢNG CHI TIẾT NGƯỜI DÙNG INLINE (Zero-Modal) === */}
-  {detail && (
-  <div
-  id="admin-user-detail-inline"
-  className="w-full rounded-2xl sm:rounded-3xl bg-white border-2 border-sky-600 shadow-xl overflow-hidden my-4 animate-fade-in"
-  >
-  <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-200 sticky top-0 bg-white">
-  <div className="min-w-0">
-  <h3 className="font-black text-slate-900 text-base truncate">
-  {detail.user.fullName}
-  </h3>
-  <p className="text-[14px] text-slate-500 font-mono truncate">{detail.user.email}</p>
-  </div>
-  <div className="flex items-center gap-2 shrink-0">
-  <StatusBadge tone={detail.user.enabled ? "green" : "rose"}>
-  {detail.user.enabled ? "Hoạt động" : "Đã khóa"}
-  </StatusBadge>
-  <button
-  type="button"
-  onClick={() => setDetail(null)}
-  aria-label="Đóng"
-  className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition-colors"
-  >
-  <X className="w-4 h-4" />
-  </button>
-  </div>
-  </div>
-
-  {detailLoading ? (
-  <div className="py-16 flex items-center justify-center">
-  <Loader2 className="w-6 h-6 animate-spin text-[#0369a1]" />
-  </div>
-  ) : detail.data ? (
-  <div className="p-5 space-y-5 text-[14px]">
-  {/* Chỉ số nhanh */}
-  <div className="grid grid-cols-3 gap-3">
-  <div className="rounded-xl bg-slate-50 border border-slate-200 p-3">
-  <p className="text-[14px] font-bold text-slate-500">Số đơn đặt</p>
-  <p className="font-mono font-black text-lg text-slate-900">{detail.data.bookingCount ?? 0}</p>
-  </div>
-  <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3">
-  <p className="text-[14px] font-bold text-emerald-700">Tổng chi</p>
-  <p className="font-mono font-black text-lg text-emerald-700">
-  {Number(detail.data.totalSpent ?? 0).toLocaleString("vi-VN")}đ
-  </p>
-  </div>
-  <div className="rounded-xl bg-rose-50 border border-rose-200 p-3">
-  <p className="text-[14px] font-bold text-rose-700">Kèo đã đăng</p>
-  <p className="font-mono font-black text-lg text-rose-700">
-  {(detail.data.matchmakingPosts || []).length}
-  </p>
-  </div>
-  </div>
-
-  {/* Hồ sơ */}
-  <div>
-  <h4 className="font-black text-slate-900 text-[14px] mb-2 pb-1.5 border-b border-slate-100">
-  Hồ sơ cá nhân
-  </h4>
-  <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-2">
-  {[
-  ["Vai trò", ROLE_LABEL[detail.data.user.role] || detail.data.user.role],
-  ["Số điện thoại", detail.data.user.phone || "—"],
-  ["Khu vực", detail.data.user.area || "—"],
-  ["Trình độ", detail.data.user.level || "—"],
-  ["Vị trí thi đấu", detail.data.user.position || "—"],
-  ["Môn thể thức", detail.data.user.favoriteSport || "—"],
-  ["Chân thuận", detail.data.user.dominantFoot || "—"],
-  ["Số áo", detail.data.user.jerseyNumber || "—"],
-  ["Chiều cao", detail.data.user.height ? `${detail.data.user.height} cm` : "—"],
-  ["Cân nặng", detail.data.user.weight ? `${detail.data.user.weight} kg` : "—"],
-  ["CLB hiện tại", detail.data.user.currentClub || "—"],
-  ["Ngày đăng ký", detail.data.user.createdAt ? String(detail.data.user.createdAt).slice(0, 10) : "—"],
-  ].map(([label, val]) => (
-  <div key={String(label)}>
-  <p className="text-[14px] font-bold text-slate-400">{label}</p>
-  <p className="font-bold text-slate-800 truncate">{String(val ?? "—")}</p>
-  </div>
-  ))}
-  </div>
-  </div>
-
-  {/* Kèo đã đăng */}
-  {(detail.data.matchmakingPosts || []).length > 0 && (
-  <div>
-  <h4 className="font-black text-slate-900 text-[14px] mb-2 pb-1.5 border-b border-slate-100">
-  Kèo giao hữu đã đăng
-  </h4>
-  <div className="space-y-1.5">
-  {detail.data.matchmakingPosts.map((p: any) => (
-  <div
-  key={p.id}
-  className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200"
-  >
-  <div className="min-w-0">
-  <p className="font-bold text-slate-900 truncate">{p.teamName}</p>
-  <p className="text-[14px] text-slate-500 truncate">
-  {p.pitchName} · {p.matchTime}
-  {p.opponentTeamName ? ` · đã ghép với ${p.opponentTeamName}` : ""}
-  </p>
-  </div>
-  <StatusBadge tone={p.status === "OPEN" ? "green" : p.status === "MATCHED" ? "sky" : "slate"}>
-  {p.status === "OPEN" ? "Đang mở" : p.status === "MATCHED" ? "Đã ghép" : "Đã huỷ"}
-  </StatusBadge>
-  </div>
-  ))}
-  </div>
-  </div>
-  )}
-  </div>
-  ) : null}
-  </div>
-  )}
   </SectionCard>
   );
 }
