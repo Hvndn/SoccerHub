@@ -3,7 +3,7 @@ const AI_BASE_URL =
   (typeof process !== "undefined" &&
     ((process.env as any)?.NEXT_PUBLIC_AI_BASE_URL || (process.env as any)?.AI_BASE_URL)) ||
   (typeof process !== "undefined" && (process.env as any)?.NODE_ENV === "production"
-    ? "https://Turfzone-ai-service.onrender.com"
+    ? "https://soccerhub-ai-service-production.up.railway.app"
     : "http://localhost:8000");
 
 /** Use Next.js API proxy to avoid CORS issues on mobile */

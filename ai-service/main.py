@@ -16,7 +16,7 @@ app = FastAPI(
 # Cho phép frontend gọi trực tiếp từ trình duyệt
 import os
 
-allowed_origins = os.getenv("ALLOWED_ORIGINS", "http://localhost:3000,http://localhost:3001,https://soccer-hub-wheat.vercel.app").split(",")
+allowed_origins = os.getenv("ALLOWED_ORIGINS", "http://localhost:3000,http://localhost:3001,https://soccer-hub-wheat.vercel.app,https://turfzone-wheat.vercel.app").split(",")
 
 app.add_middleware(
     CORSMiddleware,
