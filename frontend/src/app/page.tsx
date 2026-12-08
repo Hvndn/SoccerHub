@@ -30,6 +30,39 @@ import { useAuth } from "@/context/AuthContext";
 import { useSiteConfig, useRoleUi } from "@/components/SiteConfigContext";
 import SiteFooter from "@/components/SiteFooter";
 
+const TAB_TO_SLUG: Record<string, string> = {
+  home: "trang-chu",
+  landing: "trang-chu",
+  booking: "dat-san",
+  matchmaking: "cho-keo",
+  tournaments: "giai-dau",
+  community: "cong-dong",
+  "team-management": "cau-lac-bo",
+  club: "cau-lac-bo",
+  organizer: "dieu-hanh-giai",
+  profile: "ho-so",
+  admin: "quan-tri-san",
+  "owner-onboarding": "khoi-tao-san",
+  "multi-sport": "da-mon",
+};
+
+const SLUG_TO_TAB: Record<string, string> = {
+  "trang-chu": "home",
+  "dat-san": "booking",
+  "cho-keo": "matchmaking",
+  "giai-dau": "tournaments",
+  "cong-dong": "community",
+  "cau-lac-bo": "team-management",
+  "dieu-hanh-giai": "organizer",
+  "ho-so": "profile",
+  "quan-tri-san": "admin",
+  "khoi-tao-san": "owner-onboarding",
+  "da-mon": "multi-sport",
+};
+
+const toTabSlug = (tab: string): string => TAB_TO_SLUG[tab] || tab;
+const fromTabSlug = (raw: string): string => SLUG_TO_TAB[raw] || raw;
+
 export default function Home() {
  const router = useRouter();
  const { config } = useSiteConfig();
@@ -101,7 +134,8 @@ export default function Home() {
 
      const readUrlTab = (isPopState = false) => {
        const params = new URLSearchParams(window.location.search);
-       const urlTab = params.get("tab");
+       const rawUrlTab = params.get("tab");
+       const urlTab = rawUrlTab ? fromTabSlug(rawUrlTab) : null;
        const tidParam = params.get("tournamentId");
        if (tidParam && !isNaN(Number(tidParam))) {
          setTargetTournamentId(Number(tidParam));
@@ -113,17 +147,18 @@ export default function Home() {
        if (urlTab) {
           if (authLoading) {
             // Đang xác thực phiên (AuthContext chưa load xong user): giữ nguyên urlTab,
-            // tuyệt đối không sanitize theo role khách để tránh ghi đè URL thành ?tab=home.
+            // tuyệt đối không sanitize theo role khách để tránh ghi đè URL thành ?tab=trang-chu.
             setActiveTab(urlTab);
             return;
           }
           const validTab = sanitizeTabForRole(urlTab, currentRole);
           setActiveTab(validTab);
           sessionStorage.setItem("turfzone_active_tab", validTab);
-          // Đồng bộ lại URL nếu tab bị chuyển hướng do phân quyền
-          if (validTab !== urlTab) {
+          const expectedSlug = toTabSlug(validTab);
+          // Đồng bộ lại URL nếu tab bị chuyển hướng hoặc chưa ở dạng slug tiếng Việt không dấu
+          if (expectedSlug !== rawUrlTab) {
             const url = new URL(window.location.href);
-            url.searchParams.set("tab", validTab);
+            url.searchParams.set("tab", expectedSlug);
             window.history.replaceState({ tab: validTab }, "", url.toString());
           }
         } else {
@@ -131,10 +166,10 @@ export default function Home() {
            // Khởi tạo lần đầu hoặc F5 reload: phục hồi tab từ sessionStorage nếu hợp lệ
            const savedTab = sessionStorage.getItem("turfzone_active_tab");
            if (savedTab) {
-             const validTab = sanitizeTabForRole(savedTab, currentRole);
+             const validTab = sanitizeTabForRole(fromTabSlug(savedTab), currentRole);
              setActiveTab(validTab);
              const url = new URL(window.location.href);
-             url.searchParams.set("tab", validTab);
+             url.searchParams.set("tab", toTabSlug(validTab));
              window.history.replaceState({ tab: validTab }, "", url.toString());
              return;
            }
@@ -145,7 +180,7 @@ export default function Home() {
          setActiveTab(defaultTab);
          sessionStorage.setItem("turfzone_active_tab", defaultTab);
          const url = new URL(window.location.href);
-         url.searchParams.set("tab", defaultTab);
+         url.searchParams.set("tab", toTabSlug(defaultTab));
          window.history.replaceState({ tab: defaultTab }, "", url.toString());
        }
      };
@@ -272,7 +307,7 @@ if (!currentUser) {
         if (typeof window !== "undefined") {
           sessionStorage.setItem("turfzone_active_tab", "admin");
           const url = new URL(window.location.href);
-          url.searchParams.set("tab", "admin");
+          url.searchParams.set("tab", toTabSlug("admin"));
           window.history.replaceState({ tab: "admin" }, "", url.toString());
         }
       }
@@ -292,7 +327,7 @@ if (!currentUser) {
    if (typeof window !== "undefined") {
      sessionStorage.setItem("turfzone_active_tab", "organizer");
      const url = new URL(window.location.href);
-     url.searchParams.set("tab", "organizer");
+     url.searchParams.set("tab", toTabSlug("organizer"));
      window.history.replaceState({ tab: "organizer" }, "", url.toString());
    }
  }
@@ -366,7 +401,7 @@ const handleTabChange = (newTab: string, tournamentId?: number | null) => {
     if (typeof window !== "undefined") {
       sessionStorage.setItem("turfzone_active_tab", "organizer");
       const url = new URL(window.location.href);
-      url.searchParams.set("tab", "organizer");
+      url.searchParams.set("tab", toTabSlug("organizer"));
       window.history.replaceState({ tab: "organizer" }, "", url.toString());
     }
     return;
@@ -447,7 +482,7 @@ const handleTabChange = (newTab: string, tournamentId?: number | null) => {
     if (typeof window !== "undefined") {
       sessionStorage.setItem("turfzone_active_tab", newTab);
       const url = new URL(window.location.href);
-      url.searchParams.set("tab", newTab);
+      url.searchParams.set("tab", toTabSlug(newTab));
       if ((newTab === "tournaments" || newTab === "organizer") && tournamentId) {
         url.searchParams.set("tournamentId", String(tournamentId));
       } else {
@@ -520,7 +555,7 @@ const handleTabChange = (newTab: string, tournamentId?: number | null) => {
    if (typeof window !== "undefined") {
      sessionStorage.setItem("turfzone_active_tab", target);
      const url = new URL(window.location.href);
-     url.searchParams.set("tab", target);
+     url.searchParams.set("tab", toTabSlug(target));
      window.history.replaceState({ tab: target }, "", url.toString());
    }
  } else if (userData?.role === "ORGANIZER") {
@@ -528,7 +563,7 @@ const handleTabChange = (newTab: string, tournamentId?: number | null) => {
    if (typeof window !== "undefined") {
      sessionStorage.setItem("turfzone_active_tab", "organizer");
      const url = new URL(window.location.href);
-     url.searchParams.set("tab", "organizer");
+     url.searchParams.set("tab", toTabSlug("organizer"));
      window.history.replaceState({ tab: "organizer" }, "", url.toString());
    }
  } else {
@@ -536,7 +571,7 @@ const handleTabChange = (newTab: string, tournamentId?: number | null) => {
    if (typeof window !== "undefined") {
      sessionStorage.setItem("turfzone_active_tab", "booking");
      const url = new URL(window.location.href);
-     url.searchParams.set("tab", "booking");
+     url.searchParams.set("tab", toTabSlug("booking"));
      window.history.replaceState({ tab: "booking" }, "", url.toString());
    }
  }

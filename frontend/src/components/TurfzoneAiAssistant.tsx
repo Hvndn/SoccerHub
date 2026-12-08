@@ -200,8 +200,50 @@ export default function TurfzoneAiAssistant() {
         ]);
         revealMessageSmoothly(replyId, res.answer);
       } else {
-        const fallbackText =
-          "Dịch vụ AI tạm thời chưa phản hồi. Bạn có thể dùng thanh tìm kiếm trên trang Đặt Sân hoặc tab Giải Đấu để tra cứu trực tiếp.";
+        const qLower = q.toLowerCase();
+        const { pitches, tournaments, posts } = contextRef.current;
+        const matchedPitches = pitches.filter(
+          (p: any) =>
+            String(p.name || "").toLowerCase().includes(qLower) ||
+            String(p.address || p.location || "").toLowerCase().includes(qLower)
+        );
+        const matchedTours = tournaments.filter((t: any) =>
+          String(t.title || "").toLowerCase().includes(qLower)
+        );
+
+        let fallbackText = "";
+        if (qLower.includes("vietqr") || qLower.includes("cọc") || qLower.includes("thanh toán")) {
+          fallbackText =
+            "Để đặt cọc VietQR: Bạn chọn cụm sân tại mục Đặt Sân → chọn ngày & ca trống → bấm Đặt Ca & Thanh Toán → quét mã VietQR bằng app ngân hàng. Hệ thống sẽ giữ chỗ tức thì sau khi xác nhận giao dịch.";
+        } else if (qLower.includes("giải") || matchedTours.length > 0) {
+          const list = (matchedTours.length > 0 ? matchedTours : tournaments).slice(0, 3);
+          fallbackText =
+            list.length > 0
+              ? `Hiện hệ thống đang có ${tournaments.length} giải đấu. Nổi bật: ${list
+                  .map((t: any) => `${t.title} (${t.status === "OPEN" ? "Đang mở đăng ký" : t.status || "Đang diễn ra"})`)
+                  .join("; ")}. Bạn có thể mở tab Giải Đấu để xem chi tiết.`
+              : "Hiện chưa có giải đấu phù hợp. Bạn có thể kiểm tra trực tiếp tại tab Giải Đấu.";
+        } else if (qLower.includes("kèo") || qLower.includes("đối") || qLower.includes("giao hữu")) {
+          fallbackText =
+            posts.length > 0
+              ? `Trên Chợ Kèo hiện có ${posts.length} kèo giao hữu đang mở (ví dụ: ${posts
+                  .slice(0, 2)
+                  .map((m: any) => `${m.teamName || "Đội bóng"} tại ${m.pitchName || "Đà Nẵng"}`)
+                  .join(", ")}). Bạn mở tab Chợ Kèo để nhận kèo ngay nhé.`
+              : "Hiện Chợ Kèo chưa có tin phù hợp, bạn có thể vào tab Chợ Kèo để tự đăng tin tìm đối.";
+        } else if (matchedPitches.length > 0 || qLower.includes("sân") || qLower.includes("hải châu") || qLower.includes("đà nẵng")) {
+          const list = (matchedPitches.length > 0 ? matchedPitches : pitches).slice(0, 3);
+          fallbackText =
+            list.length > 0
+              ? `Gợi ý cho bạn ${list.length} cụm sân phù hợp: ${list
+                  .map((p: any) => `${p.name} (${p.address || p.location || "Đà Nẵng"})`)
+                  .join("; ")}. Bạn có thể bấm vào tab Đặt Sân để xem lịch trống theo giờ.`
+              : "Bạn có thể dùng bộ lọc ở trang Đặt Sân để tìm nhanh theo quận, loại sân và khung giờ trống.";
+        } else {
+          fallbackText =
+            `Chào bạn! Hệ thống hiện có ${pitches.length} cụm sân, ${tournaments.length} giải đấu và ${posts.length} kèo giao hữu đang mở. Bạn muốn mình tra cứu về sân bóng, giải đấu, kèo giao hữu hay hướng dẫn đặt cọc VietQR?`;
+        }
+
         setMessages((prev) => [
           ...prev,
           {
