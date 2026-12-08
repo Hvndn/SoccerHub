@@ -159,8 +159,10 @@ export default function AdminTable<T>({
  </tr>
  {expanded && (
  <tr className="border-b border-slate-200 bg-sky-50/30">
- <td colSpan={columns.length} className="p-2 sm:p-3">
+ <td colSpan={columns.length} className="p-0">
+ <div className="sticky left-0 w-full max-w-[calc(100vw-2.5rem)] sm:max-w-[calc(100vw-4.5rem)] lg:max-w-[calc(100vw-368px)] xl:max-w-[calc(100vw-400px)] p-2 sm:p-3">
  {renderExpandedRow!(row)}
+ </div>
  </td>
  </tr>
  )}

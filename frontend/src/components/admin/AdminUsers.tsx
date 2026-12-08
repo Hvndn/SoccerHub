@@ -548,7 +548,7 @@ export default function AdminUsers({ notify }: { notify: (type: "ok" | "err", te
                 ].map(([label, val]) => (
                   <div key={String(label)}>
                     <p className="text-[14px] font-bold text-slate-400">{label}</p>
-                    <p className="font-bold text-slate-800 truncate">{String(val ?? "—")}</p>
+                    <p className="font-bold text-slate-800 break-words">{String(val ?? "—")}</p>
                   </div>
                 ))}
               </div>
