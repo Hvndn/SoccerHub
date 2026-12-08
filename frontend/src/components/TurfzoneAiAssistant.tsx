@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Send, X, MessageCircle, ArrowUpRight } from "lucide-react";
+import { Send, X, MessageCircle, ArrowUpRight, Bot, RotateCcw, Sparkles, ChevronUp, ChevronDown } from "lucide-react";
 import { queryAiAssistant, type AiAssistantCard } from "@/lib/aiService";
 import { apiRequest } from "@/lib/api";
 import { useSiteConfig } from "@/components/SiteConfigContext";
@@ -47,20 +47,21 @@ const QUICK_PROMPTS = [
   "Cách đặt cọc VietQR",
 ];
 
+const WELCOME_MESSAGE: ChatMessage = {
+  id: "welcome",
+  role: "assistant",
+  text: "Xin chào! Tôi là Trợ lý Tra Cứu AI Turfzone. Bạn cần tìm sân, xem giải đấu, tìm kèo giao hữu hay hỏi cách đặt cọc VietQR?",
+};
+
 export default function TurfzoneAiAssistant() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  const [showQuickPrompts, setShowQuickPrompts] = useState(true);
   const [typingMsgId, setTypingMsgId] = useState<string | null>(null);
   const [typedText, setTypedText] = useState("");
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      id: "welcome",
-      role: "assistant",
-      text: "Xin chào! Tôi là Trợ lý Tra Cứu AI Turfzone. Bạn cần tìm sân, xem giải đấu, tìm kèo giao hữu hay hỏi cách đặt cọc VietQR?",
-    },
-  ]);
+  const [messages, setMessages] = useState<ChatMessage[]>([WELCOME_MESSAGE]);
 
   const contextRef = useRef<{
     loaded: boolean;
@@ -165,6 +166,7 @@ export default function TurfzoneAiAssistant() {
       text: q,
     };
     setMessages((prev) => [...prev, userMsg]);
+    setShowQuickPrompts(false);
     if (!rawText) setInput("");
     setBusy(true);
 
@@ -259,6 +261,15 @@ export default function TurfzoneAiAssistant() {
     }
   };
 
+  const handleResetChat = () => {
+    stopTypingTimer();
+    setTypingMsgId(null);
+    setTypedText("");
+    setBusy(false);
+    setMessages([WELCOME_MESSAGE]);
+    setShowQuickPrompts(true);
+  };
+
   const { config: siteConfig } = useSiteConfig();
   const isLeftAi = siteConfig.microUi.aiAssistantPosition === "left";
 
@@ -286,58 +297,83 @@ export default function TurfzoneAiAssistant() {
 
       <div
         aria-hidden={!open}
-        className={`fixed bottom-4 ${isLeftAi ? "left-4 origin-bottom-left" : "right-4 origin-bottom-right"} z-40 w-[calc(100vw-2rem)] sm:w-[375px] max-h-[540px] flex flex-col rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden transition-all duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform ${
+        className={`fixed bottom-4 ${isLeftAi ? "left-4 origin-bottom-left" : "right-4 origin-bottom-right"} z-40 w-[calc(100vw-2rem)] sm:w-[390px] h-[min(590px,calc(100vh-5rem))] flex flex-col rounded-3xl bg-white border border-slate-200/90 shadow-2xl overflow-hidden transition-all duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform ${
           open
             ? "scale-100 translate-y-0 opacity-100 pointer-events-auto"
             : "scale-90 translate-y-4 opacity-0 pointer-events-none"
         }`}
       >
       {/* Header */}
-      <div className="px-4 py-3 bg-[#0369a1] text-white flex items-center justify-between gap-2 shrink-0">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
-            <MessageCircle className="w-4 h-4 text-white" />
+      <div className="px-4 py-3.5 bg-[#0369a1] text-white flex items-center justify-between gap-2 shrink-0 shadow-xs">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="relative w-9 h-9 rounded-2xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
+            <Bot className="w-5 h-5 text-white" />
+            <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-[#0369a1]" />
           </div>
           <div className="min-w-0">
-            <p className="text-[14px] font-bold leading-tight truncate">Trợ Lý Turfzone</p>
-            <p className="text-[13px] text-sky-100 leading-tight truncate">Tra cứu sân, giải đấu & kèo</p>
+            <p className="text-[15px] font-black leading-tight truncate">Trợ Lý Turfzone</p>
+            <p className="text-[13px] text-sky-100/95 leading-tight truncate mt-0.5">
+              Trực tuyến • Tra cứu sân, giải & kèo
+            </p>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={() => setOpen(false)}
-          className="p-1.5 rounded-lg hover:bg-white/15 text-white cursor-pointer transition-colors"
-          title="Thu gọn trợ lý"
-        >
-          <X className="w-4 h-4" />
-        </button>
+        <div className="flex items-center gap-1 shrink-0">
+          {messages.length > 1 && (
+            <button
+              type="button"
+              onClick={handleResetChat}
+              className="p-2 rounded-xl hover:bg-white/15 text-white/90 hover:text-white cursor-pointer transition-colors"
+              title="Làm mới cuộc trò chuyện"
+              aria-label="Làm mới cuộc trò chuyện"
+            >
+              <RotateCcw className="w-4 h-4" />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setOpen(false)}
+            className="p-2 rounded-xl hover:bg-white/15 text-white/90 hover:text-white cursor-pointer transition-colors"
+            title="Thu gọn trợ lý"
+            aria-label="Thu gọn trợ lý"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
       </div>
 
       {/* Tin nhắn */}
-      <div className="flex-1 overflow-y-auto p-3.5 space-y-3 bg-slate-50 scroll-smooth">
+      <div className="flex-1 min-h-0 overflow-y-auto px-4 py-4 space-y-3.5 bg-slate-50/80 scroll-smooth [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-300/80 hover:[&::-webkit-scrollbar-thumb]:bg-slate-400">
         {messages.map((m) => {
           const isTypingThis = typingMsgId === m.id;
           const displayText = isTypingThis ? typedText : m.text;
+          const isUser = m.role === "user";
           return (
           <div
             key={m.id}
-            className={`flex flex-col ${m.role === "user" ? "items-end" : "items-start"} space-y-2 transition-opacity duration-150`}
+            className={`flex flex-col ${isUser ? "items-end" : "items-start"} space-y-2 transition-opacity duration-150`}
           >
-            <div
-              className={`max-w-[88%] px-3.5 py-2.5 rounded-2xl text-[13px] leading-relaxed whitespace-pre-line ${
-                m.role === "user"
-                  ? "bg-[#0369a1] text-white rounded-br-sm font-medium"
-                  : "bg-white text-slate-800 border border-slate-200 rounded-bl-sm shadow-2xs"
-              }`}
-            >
-              {displayText}
-              {isTypingThis && (
-                <span className="inline-block w-1.5 h-3.5 ml-0.5 align-middle bg-[#0369a1]/70 animate-pulse rounded-xs" />
+            <div className={`flex items-end gap-2 max-w-full ${isUser ? "justify-end" : "justify-start"}`}>
+              {!isUser && (
+                <div className="w-7 h-7 rounded-xl bg-sky-100 text-[#0369a1] flex items-center justify-center shrink-0 border border-sky-200/70">
+                  <Bot className="w-4 h-4" />
+                </div>
               )}
+              <div
+                className={`max-w-[82%] px-3.5 py-2.5 rounded-2xl text-[13.5px] leading-relaxed whitespace-pre-line ${
+                  isUser
+                    ? "bg-[#0369a1] text-white rounded-br-sm font-medium shadow-xs"
+                    : "bg-white text-slate-800 border border-slate-200/85 rounded-bl-sm shadow-2xs"
+                }`}
+              >
+                {displayText}
+                {isTypingThis && (
+                  <span className="inline-block w-1.5 h-3.5 ml-0.5 align-middle bg-[#0369a1]/70 animate-pulse rounded-xs" />
+                )}
+              </div>
             </div>
 
             {!isTypingThis && m.cards && m.cards.length > 0 && (
-              <div className="w-full space-y-1.5 animate-fade-in">
+              <div className="w-full pl-9 space-y-1.5 animate-fade-in">
                 {m.cards.map((c, idx) => (
                   <button
                     key={idx}
@@ -367,57 +403,81 @@ export default function TurfzoneAiAssistant() {
         })}
 
         {busy && (
-          <div className="inline-flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl rounded-bl-sm bg-white border border-slate-200 text-[13px] text-slate-500 shadow-2xs">
-            <span className="inline-flex items-center gap-1" aria-hidden="true">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#0369a1] animate-bounce" style={{ animationDelay: "0ms" }} />
-              <span className="w-1.5 h-1.5 rounded-full bg-[#0369a1] animate-bounce" style={{ animationDelay: "140ms" }} />
-              <span className="w-1.5 h-1.5 rounded-full bg-[#0369a1] animate-bounce" style={{ animationDelay: "280ms" }} />
-            </span>
-            <span>Đang tra cứu...</span>
+          <div className="flex items-end gap-2">
+            <div className="w-7 h-7 rounded-xl bg-sky-100 text-[#0369a1] flex items-center justify-center shrink-0 border border-sky-200/70">
+              <Bot className="w-4 h-4" />
+            </div>
+            <div className="inline-flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl rounded-bl-sm bg-white border border-slate-200/85 text-[13px] text-slate-500 shadow-2xs">
+              <span className="inline-flex items-center gap-1" aria-hidden="true">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#0369a1] animate-bounce" style={{ animationDelay: "0ms" }} />
+                <span className="w-1.5 h-1.5 rounded-full bg-[#0369a1] animate-bounce" style={{ animationDelay: "140ms" }} />
+                <span className="w-1.5 h-1.5 rounded-full bg-[#0369a1] animate-bounce" style={{ animationDelay: "280ms" }} />
+              </span>
+              <span>Đang tra cứu...</span>
+            </div>
           </div>
         )}
         <div ref={listEndRef} />
       </div>
 
-      {/* Gợi ý nhanh */}
-      <div className="px-3 py-2 bg-white border-t border-slate-100 flex flex-wrap gap-1.5 shrink-0">
-        {QUICK_PROMPTS.map((prompt) => (
+      {/* Gợi ý nhanh (tự thu gọn sau khi bắt đầu chat, có nút bật/tắt) */}
+      <div className="bg-white border-t border-slate-200/80 px-3 pt-2 pb-1.5 shrink-0">
+        <div className="flex items-center justify-between mb-1.5">
           <button
-            key={prompt}
             type="button"
-            disabled={busy}
-            onClick={() => handleSend(prompt)}
-            className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-sky-50 text-slate-700 hover:text-[#0369a1] border border-slate-200 text-[13px] font-semibold transition-colors cursor-pointer disabled:opacity-50"
+            onClick={() => setShowQuickPrompts((v) => !v)}
+            className="inline-flex items-center gap-1 text-[13px] font-bold text-[#0369a1] hover:text-[#075985] cursor-pointer transition-colors"
           >
-            {prompt}
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>Gợi ý nhanh</span>
+            {showQuickPrompts ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronUp className="w-3.5 h-3.5" />}
           </button>
-        ))}
+        </div>
+
+        {showQuickPrompts && (
+          <div className="flex flex-wrap gap-1.5 pb-1.5">
+            {QUICK_PROMPTS.map((prompt) => (
+              <button
+                key={prompt}
+                type="button"
+                disabled={busy}
+                onClick={() => handleSend(prompt)}
+                className="px-2.5 py-1 rounded-xl bg-slate-50 hover:bg-sky-50 text-slate-700 hover:text-[#0369a1] border border-slate-200 hover:border-sky-200 text-[13px] font-semibold transition-colors cursor-pointer disabled:opacity-50"
+              >
+                {prompt}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
-      {/* Ô nhập */}
+      {/* Thanh nhập liệu hợp nhất */}
       <form
         onSubmit={(e) => {
           e.preventDefault();
           handleSend();
         }}
-        className="p-2.5 bg-white border-t border-slate-200 flex items-center gap-2 shrink-0"
+        className="px-3 pb-3 pt-1 bg-white shrink-0"
       >
-        <input
-          ref={inputRef}
-          type="text"
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder="Nhập câu hỏi tra cứu..."
-          className="flex-1 px-3 py-2 rounded-xl border border-slate-200 focus:border-[#0369a1] focus:outline-none text-[13px] text-slate-800 bg-slate-50"
-        />
-        <button
-          type="submit"
-          disabled={busy || !input.trim()}
-          className="p-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white disabled:opacity-50 cursor-pointer transition-colors shrink-0"
-          title="Gửi câu hỏi"
-        >
-          <Send className="w-4 h-4" />
-        </button>
+        <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-1.5 focus-within:border-[#0369a1] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#0369a1]/15 transition-all">
+          <input
+            ref={inputRef}
+            type="text"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder="Nhập câu hỏi tra cứu..."
+            className="flex-1 bg-transparent py-1 text-[13.5px] text-slate-800 placeholder:text-slate-400 focus:outline-none min-w-0"
+          />
+          <button
+            type="submit"
+            disabled={busy || !input.trim()}
+            className="w-8 h-8 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white disabled:opacity-40 cursor-pointer transition-colors shrink-0 flex items-center justify-center"
+            title="Gửi câu hỏi"
+            aria-label="Gửi câu hỏi"
+          >
+            <Send className="w-4 h-4" />
+          </button>
+        </div>
       </form>
     </div>
     </>
