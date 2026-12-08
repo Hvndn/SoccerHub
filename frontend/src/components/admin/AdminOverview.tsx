@@ -56,7 +56,7 @@ export default function AdminOverview({ notify }: { notify: (type: "ok" | "err",
  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
  <div>
  <h2 className="font-black text-slate-900 text-sm">Bảo trì dữ liệu</h2> <p className="hidden sm:block text-[14px] text-slate-500 mt-0.5">
- Xóa kết quả trận và bàn thắng mồ côi (giải đã bị xóa).
+Dọn dữ liệu rác 
  </p>
  </div>
  <button
@@ -71,7 +71,7 @@ export default function AdminOverview({ notify }: { notify: (type: "ok" | "err",
  }}
  className="shrink-0 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[14px] font-bold transition-all active:scale-95"
  >
- Dọn dữ liệu mồ côi
+ Dọn dữ liệu rác
  </button>
  </div>
  </SectionCard>

@@ -501,7 +501,7 @@ function NewTournamentWizard() {
        </button>
        <button
          type="button"
-         onClick={() => set("bannerUrl", "https://images.unsplash.com/photo-1529900241452-f47268d87ec9?auto=format&fit=crop&w=1200&q=80")}
+         onClick={() => set("bannerUrl", "/images/pitch-7.jpg")}
          className={`px-2.5 py-1 rounded-lg text-[13px] font-bold border cursor-pointer ${
            form.bannerUrl?.includes("unsplash")
              ? "bg-[#0369a1] text-white border-[#0369a1]"

@@ -29,7 +29,7 @@ const ACTION_LABEL: Record<string, string> = {
   DELETE_NOTIFICATION: "Xóa thông báo",
   DELETE_TOURNAMENT: "Xóa giải đấu",
   SET_TOURNAMENT_STATUS: "Đổi trạng thái giải",
-  CLEAN_ORPHANS: "Dọn dữ liệu mồ côi",
+  CLEAN_ORPHANS: "Dọn dữ liệu rác",
   DELETE_CHAT_MESSAGE: "Xóa tin nhắn",
   ADMIN_CANCEL_BOOKING: "Trọng tài huỷ & hoàn cọc",
   VERIFY_PITCH: "Xác thực tọa độ sân",
