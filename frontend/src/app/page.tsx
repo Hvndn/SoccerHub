@@ -622,41 +622,6 @@ const handleTabChange = (newTab: string, tournamentId?: number | null) => {
    className={`flex-1 max-w-[1720px] w-full mx-auto px-3 sm:px-6 xl:px-8 2xl:px-[50px] pb-12 lg:pb-14 space-y-5 sm:space-y-12 pt-3 sm:pt-5 ${showBottomNav ? "pb-28 lg:pb-14" : ""}`}
    style={{ maxWidth: config.theme.containerWidth || "1720px" }}
  >
-  {/* Thẻ thông báo riêng theo Role (Admin xuất bản cho đúng Role đang đăng nhập) */}
-  {roleCfg.spotlight.enabled && (roleCfg.spotlight.title || roleCfg.spotlight.message) && (
-    <div
-      className={`rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs ${
-        roleCfg.spotlight.tone === "warning"
-          ? "bg-amber-50 border-amber-200 text-amber-950"
-          : roleCfg.spotlight.tone === "success"
-          ? "bg-emerald-50 border-emerald-200 text-emerald-950"
-          : "bg-sky-50 border-sky-200 text-slate-900"
-      }`}
-    >
-      <div className="space-y-0.5">
-        {roleCfg.spotlight.title && (
-          <p className="text-[14px] font-black">{roleCfg.spotlight.title}</p>
-        )}
-        {roleCfg.spotlight.message && (
-          <p className="text-[13px] opacity-90 font-medium">{roleCfg.spotlight.message}</p>
-        )}
-      </div>
-      {roleCfg.spotlight.ctaText && (
-        <button
-          type="button"
-          onClick={() => {
-            if (roleCfg.spotlight.ctaUrl) {
-              window.location.assign(roleCfg.spotlight.ctaUrl);
-            }
-          }}
-          style={{ backgroundColor: effectiveAccent }}
-          className="shrink-0 px-4 py-2 rounded-xl text-white text-[13px] font-bold cursor-pointer hover:opacity-90"
-        >
-          {roleCfg.spotlight.ctaText}
-        </button>
-      )}
-    </div>
-  )}
   {/* AnimatePresence đã bỏ: exit animation treo khi đổi tab (motion.div cũ không được gỡ -> 2 nội dung chồng nhau, đọc sai trạng thái). Giữ animation khi vào tab. */}
   <MotionConfig reducedMotion={config.theme.enableAnimations ? "never" : "always"}>
  <motion.div

@@ -625,7 +625,7 @@ export default function AdminSiteConfig({
           </div>
 
           <ConfigCard
-            title={`Tuỳ Biến Giao Diện & Thông Báo Riêng: ${
+            title={`Tuỳ Biến Giao Diện Theo Vai Trò: ${
               ROLE_META.find((r) => r.key === activeRoleEdit)?.label
             }`}
             subtitle="Thiết lập màu sắc, thanh tin chạy, thẻ nhắc việc và bảo trì độc lập chỉ tác động lên vai trò này."

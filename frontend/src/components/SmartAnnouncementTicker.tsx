@@ -4,8 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { Megaphone, ExternalLink, X, Sparkles, AlertTriangle, ShieldCheck, Wrench } from "lucide-react";
 import { fetchTournaments } from "@/lib/tournamentService";
-import { useSiteConfig, useRoleUi } from "@/components/SiteConfigContext";
-import { useAuth } from "@/context/AuthContext";
+import { useSiteConfig } from "@/components/SiteConfigContext";
 
 export interface TickerData {
   id: string;
@@ -32,28 +31,12 @@ const DEFAULT_TICKER: TickerData = {
 };
 
 export default function SmartAnnouncementTicker() {
-  const { user } = useAuth();
   const { config, loaded: configLoaded } = useSiteConfig();
-  const { roleCfg } = useRoleUi(user?.role);
   const [ticker, setTicker] = useState<TickerData | null>(null);
   const [dismissed, setDismissed] = useState(false);
 
   useEffect(() => {
     if (!configLoaded) return;
-    if (roleCfg.customTicker.enabled && roleCfg.customTicker.message) {
-      setDismissed(false);
-      setTicker({
-        id: `role-custom-ticker-${user?.role || "GUEST"}-${roleCfg.customTicker.message}`,
-        enabled: true,
-        scope: "ADMIN",
-        badge: roleCfg.customTicker.badge || "Thông Báo Riêng",
-        badgeColor: "blue",
-        message: roleCfg.customTicker.message,
-        linkText: config.banners.ticker.linkText,
-        linkUrl: config.banners.ticker.linkUrl,
-      });
-      return;
-    }
     const adminTicker = config.banners.ticker;
     if (!adminTicker.enabled) {
       setTicker({
@@ -81,7 +64,7 @@ export default function SmartAnnouncementTicker() {
         linkUrl: adminTicker.linkUrl,
       });
     }
-  }, [configLoaded, config.banners.ticker, roleCfg.customTicker, user?.role]);
+  }, [configLoaded, config.banners.ticker]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
