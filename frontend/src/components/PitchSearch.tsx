@@ -1599,27 +1599,6 @@ export default function PitchSearch({ user, onOpenAuth, initialQuickFilter }: Pi
                   )}
                 </div>
 
-                {/* Khung giờ đặt nhanh */}
-                {showQuickSlots && (
-                <div className="space-y-1.5 pt-1">
-                  <span className="text-[14px] font-semibold text-slate-600 block">
-                    Ca sân trong ngày ({pitch.slotDurationMinutes} phút/ca):
-                  </span>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {pitch.timeSlots.slice(0, 4).map((ts: any, i: number) => (
-                      <button
-                        key={i}
-                        type="button"
-                        onClick={() => handleOpenPitch(pitch)}
-                        className="px-2.5 py-1 rounded border border-slate-300 bg-slate-50 text-slate-800 hover:bg-[#0369a1] hover:text-white hover:border-[#0369a1] font-mono text-[14px] font-semibold transition-colors cursor-pointer"
-                      >
-                        {ts.time}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                )}
-
                 {/* Giá tiền & Nút đặt sân */}
                 <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-slate-200">
                   <div>
