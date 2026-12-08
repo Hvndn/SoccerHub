@@ -21,7 +21,6 @@ import OrganizerProfileConsole from "@/components/OrganizerProfileConsole";
 import TeamClubManagement from "@/components/TeamClubManagement";
 import StadiumOwnerOnboarding from "@/components/StadiumOwnerOnboarding";
 import MultiSportArena from "@/components/MultiSportArena";
-import GuestFeatureBanner from "@/components/GuestFeatureBanner";
 import PageSpinner from "@/components/PageSpinner";
 import BackendStatusBanner, { BackendRestoredToast } from "@/components/BackendStatusBanner";
 import { MapPin, Trophy, Users, ShieldCheck, ShieldAlert, X } from "lucide-react";
@@ -631,14 +630,6 @@ const handleTabChange = (newTab: string, tournamentId?: number | null) => {
  animate={{ opacity: 1, y: 0 }}
  transition={{ duration: 0.52, ease: [0.22, 1, 0.36, 1] }}
  >
-  {/* Biểu ngữ Chế Độ Khách Khám Phá khi chưa đăng nhập ở các tab khác Landing Page */}
-  {config.sections.showGuestBanner && !currentUser && activeTab !== "home" && activeTab !== "landing" && (
-    <GuestFeatureBanner
-      currentTab={activeTab}
-      onOpenAuth={handleOpenAuth}
-    />
-  )}
-
  {(activeTab === "home" || activeTab === "landing") && (() => {
   const activePromoBanners = config.banners.promoBanners.filter((b) => {
     if (!b.enabled) return false;
