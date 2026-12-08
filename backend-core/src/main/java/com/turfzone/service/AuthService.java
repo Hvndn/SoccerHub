@@ -74,15 +74,16 @@ public class AuthService {
         }
 
         UserRole requested = req.getRole() != null ? req.getRole() : UserRole.PLAYER;
-        // KHÔNG BAO GIỜ cho phép tự đăng ký role ADMIN hoặc ORGANIZER (leo thang đặc quyền).
-        // Cho phép đăng ký vai trò OWNER (Chủ Sân), nhưng mặc định đưa vào PENDING_APPROVAL
-        // để phòng chống tạo tài khoản clone/spam. Khi chủ sân khai báo đầy đủ thông tin
-        // cụm sân và các sân con hợp lệ, hệ thống sẽ tự động duyệt (Auto-Approve).
+        // KHÔNG BAO GIỜ cho phép tự đăng ký role ADMIN (leo thang đặc quyền).
+        // Cho phép đăng ký PLAYER, OWNER (đưa vào PENDING_APPROVAL chờ duyệt cụm sân) và ORGANIZER (Ban Tổ Chức).
         UserRole role = UserRole.PLAYER;
         String approvalStatus = "APPROVED";
         if (requested == UserRole.OWNER) {
             role = UserRole.OWNER;
             approvalStatus = "PENDING_APPROVAL";
+        } else if (requested == UserRole.ORGANIZER) {
+            role = UserRole.ORGANIZER;
+            approvalStatus = "APPROVED";
         }
 
         String position = req.getPosition() != null ? req.getPosition() : 
@@ -97,10 +98,10 @@ public class AuthService {
                 .position(position)
                 .area(req.getArea() != null ? req.getArea() : null)
                 .favoriteSport(req.getFavoriteSport() != null ? req.getFavoriteSport() : "football")
-                .level(req.getLevel() != null ? req.getLevel() : "Nghiệp dư")
+                .level(req.getLevel() != null ? req.getLevel() : (role == UserRole.ORGANIZER ? "Ban tổ chức" : "Nghiệp dư"))
                 .avatar(getInitials(req.getFullName()))
-                // Tai khoan moi: chua hoan tat khoi tao ho so.
-                .profileCompleted(false)
+                // PLAYER & OWNER mới cần hoàn tất onboarding; ORGANIZER vào thẳng trang điều hành giải.
+                .profileCompleted(role == UserRole.ORGANIZER)
                 .approvalStatus(approvalStatus)
                 .build();
 
