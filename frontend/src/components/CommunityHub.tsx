@@ -27,6 +27,7 @@ import CommunityChat from "./CommunityChat";
 import GroupChatPanel from "./GroupChatPanel";
 import TeamClubManagement from "./TeamClubManagement";
 import ClubManagement from "./ClubManagement";
+import { fetchMyClubs } from "@/lib/clubService";
 
 interface Conversation {
   partnerEmail: string;
@@ -115,6 +116,28 @@ export default function CommunityHub({
   const myEmail = (user?.email || "").toLowerCase();
 
   const [mode, setMode] = useState<"chat" | "clan" | "club">("chat");
+  const [ownerHasClub, setOwnerHasClub] = useState(false);
+
+  useEffect(() => {
+    if (user?.role !== "OWNER") {
+      setOwnerHasClub(false);
+      return;
+    }
+    let alive = true;
+    fetchMyClubs()
+      .then((list) => {
+        if (!alive) return;
+        const has = Array.isArray(list) && list.length > 0;
+        setOwnerHasClub(has);
+        if (!has) setMode((prev) => (prev === "clan" ? "chat" : prev));
+      })
+      .catch(() => {
+        if (alive) setOwnerHasClub(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [user?.role, user?.email]);
   const [view, setView] = useState<HubView>({ kind: "home" });
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
@@ -463,18 +486,20 @@ export default function CommunityHub({
               <MessageCircle className="w-4 h-4" />
               <span>Phòng Chat & Tin Nhắn</span>
             </button>
-            <button
-              type="button"
-              onClick={() => switchMode("clan")}
-              className={`px-4 py-2 rounded-md text-[14px] font-bold border flex items-center gap-1.5 cursor-pointer ${
-                mode === "clan"
-                  ? "bg-[#0369a1] text-white border-[#0369a1]"
-                  : "bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100"
-              }`}
-            >
-              <Users className="w-4 h-4" />
-              <span>Đội Bóng</span>
-            </button>
+            {(user?.role !== "OWNER" || ownerHasClub) && (
+              <button
+                type="button"
+                onClick={() => switchMode("clan")}
+                className={`px-4 py-2 rounded-md text-[14px] font-bold border flex items-center gap-1.5 cursor-pointer ${
+                  mode === "clan"
+                    ? "bg-[#0369a1] text-white border-[#0369a1]"
+                    : "bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100"
+                }`}
+              >
+                <Users className="w-4 h-4" />
+                <span>Đội Bóng</span>
+              </button>
+            )}
             {user?.role !== "OWNER" && (
               <button
                 type="button"

@@ -1427,15 +1427,17 @@ export default function TeamClubManagement({
 
           {/* Quick Action Buttons */}
           <div className="grid grid-cols-2 gap-2 w-full sm:w-auto sm:flex sm:items-center">
-            <button
-              type="button"
-              onClick={() => onNavigateTab?.("matchmaking")}
-              className="px-3.5 py-2 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[14px] inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
-            >
-              <Swords className="w-4 h-4 shrink-0" />
-              <span>Rủ Kèo</span>
-              <span className="hidden sm:inline">Cho CLB</span>
-            </button>
+            {user?.role !== "OWNER" && (
+              <button
+                type="button"
+                onClick={() => onNavigateTab?.("matchmaking")}
+                className="px-3.5 py-2 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[14px] inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
+              >
+                <Swords className="w-4 h-4 shrink-0" />
+                <span>Rủ Kèo</span>
+                <span className="hidden sm:inline">Cho CLB</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setShowCreateClubForm(!showCreateClubForm)}
@@ -2723,7 +2725,9 @@ export default function TeamClubManagement({
                 CLB chưa có lịch thi đấu giao lưu nào sắp tới.
               </p>
               <p className="text-[13px] text-slate-600">
-                Bấm nút "Lên Lịch Kèo Đá Mới" hoặc "Rủ Kèo Cho CLB" để kết nối đối thủ trên Chợ Kèo.
+                {user?.role === "OWNER"
+                  ? "Bấm nút \"Lên Lịch Kèo Đá Mới\" để tạo lịch thi đấu và điểm danh cho CLB."
+                  : "Bấm nút \"Lên Lịch Kèo Đá Mới\" hoặc \"Rủ Kèo Cho CLB\" để kết nối đối thủ trên Chợ Kèo."}
               </p>
             </div>
           ) : (
