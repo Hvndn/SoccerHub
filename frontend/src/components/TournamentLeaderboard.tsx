@@ -241,43 +241,12 @@ export const TournamentLeaderboard: React.FC<TournamentLeaderboardProps> = ({
   }, [sortedTournaments, currentPage]);
 
   const locationOptions = useMemo(() => {
-    const map = new Map<string, number>();
+    const set = new Set<string>();
     for (const t of tournaments) {
       const loc = (t.location || "").trim();
-      if (!loc) continue;
-      map.set(loc, (map.get(loc) || 0) + 1);
+      if (loc) set.add(loc);
     }
-    return Array.from(map.entries())
-      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "vi"))
-      .map(([loc, count]) => ({ loc, count }));
-  }, [tournaments]);
-
-  const statusCounts = useMemo(() => {
-    let open = 0;
-    let ongoing = 0;
-    let completed = 0;
-    for (const t of tournaments) {
-      if (isTournamentEnded(t)) {
-        completed++;
-      } else if ((t.status ?? "OPEN") === "ONGOING") {
-        ongoing++;
-      } else {
-        open++;
-      }
-    }
-    return { open, ongoing, completed };
-  }, [tournaments]);
-
-  const formatCounts = useMemo(() => {
-    let knockout = 0;
-    let roundRobin = 0;
-    let groupStage = 0;
-    for (const t of tournaments) {
-      if (t.format === "ROUND_ROBIN") roundRobin++;
-      else if (t.format === "GROUP_STAGE") groupStage++;
-      else knockout++;
-    }
-    return { knockout, roundRobin, groupStage };
+    return Array.from(set).sort((a, b) => a.localeCompare(b, "vi"));
   }, [tournaments]);
 
   const hasActiveFilters =
@@ -614,28 +583,24 @@ export const TournamentLeaderboard: React.FC<TournamentLeaderboardProps> = ({
                       value: "ALL",
                       label: "Mọi trạng thái",
                       description: "Hiển thị tất cả giải đấu trên sàn",
-                      badge: `${tournaments.length} giải`,
                       dotColor: "bg-slate-400",
                     },
                     {
                       value: "OPEN",
                       label: "Đang mở đăng ký",
                       description: "Đang nhận hồ sơ đội bóng mới",
-                      badge: `${statusCounts.open} giải`,
                       dotColor: "bg-emerald-500",
                     },
                     {
                       value: "ONGOING",
                       label: "Đang diễn ra",
                       description: "Đang thi đấu theo nhánh & lịch",
-                      badge: `${statusCounts.ongoing} giải`,
                       dotColor: "bg-sky-500",
                     },
                     {
                       value: "COMPLETED",
                       label: "Đã kết thúc",
                       description: "Đã hoàn thành & có nhà vô địch",
-                      badge: `${statusCounts.completed} giải`,
                       dotColor: "bg-amber-500",
                     },
                   ]}
@@ -659,21 +624,18 @@ export const TournamentLeaderboard: React.FC<TournamentLeaderboardProps> = ({
                       value: "KNOCKOUT",
                       label: "Loại trực tiếp",
                       description: "Đấu cúp loại từng vòng",
-                      badge: `${formatCounts.knockout} giải`,
                       dotColor: "bg-sky-500",
                     },
                     {
                       value: "ROUND_ROBIN",
                       label: "Đấu vòng tròn",
                       description: "Tính điểm xếp hạng từng lượt",
-                      badge: `${formatCounts.roundRobin} giải`,
                       dotColor: "bg-emerald-500",
                     },
                     {
                       value: "GROUP_STAGE",
                       label: "Chia bảng & Loại trực tiếp",
                       description: "Đấu bảng chọn đội vào vòng trong",
-                      badge: `${formatCounts.groupStage} giải`,
                       dotColor: "bg-purple-500",
                     },
                   ]}
@@ -691,14 +653,12 @@ export const TournamentLeaderboard: React.FC<TournamentLeaderboardProps> = ({
                       value: "ALL",
                       label: "Tất cả địa điểm",
                       description: "Toàn bộ cụm sân đăng cai",
-                      badge: `${tournaments.length} giải`,
                       dotColor: "bg-slate-400",
                     },
-                    ...locationOptions.map(({ loc, count }) => ({
+                    ...locationOptions.map((loc) => ({
                       value: loc,
                       label: loc,
                       description: "Cụm sân đăng cai giải đấu",
-                      badge: `${count} giải`,
                       dotColor: "bg-[#0369a1]",
                     })),
                   ]}
