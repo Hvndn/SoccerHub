@@ -460,6 +460,87 @@ def answer_turfzone_query(
                 }],
             }
 
+    # 0-calc. Ước tính chi phí & chia tiền đầu người khi thuê sân (dựa trên giá thật từ hệ thống)
+    if any(k in norm_q for k in ["chia tien", "moi nguoi", "1 nguoi", "mot nguoi", "het bao nhieu", "chi phi", "gop tien"]):
+        ptype = _detect_pitch_type(norm_q) or "SAN_7"
+        default_players = {"SAN_5": 10, "FUTSAL": 10, "SAN_7": 14, "SAN_11": 22}.get(ptype, 14)
+        m_ppl = re.search(r"(\d+)\s*nguoi", norm_q)
+        num_ppl = int(m_ppl.group(1)) if m_ppl and 2 <= int(m_ppl.group(1)) <= 40 else default_players
+        m_hrs = re.search(r"(\d+(?:[.,]\d+)?)\s*(gio|tieng|h)\b", norm_q)
+        hours = float(m_hrs.group(1).replace(",", ".")) if m_hrs else 1.5
+        if hours <= 0 or hours > 6:
+            hours = 1.5
+
+        matching_p = [
+            p for p in pitches
+            if p.get("active") is not False
+            and int(p.get("avgPricePerHour") or 0) > 0
+            and (not p.get("pitchTypes") or ptype in [str(x).upper() for x in (p.get("pitchTypes") or [])])
+        ]
+        pool = matching_p or [p for p in pitches if int(p.get("avgPricePerHour") or 0) > 0]
+        avg_rate = int(sum(int(p.get("avgPricePerHour") or 0) for p in pool) / len(pool)) if pool else 350000
+        total_cost = int(avg_rate * hours)
+        per_person = int(round(total_cost / num_ppl / 1000.0) * 1000)
+        ptype_label = {"SAN_5": "Sân 5", "FUTSAL": "Futsal", "SAN_7": "Sân 7", "SAN_11": "Sân 11"}.get(ptype, "Sân 7")
+        return {
+            "intent": "COST_ESTIMATE",
+            "answer": (
+                f"Ước tính chi phí đá {ptype_label} ({hours:g} giờ, chia {num_ppl} người):\n"
+                f"• Giá thuê trung bình trên hệ thống: ~{avg_rate:,}đ/giờ\n"
+                f"• Tổng tiền sân dự kiến: ~{total_cost:,}đ\n"
+                f"• Mỗi cầu thủ góp khoảng: ~{per_person:,}đ/người (chưa tính tiền nước/phụ thu đèn đêm)."
+            ).replace(",", "."),
+            "cards": [{"title": f"Đặt {ptype_label} ngay", "subtitle": f"Trung bình {avg_rate:,}đ/h".replace(",", "."), "badge": "Đặt sân", "href": "/dat-san"}],
+        }
+
+    # 0-amen. Lọc sân theo tiện ích hoặc giờ mở cửa sớm / muộn
+    amenity_map = [
+        ("wifi", "Wifi"),
+        ("giu xe", "Giữ xe"),
+        ("bai xe", "Bãi xe"),
+        ("o to", "Ô tô"),
+        ("nuoc", "Nước uống"),
+        ("cang tin", "Căng tin"),
+        ("phong thay do", "Phòng thay đồ"),
+        ("den", "Đèn"),
+    ]
+    matched_amen = [label for kw, label in amenity_map if kw in norm_q]
+    want_late = any(k in norm_q for k in ["mo muon", "sau 22", "dem", "toi muon", "khuya"])
+    want_early = any(k in norm_q for k in ["mo som", "sang som", "6h", "6 gio"])
+    if (matched_amen or want_late or want_early) and pitches:
+        filtered_p = []
+        for p in pitches:
+            if p.get("active") is False:
+                continue
+            p_amens = _strip_accents(" ".join(str(a) for a in (p.get("amenities") or [])))
+            if matched_amen and not all(any(w in p_amens for w in _strip_accents(am).split()) for am in matched_amen):
+                continue
+            if want_late:
+                close_h = int(str(p.get("closeTime") or "22:30").split(":")[0] or 22)
+                if close_h < 22:
+                    continue
+            if want_early:
+                open_h = int(str(p.get("openTime") or "14:00").split(":")[0] or 14)
+                if open_h > 8:
+                    continue
+            filtered_p.append(p)
+        if filtered_p:
+            cards = [
+                {
+                    "title": str(p.get("name")),
+                    "subtitle": f"{p.get('area') or p.get('address') or 'Đà Nẵng'} · Mở {p.get('openTime') or '14:00'}–{p.get('closeTime') or '22:30'}",
+                    "badge": ", ".join(matched_amen) if matched_amen else f"{p.get('openTime') or '14:00'}–{p.get('closeTime') or '22:30'}",
+                    "href": f"/dat-san?pitchId={p.get('id')}",
+                }
+                for p in filtered_p[:4]
+            ]
+            desc = ", ".join(matched_amen) if matched_amen else ("mở muộn" if want_late else "mở sớm")
+            return {
+                "intent": "PITCH_AMENITY",
+                "answer": f"Tìm thấy {len(filtered_p)} cụm sân đáp ứng tiêu chí ({desc}):",
+                "cards": cards,
+            }
+
     if any(k in norm_q for k in ["uy tin nhat", "tot nhat", "cao nhat", "chat luong nhat", "danh gia cao"]) and (pitches or tournaments):
         if "giai" in norm_q or "thuong" in norm_q:
             if tournaments:
@@ -487,6 +568,35 @@ def answer_turfzone_query(
                     "badge": f"⭐ {rt:.1f}",
                     "href": f"/dat-san?pitchId={best_p.get('id')}",
                 }],
+            }
+
+    # 0-matches. Hỏi kết quả trận đấu hoặc lịch sắp đá trên toàn hệ thống (khi không nêu tên giải cụ thể)
+    if any(k in norm_q for k in ["ket qua moi nhat", "ty so moi nhat", "tran sap da", "lich thi dau hom nay", "co tran nao"]):
+        recent_results = []
+        upcoming_matches = []
+        for t in tournaments:
+            b = _parse_bracket(t)
+            for r in (b.get("rounds") or []):
+                for m in (r.get("matches") or []):
+                    ta = (m.get("teamA") or {}).get("name") if isinstance(m.get("teamA"), dict) else None
+                    tb = (m.get("teamB") or {}).get("name") if isinstance(m.get("teamB"), dict) else None
+                    if not ta or not tb:
+                        continue
+                    sa, sb = m.get("scoreA"), m.get("scoreB")
+                    if m.get("played") or (sa is not None and sb is not None):
+                        recent_results.append(f"• [{t.get('title')}] {ta} {sa} - {sb} {tb}")
+                    else:
+                        upcoming_matches.append(f"• [{t.get('title')}] {ta} vs {tb}")
+        if recent_results or upcoming_matches:
+            parts = []
+            if upcoming_matches:
+                parts.append("Trận sắp tới:\n" + "\n".join(upcoming_matches[:3]))
+            if recent_results:
+                parts.append("Kết quả gần nhất:\n" + "\n".join(recent_results[-3:]))
+            return {
+                "intent": "RECENT_MATCHES",
+                "answer": "\n\n".join(parts),
+                "cards": [{"title": "Xem toàn bộ Lịch & Nhánh đấu", "subtitle": "Cập nhật trực tiếp tại Giải Đấu", "badge": "Giải đấu", "href": "/giai-dau"}],
             }
 
     # 0a. Lịch đặt sân & ca đá cá nhân của người dùng đang đăng nhập
