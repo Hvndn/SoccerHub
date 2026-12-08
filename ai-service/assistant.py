@@ -12,6 +12,28 @@ def _strip_accents(text: str) -> str:
     return s.replace("đ", "d")
 
 
+_STOP_WORDS = {
+    "tim", "kiem", "thong", "tin", "cua", "ve", "cho", "toi", "hoi", "co", "nao",
+    "khong", "la", "gi", "o", "dau", "bao", "nhieu", "may", "xem", "giup", "voi",
+    "va", "hay", "hoac", "duoc", "nhung", "cac", "mot", "cai", "nay", "kia",
+}
+
+
+def _meaningful_tokens(norm_text: str) -> List[str]:
+    return [t for t in re.findall(r"[a-z0-9]+", norm_text) if len(t) >= 2 and t not in _STOP_WORDS]
+
+
+def _fuzzy_token_score(q_tokens: List[str], target_text: str) -> float:
+    if not q_tokens or not target_text:
+        return 0.0
+    nt = _strip_accents(target_text)
+    t_tokens = set(re.findall(r"[a-z0-9]+", nt))
+    if not t_tokens:
+        return 0.0
+    hits = sum(1 for qt in q_tokens if qt in t_tokens or any(qt in tt for tt in t_tokens if len(qt) >= 3))
+    return hits / len(q_tokens)
+
+
 def _extract_budget(norm_q: str) -> int:
     m = re.search(r"(\d+)\s*(k|nghin|ngan)", norm_q)
     if m:
@@ -398,6 +420,74 @@ def answer_turfzone_query(
         for tn, t, b in all_known_teams:
             if tn == found_team_only:
                 return _analyze_team_in_tournament(t, b, tn)
+
+    # 0-sys. Thống kê tổng quan & So sánh cực trị (rẻ nhất, uy tín nhất, thưởng lớn nhất, thống kê hệ thống)
+    if any(k in norm_q for k in ["thong ke", "tong quan", "bao nhieu san", "bao nhieu giai", "trung binh"]):
+        active_pitches = [p for p in pitches if p.get("active") is not False]
+        prices = [int(p.get("avgPricePerHour") or 0) for p in active_pitches if int(p.get("avgPricePerHour") or 0) > 0]
+        avg_p = int(sum(prices) / len(prices)) if prices else 0
+        min_p = min(prices) if prices else 0
+        max_p = max(prices) if prices else 0
+        open_t = sum(1 for t in tournaments if str(t.get("status") or "").upper() in ("OPEN", "ONGOING"))
+        return {
+            "intent": "SYSTEM_STATS",
+            "answer": (
+                f"Tổng quan hệ thống Turfzone hiện tại:\n"
+                f"• Cụm sân đang hoạt động: {len(active_pitches)} cụm sân"
+                + (f" (giá thuê từ {min_p:,}đ – {max_p:,}đ/h, trung bình {avg_p:,}đ/h)".replace(",", ".") if prices else "")
+                + f"\n• Giải đấu: {len(tournaments)} giải ({open_t} giải đang mở / đang diễn ra)\n"
+                f"• Chợ kèo & CLB: {len(matchmaking_posts)} tin kèo giao hữu, {len(clubs)} Câu Lạc Bộ đang hoạt động."
+            ),
+            "cards": [
+                {"title": "Khám phá Cụm Sân", "subtitle": f"{len(active_pitches)} cụm sân sẵn sàng", "badge": "Đặt sân", "href": "/dat-san"},
+                {"title": "Xem Giải Đấu", "subtitle": f"{len(tournaments)} giải đấu", "badge": "Giải đấu", "href": "/giai-dau"},
+            ],
+        }
+
+    if any(k in norm_q for k in ["re nhat", "gia thap nhat", "tiet kiem nhat"]) and pitches:
+        priced = [p for p in pitches if p.get("active") is not False and int(p.get("avgPricePerHour") or 0) > 0]
+        if priced:
+            best = min(priced, key=lambda p: int(p.get("avgPricePerHour") or 0))
+            pr = int(best.get("avgPricePerHour") or 0)
+            return {
+                "intent": "CHEAPEST_PITCH",
+                "answer": f"Cụm sân có giá tốt nhất hiện tại là {best.get('name')} ({best.get('area') or best.get('address') or 'Đà Nẵng'}) với mức giá tham khảo {pr:,}đ/giờ.".replace(",", "."),
+                "cards": [{
+                    "title": str(best.get("name")),
+                    "subtitle": f"{best.get('area') or best.get('address') or ''} · {pr:,}đ/h".replace(",", "."),
+                    "badge": "Giá tốt nhất",
+                    "href": f"/dat-san?pitchId={best.get('id')}",
+                }],
+            }
+
+    if any(k in norm_q for k in ["uy tin nhat", "tot nhat", "cao nhat", "chat luong nhat", "danh gia cao"]) and (pitches or tournaments):
+        if "giai" in norm_q or "thuong" in norm_q:
+            if tournaments:
+                best_t = max(tournaments, key=lambda t: int(t.get("prizePool") or 0))
+                prize = int(best_t.get("prizePool") or 0)
+                return {
+                    "intent": "TOP_TOURNAMENT",
+                    "answer": f"Giải đấu có quỹ thưởng cao nhất hiện nay là {best_t.get('title')} (tổng giải thưởng {prize:,}đ).".replace(",", "."),
+                    "cards": [{
+                        "title": str(best_t.get("title")),
+                        "subtitle": f"{best_t.get('location') or 'Đà Nẵng'} · Thưởng {prize:,}đ".replace(",", "."),
+                        "badge": "Thưởng lớn",
+                        "href": f"/giai-dau?tournamentId={best_t.get('id')}",
+                    }],
+                }
+        elif pitches:
+            best_p = max([p for p in pitches if p.get("active") is not False] or pitches, key=lambda p: float(p.get("rating") or 0))
+            rt = float(best_p.get("rating") or 5.0)
+            return {
+                "intent": "TOP_PITCH",
+                "answer": f"Cụm sân được đánh giá cao nhất hiện tại là {best_p.get('name')} ({rt:.1f}⭐) tại {best_p.get('area') or best_p.get('address') or 'Đà Nẵng'}.",
+                "cards": [{
+                    "title": str(best_p.get("name")),
+                    "subtitle": f"{best_p.get('area') or best_p.get('address') or ''}",
+                    "badge": f"⭐ {rt:.1f}",
+                    "href": f"/dat-san?pitchId={best_p.get('id')}",
+                }],
+            }
 
     # 0a. Lịch đặt sân & ca đá cá nhân của người dùng đang đăng nhập
     if any(k in norm_q for k in ["lich dat", "don dat", "lich da cua toi", "san da dat", "ca da cua toi", "don cua toi"]):
@@ -890,22 +980,56 @@ def answer_turfzone_query(
             "cards": [{"title": "Mở Chợ Kèo & Tin SOS", "subtitle": "Đăng tin tìm đối hoặc mượn chân", "badge": "Chợ kèo", "href": "/cho-keo"}],
         }
 
-    # 7. Khớp trực tiếp tên cụm sân nếu người dùng gõ tên ngắn gọn (vd: "Tuyên Sơn", "Đại Nẵng")
-    for p in pitches:
-        p_name = str(p.get("name") or "")
-        np_name = _strip_accents(p_name)
-        if np_name and any(w in np_name for w in norm_q.split() if len(w) >= 4):
-            price = int(p.get("avgPricePerHour") or 0)
+    # 7. Khớp mờ đa token (tên cụm sân / CLB / tên người dù không gõ từ khóa "tìm")
+    q_tokens = _meaningful_tokens(norm_q)
+    if q_tokens:
+        # 7a. Khớp mờ tên cụm sân
+        best_p = None
+        best_p_score = 0.0
+        for p in pitches:
+            sc = _fuzzy_token_score(q_tokens, f"{p.get('name') or ''} {p.get('address') or ''} {p.get('area') or ''}")
+            if sc > best_p_score:
+                best_p_score = sc
+                best_p = p
+        if best_p and best_p_score >= 0.5:
+            price = int(best_p.get("avgPricePerHour") or 0)
             price_txt = f"{price:,}đ/h".replace(",", ".")
-            hours = f"{p.get('openTime') or '14:00'}–{p.get('closeTime') or '22:30'}"
+            hours = f"{best_p.get('openTime') or '14:00'}–{best_p.get('closeTime') or '22:30'}"
+            amenities = ", ".join(best_p.get("amenities") or [])
             return {
                 "intent": "PITCH_DETAIL",
-                "answer": f"Thông tin {p_name}: Địa chỉ {p.get('address') or p.get('area') or 'Đà Nẵng'}, giá tham khảo {price_txt}, giờ mở cửa {hours}, liên hệ {p.get('phone') or 'qua hệ thống'}.",
+                "answer": (
+                    f"Thông tin {best_p.get('name')}:\n"
+                    f"• Địa chỉ: {best_p.get('address') or best_p.get('area') or 'Đà Nẵng'}\n"
+                    f"• Giá tham khảo: {price_txt} · Giờ mở cửa: {hours}\n"
+                    + (f"• Tiện ích: {amenities}\n" if amenities else "")
+                    + f"• Liên hệ: {best_p.get('phone') or 'Đặt trực tiếp trên hệ thống'}"
+                ),
                 "cards": [{
-                    "title": p_name,
-                    "subtitle": f"{p.get('area') or p.get('address') or ''} · {price_txt}",
-                    "badge": f"⭐ {float(p.get('rating') or 5.0):.1f}",
-                    "href": f"/dat-san?pitchId={p.get('id')}",
+                    "title": str(best_p.get("name")),
+                    "subtitle": f"{best_p.get('area') or best_p.get('address') or ''} · {price_txt}",
+                    "badge": f"⭐ {float(best_p.get('rating') or 5.0):.1f}",
+                    "href": f"/dat-san?pitchId={best_p.get('id')}",
+                }],
+            }
+
+        # 7b. Khớp mờ tên CLB
+        best_c = None
+        best_c_score = 0.0
+        for c in clubs:
+            sc = _fuzzy_token_score(q_tokens, f"{c.get('name') or ''} {c.get('area') or ''}")
+            if sc > best_c_score:
+                best_c_score = sc
+                best_c = c
+        if best_c and best_c_score >= 0.5:
+            return {
+                "intent": "CLUB_DETAIL",
+                "answer": f"CLB {best_c.get('name')} hoạt động tại {best_c.get('area') or 'Đà Nẵng'}, hiện có {len(best_c.get('members') or [])} thành viên.",
+                "cards": [{
+                    "title": str(best_c.get("name")),
+                    "subtitle": f"{best_c.get('area') or 'Đà Nẵng'} · {len(best_c.get('members') or [])} thành viên",
+                    "badge": "CLB",
+                    "href": "/cau-lac-bo",
                 }],
             }
 
