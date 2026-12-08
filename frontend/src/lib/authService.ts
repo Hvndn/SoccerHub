@@ -1,4 +1,4 @@
-import { apiRequest, setAuthToken, removeAuthToken } from './api';
+import { apiRequest, setAuthToken, removeAuthToken, getAuthToken } from './api';
 
 export interface UserProfile {
   id?: number;
@@ -76,6 +76,16 @@ export async function registerApi(payload: {
 }
 
 export async function getCurrentUserApi(): Promise<UserProfile | null> {
+  const token = getAuthToken();
+  // Nếu là token dự phòng offline, không gọi backend thật để tránh bị 401 làm đăng xuất oan khi F5
+  if (token && token.startsWith('tz-edge-token-')) {
+    try {
+      const raw = typeof window !== 'undefined' ? localStorage.getItem('Turfzone_user') : null;
+      return raw ? (JSON.parse(raw) as UserProfile) : null;
+    } catch {
+      return null;
+    }
+  }
   try {
     const user = await apiRequest<UserProfile>('/api/v1/auth/me', {
       method: 'GET',

@@ -24,17 +24,24 @@ export function apiUrl(path: string): string {
 export function getAuthToken(role?: string): string | null {
   if (typeof window === 'undefined') return null;
   if (role) {
-    const roleToken = sessionStorage.getItem(`Turfzone_token_${role}`);
+    const roleToken = sessionStorage.getItem(`Turfzone_token_${role}`) || localStorage.getItem(`Turfzone_token_${role}`);
     if (roleToken) return roleToken;
   }
-  const defaultToken = sessionStorage.getItem('Turfzone_token');
+  const defaultToken = sessionStorage.getItem('Turfzone_token') || localStorage.getItem('Turfzone_token');
   if (defaultToken) return defaultToken;
 
-  // Fallback: check any existing Turfzone_token_* stored in sessionStorage
+  // Fallback: check any existing Turfzone_token_* stored in sessionStorage or localStorage
   for (let i = 0; i < sessionStorage.length; i++) {
     const k = sessionStorage.key(i);
     if (k && k.startsWith('Turfzone_token')) {
       const val = sessionStorage.getItem(k);
+      if (val) return val;
+    }
+  }
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k && k.startsWith('Turfzone_token')) {
+      const val = localStorage.getItem(k);
       if (val) return val;
     }
   }
@@ -43,11 +50,12 @@ export function getAuthToken(role?: string): string | null {
 
 export function setAuthToken(token: string, role?: string) {
   if (typeof window !== 'undefined') {
-    // Luôn lưu key mặc định để apiRequest/Default caller hoạt động
+    // Lưu đồng thời sessionStorage và localStorage để giữ đăng nhập khi F5 / mở tab mới
     sessionStorage.setItem('Turfzone_token', token);
-    // Nếu có role thì lưu thêm key có role cho truy cập tab-specific
+    localStorage.setItem('Turfzone_token', token);
     if (role) {
       sessionStorage.setItem(`Turfzone_token_${role}`, token);
+      localStorage.setItem(`Turfzone_token_${role}`, token);
     }
   }
 }
@@ -56,8 +64,9 @@ export function removeAuthToken(role?: string) {
   if (typeof window !== 'undefined') {
     if (role) {
       sessionStorage.removeItem(`Turfzone_token_${role}`);
+      localStorage.removeItem(`Turfzone_token_${role}`);
     }
-    // Đăng xuất: Xoá TOÀN BỘ key token và tab role trong sessionStorage
+    // Đăng xuất: Xoá TOÀN BỘ key token và tab role trong sessionStorage & localStorage
     const sessionKeys: string[] = [];
     for (let i = 0; i < sessionStorage.length; i++) {
       const k = sessionStorage.key(i);
@@ -69,9 +78,21 @@ export function removeAuthToken(role?: string) {
     sessionStorage.removeItem('turfzone_active_tab');
     sessionStorage.removeItem('Turfzone_token');
 
+    const localKeys: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('Turfzone_token')) {
+        localKeys.push(k);
+      }
+    }
+    localKeys.forEach((k) => localStorage.removeItem(k));
+    localStorage.removeItem('Turfzone_token');
+    localStorage.removeItem('Turfzone_user');
+
     // Dọn sạch mọi token theo vai trò
     ['PLAYER', 'OWNER', 'ORGANIZER', 'ADMIN'].forEach((r) => {
       sessionStorage.removeItem(`Turfzone_token_${r}`);
+      localStorage.removeItem(`Turfzone_token_${r}`);
     });
   }
 }

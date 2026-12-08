@@ -16,7 +16,7 @@ import {
  User,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
-import { apiRequest } from "@/lib/api";
+import { apiRequest, setAuthToken } from "@/lib/api";
 import GoogleLoginButton from "@/components/GoogleLoginButton";
 import { markPlayerSetupPending } from "@/components/PlayerSetup";
 import CustomSelect from "@/components/CustomSelect";
@@ -292,6 +292,12 @@ export default function AuthModal({
  avatar: demoRole === "PLAYER" ? "TL" : demoRole === "OWNER" ? "NS" : "LG",
  isNewOwner: false
  };
+ setAuthToken(`tz-edge-token-${demoRole}-${Date.now()}`, demoRole);
+ try {
+   localStorage.setItem("Turfzone_user", JSON.stringify(demoUser));
+ } catch {
+   /* ignore */
+ }
  onLoginSuccess(demoUser);
  onClose();
  } finally {
