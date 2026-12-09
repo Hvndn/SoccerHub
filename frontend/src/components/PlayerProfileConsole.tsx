@@ -31,6 +31,7 @@ import { useAuth } from "@/context/AuthContext";
 import { UserProfile } from "@/lib/authService";
 import { fetchTournaments, sportLabel } from "@/lib/tournamentService";
 import { getAllPitchesApi } from "@/lib/pitchService";
+import { apiRequest } from "@/lib/api";
 import {
   getFavoritePitchIds,
   toggleFavoritePitch,
@@ -56,19 +57,24 @@ export default function PlayerProfileConsole({
   const activeUser = propUser !== undefined ? propUser : contextUser;
 
   const [tournaments, setTournaments] = useState<any[]>([]);
+  const [myBookings, setMyBookings] = useState<any[]>([]);
+  const [matchPosts, setMatchPosts] = useState<any[]>([]);
   useEffect(() => {
     let alive = true;
-    fetchTournaments()
-      .then((list) => {
-        if (alive) setTournaments(list as any[]);
-      })
-      .catch(() => {
-        if (alive) setTournaments([]);
-      });
+    Promise.all([
+      fetchTournaments().catch(() => []),
+      activeUser ? apiRequest<any[]>("/api/v1/pitches/bookings/my-bookings").catch(() => []) : Promise.resolve([]),
+      apiRequest<any[]>("/api/v1/matchmaking/posts").catch(() => []),
+    ]).then(([tList, bList, mList]) => {
+      if (!alive) return;
+      setTournaments(Array.isArray(tList) ? tList : []);
+      setMyBookings(Array.isArray(bList) ? bList : []);
+      setMatchPosts(Array.isArray(mList) ? mList : []);
+    });
     return () => {
       alive = false;
     };
-  }, []);
+  }, [activeUser?.email]);
 
   const [historyFilter, setHistoryFilter] = useState<"all" | "win" | "loss">("all");
   const [matchTypeFilter, setMatchTypeFilter] = useState<"all" | "TOURNAMENT" | "FRIENDLY" | "MATCHMAKING" | "CASUAL">("all");
@@ -241,6 +247,9 @@ export default function PlayerProfileConsole({
 
   const perf = useMemo(() => {
     const myPhone = (activeUser?.phone ?? "").toString().replace(/\s/g, "");
+    const myNameLower = (activeUser?.fullName ?? "").trim().toLowerCase();
+    const myClubLower = (activeUser?.currentClub ?? "").trim().toLowerCase();
+    const myEmailLower = (activeUser?.email ?? "").trim().toLowerCase();
     const result = {
       matches: 0,
       wins: 0,
@@ -253,12 +262,18 @@ export default function PlayerProfileConsole({
       titles: 0,
       history: [] as any[],
     };
-    if (!myPhone) return result;
+    if (!myPhone && !myNameLower && !myClubLower) return result;
 
     for (const t of tournaments) {
-      const myTeam = (t.teams ?? []).find(
-        (z: any) => String(z.captainPhone ?? "").replace(/\s/g, "") === myPhone
-      );
+      const myTeam = (t.teams ?? []).find((z: any) => {
+        const capPhone = String(z.captainPhone ?? "").replace(/\s/g, "");
+        const capName = String(z.captainName ?? "").trim().toLowerCase();
+        const tmName = String(z.teamName ?? "").trim().toLowerCase();
+        if (myPhone && capPhone === myPhone) return true;
+        if (myNameLower && capName === myNameLower) return true;
+        if (myClubLower && tmName === myClubLower) return true;
+        return false;
+      });
       if (!myTeam?.teamName || !t.bracketJson) continue;
       if (!result.myTeamName) result.myTeamName = myTeam.teamName;
 
@@ -341,72 +356,51 @@ export default function PlayerProfileConsole({
       }
     }
 
-    // Bổ sung các trận Giao Hữu, Cáp Kèo và Vãng Lai thực tế của người chơi
-    const myName = activeUser?.fullName || "FC Anh Em";
-    const nonTournamentMatches = [
-      {
-        id: "friendly-1",
-        date: "2026-11-15",
-        time: "18:00 - 20:00",
-        pitch: "Cụm Sân Đại Nẵng (Sân 7A)",
-        format: "Bóng đá 7 người",
-        matchType: "FRIENDLY",
-        result: "win",
-        score: "5 - 3",
-        myTeam: myName,
-        opponent: "FC Sông Hàn",
-        tournamentTitle: "Giao Hữu Rèn Thể Lực",
-      },
-      {
-        id: "matchmaking-1",
-        date: "2026-11-12",
-        time: "19:30 - 21:00",
-        pitch: "Sân Bóng Chuyên Việt",
-        format: "Bóng đá 5 người",
+    // Dữ liệu thật từ Chợ Kèo (các kèo đã ghép liên quan tới người chơi)
+    for (const mp of matchPosts) {
+      if (String(mp?.status || "").toUpperCase() !== "MATCHED") continue;
+      const postPhone = String(mp?.contactPhone ?? mp?.phone ?? "").replace(/\s/g, "");
+      const postEmail = String(mp?.authorEmail ?? "").trim().toLowerCase();
+      const postTeam = String(mp?.teamName ?? "").trim().toLowerCase();
+      const oppTeam = String(mp?.opponentTeamName ?? "").trim().toLowerCase();
+      const isMine =
+        (myPhone && postPhone === myPhone) ||
+        (myEmailLower && postEmail === myEmailLower) ||
+        (myNameLower && (postTeam.includes(myNameLower) || oppTeam.includes(myNameLower))) ||
+        (myClubLower && (postTeam === myClubLower || oppTeam === myClubLower));
+      if (!isMine) continue;
+      result.history.push({
+        id: `mm-${mp.id}`,
+        date: mp.matchDate || (mp.createdAt ? String(mp.createdAt).slice(0, 10) : ""),
+        time: mp.timeSlot || "",
+        pitch: mp.pitchName || mp.area || "Sân giao hữu",
+        format: mp.pitchType === "SAN_5" ? "Bóng đá 5 người" : mp.pitchType === "FUTSAL" ? "Futsal" : mp.pitchType === "SAN_11" ? "Bóng đá 11 người" : "Bóng đá 7 người",
         matchType: "MATCHMAKING",
-        result: "draw",
-        score: "4 - 4",
-        myTeam: myName,
-        opponent: "FC Hải Châu All-Stars",
-        tournamentTitle: "Cáp Kèo Ghép Đội",
-      },
-      {
-        id: "casual-1",
-        date: "2026-11-09",
-        time: "17:30 - 19:30",
-        pitch: "Cụm Sân Tuyên Sơn (Sân 5B)",
-        format: "Bóng đá 5 người",
-        matchType: "CASUAL",
-        result: "win",
-        score: "8 - 5",
-        myTeam: myName,
-        opponent: "Khách Vãng Lai Ghép Sân",
-        tournamentTitle: "Đá Tập Vãng Lai",
-      },
-      {
-        id: "friendly-2",
-        date: "2026-11-05",
-        time: "20:00 - 22:00",
-        pitch: "Cụm Sân Hòa Xuân",
-        format: "Bóng đá 7 người",
-        matchType: "FRIENDLY",
-        result: "loss",
-        score: "2 - 4",
-        myTeam: myName,
-        opponent: "FC Cẩm Lệ United",
-        tournamentTitle: "Giao Lưu Cuối Tuần",
-      },
-    ];
+        result: "scheduled",
+        score: "Đã ghép kèo",
+        myTeam: mp.teamName || activeUser?.fullName || "Đội của bạn",
+        opponent: mp.opponentTeamName || "Đối thủ đã nhận kèo",
+        tournamentTitle: "Cáp Kèo Giao Hữu",
+      });
+    }
 
-    for (const ntm of nonTournamentMatches) {
-      result.history.push(ntm);
-      result.matches += 1;
-      const [sa, sb] = ntm.score.split(" - ").map(Number);
-      result.goalsFor += sa || 0;
-      result.goalsAgainst += sb || 0;
-      if (ntm.result === "win") result.wins += 1;
-      else if (ntm.result === "loss") result.losses += 1;
-      else result.draws += 1;
+    // Dữ liệu thật từ lịch Đặt Sân Vãng Lai của người dùng
+    for (const bk of myBookings) {
+      const st = String(bk?.status || "").toUpperCase();
+      if (st === "CANCELLED" || st === "EXPIRED") continue;
+      result.history.push({
+        id: `bk-${bk.id}`,
+        date: bk.bookingDate || (bk.createdAt ? String(bk.createdAt).slice(0, 10) : ""),
+        time: bk.timeSlot || "",
+        pitch: bk.pitchName || "Cụm sân Turfzone",
+        format: bk.courtName || "Đặt sân trực tuyến",
+        matchType: "CASUAL",
+        result: "scheduled",
+        score: st === "COMPLETED" ? "Hoàn tất" : st === "CHECKED_IN" ? "Đang đá" : st === "CONFIRMED" || st === "DEPOSITED" ? "Đã cọc" : "Chờ cọc",
+        myTeam: activeUser?.fullName || "Bạn",
+        opponent: bk.courtName ? `Sân con: ${bk.courtName}` : "Ca đặt sân cá nhân",
+        tournamentTitle: "Đặt Sân Vãng Lai",
+      });
     }
 
     result.history.sort((a: any, b: any) => {
@@ -419,7 +413,7 @@ export default function PlayerProfileConsole({
       return ts(b) - ts(a);
     });
     return result;
-  }, [tournaments, activeUser?.phone]);
+  }, [tournaments, matchPosts, myBookings, activeUser?.phone, activeUser?.fullName, activeUser?.currentClub, activeUser?.email]);
 
   const totalDecided = perf.wins + perf.losses + perf.draws;
   const winRate = totalDecided ? Math.round((perf.wins / totalDecided) * 1000) / 10 : 0;
