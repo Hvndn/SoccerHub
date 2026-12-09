@@ -938,7 +938,7 @@ const mobileNav = rawMobileNav.filter((item) => {
      {user.level || "Phong trào"}
    </span>
    {user.area && (
-     <span className="flex items-center gap-1 text-sky-800 bg-sky-50 px-2 py-0.5 rounded-md font-bold truncate max-w-[140px] border border-sky-200">
+     <span className="inline-flex items-center gap-1 text-sky-800 bg-sky-50 px-2 py-0.5 rounded-md font-bold border border-sky-200">
        <Award className="w-3.5 h-3.5 text-[#0369a1]" />
        {user.area}
      </span>
