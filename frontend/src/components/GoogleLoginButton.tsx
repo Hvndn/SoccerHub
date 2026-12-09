@@ -48,16 +48,16 @@ export default function GoogleLoginButton({
 
   // Gửi ID token về backend với cơ chế tự động thử lại khi máy chủ đang thức dậy từ trạng thái Sleeping
   const postGoogleTokenWithRetry = useCallback(async (idToken: string) => {
-    const maxAttempts = 5;
-    const retryDelayMs = 3500;
+    const maxAttempts = 8;
+    const retryDelayMs = 1500;
     let lastError: Error | null = null;
 
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       try {
         if (attempt > 1) {
-          setStatusText(`Đang đánh thức máy chủ, vui lòng chờ giây lát… (${attempt}/${maxAttempts})`);
+          setStatusText("Đang kết nối máy chủ…");
         } else {
-          setStatusText("Đang xác thực với Google…");
+          setStatusText("Đang đăng nhập…");
         }
 
         const r = await fetch(`${API_BASE_URL}/api/v1/auth/google`, {
@@ -195,10 +195,10 @@ export default function GoogleLoginButton({
         type: "standard",
         theme: "outline",
         size: "large",
-        text: mode === "register" ? "signup_with" : "signin_with",
+        text: "signin",
         shape: "rectangular",
         logo_alignment: "left",
-        width: 280,
+        width: 170,
       });
     } catch {
       /* ignore */
