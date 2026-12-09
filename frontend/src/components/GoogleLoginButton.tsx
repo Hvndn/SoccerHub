@@ -34,11 +34,80 @@ export default function GoogleLoginButton({
   const buttonRef = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [statusText, setStatusText] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const clientId =
     process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ||
     "494798256995-7p449g3n8mqm8gmaag0vgrgkulvv2tso.apps.googleusercontent.com";
+
+  // Đánh thức backend + MySQL trên Railway ngay khi mở form đăng nhập/đăng ký
+  useEffect(() => {
+    fetch(`${API_BASE_URL}/api/v1/pitches`, { method: "GET", cache: "no-store" }).catch(() => {});
+  }, []);
+
+  // Gửi ID token về backend với cơ chế tự động thử lại khi máy chủ đang thức dậy từ trạng thái Sleeping
+  const postGoogleTokenWithRetry = useCallback(async (idToken: string) => {
+    const maxAttempts = 5;
+    const retryDelayMs = 3500;
+    let lastError: Error | null = null;
+
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        if (attempt > 1) {
+          setStatusText(`Đang đánh thức máy chủ, vui lòng chờ giây lát… (${attempt}/${maxAttempts})`);
+        } else {
+          setStatusText("Đang xác thực với Google…");
+        }
+
+        const r = await fetch(`${API_BASE_URL}/api/v1/auth/google`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ idToken }),
+        });
+
+        let data: any = null;
+        try {
+          data = await r.json();
+        } catch {
+          data = null;
+        }
+
+        if (r.ok) {
+          return data;
+        }
+
+        // Lỗi 5xx thường xảy ra khi MySQL vừa tỉnh sau Sleeping -> thử lại
+        if (r.status >= 500 && attempt < maxAttempts) {
+          lastError = new Error(data?.message || "Máy chủ đang khởi động lại.");
+          await new Promise((res) => setTimeout(res, retryDelayMs));
+          continue;
+        }
+
+        throw new Error(data?.message || "Đăng nhập Google thất bại.");
+      } catch (err: any) {
+        const msg = String(err?.message || "");
+        const isNetworkError =
+          err instanceof TypeError ||
+          /failed to fetch|networkerror|load failed|network request failed/i.test(msg);
+
+        if (isNetworkError && attempt < maxAttempts) {
+          lastError = err;
+          await new Promise((res) => setTimeout(res, retryDelayMs));
+          continue;
+        }
+
+        if (isNetworkError) {
+          throw new Error(
+            "Không thể kết nối tới máy chủ (máy chủ đang khởi động lại). Vui lòng thử lại sau vài giây."
+          );
+        }
+        throw err;
+      }
+    }
+
+    throw lastError || new Error("Không thể kết nối tới máy chủ. Vui lòng thử lại.");
+  }, []);
 
   // Khởi tạo GSI khi component mount
   useEffect(() => {
@@ -59,17 +128,9 @@ export default function GoogleLoginButton({
             }
             setLoading(true);
             setError(null);
+            setStatusText("Đang xác thực với Google…");
             try {
-              const r = await fetch(
-                `${API_BASE_URL}/api/v1/auth/google`,
-                {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ idToken: resp.credential }),
-                }
-              );
-              const data = await r.json();
-              if (!r.ok) throw new Error(data?.message || "Đăng nhập Google thất bại.");
+              const data = await postGoogleTokenWithRetry(resp.credential);
               const token = data.token;
               if (token) {
                 setAuthToken(token, data.user?.role);
@@ -94,6 +155,7 @@ export default function GoogleLoginButton({
               setError(e?.message || "Đăng nhập Google thất bại.");
             } finally {
               setLoading(false);
+              setStatusText(null);
             }
           },
           auto_select: false,
@@ -119,7 +181,7 @@ export default function GoogleLoginButton({
       window.clearInterval(interval);
       window.clearTimeout(timeout);
     };
-  }, [clientId, mode, onSuccess]);
+  }, [clientId, mode, onSuccess, postGoogleTokenWithRetry]);
 
   // Render nút Google chính thức (có logo Google, đúng chuẩn branding)
   useEffect(() => {
@@ -226,7 +288,7 @@ export default function GoogleLoginButton({
       {loading && (
         <p className="text-[14px] text-slate-500 text-center flex items-center justify-center gap-1.5">
           <Loader2 className="w-3.5 h-3.5 animate-spin text-[#0369a1]" />
-          Đang xác thực với Google…
+          {statusText || "Đang xác thực với Google…"}
         </p>
       )}
       {error && (
