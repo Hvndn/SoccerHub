@@ -529,7 +529,7 @@ export default function AuthModal({
              disabled={forgotBusy}
              value={forgotOtp}
              onChange={(e) => handleOtpInputChange(e.target.value)}
-             placeholder="Nhập 6 chữ số OTP..."
+             placeholder="••••••"
              className={`${inputCls} font-mono tracking-[0.25em] text-center text-base font-bold`}
            />
            <p className="mt-1.5 text-[13px] text-slate-500">
