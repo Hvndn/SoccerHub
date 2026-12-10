@@ -1,5 +1,6 @@
 package com.turfzone.service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.turfzone.model.Booking;
 import com.turfzone.model.Pitch;
 import jakarta.mail.MessagingException;
@@ -13,7 +14,16 @@ import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.Base64;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Gửi email hệ thống.
@@ -27,10 +37,18 @@ import java.nio.charset.StandardCharsets;
 @Slf4j
 public class EmailService {
 
+    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final HttpClient HTTP = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(6))
+            .build();
+
     private final JavaMailSender mailSender;
 
     @Value("${mail.enabled:false}")
     private boolean enabled;
+
+    @Value("${mail.brevo-api-key:}")
+    private String brevoApiKey;
 
     @Value("${mail.from:no-reply@Turfzone.vn}")
     private String from;
@@ -47,12 +65,64 @@ public class EmailService {
         return enabled;
     }
 
+    private boolean hasBrevo() {
+        return brevoApiKey != null && !brevoApiKey.isBlank();
+    }
+
+    private boolean sendViaBrevo(
+            String toEmail,
+            String subject,
+            String html,
+            String attachmentName,
+            byte[] attachmentBytes) {
+        try {
+            Map<String, Object> payload = new LinkedHashMap<>();
+            payload.put("sender", Map.of(
+                    "name", (fromName == null || fromName.isBlank()) ? "Turfzone" : fromName,
+                    "email", from
+            ));
+            payload.put("to", List.of(Map.of("email", toEmail)));
+            payload.put("subject", subject);
+            payload.put("htmlContent", html == null ? "" : html);
+            if (attachmentBytes != null && attachmentBytes.length > 0) {
+                payload.put("attachment", List.of(Map.of(
+                        "name", attachmentName == null ? "attachment.csv" : attachmentName,
+                        "content", Base64.getEncoder().encodeToString(attachmentBytes)
+                )));
+            }
+
+            String jsonBody = JSON.writeValueAsString(payload);
+            HttpRequest req = HttpRequest.newBuilder()
+                    .uri(URI.create("https://api.brevo.com/v3/smtp/email"))
+                    .timeout(Duration.ofSeconds(10))
+                    .header("api-key", brevoApiKey.trim())
+                    .header("Content-Type", "application/json")
+                    .header("Accept", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(jsonBody, StandardCharsets.UTF_8))
+                    .build();
+
+            HttpResponse<String> resp = HTTP.send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            if (resp.statusCode() >= 200 && resp.statusCode() < 300) {
+                log.info("[Email/Brevo] Da gui email '{}' toi {}", subject, toEmail);
+                return true;
+            }
+            log.warn("[Email/Brevo] Gui that bai toi {} (HTTP {}): {}", toEmail, resp.statusCode(), resp.body());
+            return false;
+        } catch (Exception e) {
+            log.warn("[Email/Brevo] Loi goi API Brevo toi {}: {}", toEmail, e.getMessage());
+            return false;
+        }
+    }
+
     /**
-     * Gửi email HTML tuỳ ý (dùng cho các thông báo nghiệp vụ như duyệt đội, lịch thi đấu).
-     * Trả true nếu gửi thành công; false nếu SMTP chưa bật hoặc lỗi.
+     * Gửi email HTML tuỳ ý (dùng cho các thông báo nghiệp vụ như duyệt đội, lịch thi đấu, OTP).
+     * Ưu tiên Brevo HTTPS API (không bị Railway chặn cổng SMTP), fallback SMTP local.
      */
     public boolean sendHtmlDirect(String toEmail, String subject, String html) {
         if (!isReady() || !isValidEmail(toEmail)) return false;
+        if (hasBrevo()) {
+            return sendViaBrevo(toEmail, subject, html, null, null);
+        }
         try {
             MimeMessage msg = mailSender.createMimeMessage();
             MimeMessageHelper h = new MimeMessageHelper(msg, true, StandardCharsets.UTF_8.name());
@@ -69,9 +139,9 @@ public class EmailService {
         }
     }
 
-    /** Có thể gửi email không (đã bật + có cấu hình SMTP). */
+    /** Có thể gửi email không (đã cấu hình Brevo API key hoặc bật SMTP). */
     public boolean isReady() {
-        return enabled && mailSender != null;
+        return hasBrevo() || (enabled && mailSender != null);
     }
 
     private static String money(Integer v) {
@@ -146,12 +216,16 @@ public class EmailService {
                         + "  </div>"
                         + "</div>";
 
+        String subject = "✅ Xác nhận đặt sân " + (b.getCourtName() != null ? b.getCourtName() : "") + " ngày " + b.getBookingDate() + " — Mã " + code;
+        if (hasBrevo()) {
+            return sendViaBrevo(toEmail, subject, html, null, null);
+        }
         try {
             MimeMessage msg = mailSender.createMimeMessage();
             MimeMessageHelper h = new MimeMessageHelper(msg, true, StandardCharsets.UTF_8.name());
             h.setFrom(from, fromName);
             h.setTo(toEmail);
-            h.setSubject("✅ Xác nhận đặt sân " + (b.getCourtName() != null ? b.getCourtName() : "") + " ngày " + b.getBookingDate() + " — Mã " + code);
+            h.setSubject(subject);
             h.setText(html, true);
             mailSender.send(msg);
             log.info("[Email] Da gui xac nhan dat san cho {}", toEmail);
@@ -191,12 +265,16 @@ public class EmailService {
                         + "  </div>"
                         + "</div>";
 
+        String subject = "🔔 Đơn đặt sân mới tại " + pitchName;
+        if (hasBrevo()) {
+            return sendViaBrevo(toEmail, subject, html, null, null);
+        }
         try {
             MimeMessage msg = mailSender.createMimeMessage();
             MimeMessageHelper h = new MimeMessageHelper(msg, true, StandardCharsets.UTF_8.name());
             h.setFrom(from, fromName);
             h.setTo(toEmail);
-            h.setSubject("🔔 Đơn đặt sân mới tại " + pitchName);
+            h.setSubject(subject);
             h.setText(html, true);
             mailSender.send(msg);
             return true;
@@ -236,6 +314,13 @@ public class EmailService {
                         + "<p style=\"margin:16px 0 0;font-size:12px;color:#94a3b8\">Tự động gửi từ hệ thống Turfzone.</p>"
                         + "</div></div>";
 
+        // Đính kèm CSV kèm BOM để Excel hiển thị tiếng Việt đúng dấu
+        byte[] bytes = ("\uFEFF" + (csvBody == null ? "" : csvBody)).getBytes(StandardCharsets.UTF_8);
+        String attachName = filename == null ? "bao-cao.csv" : filename;
+        if (hasBrevo()) {
+            return sendViaBrevo(toEmail, subject, html, attachName, bytes);
+        }
+
         try {
             MimeMessage msg = mailSender.createMimeMessage();
             MimeMessageHelper h = new MimeMessageHelper(msg, true, StandardCharsets.UTF_8.name());
@@ -243,11 +328,7 @@ public class EmailService {
             h.setTo(toEmail);
             h.setSubject(subject);
             h.setText(html, true);
-
-            // Đính kèm CSV kèm BOM để Excel hiển thị tiếng Việt đúng dấu
-            byte[] bytes = ("﻿" + (csvBody == null ? "" : csvBody)).getBytes(StandardCharsets.UTF_8);
-            h.addAttachment(filename == null ? "bao-cao.csv" : filename,
-                    new ByteArrayResource(bytes), "text/csv");
+            h.addAttachment(attachName, new ByteArrayResource(bytes), "text/csv");
 
             mailSender.send(msg);
             log.info("[Email] Da gui bao cao '{}' toi {}", filename, toEmail);

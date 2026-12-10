@@ -72,6 +72,7 @@ google:
 # ============================================================================
 mail:
   enabled: ${MAIL_ENABLED:false}
+  brevo-api-key: ${BREVO_API_KEY:}
   host: ${MAIL_HOST:smtp.gmail.com}
   port: ${MAIL_PORT:587}
   username: ${MAIL_USERNAME:}
