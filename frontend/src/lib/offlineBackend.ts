@@ -2067,7 +2067,7 @@ export async function handleOfflineApi(urlStr: string, options: RequestInit = {}
     return jsonResponse(
       {
         message:
-          'Không kết nối được máy chủ Backend để gửi hoặc xác thực Email thật. Vui lòng khởi chạy Backend (cổng 8080) hoặc kiểm tra kết nối mạng.',
+          'Không kết nối được tới máy chủ lúc này (máy chủ có thể đang khởi động lại). Vui lòng thử lại sau vài giây.',
       },
       503
     );

@@ -141,12 +141,16 @@ export async function fetchWithTimeout(
   options: RequestInit = {},
   timeoutMs: number = API_TIMEOUT_MS
 ): Promise<Response> {
-  if (isCloudOffline() && url.includes('/api/v1/')) {
+  const isAuthEndpoint = url.includes('/api/v1/auth/');
+  const effectiveTimeoutMs =
+    isAuthEndpoint && timeoutMs === API_TIMEOUT_MS ? 15000 : timeoutMs;
+
+  if (!isAuthEndpoint && isCloudOffline() && url.includes('/api/v1/')) {
     return handleOfflineApi(url, options);
   }
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const timer = setTimeout(() => controller.abort(), effectiveTimeoutMs);
 
   // Giữ tín hiệu abort từ bên ngoài nếu có.
   const external = options.signal;
@@ -164,14 +168,16 @@ export async function fetchWithTimeout(
       headers.Authorization = `Bearer ${token}`;
     }
     const res = await fetch(url, { ...options, headers, signal: controller.signal });
-    if (res.status === 502 || res.status === 503 || res.status === 504) {
+    if (res.status === 502 || res.status === 504 || (res.status === 503 && !isAuthEndpoint)) {
       markCloudOffline();
       return handleOfflineApi(url, options);
     }
     offlineUntil = 0;
     return res;
   } catch (e: any) {
-    markCloudOffline();
+    if (!isAuthEndpoint) {
+      markCloudOffline();
+    }
     if (url.includes('/api/v1/') || url.endsWith('/health')) {
       return handleOfflineApi(url, options);
     }
