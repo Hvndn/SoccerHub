@@ -618,12 +618,18 @@ export default function TeamClubManagement({
             sponsors: local?.sponsors || [],
           };
         });
-        setClubs(mapped);
+        // Giữ lại các CLB đã tạo cục bộ (id dạng "club-..." hoặc khi server vừa khởi động lại) để không bị xóa mất dữ liệu
+        const mappedIds = new Set(mapped.map((m) => m.id));
+        const localOnlyClubs = cachedClubs.filter(
+          (c) => !mappedIds.has(c.id) && (String(c.id).startsWith("club-") || mapped.length === 0)
+        );
+        const finalClubs = [...mapped, ...localOnlyClubs];
+        setClubs(finalClubs);
         setActiveClubId((prev) =>
-          mapped.some((m) => m.id === prev) ? prev : mapped[0]?.id || ""
+          finalClubs.some((m) => m.id === prev) ? prev : finalClubs[0]?.id || ""
         );
         try {
-          localStorage.setItem(userStorageKey, JSON.stringify(mapped));
+          localStorage.setItem(userStorageKey, JSON.stringify(finalClubs));
         } catch {
           // ignore
         }
