@@ -784,7 +784,7 @@ export default function GroupChatPanel({ user, myEmail }: { user?: any; myEmail?
                       {formatTime(m.createdAt)}
                       {m.editedAt ? " · đã sửa" : ""}
                     </span>
-                    <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                    <div className="hidden group-hover:flex group-focus-within:flex items-center gap-0.5">
                       <button
                         type="button"
                         onClick={() => setReplyTo(m)}
@@ -976,7 +976,7 @@ export default function GroupChatPanel({ user, myEmail }: { user?: any; myEmail?
           placeholder={canChat ? "Nhắn vào nhóm…" : "Ban Quản Trị đang tạm khoá quyền gửi tin nhắn."}
           disabled={!canChat || sending}
           maxLength={500}
-          className="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0369a1] disabled:opacity-60"
+          className="flex-1 min-w-0 px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0369a1] disabled:opacity-60"
         />
         <button
           type="submit"

@@ -714,7 +714,7 @@ export default function CommunityChat({
               {formatTime(m.createdAt)}
               {m.editedAt ? " · đã sửa" : ""}
             </span>
-            <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+            <div className="hidden group-hover:flex group-focus-within:flex items-center gap-0.5">
               {mode === "public" && (
                 <button
                   type="button"
@@ -769,7 +769,7 @@ export default function CommunityChat({
   };
 
   return (
-    <div className="flex flex-col h-[520px] sm:h-[600px] rounded-2xl border border-slate-200 bg-white overflow-hidden">
+    <div className="flex flex-col flex-1 min-w-0 min-h-[520px] h-full rounded-2xl border border-slate-200 bg-white overflow-hidden">
       {/* Input ẩn dùng chung để chọn ảnh/tệp */}
       <input
         ref={fileInputRef}
@@ -1092,7 +1092,7 @@ export default function CommunityChat({
               placeholder={!canChat ? "Ban Quản Trị đang tạm khoá quyền gửi tin nhắn." : user ? `Nhắn vào ${channelName}…` : "Đăng nhập để gửi tin nhắn"}
               disabled={!user || !canChat || pubSending}
               maxLength={500}
-              className="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0369a1] disabled:opacity-60"
+              className="flex-1 min-w-0 px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0369a1] disabled:opacity-60"
             />
             <button
               type="submit"
@@ -1437,7 +1437,7 @@ export default function CommunityChat({
                     placeholder={canChat ? "Nhập tin nhắn…" : "Ban Quản Trị đang tạm khoá quyền gửi tin nhắn."}
                     disabled={!canChat || dmSending}
                     maxLength={500}
-                    className="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0369a1] disabled:opacity-60"
+                    className="flex-1 min-w-0 px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0369a1] disabled:opacity-60"
                   />
                   <button
                     type="submit"
