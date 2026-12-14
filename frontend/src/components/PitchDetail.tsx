@@ -2079,52 +2079,6 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
                 </div>
               </div>
 
-              {/* Chia tiền sân nhanh (Progressive disclosure: bấm xem khi cần) */}
-              <div className="border border-slate-200 rounded-md overflow-hidden bg-slate-50/70">
-                <button
-                  type="button"
-                  onClick={() => setShowSplitTool((v) => !v)}
-                  className="w-full px-3 py-2 text-[13px] font-bold text-slate-700 hover:text-[#0369a1] flex items-center justify-between cursor-pointer transition-colors"
-                >
-                  <span className="flex items-center gap-1.5">
-                    <span>👥 Chia tiền theo đầu người</span>
-                    {showSplitTool && (
-                      <span className="font-mono text-[#0369a1]">
-                        (~{splitPerPlayer.toLocaleString("vi-VN")}đ/người)
-                      </span>
-                    )}
-                  </span>
-                  <ChevronDown
-                    className={`w-3.5 h-3.5 transition-transform ${
-                      showSplitTool ? "rotate-180" : ""
-                    }`}
-                  />
-                </button>
-
-                {showSplitTool && (
-                  <div className="px-3 pb-3 pt-1 border-t border-slate-200/80 flex items-center justify-between gap-2 text-[13px]">
-                    <div className="flex items-center gap-2">
-                      <span className="text-slate-600">Chia cho:</span>
-                      <input
-                        type="number"
-                        min={1}
-                        max={40}
-                        value={splitCount}
-                        onChange={(e) =>
-                          setSplitCount(Math.min(40, Math.max(1, Number(e.target.value) || 1)))
-                        }
-                        aria-label="Số người chia tiền"
-                        className="w-14 px-2 py-1 rounded border border-slate-300 bg-white font-mono font-bold text-center"
-                      />
-                      <span className="text-slate-600">người</span>
-                    </div>
-                    <strong className="font-mono text-[#0369a1] text-[14px]">
-                      ~{splitPerPlayer.toLocaleString("vi-VN")}đ/người
-                    </strong>
-                  </div>
-                )}
-              </div>
-
               {/* Nút xác nhận đặt hoặc CTA đăng nhập cho khách */}
               {!user ? (
                 <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 space-y-2">
