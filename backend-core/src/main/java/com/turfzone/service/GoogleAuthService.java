@@ -78,12 +78,17 @@ public class GoogleAuthService {
         return findOrCreateUser(payload, null);
     }
 
-    /**
-     * Đăng nhập/đăng ký bằng Google kèm vai trò lựa chọn khi đăng ký mới.
-     * - Nếu email đã có tài khoản → trả về user đó (role giữ nguyên)
-     * - Nếu chưa có → tạo tài khoản mới với role hợp lệ (PLAYER / OWNER / ORGANIZER)
-     */
     public User findOrCreateUser(GoogleIdToken.Payload payload, String requestedRole) {
+        return findOrCreateUser(payload, requestedRole, "login");
+    }
+
+    /**
+     * Đăng nhập/đăng ký bằng Google kèm kiểm tra chế độ (login / register) và vai trò lựa chọn.
+     * - Nếu mode = "register" và email đã tồn tại -> báo rõ tài khoản đã có và đang mang role nào.
+     * - Nếu mode = "login" và email đã tồn tại -> trả về user hiện có (giữ nguyên role).
+     * - Nếu chưa có -> tạo tài khoản mới với role hợp lệ (PLAYER / OWNER / ORGANIZER).
+     */
+    public User findOrCreateUser(GoogleIdToken.Payload payload, String requestedRole, String mode) {
         String email = payload.getEmail();
         if (email == null || email.isBlank()) {
             throw new IllegalArgumentException("Google không trả về email.");
@@ -94,6 +99,18 @@ public class GoogleAuthService {
         if (existing != null) {
             if (Boolean.FALSE.equals(existing.getEnabled())) {
                 throw new IllegalArgumentException("Tài khoản đã bị quản trị viên khóa.");
+            }
+            if ("register".equalsIgnoreCase(mode)) {
+                String roleLabel = switch (existing.getRole()) {
+                    case OWNER -> "Chủ Sân";
+                    case ORGANIZER -> "Ban Tổ Chức";
+                    case ADMIN -> "Quản Trị Viên";
+                    default -> "Cầu Thủ";
+                };
+                throw new IllegalArgumentException(
+                        "Email " + emailLower + " đã có tài khoản với vai trò " + roleLabel
+                                + ". Vui lòng chuyển sang tab Đăng nhập để tiếp tục."
+                );
             }
             return existing;
         }

@@ -127,12 +127,13 @@ public class AuthController {
         try {
             String idToken = body.get("idToken");
             String requestedRole = body.get("role");
+            String mode = body.get("mode");
             if (idToken == null || idToken.isBlank()) {
                 return ResponseEntity.badRequest().body(Map.of("message", "Thiếu ID token Google."));
             }
             com.google.api.client.googleapis.auth.oauth2.GoogleIdToken.Payload payload =
                     googleAuthService.verify(idToken);
-            com.turfzone.model.User user = googleAuthService.findOrCreateUser(payload, requestedRole);
+            com.turfzone.model.User user = googleAuthService.findOrCreateUser(payload, requestedRole, mode);
 
             String token = tokenProvider.generateToken(user.getEmail(), user.getRole().name());
             com.turfzone.dto.UserDto userDto = authService.mapToDto(user);
