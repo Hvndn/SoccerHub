@@ -112,6 +112,39 @@ function buildDefaultStore(): OfflineStore {
       enabled: true,
       profileCompleted: true,
     },
+    ...[
+      ['Nguyễn Minh Tuấn', 'Tiền Đạo (ST)', 'Quận Hải Châu, Đà Nẵng', 1380, 'FC Sông Hàn'],
+      ['Trần Văn Hùng', 'Tiền Vệ (CM)', 'Quận Thanh Khê, Đà Nẵng', 1410, 'Thanh Khê Young'],
+      ['Lê Quang Vinh', 'Hậu Vệ (CB)', 'Quận Sơn Trà, Đà Nẵng', 1290, 'Sơn Trà FC'],
+      ['Phạm Đức Anh', 'Thủ Môn (GK)', 'Quận Cẩm Lệ, Đà Nẵng', 1340, 'Cẩm Lệ Warriors'],
+      ['Võ Hoàng Nam', 'Tiền Đạo (ST)', 'Quận Liên Chiểu, Đà Nẵng', 1460, 'Liên Chiểu Stars'],
+      ['Đặng Quốc Bảo', 'Tiền Vệ (CM)', 'Quận Ngũ Hành Sơn, Đà Nẵng', 1310, 'Ngũ Hành Sơn FC'],
+      ['Bùi Tiến Đạt', 'Hậu Vệ (CB)', 'Quận Hải Châu, Đà Nẵng', 1250, 'FC Cầu Rồng'],
+      ['Huỳnh Tấn Phát', 'Tiền Vệ (CM)', 'Quận Sơn Trà, Đà Nẵng', 1390, 'FC Mỹ Khê'],
+      ['Phan Nhật Minh', 'Tiền Đạo (ST)', 'Quận Hải Châu, Đà Nẵng', 1520, 'Hải Châu United'],
+      ['Trương Công Vinh', 'Tiền Vệ (CM)', 'Quận Cẩm Lệ, Đà Nẵng', 1430, 'FC Hòa Xuân'],
+      ['Hồ Tuấn Tài', 'Tiền Đạo (ST)', 'Huyện Hòa Vang, Đà Nẵng', 1270, 'Hòa Vang Athletic'],
+      ['Đỗ Hùng Dũng', 'Tiền Vệ (CM)', 'Quận Hải Châu, Đà Nẵng', 1580, 'FC Tiên Sơn'],
+      ['Ngô Hoàng Thịnh', 'Hậu Vệ (CB)', 'Quận Thanh Khê, Đà Nẵng', 1360, 'Thanh Khê Young'],
+      ['Vũ Văn Thanh', 'Hậu Vệ (CB)', 'Quận Sơn Trà, Đà Nẵng', 1440, 'Sơn Trà FC'],
+      ['Nguyễn Quang Hải', 'Tiền Vệ (CM)', 'Quận Hải Châu, Đà Nẵng', 1620, 'FC Sông Hàn'],
+    ].map(([fullName, position, area, eloRating, currentClub], idx) => ({
+      id: 100 + idx,
+      fullName: String(fullName),
+      email: `cauthu${idx + 1}@turfzone.vn`,
+      phone: `09051001${String(idx).padStart(2, '0')}`,
+      role: 'PLAYER' as const,
+      area: String(area),
+      level: Number(eloRating) >= 1400 ? 'Hạng Vàng' : 'Phong trào',
+      position: String(position),
+      favoriteSport: 'Bóng Đá Sân 7',
+      dominantFoot: idx % 3 === 0 ? 'Trái' : 'Phải',
+      jerseyNumber: String(2 + idx),
+      eloRating: Number(eloRating),
+      currentClub: String(currentClub),
+      enabled: true,
+      profileCompleted: true,
+    })),
   ];
 
   const pitches = [
@@ -2019,6 +2052,7 @@ export async function handleOfflineApi(urlStr: string, options: RequestInit = {}
   if (path === '/api/v1/chat/users') {
     const q = (query.get('query') || '').trim().toLowerCase();
     const roleFilter = (query.get('role') || '').trim().toUpperCase();
+    const isDiscover = query.get('discover') === 'true';
     const filtered = store.users
       .filter((u) => {
         if (!roleFilter && u.role === 'ADMIN') return false;
@@ -2031,7 +2065,7 @@ export async function handleOfflineApi(urlStr: string, options: RequestInit = {}
           (u.currentClub || '').toLowerCase().includes(q)
         );
       })
-      .slice(0, 30)
+      .slice(0, isDiscover ? 500 : 20)
       .map((u) => ({
         name: u.fullName,
         fullName: u.fullName,

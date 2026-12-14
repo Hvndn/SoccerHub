@@ -359,9 +359,13 @@ export default function CommunityHub({
         .then(([cList, uList]) => {
           if (!alive) return;
           setDiscoverClubs(Array.isArray(cList) ? cList : []);
-          const cleanUsers = (Array.isArray(uList) ? uList : []).filter(
-            (u) => String(u?.role || "").toUpperCase() !== "ADMIN"
-          );
+          const cleanUsers = (Array.isArray(uList) ? uList : [])
+            .filter((u) => String(u?.role || "").toUpperCase() !== "ADMIN")
+            .sort((a, b) => {
+              const pA = String(a?.role || "").toUpperCase() === "PLAYER" ? 0 : 1;
+              const pB = String(b?.role || "").toUpperCase() === "PLAYER" ? 0 : 1;
+              return pA - pB;
+            });
           setDiscoverUsers(cleanUsers);
         })
         .finally(() => {
@@ -911,7 +915,7 @@ export default function CommunityHub({
                     : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
                 }`}
               >
-                Câu Lạc Bộ ({discoverClubs.length})
+                Câu Lạc Bộ
               </button>
               <button
                 type="button"
@@ -925,7 +929,7 @@ export default function CommunityHub({
                     : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
                 }`}
               >
-                Thành Viên ({discoverUsers.length})
+                Thành Viên
               </button>
             </div>
           </div>

@@ -301,7 +301,7 @@ public class ChatController {
         if (q.isEmpty() && roleFilter.isEmpty() && !discover) {
             return ResponseEntity.ok(new ArrayList<Map<String, Object>>());
         }
-        int limit = discover ? 30 : 20;
+        int limit = discover ? Integer.MAX_VALUE : 20;
         List<User> users = userRepository.findAll();
         List<Map<String, Object>> result = new ArrayList<>();
         for (User u : users) {
