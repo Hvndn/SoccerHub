@@ -883,8 +883,9 @@ Nội dung: ${code} - ${court.bookingData?.customerName || "Tien San"}`;
         </div>
  </div>
 
- {/* Section 2: Football Matchmaking Queue */}
- <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-8">
+ {/* Section 2: Football Matchmaking Queue (ẩn với Chủ Sân OWNER) */}
+ <div className={`grid grid-cols-1 ${user?.role === "OWNER" ? "" : "lg:grid-cols-3"} gap-4 sm:gap-8`}>
+ {user?.role !== "OWNER" && (
  <div className="lg:col-span-2 bg-white rounded-2xl p-4 sm:p-6 border border-slate-200 shadow-md">
  <div className="flex items-center justify-between mb-6">
  <div>
@@ -970,6 +971,7 @@ Nội dung: ${code} - ${court.bookingData?.customerName || "Tien San"}`;
  ))}
  </div>
  </div>
+ )}
 
  {/* Section 3: Tiện ích thật từ hồ sơ sân (bảng pitch_amenities) */}
  <div className="space-y-3 sm:space-y-6">
