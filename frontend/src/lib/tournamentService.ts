@@ -411,12 +411,14 @@ export interface BracketMatch {
   bye?: BracketTeam;
   scoreA?: number;
   scoreB?: number;
-  status?: string; // SCHEDULED | BYE | TBD | DONE
+  status?: string; // SCHEDULED | BYE | TBD | DONE | POSTPONED
   winner?: string | null;
   /** Lịch do BTC sinh qua POST /schedule (chưa xếp thì undefined). */
   matchDate?: string; // yyyy-MM-dd
   timeSlot?: string; // "17:00 - 19:00"
   pitchName?: string;
+  subPitch?: string;
+  postponeReason?: string;
 }
 
 export interface BracketRound {
@@ -722,6 +724,74 @@ export async function undoMatchResult(
     return body;
   } catch (err) {
     throw new Error(friendlyAdminError(err, 'Huỷ kết quả thất bại.'));
+  }
+}
+
+/** Thế chỗ đội rút lui sau khi đã bốc thăm chia nhánh. */
+export async function replaceTournamentTeam(
+  tournamentId: number,
+  oldTeamName: string,
+  newTeamName: string
+): Promise<{ message: string; oldTeamName: string; newTeamName: string }> {
+  try {
+    const body = await apiRequest<{ message: string; oldTeamName: string; newTeamName: string }>(
+      `/api/v1/tournaments/${tournamentId}/teams/replace`,
+      {
+        method: 'PUT',
+        body: JSON.stringify({ oldTeamName, newTeamName }),
+      }
+    );
+    await fetchTournaments(true);
+    return body;
+  } catch (err) {
+    throw new Error(friendlyAdminError(err, 'Thế chỗ đội thất bại.'));
+  }
+}
+
+/** Xử thua bỏ cuộc 0-3 (Walkover) cho một đội sau khi đã bốc thăm. */
+export async function forfeitTournamentTeam(
+  tournamentId: number,
+  teamName: string
+): Promise<{ message: string; bracket?: TournamentBracketData }> {
+  try {
+    const body = await apiRequest<{ message: string; bracket?: TournamentBracketData }>(
+      `/api/v1/tournaments/${tournamentId}/teams/forfeit`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ teamName }),
+      }
+    );
+    await fetchTournaments(true);
+    return body;
+  } catch (err) {
+    throw new Error(friendlyAdminError(err, 'Xử thua bỏ cuộc thất bại.'));
+  }
+}
+
+/** Hoãn hoặc dời lịch một trận đấu lẻ trong giải. */
+export async function postponeOrRescheduleMatch(
+  tournamentId: number,
+  matchId: string,
+  payload: {
+    action: 'POSTPONE' | 'RESCHEDULE';
+    reason?: string;
+    matchDate?: string;
+    timeSlot?: string;
+    subPitch?: string;
+  }
+): Promise<{ message: string; matchId: string; bracket: TournamentBracketData }> {
+  try {
+    const body = await apiRequest<{ message: string; matchId: string; bracket: TournamentBracketData }>(
+      `/api/v1/tournaments/${tournamentId}/matches/${encodeURIComponent(matchId)}/postpone`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }
+    );
+    await fetchTournaments(true);
+    return body;
+  } catch (err) {
+    throw new Error(friendlyAdminError(err, 'Cập nhật lịch trận đấu thất bại.'));
   }
 }
 

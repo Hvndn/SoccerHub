@@ -2176,6 +2176,154 @@ public class TournamentController {
     }
 
     /**
+     * Hoãn hoặc dời lịch một trận đấu lẻ trong nhánh đấu / lịch thi đấu.
+     * - action = "POSTPONE": đánh dấu trận ở trạng thái POSTPONED kèm lý do.
+     * - action = "RESCHEDULE": cập nhật ngày/giờ/sân mới (kiểm tra chống trùng lịch trong giải)
+     *   và khôi phục trạng thái READY/PENDING để tiếp tục thi đấu.
+     */
+    @PostMapping("/{id}/matches/{matchId}/postpone")
+    @org.springframework.transaction.annotation.Transactional
+    @PreAuthorize("hasAnyRole('ADMIN','ORGANIZER','OWNER')")
+    public ResponseEntity<?> postponeOrRescheduleMatch(
+            @PathVariable Long id,
+            @PathVariable String matchId,
+            @RequestBody(required = false) Map<String, Object> body,
+            @AuthenticationPrincipal com.turfzone.model.User me) {
+        Tournament tournament = tournamentRepository.findById(id).orElse(null);
+        if (tournament == null) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu không tồn tại"));
+        }
+        if (!canManageTournament(tournament, me)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("message", "Bạn không có quyền điều chỉnh lịch giải đấu này."));
+        }
+        if (isTournamentClosed(tournament)) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu đã kết thúc, không thể chỉnh sửa."));
+        }
+        if (tournament.getBracketJson() == null || tournament.getBracketJson().isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Giải chưa bốc thăm nên chưa có trận đấu."));
+        }
+
+        Map<String, Object> bracket;
+        try {
+            @SuppressWarnings("unchecked")
+            Map<String, Object> parsed = objectMapper.readValue(tournament.getBracketJson(), Map.class);
+            bracket = parsed;
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError().body(Map.of("message", "Dữ liệu nhánh đấu bị lỗi."));
+        }
+
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> rounds = (List<Map<String, Object>>) bracket.get("rounds");
+        if (rounds == null) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Nhánh đấu không có dữ liệu vòng đấu."));
+        }
+
+        Map<String, Object> target = null;
+        outerFind:
+        for (Map<String, Object> r : rounds) {
+            @SuppressWarnings("unchecked")
+            List<Map<String, Object>> matches = (List<Map<String, Object>>) r.get("matches");
+            if (matches == null) continue;
+            for (Map<String, Object> m : matches) {
+                if (matchId.equals(m.get("matchId"))) {
+                    target = m;
+                    break outerFind;
+                }
+            }
+        }
+        if (target == null) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Không tìm thấy trận " + matchId + "."));
+        }
+        String currentStatus = String.valueOf(target.getOrDefault("status", ""));
+        if ("DONE".equals(currentStatus) || "BYE".equals(currentStatus)) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Không thể hoãn hoặc dời lịch trận đã hoàn tất."));
+        }
+
+        Map<String, Object> req = body != null ? body : Map.of();
+        String newDate = req.get("matchDate") != null ? String.valueOf(req.get("matchDate")).trim() : "";
+        String newSlot = req.get("timeSlot") != null ? String.valueOf(req.get("timeSlot")).trim() : "";
+        String newSub = req.get("subPitch") != null ? String.valueOf(req.get("subPitch")).trim() : "";
+        String reason = req.get("reason") != null ? String.valueOf(req.get("reason")).trim() : "";
+        String action = req.get("action") != null ? String.valueOf(req.get("action")).trim().toUpperCase() : "";
+
+        boolean isReschedule = "RESCHEDULE".equals(action) || (!newDate.isEmpty() && !newSlot.isEmpty());
+        if (isReschedule) {
+            if (newDate.isEmpty() || newSlot.isEmpty()) {
+                return ResponseEntity.badRequest().body(Map.of("message", "Vui lòng chọn đầy đủ ngày và khung giờ mới."));
+            }
+            String checkSub = !newSub.isEmpty()
+                    ? newSub
+                    : String.valueOf(target.getOrDefault("subPitch", ""));
+
+            for (Map<String, Object> r : rounds) {
+                @SuppressWarnings("unchecked")
+                List<Map<String, Object>> matches = (List<Map<String, Object>>) r.get("matches");
+                if (matches == null) continue;
+                for (Map<String, Object> m : matches) {
+                    if (matchId.equals(m.get("matchId")) || "BYE".equals(m.get("status")) || "POSTPONED".equals(m.get("status"))) {
+                        continue;
+                    }
+                    String mDate = String.valueOf(m.getOrDefault("matchDate", ""));
+                    String mSlot = String.valueOf(m.getOrDefault("timeSlot", ""));
+                    String mSub = String.valueOf(m.getOrDefault("subPitch", ""));
+                    if (newDate.equals(mDate) && checkSub.equalsIgnoreCase(mSub) && isSlotOverlapping(newSlot, mSlot)) {
+                        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(
+                                "message", "Khung giờ " + newSlot + " ngày " + newDate + " (" + checkSub + ") đã trùng với trận " + m.get("matchId") + "."
+                        ));
+                    }
+                }
+            }
+
+            target.put("matchDate", newDate);
+            target.put("timeSlot", newSlot);
+            if (!newSub.isEmpty()) {
+                target.put("subPitch", newSub);
+                String basePitch = tournament.getPitchName() != null ? tournament.getPitchName() : "";
+                target.put("pitchName", basePitch.isEmpty() ? newSub : (basePitch + " - " + newSub));
+            }
+            @SuppressWarnings("unchecked")
+            Map<String, Object> teamA = (Map<String, Object>) target.get("teamA");
+            @SuppressWarnings("unchecked")
+            Map<String, Object> teamB = (Map<String, Object>) target.get("teamB");
+            boolean ready = teamA != null && teamB != null
+                    && !Boolean.TRUE.equals(teamA.get("tbd"))
+                    && !Boolean.TRUE.equals(teamB.get("tbd"));
+            String prev = target.get("previousStatus") != null ? String.valueOf(target.get("previousStatus")) : "";
+            target.put("status", (!prev.isEmpty() && !"POSTPONED".equals(prev)) ? prev : (ready ? "READY" : "PENDING"));
+            target.remove("previousStatus");
+            if (!reason.isEmpty()) {
+                target.put("postponeReason", "Đã dời lịch: " + reason);
+            } else {
+                target.remove("postponeReason");
+            }
+        } else {
+            if (!"POSTPONED".equals(currentStatus)) {
+                target.put("previousStatus", currentStatus.isEmpty() ? "READY" : currentStatus);
+            }
+            target.put("status", "POSTPONED");
+            target.put("postponeReason", reason.isEmpty() ? "Tạm hoãn theo quyết định Ban Tổ Chức" : reason);
+            target.put("postponedAt", java.time.LocalDateTime.now().toString());
+        }
+
+        try {
+            tournament.setBracketJson(objectMapper.writeValueAsString(bracket));
+            tournamentRepository.save(tournament);
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError().body(Map.of("message", "Không lưu được lịch trận đấu."));
+        }
+
+        return ResponseEntity.ok(Map.of(
+                "message", isReschedule
+                        ? ("Đã dời lịch trận " + matchId + " sang " + newDate + " (" + newSlot + ").")
+                        : ("Đã chuyển trận " + matchId + " sang trạng thái Tạm hoãn."),
+                "matchId", matchId,
+                "match", target,
+                "bracket", bracket
+        ));
+    }
+
+    /**
      * Nút "Giả lập kết quả (Test)": tự random tỷ số cho mọi trận đang SCHEDULED
      * (đi đúng thứ tự vòng để đội thắng đi tiếp), ghi MatchResult + cầu thủ ghi
      * bàn ngẫu nhiên từ đội hình thật, lưu nhánh đấu. Demo BXH, phong độ, vua phá

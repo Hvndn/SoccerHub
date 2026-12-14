@@ -33,6 +33,9 @@ import java.util.*;
 @RequiredArgsConstructor
 public class PitchBookingController {
 
+    @org.springframework.beans.factory.annotation.Value("${payment.webhook-secret:turfzone-vietqr-webhook}")
+    private String paymentWebhookSecret;
+
     private final PitchService pitchService;
     private final PitchRepository pitchRepository;
     private final BookingRepository bookingRepository;
@@ -2629,6 +2632,77 @@ public ResponseEntity<?> rescheduleBooking(
         String clean = phone.replaceAll("\\s", "");
         List<Booking> list = bookingRepository.findByCustomerPhoneContaining(clean);
         return ResponseEntity.ok(list);
+    }
+
+    /**
+     * Webhook đối soát thanh toán VietQR tự động (cổng 443).
+     * Xác thực qua header X-Webhook-Secret, hỗ trợ idempotency (gọi lại không bị trùng).
+     */
+    @PostMapping("/bookings/payment-webhook")
+    @org.springframework.transaction.annotation.Transactional
+    public ResponseEntity<?> vietqrPaymentWebhook(
+            @RequestHeader(value = "X-Webhook-Secret", required = false) String secretHeader,
+            @RequestBody Map<String, Object> body) {
+        if (paymentWebhookSecret == null || paymentWebhookSecret.isBlank()
+                || !paymentWebhookSecret.equals(secretHeader)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("message", "Sai chữ ký X-Webhook-Secret."));
+        }
+        String bookingCode = body.get("bookingCode") != null ? String.valueOf(body.get("bookingCode")).trim() : "";
+        Long bookingId = body.get("bookingId") != null ? Long.valueOf(String.valueOf(body.get("bookingId"))) : null;
+        String txRef = body.get("transactionRef") != null ? String.valueOf(body.get("transactionRef")).trim() : "AUTO-WEBHOOK";
+        Integer amount = body.get("amount") != null ? Integer.valueOf(String.valueOf(body.get("amount"))) : null;
+
+        Optional<Booking> opt = !bookingCode.isEmpty()
+                ? bookingRepository.findByCode(bookingCode)
+                : (bookingId != null ? bookingRepository.findById(bookingId) : Optional.empty());
+        if (opt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("message", "Không tìm thấy đơn đặt sân cần đối soát."));
+        }
+
+        Booking b = opt.get();
+        if ("CONFIRMED".equalsIgnoreCase(b.getStatus()) && "CONFIRMED".equalsIgnoreCase(b.getPaymentStatus())) {
+            return ResponseEntity.ok(Map.of(
+                    "message", "Đơn đã được đối soát trước đó (idempotent).",
+                    "bookingCode", b.getCode() != null ? b.getCode() : String.valueOf(b.getId()),
+                    "status", b.getStatus()
+            ));
+        }
+        if ("CANCELLED".equalsIgnoreCase(b.getStatus())) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Đơn đặt sân đã bị hủy, không thể đối soát."));
+        }
+
+        int expectedDeposit = b.getDepositPaid() != null && b.getDepositPaid() > 0 ? b.getDepositPaid() : 0;
+        if (amount != null && expectedDeposit > 0 && amount < expectedDeposit) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "message", "Số tiền chuyển khoản (" + amount + "đ) nhỏ hơn mức cọc yêu cầu (" + expectedDeposit + "đ)."
+            ));
+        }
+
+        b.setStatus("CONFIRMED");
+        b.setPaymentStatus("CONFIRMED");
+        b.setPaymentConfirmedAt(LocalDateTime.now());
+        if (amount != null && amount > 0) {
+            b.setDepositPaid(amount);
+            if (b.getTotalPrice() != null) {
+                b.setCashDue(Math.max(0, b.getTotalPrice() - amount));
+            }
+        }
+        String existingNote = b.getNotes() != null ? b.getNotes().trim() : "";
+        b.setNotes(existingNote.isEmpty() ? ("Đối soát VietQR #" + txRef) : (existingNote + " | Đối soát VietQR #" + txRef));
+        bookingRepository.save(b);
+
+        if (b.getCustomerEmail() != null && !b.getCustomerEmail().isBlank() && b.getPitch() != null) {
+            emailService.sendBookingConfirmationToCustomer(b, b.getPitch(), b.getCustomerEmail());
+        }
+
+        return ResponseEntity.ok(Map.of(
+                "message", "Đối soát thanh toán VietQR thành công! Đơn đã chuyển sang CONFIRMED.",
+                "bookingCode", b.getCode() != null ? b.getCode() : String.valueOf(b.getId()),
+                "transactionRef", txRef,
+                "status", b.getStatus()
+        ));
     }
 
 }

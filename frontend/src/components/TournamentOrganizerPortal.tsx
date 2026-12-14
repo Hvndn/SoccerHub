@@ -40,6 +40,7 @@ import {
   simulateTournamentResults,
   generateTournamentSchedule,
   undoMatchResult,
+postponeOrRescheduleMatch,
   confirmTeamPayment,
   refreshTournamentInCache,
   fetchTournaments,
@@ -839,11 +840,43 @@ export default function TournamentOrganizerPortal({
     });
   };
 
-  const handleSaveSingleMatchSchedule = async (matchId: string) => {
+  const [postponeReasonInput, setPostponeReasonInput] = useState("");
+
+const handlePostponeMatch = async (matchId: string) => {
+  if (!activeTournamentId) return;
+  setSchedulingBusy(true);
+  try {
+    const res = await postponeOrRescheduleMatch(Number(activeTournamentId), matchId, {
+      action: "POSTPONE",
+      reason: postponeReasonInput.trim() || "Tạm hoãn theo quyết định Ban Tổ Chức",
+    });
+    await refreshTournamentInCache(Number(activeTournamentId));
+    await fetchDbTournaments();
+    setEditingMatchScheduleId(null);
+    setPostponeReasonInput("");
+    setVarNotice("⚠️ " + (res.message || `Đã tạm hoãn trận ${matchId}.`));
+  } catch (err: any) {
+    setVarNotice("❌ " + (err?.message || "Không tạm hoãn được trận đấu."));
+  } finally {
+    setSchedulingBusy(false);
+  }
+};
+
+const handleSaveSingleMatchSchedule = async (matchId: string) => {
     if (!activeTournamentId) return;
     setSchedulingBusy(true);
     try {
       const res = await updateSingleMatchSchedule(Number(activeTournamentId), matchId, matchEditForm);
+const subParts = matchEditForm.pitchName ? matchEditForm.pitchName.split(" - ") : [];
+const subPitch = subParts.length > 1 ? subParts[subParts.length - 1].trim() : matchEditForm.pitchName;
+await postponeOrRescheduleMatch(Number(activeTournamentId), matchId, {
+  action: "RESCHEDULE",
+  matchDate: matchEditForm.matchDate,
+  timeSlot: matchEditForm.timeSlot,
+  subPitch,
+  reason: postponeReasonInput.trim() || undefined,
+}).catch(() => null);
+setPostponeReasonInput("");
       await refreshTournamentInCache(Number(activeTournamentId));
       await fetchDbTournaments();
       setEditingMatchScheduleId(null);
@@ -5959,6 +5992,14 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
        <span className="text-slate-400 font-semibold text-[13px] shrink-0">vs</span>
      )}
      <span className="font-bold text-slate-900 truncate">{m.teamB}</span>
+{m.status === "POSTPONED" && (
+  <span
+    className="px-2 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200 font-bold text-[13px] shrink-0"
+    title={m.postponeReason || "Trận đấu tạm hoãn"}
+  >
+    Tạm hoãn
+  </span>
+)}
    </div>
 
    {/* Cột 3: Ngày & Giờ */}
@@ -5985,7 +6026,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
        onClick={() => handleOpenMatchScheduleEdit(m)}
        className="px-3 py-1.5 rounded-lg bg-white hover:bg-sky-50 text-slate-700 hover:text-[#0369a1] border border-slate-300 text-[13px] font-bold transition-colors cursor-pointer"
      >
-       {editingMatchScheduleId === m.matchId ? "Đóng" : "Chỉnh lịch"}
+       {editingMatchScheduleId === m.matchId ? "Đóng" : m.status === "POSTPONED" ? "Dời lịch bù" : "Chỉnh lịch"}
      </button>
    </div>
  </div>
@@ -6052,6 +6093,27 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
  >
  {schedulingBusy ? "Đang lưu..." : "Lưu Lịch Trận"}
  </button>
+ {m.status !== "DONE" && m.status !== "BYE" && (
+   <div className="sm:col-span-2 lg:col-span-5 flex flex-wrap items-center gap-2 pt-2 border-t border-sky-100">
+     <input
+       type="text"
+       value={postponeReasonInput}
+       onChange={(e) => setPostponeReasonInput(e.target.value)}
+       placeholder="Lý do tạm hoãn / dời lịch (VD: Mưa lớn, sự cố sân...)"
+       className="flex-1 min-w-[220px] px-2.5 py-1.5 rounded-lg border border-amber-300 bg-white text-[13px] text-slate-900"
+     />
+     {m.status !== "POSTPONED" && (
+       <button
+         type="button"
+         onClick={() => handlePostponeMatch(m.matchId)}
+         disabled={schedulingBusy}
+         className="px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-600 text-amber-800 hover:text-white border border-amber-300 text-[13px] font-bold transition-colors cursor-pointer"
+       >
+         Tạm hoãn trận
+       </button>
+     )}
+   </div>
+ )}
  </div>
  )}
  </div>
