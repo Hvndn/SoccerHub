@@ -1481,27 +1481,6 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
                 </button>
               </div>
 
-              {/* Thanh tiến trình 4 bước */}
-              <div className="grid grid-cols-4 gap-1.5 text-center text-[13px]">
-                {[
-                  { label: "1. Tạo đơn", done: true },
-                  { label: "2. Quét QR", done: true },
-                  { label: "3. Gửi bill", done: isProofSubmitted || isConfirmed },
-                  { label: "4. Duyệt cọc", done: isConfirmed },
-                ].map((st, idx) => (
-                  <div
-                    key={idx}
-                    className={`py-1.5 px-1 rounded font-bold border ${
-                      st.done
-                        ? "bg-sky-50 border-[#0369a1] text-[#0369a1]"
-                        : "bg-slate-50 border-slate-200 text-slate-500"
-                    }`}
-                  >
-                    {st.label}
-                  </div>
-                ))}
-              </div>
-
               {!isConfirmed && !isProofSubmitted && (
                 <div className="flex items-center justify-between px-3 py-2 rounded-md bg-amber-50 border border-amber-200 text-[13px]">
                   <span className="font-semibold text-amber-900">Thời gian giữ chỗ còn lại:</span>
@@ -1631,48 +1610,21 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
                 </div>
               )}
 
-              {/* Form gửi minh chứng chuyển khoản */}
               {!isConfirmed && (!isProofSubmitted || isRejected) && (
-                <div className="p-3.5 rounded-md bg-slate-50 border border-slate-200 space-y-2.5 text-[13px]">
-                  <div className="font-bold text-slate-900">Bước 3: Gửi minh chứng thanh toán</div>
-                  <input
-                    type="text"
-                    value={txRefInput}
-                    onChange={(e) => setTxRefInput(e.target.value)}
-                    placeholder="Nhập mã giao dịch ngân hàng (nếu có)..."
-                    className="w-full px-3 py-2 rounded border border-slate-300 bg-white text-slate-900 font-mono"
-                  />
-                  <div className="flex flex-wrap items-center gap-2">
-                    <label className="px-3 py-1.5 rounded border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-semibold cursor-pointer">
-                      <span>{proofImageInput ? "Đổi ảnh biên lai" : "Tải ảnh chụp biên lai"}</span>
-                      <input type="file" accept="image/*" onChange={handleProofFileUpload} className="hidden" />
-                    </label>
-                    {proofImageInput && (
-                      <span className="text-emerald-700 font-semibold">Đã đính kèm ảnh bill</span>
-                    )}
-                  </div>
-                  <input
-                    type="text"
-                    value={proofNoteInput}
-                    onChange={(e) => setProofNoteInput(e.target.value)}
-                    placeholder="Ghi chú thêm cho chủ sân (tùy chọn)..."
-                    className="w-full px-3 py-2 rounded border border-slate-300 bg-white text-slate-900"
-                  />
-                  <button
-                    type="button"
-                    disabled={submittingProof}
-                    onClick={handleSubmitPaymentProof}
-                    className="w-full py-2.5 rounded-md bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[14px] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-                  >
-                    <CheckCircle2 className="w-4 h-4" />
-                    <span>{submittingProof ? "Đang gửi đối soát..." : "Tôi Đã Chuyển Khoản — Gửi Đối Soát"}</span>
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  disabled={submittingProof}
+                  onClick={handleSubmitPaymentProof}
+                  className="w-full py-2.5 rounded-md bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[14px] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                >
+                  <CheckCircle2 className="w-4 h-4" />
+                  <span>{submittingProof ? "Đang xác nhận..." : "Tôi Đã Chuyển Khoản"}</span>
+                </button>
               )}
 
               {isProofSubmitted && !isConfirmed && (
                 <div className="p-3 rounded-md bg-amber-50 border border-amber-200 text-[13px] text-amber-900 font-semibold">
-                  Đã gửi minh chứng chuyển khoản. Chủ sân sẽ kiểm tra và xác nhận ca cho bạn trong ít phút.
+                  Đã báo chuyển khoản. Chủ sân sẽ kiểm tra và xác nhận ca cho bạn trong ít phút.
                 </div>
               )}
 
