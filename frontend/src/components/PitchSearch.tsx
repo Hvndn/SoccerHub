@@ -670,16 +670,18 @@ export default function PitchSearch({ user, onOpenAuth, initialQuickFilter }: Pi
       });
     }
 
-    // Nếu có kết quả AI xếp hạng, ưu tiên đưa sân có điểm tương thích cao lên đầu
+    // Nếu có kết quả AI xếp hạng, chỉ giữ lại đúng các sân nằm trong Top N AI gợi ý
     if (Object.keys(aiResultsMap).length > 0) {
-      return [...enriched].sort((a, b) => {
-        const aiA = aiResultsMap[String(a.id)]?.score ?? 0;
-        const aiB = aiResultsMap[String(b.id)]?.score ?? 0;
-        if (aiB !== aiA) return aiB - aiA;
-        const isFavA = favoriteIds.includes(Number(a.id)) ? 1 : 0;
-        const isFavB = favoriteIds.includes(Number(b.id)) ? 1 : 0;
-        return isFavB - isFavA;
-      });
+      return enriched
+        .filter((p) => Boolean(aiResultsMap[String(p.id)]))
+        .sort((a, b) => {
+          const aiA = aiResultsMap[String(a.id)]?.score ?? 0;
+          const aiB = aiResultsMap[String(b.id)]?.score ?? 0;
+          if (aiB !== aiA) return aiB - aiA;
+          const isFavA = favoriteIds.includes(Number(a.id)) ? 1 : 0;
+          const isFavB = favoriteIds.includes(Number(b.id)) ? 1 : 0;
+          return isFavB - isFavA;
+        });
     }
 
     // Ưu tiên sân yêu thích (thả tim) được đưa lên đầu danh sách
@@ -692,7 +694,7 @@ export default function PitchSearch({ user, onOpenAuth, initialQuickFilter }: Pi
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, selectedSport, selectedDistrict, maxBudget, minRating, selectedTimeSlotFilter, onlyAvailableTonight, onlyFavorites]);
+  }, [searchQuery, selectedSport, selectedDistrict, maxBudget, minRating, selectedTimeSlotFilter, onlyAvailableTonight, onlyFavorites, aiResultsMap]);
 
   const totalPages = Math.ceil(filteredPitches.length / perPage) || 1;
   const paginatedPitches = useMemo(() => {
