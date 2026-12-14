@@ -189,14 +189,15 @@ public class RichSampleDataSeeder {
                 "Trương Quốc Việt", "Phan Thị Thu Hà"
         };
         for (int i = 0; i < ownerNames.length; i++) {
-            String email = String.format("owner.seed%02d@turfzone.vn", i + 1);
+            final int idx = i;
+            String email = String.format("owner.seed%02d@turfzone.vn", idx + 1);
             User owner = userRepository.findByEmail(email).orElseGet(() -> userRepository.save(User.builder()
-                    .fullName(ownerNames[i])
+                    .fullName(ownerNames[idx])
                     .email(email)
-                    .phone(String.format("09052%05d", 200 + i))
+                    .phone(String.format("09052%05d", 200 + idx))
                     .password(encodedPass)
                     .role(UserRole.OWNER)
-                    .area(DN_AREAS[i % DN_AREAS.length])
+                    .area(DN_AREAS[idx % DN_AREAS.length])
                     .approvalStatus("APPROVED")
                     .enabled(true)
                     .build()));
