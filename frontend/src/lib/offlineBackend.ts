@@ -1870,8 +1870,32 @@ export async function handleOfflineApi(urlStr: string, options: RequestInit = {}
 
   if (path === '/api/v1/clubs/mine' || path === '/api/v1/clubs') {
     if (method === 'POST') {
+      const currentUser = getCurrentOfflineUser(store);
       const code = Math.random().toString(36).substring(2, 8).toUpperCase();
-      const club = { id: Date.now(), inviteCode: code, memberCount: 1, members: [], galleryUrls: [], galleryItems: [], pendingMembers: [], ...body };
+      const creatorName = currentUser?.fullName || 'Đội Trưởng';
+      const creatorEmail = currentUser?.email || '';
+      const club = {
+        id: Date.now(),
+        inviteCode: code,
+        ownerName: creatorName,
+        ownerEmail: creatorEmail,
+        memberCount: 1,
+        memberList: [
+          {
+            email: creatorEmail,
+            name: creatorName,
+            phone: currentUser?.phone || '',
+            isRepresentative: true,
+            status: 'APPROVED',
+          },
+        ],
+        members: [],
+        galleryUrls: [],
+        galleryItems: [],
+        pendingMembers: [],
+        canManage: true,
+        ...body,
+      };
       store.clubs.unshift(club);
       saveStore(store);
       return jsonResponse({ message: 'Tạo CLB thành công', club }, 201);

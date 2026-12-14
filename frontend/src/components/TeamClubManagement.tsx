@@ -231,6 +231,7 @@ interface GrassrootsClub {
   secondaryColor: string;
   level: "Văn Phòng Phong Trào" | "Bán Chuyên Chiến" | "Dưỡng Sinh Cuối Tuần";
   inviteCode?: string;
+  ownerName?: string;
   canManage?: boolean;
   logoUrl?: string;
   coverUrl?: string;
@@ -573,12 +574,30 @@ export default function TeamClubManagement({
                 paidFee: true,
               }))
             : [];
+          const mergedRoster: SquadPlayer[] =
+            local?.roster && local.roster.length > 0
+              ? local.roster
+              : backendRoster.length > 0
+              ? backendRoster
+              : [
+                  {
+                    id: `p-${c.id}-owner`,
+                    name: c.ownerName || user?.fullName || "Đội Trưởng",
+                    jerseyNumber: 10,
+                    position: "MF",
+                    role: "Đội Trưởng",
+                    phone: c.phone || user?.phone || "",
+                    rsvpStatus: "ATTENDING",
+                    paidFee: true,
+                  },
+                ];
           return {
             id: idStr,
             name: c.name,
             slug: c.slug || c.name.toLowerCase().replace(/\s+/g, "-"),
             slogan: c.description || local?.slogan || "Chơi hết mình, giao lưu hết sức",
             inviteCode: c.inviteCode || local?.inviteCode || "",
+            ownerName: c.ownerName || local?.ownerName || user?.fullName || "",
             canManage: c.canManage !== undefined ? c.canManage : (local?.canManage ?? true),
             homePitch: c.area || local?.homePitch || "Chưa chọn sân nhà",
             logoUrl: c.logoUrl || local?.logoUrl || "",
@@ -590,7 +609,7 @@ export default function TeamClubManagement({
             secondaryColor: local?.secondaryColor || "#ffffff",
             level: local?.level || "Văn Phòng Phong Trào",
             fundBalance: local?.fundBalance ?? 0,
-            roster: local?.roster && local.roster.length > 0 ? local.roster : backendRoster,
+            roster: mergedRoster,
             expenses: local?.expenses || [],
             matches: local?.matches || [],
             sponsors: local?.sponsors || [],
@@ -1889,6 +1908,17 @@ export default function TeamClubManagement({
                 </span>
                 <span>•</span>
                 <span className="italic text-slate-500">"{currentClub.slogan}"</span>
+                {(currentClub.ownerName || currentClub.roster[0]?.name) && (
+                  <>
+                    <span>•</span>
+                    <span>
+                      Đội trưởng:{" "}
+                      <strong className="text-slate-800">
+                        {currentClub.ownerName || currentClub.roster[0]?.name}
+                      </strong>
+                    </span>
+                  </>
+                )}
               </p>
               {currentClub.inviteCode && (
                 <div className="flex flex-wrap items-center gap-2 mt-1.5 text-[13px]">

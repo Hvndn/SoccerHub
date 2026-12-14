@@ -628,20 +628,20 @@ public class ClubController {
         }
         Club club = clubRepository.findByInviteCodeIgnoreCase(code).orElse(null);
         if (club == null) {
-            return ResponseEntity.status(404).body(Map.of("message", "Không tìm thấy CLB với mã "" + code + ""."));
+            return ResponseEntity.status(404).body(Map.of("message", "Không tìm thấy CLB với mã \"" + code + "\"."));
         }
         String email = norm(u.getEmail());
         Optional<ClubMember> existing = clubMemberRepository.findByClubIdAndMemberEmail(club.getId(), email);
         if (existing.isPresent()) {
             String st = existing.get().getStatus();
             if ("PENDING".equalsIgnoreCase(st)) {
-                return ResponseEntity.badRequest().body(Map.of("message", "Bạn đã gửi yêu cầu gia nhập CLB "" + club.getName() + "" và đang chờ duyệt."));
+                return ResponseEntity.badRequest().body(Map.of("message", "Bạn đã gửi yêu cầu gia nhập CLB \"" + club.getName() + "\" và đang chờ duyệt."));
             }
-            return ResponseEntity.badRequest().body(Map.of("message", "Bạn đã là thành viên của CLB "" + club.getName() + ""."));
+            return ResponseEntity.badRequest().body(Map.of("message", "Bạn đã là thành viên của CLB \"" + club.getName() + "\"."));
         }
         if (club.getMaxMembers() != null && club.getMaxMembers() > 0
                 && clubMemberRepository.countByClubId(club.getId()) >= club.getMaxMembers()) {
-            return ResponseEntity.badRequest().body(Map.of("message", "CLB "" + club.getName() + "" đã đủ số thành viên tối đa."));
+            return ResponseEntity.badRequest().body(Map.of("message", "CLB \"" + club.getName() + "\" đã đủ số thành viên tối đa."));
         }
         String pos = body.get("position") != null ? body.get("position").toString().trim() : (u.getPosition() != null ? u.getPosition() : "MF");
         Integer jersey = null;
@@ -666,7 +666,7 @@ public class ClubController {
                 .joinedAt(LocalDateTime.now())
                 .build());
         return ResponseEntity.ok(Map.of(
-                "message", "Đã gửi yêu cầu gia nhập CLB "" + club.getName() + "". Vui lòng chờ đội trưởng duyệt.",
+                "message", "Đã gửi yêu cầu gia nhập CLB \"" + club.getName() + "\". Vui lòng chờ đội trưởng duyệt.",
                 "clubName", club.getName()));
     }
 
