@@ -2682,51 +2682,93 @@ export default function TeamClubManagement({
             </form>
           )}
 
-          {currentClub.canManage && (currentClub.pendingMembers || []).length > 0 && (
-            <div className="bg-amber-50/80 rounded-xl border border-amber-200 p-4 space-y-3">
-              <div className="flex items-center justify-between">
-                <h3 className="text-[15px] font-bold text-amber-900">
-                  Yêu cầu xin gia nhập chờ duyệt ({(currentClub.pendingMembers || []).length})
+          {currentClub.canManage && (
+            <div
+              className={`rounded-xl border p-4 space-y-3 ${
+                (currentClub.pendingMembers || []).length > 0
+                  ? "bg-amber-50/80 border-amber-200"
+                  : "bg-slate-50 border-slate-200"
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3
+                  className={`text-[15px] font-bold ${
+                    (currentClub.pendingMembers || []).length > 0
+                      ? "text-amber-900"
+                      : "text-slate-800"
+                  }`}
+                >
+                  Duyệt thành viên xin gia nhập ({(currentClub.pendingMembers || []).length})
                 </h3>
+                <button
+                  type="button"
+                  onClick={() => {
+                    fetchMyClubs()
+                      .then((apiClubs) => {
+                        const matched = (apiClubs || []).find(
+                          (x) => String(x.id) === String(currentClub.id)
+                        );
+                        if (matched) {
+                          setClubs((prev) =>
+                            prev.map((c) =>
+                              c.id === currentClub.id
+                                ? { ...c, pendingMembers: matched.pendingMembers || [] }
+                                : c
+                            )
+                          );
+                        }
+                      })
+                      .catch(() => {});
+                  }}
+                  className="px-3 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-[13px] font-semibold cursor-pointer"
+                >
+                  Làm mới
+                </button>
               </div>
-              <div className="space-y-2">
-                {(currentClub.pendingMembers || []).map((pm) => (
-                  <div
-                    key={pm.email}
-                    className="p-3 rounded-lg bg-white border border-amber-200 flex flex-wrap items-center justify-between gap-3"
-                  >
-                    <div className="min-w-0 space-y-0.5">
-                      <p className="text-[14px] font-bold text-slate-900">
-                        {pm.name || pm.email}
-                        {pm.position ? ` · Vị trí: ${pm.position}` : ""}
-                        {pm.jerseyNumber ? ` · Số áo #${pm.jerseyNumber}` : ""}
-                      </p>
-                      <p className="text-[13px] text-slate-500">
-                        {pm.email}{pm.phone ? ` · ${pm.phone}` : ""}
-                        {pm.joinNote ? ` — "${pm.joinNote}"` : ""}
-                      </p>
+              {(currentClub.pendingMembers || []).length === 0 ? (
+                <p className="text-[13px] text-slate-500">
+                  Chưa có yêu cầu xin gia nhập mới. Thành viên nhập Mã CLB để gửi yêu cầu sẽ xuất hiện tại đây để bạn duyệt.
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {(currentClub.pendingMembers || []).map((pm) => (
+                    <div
+                      key={pm.email}
+                      className="p-3 rounded-lg bg-white border border-amber-200 flex flex-wrap items-center justify-between gap-3"
+                    >
+                      <div className="min-w-0 space-y-0.5">
+                        <p className="text-[14px] font-bold text-slate-900">
+                          {pm.name || pm.email}
+                          {pm.position ? ` · Vị trí: ${pm.position}` : ""}
+                          {pm.jerseyNumber ? ` · Số áo #${pm.jerseyNumber}` : ""}
+                        </p>
+                        <p className="text-[13px] text-slate-500">
+                          {pm.email}{pm.phone ? ` · ${pm.phone}` : ""}
+                          {pm.joinNote ? ` — "${pm.joinNote}"` : ""}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          disabled={approvingEmail === pm.email}
+                          onClick={() => handleApprovePending(pm.email)}
+                          className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[13px] font-bold cursor-pointer disabled:opacity-50"
+                        >
+                          Duyệt
+                        </button>
+                        <button
+                          type="button"
+                          disabled={approvingEmail === pm.email}
+                          onClick={() => handleRejectPending(pm.email)}
+                          className="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[13px] font-bold cursor-pointer disabled:opacity-50"
+                        >
+                          Từ chối
+                        </button>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <button
-                        type="button"
-                        disabled={approvingEmail === pm.email}
-                        onClick={() => handleApprovePending(pm.email)}
-                        className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[13px] font-bold cursor-pointer disabled:opacity-50"
-                      >
-                        Duyệt
-                      </button>
-                      <button
-                        type="button"
-                        disabled={approvingEmail === pm.email}
-                        onClick={() => handleRejectPending(pm.email)}
-                        className="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[13px] font-bold cursor-pointer disabled:opacity-50"
-                      >
-                        Từ chối
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 
