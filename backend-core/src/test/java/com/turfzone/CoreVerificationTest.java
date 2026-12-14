@@ -96,17 +96,13 @@ class CoreVerificationTest {
         TournamentController controller = new TournamentController(
                 tRepo,
                 mock(MatchResultRepository.class),
-                mock(TournamentTeamRegistrationRepository.class),
-                mock(UserRepository.class),
+                mock(GoalEventRepository.class),
+                mock(TournamentRefereeRepository.class),
                 mock(PitchRepository.class),
                 mock(BookingRepository.class),
-                mock(TournamentGoalEventRepository.class),
-                mock(ClubRepository.class),
-                mock(TournamentMatchReportRepository.class),
-                mock(TournamentRefereeRepository.class),
-                mock(EmailService.class),
-                mock(NotificationService.class),
                 mock(TeamFormService.class),
+                mock(NotificationService.class),
+                mock(EmailService.class),
                 objectMapper
         );
 
