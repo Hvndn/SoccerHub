@@ -356,7 +356,7 @@ export default function AuthModal({
 
  return (
  <div
- className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/70 backdrop-blur-sm overflow-y-auto"
+ className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-2.5 sm:p-6 bg-slate-950/70 backdrop-blur-sm overflow-y-auto"
  onMouseDown={(e) => {
  if (e.target === e.currentTarget) onClose();
  }}
@@ -420,7 +420,7 @@ export default function AuthModal({
  </div>
 
  {/* Panel phải: form */}
- <div className="p-4 sm:p-6 md:max-h-[92vh] md:overflow-y-auto">
+ <div className="p-4 sm:p-6 max-h-[92dvh] overflow-y-auto">
  <h2 id="auth-title" className="text-xl sm:text-2xl font-black tracking-tight text-slate-900">
  {mode === "login" ? "Đăng nhập" : "Tạo tài khoản mới"}
  </h2>

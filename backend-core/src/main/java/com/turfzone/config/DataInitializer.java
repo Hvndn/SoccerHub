@@ -118,6 +118,7 @@ public class DataInitializer implements CommandLineRunner {
         userRepository.findByEmail("admin@Turfzone.vn").ifPresent(oldAdmin -> {
             if (userRepository.findByEmail("admin@gmail.com").isEmpty()) {
                 oldAdmin.setEmail("admin@gmail.com");
+                oldAdmin.setPassword(passwordEncoder.encode("admin123"));
                 oldAdmin.setRole(UserRole.ADMIN);
                 oldAdmin.setEnabled(true);
                 userRepository.save(oldAdmin);
@@ -125,8 +126,15 @@ public class DataInitializer implements CommandLineRunner {
             }
         });
 
-        // QUAN TRỌNG: chỉ tạo tài khoản admin mặc định khi hệ thống CHƯA CÓ admin nào.
-        if (userRepository.countByRole(UserRole.ADMIN) == 0 && !userRepository.existsByEmail("admin@gmail.com")) {
+        // Đảm bảo tài khoản admin@gmail.com luôn tồn tại, đúng quyền ADMIN và mật khẩu admin123
+        User adminAccount = userRepository.findByEmail("admin@gmail.com").orElse(null);
+        if (adminAccount != null) {
+            adminAccount.setPassword(passwordEncoder.encode("admin123"));
+            adminAccount.setRole(UserRole.ADMIN);
+            adminAccount.setEnabled(true);
+            userRepository.save(adminAccount);
+            log.info("Synced ADMIN account: admin@gmail.com / admin123");
+        } else {
             User admin = User.builder()
                     .fullName("Quản Trị Hệ Thống")
                     .email("admin@gmail.com")
