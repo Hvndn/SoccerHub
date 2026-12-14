@@ -2683,18 +2683,25 @@ public ResponseEntity<?> rescheduleBooking(
         b.setStatus("CONFIRMED");
         b.setPaymentStatus("CONFIRMED");
         b.setPaymentConfirmedAt(LocalDateTime.now());
+        b.setTransactionRef(txRef);
         if (amount != null && amount > 0) {
             b.setDepositPaid(amount);
             if (b.getTotalPrice() != null) {
                 b.setCashDue(Math.max(0, b.getTotalPrice() - amount));
             }
         }
-        String existingNote = b.getNotes() != null ? b.getNotes().trim() : "";
-        b.setNotes(existingNote.isEmpty() ? ("Đối soát VietQR #" + txRef) : (existingNote + " | Đối soát VietQR #" + txRef));
+        String existingNote = b.getPaymentNote() != null ? b.getPaymentNote().trim() : "";
+        b.setPaymentNote(existingNote.isEmpty() ? ("Đối soát VietQR #" + txRef) : (existingNote + " | Đối soát VietQR #" + txRef));
         bookingRepository.save(b);
 
-        if (b.getCustomerEmail() != null && !b.getCustomerEmail().isBlank() && b.getPitch() != null) {
-            emailService.sendBookingConfirmationToCustomer(b, b.getPitch(), b.getCustomerEmail());
+        if (b.getPitchId() != null && b.getCustomerPhone() != null && !b.getCustomerPhone().isBlank()) {
+            Pitch pitch = pitchRepository.findById(b.getPitchId()).orElse(null);
+            User customer = userRepository.findAll().stream()
+                    .filter(u -> b.getCustomerPhone().equals(u.getPhone()) && u.getEmail() != null)
+                    .findFirst().orElse(null);
+            if (pitch != null && customer != null) {
+                emailService.sendBookingConfirmationToCustomer(b, pitch, customer.getEmail());
+            }
         }
 
         return ResponseEntity.ok(Map.of(

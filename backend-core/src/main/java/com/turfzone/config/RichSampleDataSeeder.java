@@ -12,9 +12,8 @@ import java.time.LocalDateTime;
 import java.util.*;
 
 /**
- * Bổ sung tập dữ liệu mẫu phong phú (~160+ bản ghi) trải đều mọi vai trò và chức năng
- * tại khu vực Đà Nẵng để phục vụ kiểm thử CRUD, gợi ý ELO/Haversine và AI Service.
- * Mọi bản ghi đều kiểm tra trùng lặp (idempotent) trước khi ghi xuống MySQL.
+ * Dọn sạch dữ liệu mẫu ngoài Đà Nẵng và bổ sung tập dữ liệu mẫu phong phú (~190+ bản ghi)
+ * trải đều mọi vai trò và chức năng tại Đà Nẵng để phục vụ kiểm thử CRUD và AI Service.
  */
 @Component
 @RequiredArgsConstructor
@@ -49,25 +48,92 @@ public class RichSampleDataSeeder {
             {15.9940, 108.1510}  // Hòa Vang
     };
 
-    public void seedRichData() {
-        String encodedPass = passwordEncoder.encode("123456");
+    private static final List<String> NON_DN_KEYWORDS = List.of(
+            "tp.hcm", "hcm", "sài gòn", "sai gon", "phú nhuận", "phu nhuan",
+            "quận 7", "quan 7", "nhà bè", "nha be", "hà nội", "ha noi",
+            "nha trang", "bình thạnh", "binh thanh", "tân bình", "tan binh"
+    );
 
+    private static boolean containsNonDaNang(String text) {
+        if (text == null || text.isBlank()) return false;
+        String lower = text.toLowerCase();
+        for (String kw : NON_DN_KEYWORDS) {
+            if (lower.contains(kw)) return true;
+        }
+        return false;
+    }
+
+    public void seedRichData() {
+        cleanupNonDaNangData();
+
+        String encodedPass = passwordEncoder.encode("123456");
         List<User> owners = seedExtraUsers(encodedPass);
         List<Pitch> allPitches = seedExtraPitches(owners);
         seedExtraBookings(allPitches);
         seedExtraMatchmakingPosts();
         seedExtraTournamentsAndResults(allPitches);
 
-        log.info("[RichSampleDataSeeder] Hoàn tất kiểm tra & bổ sung dữ liệu mẫu đa dạng (Users={}, Pitches={}, Bookings={}, MatchPosts={}, Tournaments={}).",
+        log.info("[RichSampleDataSeeder] Hoàn tất dữ liệu mẫu Đà Nẵng (Users={}, Pitches={}, Bookings={}, MatchPosts={}, Tournaments={}).",
                 userRepository.count(), pitchRepository.count(), bookingRepository.count(),
                 matchmakingPostRepository.count(), tournamentRepository.count());
     }
 
     /**
-     * Tạo 50 tài khoản đa dạng: 36 PLAYER, 8 OWNER, 5 ORGANIZER, 1 ADMIN phụ.
+     * Dọn sạch dữ liệu cũ ngoài Đà Nẵng (TP.HCM, Quận 7, Phú Nhuận, Nhà Bè, Hà Nội...).
+     */
+    private void cleanupNonDaNangData() {
+        // 1. Cụm sân
+        List<Pitch> pitches = pitchRepository.findAll();
+        int dnIdx = 0;
+        for (Pitch p : pitches) {
+            String combined = (p.getName() + " " + p.getAddress() + " " + p.getArea());
+            if (containsNonDaNang(combined)) {
+                boolean hasBookings = !bookingRepository.findByPitchId(p.getId()).isEmpty();
+                if (!hasBookings) {
+                    pitchRepository.delete(p);
+                } else {
+                    int idx = dnIdx % DN_AREAS.length;
+                    dnIdx++;
+                    p.setName("Cụm Sân Phong Trào " + DN_AREAS[idx].replace(", Đà Nẵng", ""));
+                    p.setAddress("Đường trung tâm, " + DN_AREAS[idx]);
+                    p.setArea(DN_AREAS[idx]);
+                    p.setLatitude(DN_COORDS[idx][0]);
+                    p.setLongitude(DN_COORDS[idx][1]);
+                    pitchRepository.save(p);
+                }
+            }
+        }
+
+        // 2. Giải đấu ngoài Đà Nẵng
+        for (Tournament t : tournamentRepository.findAll()) {
+            String combined = (t.getTitle() + " " + t.getLocation() + " " + t.getPitchName());
+            if (containsNonDaNang(combined)) {
+                tournamentRepository.delete(t);
+            }
+        }
+
+        // 3. Tin cáp kèo ngoài Đà Nẵng
+        for (MatchmakingPost m : matchmakingPostRepository.findAll()) {
+            String combined = (m.getAddress() + " " + m.getPitchName());
+            if (containsNonDaNang(combined)) {
+                matchmakingPostRepository.delete(m);
+            }
+        }
+
+        // 4. Người dùng có khu vực ngoài Đà Nẵng
+        for (User u : userRepository.findAll()) {
+            if (containsNonDaNang(u.getArea())) {
+                u.setArea("Quận Hải Châu, Đà Nẵng");
+                userRepository.save(u);
+            }
+        }
+    }
+
+    /**
+     * Tạo ~70 tài khoản đa dạng: 52 PLAYER, 10 OWNER, 7 ORGANIZER, 1 ADMIN phụ.
      */
     private List<User> seedExtraUsers(String encodedPass) {
-        String[] firstNames = {
+        String[] playerNames = {
                 "Nguyễn Văn Hùng", "Trần Quốc Bảo", "Lê Minh Khoa", "Phạm Hoàng Nam",
                 "Huỳnh Tấn Phát", "Võ Đức Anh", "Đặng Ngọc Sơn", "Bùi Quang Huy",
                 "Đỗ Thanh Tùng", "Ngô Gia Khánh", "Dương Trọng Nhân", "Phan Nhật Minh",
@@ -76,35 +142,36 @@ public class RichSampleDataSeeder {
                 "Lê Xuân Mạnh", "Võ Minh Trọng", "Đặng Văn Lâm", "Bùi Tiến Dũng",
                 "Đỗ Hùng Dũng", "Ngô Hoàng Thịnh", "Dương Thanh Hào", "Phan Văn Đức",
                 "Trương Văn Thiết", "Lý Công Hoàng Anh", "Vũ Văn Thanh", "Mai Xuân Quyết",
-                "Hồ Khắc Ngọc", "Nguyễn Thành Chung", "Trần Minh Vương", "Phạm Đức Huy"
+                "Hồ Khắc Ngọc", "Nguyễn Thành Chung", "Trần Minh Vương", "Phạm Đức Huy",
+                "Nguyễn Xuân Son", "Trần Gia Hưng", "Lê Văn Đô", "Phạm Lý Đức",
+                "Võ Hoàng Minh Khoa", "Đặng Tuấn Phong", "Bùi Vĩ Hào", "Đỗ Duy Mạnh",
+                "Ngô Tùng Quốc", "Dương Văn Khoa", "Phan Tuấn Tài", "Trương Tiến Anh",
+                "Lý Minh Quân", "Vũ Tiến Long", "Mai Sỹ Hoàng", "Hồ Thanh Minh"
         };
         String[] positions = {"Tiền Đạo (ST)", "Tiền Vệ (CM)", "Hậu Vệ (CB)", "Thủ Môn (GK)"};
         String[] feet = {"Phải", "Trái", "Cả hai"};
         String[] levels = {"Phong trào", "Hạng Đồng", "Hạng Bạc", "Hạng Vàng", "Bán Chuyên"};
         String[] clubs = {
                 "FC Sông Hàn", "Hải Châu United", "Sơn Trà FC", "Liên Chiểu Stars",
-                "Ngũ Hành Sơn FC", "Cẩm Lệ Warriors", "Thanh Khê Young", "Hòa Vang Athletic"
+                "Ngũ Hành Sơn FC", "Cẩm Lệ Warriors", "Thanh Khê Young", "Hòa Vang Athletic",
+                "FC Cầu Rồng", "FC Mỹ Khê", "FC Tiên Sơn", "FC Hòa Xuân"
         };
 
         List<User> createdOwners = new ArrayList<>();
 
-        // 36 Cầu thủ (PLAYER)
-        for (int i = 0; i < firstNames.length; i++) {
+        for (int i = 0; i < playerNames.length; i++) {
             String email = String.format("player.seed%02d@turfzone.vn", i + 1);
             if (userRepository.findByEmail(email).isPresent()) continue;
 
-            int elo = 1050 + (i * 19) % 650;
-            String level = levels[i % levels.length];
-            String area = DN_AREAS[i % DN_AREAS.length];
-
+            int elo = 1020 + (i * 17) % 680;
             userRepository.save(User.builder()
-                    .fullName(firstNames[i])
+                    .fullName(playerNames[i])
                     .email(email)
                     .phone(String.format("09051%05d", 100 + i))
                     .password(encodedPass)
                     .role(UserRole.PLAYER)
-                    .level(level)
-                    .area(area)
+                    .level(levels[i % levels.length])
+                    .area(DN_AREAS[i % DN_AREAS.length])
                     .position(positions[i % positions.length])
                     .dominantFoot(feet[i % feet.length])
                     .jerseyNumber(String.valueOf(1 + (i % 29)))
@@ -116,10 +183,10 @@ public class RichSampleDataSeeder {
                     .build());
         }
 
-        // 8 Chủ sân (OWNER)
         String[] ownerNames = {
                 "Nguyễn Hữu Phước", "Trần Thị Mỹ Linh", "Lê Văn Thắng", "Phạm Minh Đức",
-                "Võ Thành Tâm", "Đặng Thị Hồng Nhung", "Bùi Quốc Cường", "Huỳnh Văn Kiên"
+                "Võ Thành Tâm", "Đặng Thị Hồng Nhung", "Bùi Quốc Cường", "Huỳnh Văn Kiên",
+                "Trương Quốc Việt", "Phan Thị Thu Hà"
         };
         for (int i = 0; i < ownerNames.length; i++) {
             String email = String.format("owner.seed%02d@turfzone.vn", i + 1);
@@ -136,11 +203,11 @@ public class RichSampleDataSeeder {
             createdOwners.add(owner);
         }
 
-        // 5 Ban Tổ Chức (ORGANIZER)
         String[] orgNames = {
                 "BTC Giải Phủi Sông Hàn", "Liên Đoàn Bóng Đá Thanh Khê",
                 "Hội Thao Doanh Nghiệp Đà Nẵng", "CLB Trọng Tài & Giải Đấu Miền Trung",
-                "Ban Điều Hành Cup Sinh Viên ĐN"
+                "Ban Điều Hành Cup Sinh Viên ĐN", "Hội Bóng Đá Phong Trào Sơn Trà",
+                "Liên Chiểu Football League"
         };
         for (int i = 0; i < orgNames.length; i++) {
             String email = String.format("organizer.seed%02d@turfzone.vn", i + 1);
@@ -157,7 +224,6 @@ public class RichSampleDataSeeder {
                     .build());
         }
 
-        // 1 Admin phụ kiểm thử
         String admin2Email = "admin.seed02@turfzone.vn";
         if (userRepository.findByEmail(admin2Email).isEmpty()) {
             userRepository.save(User.builder()
@@ -176,7 +242,7 @@ public class RichSampleDataSeeder {
     }
 
     /**
-     * Tạo thêm 12 cụm sân tại đủ 7 quận/huyện Đà Nẵng.
+     * Tạo thêm 20 cụm sân cực đa dạng tại đủ 7 quận/huyện Đà Nẵng.
      */
     private List<Pitch> seedExtraPitches(List<User> owners) {
         String[][] pitchDefs = {
@@ -191,7 +257,15 @@ public class RichSampleDataSeeder {
                 {"Cụm Sân Sơn Trà Marina", "Lê Văn Duyệt, P. Nại Hiên Đông, Quận Sơn Trà", "2", "230000", "310000", "SAN_5,SAN_7", "4.4"},
                 {"Sân Bóng Đá Hòa Nhơn", "QL14B, Xã Hòa Nhơn, Huyện Hòa Vang", "6", "160000", "220000", "SAN_5,SAN_7", "4.5"},
                 {"Cụm Sân Hoàng Thị Loan", "Hoàng Thị Loan, P. Hòa Minh, Quận Liên Chiểu", "4", "240000", "320000", "SAN_5,SAN_7", "4.7"},
-                {"Sân Bóng Ngũ Hành Sơn Center", "Lê Văn Hiến, P. Khuê Mỹ, Quận Ngũ Hành Sơn", "3", "270000", "360000", "SAN_7,FUTSAL", "4.6"}
+                {"Sân Bóng Ngũ Hành Sơn Center", "Lê Văn Hiến, P. Khuê Mỹ, Quận Ngũ Hành Sơn", "3", "270000", "360000", "SAN_7,FUTSAL", "4.6"},
+                {"Cụm Sân Mái Che Thuận Phước", "Lê Đức Thọ, P. Thuận Phước, Quận Hải Châu", "0", "290000", "390000", "SAN_5,FUTSAL", "4.7"},
+                {"Sân Bóng Đá Công Viên 29/3", "Điện Biên Phủ, P. Chính Gián, Quận Thanh Khê", "1", "230000", "310000", "SAN_5,SAN_7", "4.5"},
+                {"Cụm Sân Biển Phạm Văn Đồng", "Phạm Văn Đồng, P. An Hải Bắc, Quận Sơn Trà", "2", "320000", "430000", "SAN_7", "4.8"},
+                {"Sân Vận Động Hòa Vang Mới", "Trung tâm hành chính Hòa Phong, Huyện Hòa Vang", "6", "350000", "460000", "SAN_11,SAN_7", "4.7"},
+                {"Cụm Sân Đô Thị FPT City", "Võ Chí Công, P. Hòa Hải, Quận Ngũ Hành Sơn", "3", "310000", "420000", "SAN_5,SAN_7,FUTSAL", "4.9"},
+                {"Sân Bóng Đá Bến Xe Trung Tâm", "Tôn Đức Thắng, P. Hòa An, Quận Cẩm Lệ", "5", "190000", "260000", "SAN_5,SAN_7", "4.4"},
+                {"Cụm Sân Nam Ô Beach", "Nguyễn Lương Bằng, P. Hòa Hiệp Nam, Quận Liên Chiểu", "4", "180000", "250000", "SAN_5,SAN_7", "4.5"},
+                {"Sân Futsal Sàn Gỗ Hải Châu", "30 Tháng 4, P. Hòa Cường Bắc, Quận Hải Châu", "0", "400000", "520000", "FUTSAL", "4.9"}
         };
 
         String[] images = {
@@ -224,12 +298,12 @@ public class RichSampleDataSeeder {
                     .accountName("TURFZONE DA NANG")
                     .ownerId(owner != null ? owner.getId() : 1L)
                     .ownerName(owner != null ? owner.getFullName() : "Chủ Sân Đà Nẵng")
-                    .latitude(DN_COORDS[areaIdx][0] + (i * 0.002))
-                    .longitude(DN_COORDS[areaIdx][1] + (i * 0.002))
+                    .latitude(DN_COORDS[areaIdx][0] + ((i % 5) * 0.0025))
+                    .longitude(DN_COORDS[areaIdx][1] + ((i % 5) * 0.0025))
                     .avgPricePerHour(Integer.parseInt(d[3]))
                     .peakPricePerHour(Integer.parseInt(d[4]))
                     .rating(Double.parseDouble(d[6]))
-                    .reviewCount(12 + i * 3)
+                    .reviewCount(14 + i * 3)
                     .minDepositPercent(30)
                     .active(true)
                     .openTime("06:00")
@@ -238,14 +312,14 @@ public class RichSampleDataSeeder {
                     .pitchTypes(types)
                     .amenities(List.of("Đèn LED chống chói", "Bãi giữ xe", "Wifi", "Nước uống", "Phòng thay đồ"))
                     .imageUrl(images[i % images.length])
-                    .description("Cụm sân cỏ nhân tạo đạt chuẩn tại " + DN_AREAS[areaIdx] + ", hỗ trợ đặt online VietQR và tổ chức giải.")
+                    .description("Cụm sân đạt chuẩn tại " + DN_AREAS[areaIdx] + ", hỗ trợ đặt online VietQR và tổ chức giải.")
                     .build());
         }
         return pitchRepository.findAll();
     }
 
     /**
-     * Tạo 40 đơn đặt sân đa dạng trạng thái FSM và ngày giờ để Chủ sân & AI tra cứu.
+     * Tạo 40 đơn đặt sân đa dạng trạng thái FSM và ngày giờ tại Đà Nẵng.
      */
     private void seedExtraBookings(List<Pitch> pitches) {
         if (pitches.isEmpty()) return;
@@ -264,7 +338,7 @@ public class RichSampleDataSeeder {
             String courtName = (pitch.getPitchTypes() != null && !pitch.getPitchTypes().isEmpty())
                     ? pitch.getPitchTypes().get(0) : "SAN_7";
             String status = statuses[i % statuses.length];
-            int dayOffset = (i % 6) - 2; // từ -2 ngày trước tới +3 ngày tới
+            int dayOffset = (i % 6) - 2;
             String dateStr = LocalDate.now().plusDays(dayOffset).toString();
             String slot = slots[(i / 2) % slots.length];
             int total = pitch.getAvgPricePerHour() != null ? pitch.getAvgPricePerHour() : 250000;
@@ -272,26 +346,27 @@ public class RichSampleDataSeeder {
 
             bookingRepository.save(Booking.builder()
                     .code(code)
-                    .pitch(pitch)
+                    .pitchId(pitch.getId())
                     .courtName(courtName)
+                    .courtType(courtName)
                     .bookingDate(dateStr)
                     .timeSlot(slot)
                     .customerName(names[i % names.length])
-                    .customerPhone(String.format("09058%05d", 500 + i))
-                    .customerEmail(String.format("player.seed%02d@turfzone.vn", (i % 36) + 1))
+                    .customerPhone(String.format("09051%05d", 100 + (i % 52)))
                     .totalPrice(total)
                     .depositPaid("CANCELLED".equals(status) ? 0 : deposit)
                     .cashDue("COMPLETED".equals(status) ? 0 : (total - deposit))
                     .status(status)
+                    .via(i % 3 == 0 ? "Tạo Tại Quầy" : "Đặt qua Website")
                     .paymentMethod(i % 3 == 0 ? "CASH_AT_PITCH" : "VIETQR")
                     .paymentStatus("PENDING_PAYMENT".equals(status) ? "PENDING" : "CONFIRMED")
-                    .notes("Đơn mẫu đa dạng trạng thái #" + (i + 1))
+                    .paymentNote("Đơn mẫu Đà Nẵng #" + (i + 1))
                     .build());
         }
     }
 
     /**
-     * Tạo 24 tin cáp kèo (MATCH + SOS_GUEST) đa dạng trình độ & khu vực Đà Nẵng.
+     * Tạo 24 tin cáp kèo (MATCH + SOS_GUEST) đa dạng trình độ & 7 quận/huyện Đà Nẵng.
      */
     private void seedExtraMatchmakingPosts() {
         if (matchmakingPostRepository.count() >= 28) return;
@@ -338,7 +413,7 @@ public class RichSampleDataSeeder {
     }
 
     /**
-     * Tạo thêm 6 giải đấu mới đa thể thức + 24 kết quả trận đấu (MatchResult) để AI phân tích phong độ.
+     * Tạo 12 giải đấu mới đa thể thức (4/6/8/16 đội, sân 5/7/11/Futsal) + kết quả trận đấu.
      */
     private void seedExtraTournamentsAndResults(List<Pitch> pitches) {
         String[][] tourDefs = {
@@ -347,7 +422,13 @@ public class RichSampleDataSeeder {
                 {"Cúp Tứ Hùng Doanh Nghiệp Hải Châu", "SAN_7", "ROUND_ROBIN", "COMPLETED", "4", "8000000", "1000000"},
                 {"Giải Sân 5 Phong Trào Thanh Khê Cup", "SAN_5", "KNOCKOUT", "OPEN", "16", "20000000", "900000"},
                 {"Giải Vô Địch Sân 11 Hòa Xuân League", "SAN_11", "ROUND_ROBIN", "ONGOING", "6", "30000000", "2500000"},
-                {"Giải Giao Hữu Cộng Đồng Sơn Trà", "SAN_7", "KNOCKOUT", "COMPLETED", "8", "12000000", "1000000"}
+                {"Giải Giao Hữu Cộng Đồng Sơn Trà", "SAN_7", "KNOCKOUT", "COMPLETED", "8", "12000000", "1000000"},
+                {"Cúp Futsal Đêm Đà Nẵng Series A", "FUTSAL", "KNOCKOUT", "OPEN", "8", "14000000", "1000000"},
+                {"Giải Tứ Hùng Làng Đại Học Ngũ Hành Sơn", "SAN_5", "ROUND_ROBIN", "ONGOING", "4", "6000000", "600000"},
+                {"Giải Bóng Đá Liên Chiểu Open 2026", "SAN_7", "GROUP_STAGE", "OPEN", "12", "22000000", "1500000"},
+                {"Siêu Cúp Cẩm Lệ Champions", "SAN_7", "KNOCKOUT", "COMPLETED", "8", "16000000", "1200000"},
+                {"Giải Sân 5 Văn Phòng FPT & IT Đà Nẵng", "SAN_5", "GROUP_STAGE", "OPEN", "12", "18000000", "1100000"},
+                {"Cúp Hòa Vang Nông Thôn Mới", "SAN_11", "KNOCKOUT", "OPEN", "8", "15000000", "1000000"}
         };
 
         List<Tournament> existing = tournamentRepository.findAll();
@@ -375,7 +456,7 @@ public class RichSampleDataSeeder {
                 teams.add(TournamentTeamEntry.builder()
                         .teamName(tName)
                         .captainName("Đội trưởng " + tName)
-                        .captainEmail(String.format("player.seed%02d@turfzone.vn", (k % 36) + 1))
+                        .captainEmail(String.format("player.seed%02d@turfzone.vn", (k % 52) + 1))
                         .captainPhone(String.format("09056%05d", 100 + k))
                         .memberCount(10 + (k % 5))
                         .registrationStatus("CONFIRMED")
@@ -386,7 +467,7 @@ public class RichSampleDataSeeder {
             Pitch host = pitches.isEmpty() ? null : pitches.get(i % pitches.size());
             Tournament saved = tournamentRepository.save(Tournament.builder()
                     .title(d[0])
-                    .description("Giải đấu phong trào quy mô tại Đà Nẵng do cộng đồng TurfZone phối hợp tổ chức.")
+                    .description("Giải đấu phong trào tại Đà Nẵng do cộng đồng TurfZone phối hợp tổ chức.")
                     .sportType(d[1])
                     .format(d[2])
                     .pitchName(host != null ? host.getName() : "Cụm Sân Tuyên Sơn Sport")
@@ -405,7 +486,6 @@ public class RichSampleDataSeeder {
                     .teams(teams)
                     .build());
 
-            // Tạo thêm 4 kết quả trận đấu (MatchResult) cho mỗi giải ONGOING/COMPLETED -> tổng 16–24 kết quả
             if (!"OPEN".equals(d[3])) {
                 for (int m = 0; m < 4; m++) {
                     String tA = teams.get((m * 2) % teams.size()).getTeamName();
