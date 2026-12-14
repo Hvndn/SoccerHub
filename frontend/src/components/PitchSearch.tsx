@@ -1642,18 +1642,6 @@ export default function PitchSearch({ user, onOpenAuth, initialQuickFilter }: Pi
                     </p>
                   )}
 
-                  {showAmenities && (pitch.amenities ?? []).length > 0 && (
-                    <div className="flex flex-wrap gap-1.5 pt-1">
-                      {pitch.amenities.slice(0, 3).map((a: string) => (
-                        <span
-                          key={a}
-                          className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-medium text-[14px] border border-slate-200"
-                        >
-                          {a}
-                        </span>
-                      ))}
-                    </div>
-                  )}
                 </div>
 
                 {/* Giá tiền & Nút đặt sân */}
