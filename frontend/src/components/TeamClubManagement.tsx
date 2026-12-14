@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Users,
   Calendar,
@@ -37,6 +37,82 @@ import { MessageSquare } from "lucide-react";
 import CustomSelect from "@/components/CustomSelect";
 import { getMyBookingsApi, getAllPitchesApi, type BookingSearchResult } from "@/lib/pitchService";
 import { fetchMyClubs, createClub, updateClub, type Club as BackendClub } from "@/lib/clubService";
+
+interface HomePitchComboInputProps {
+  value: string;
+  onChange: (val: string) => void;
+  options: string[];
+  placeholder?: string;
+  className?: string;
+}
+
+function HomePitchComboInput({
+  value,
+  onChange,
+  options,
+  placeholder,
+  className,
+}: HomePitchComboInputProps) {
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const filtered = useMemo(() => {
+    const q = value.trim().toLowerCase();
+    if (!q || options.some((o) => o.toLowerCase() === q)) return options;
+    return options.filter((o) => o.toLowerCase().includes(q));
+  }, [options, value]);
+
+  return (
+    <div ref={wrapRef} className="relative">
+      <input
+        type="text"
+        value={value}
+        onFocus={() => setOpen(true)}
+        onChange={(e) => {
+          onChange(e.target.value);
+          setOpen(true);
+        }}
+        placeholder={placeholder}
+        className={className}
+      />
+      {open && filtered.length > 0 && (
+        <div className="absolute left-0 right-0 top-full mt-1 z-30 max-h-56 overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-lg py-1">
+          {filtered.map((opt) => {
+            const active = opt.toLowerCase() === value.trim().toLowerCase();
+            return (
+              <button
+                key={opt}
+                type="button"
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  onChange(opt);
+                  setOpen(false);
+                }}
+                className={`w-full text-left px-3 py-2 text-[13px] transition-colors cursor-pointer ${
+                  active
+                    ? "bg-sky-50 text-[#0369a1] font-bold"
+                    : "text-slate-700 hover:bg-slate-50 hover:text-[#0369a1]"
+                }`}
+              >
+                {opt}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
 
 interface TeamClubManagementProps {
   user?: any;
@@ -1432,19 +1508,13 @@ export default function TeamClubManagement({
                 <label className="block text-[13px] font-semibold text-slate-700 mb-1">
                   Sân Nhà / Khu Vực
                 </label>
-                <input
-                  type="text"
-                  list="club-home-pitch-options"
+                <HomePitchComboInput
                   value={newClubHomePitch}
-                  onChange={(e) => setNewClubHomePitch(e.target.value)}
+                  onChange={setNewClubHomePitch}
+                  options={homePitchOptions}
                   placeholder="Chọn sân có sẵn hoặc tự nhập..."
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-[14px]"
                 />
-                <datalist id="club-home-pitch-options">
-                  {homePitchOptions.map((opt) => (
-                    <option key={opt} value={opt} />
-                  ))}
-                </datalist>
               </div>
               <div>
                 <label className="block text-[13px] font-semibold text-slate-700 mb-1">
@@ -1781,19 +1851,13 @@ export default function TeamClubManagement({
                 <label className="block text-[13px] font-semibold text-slate-700 mb-1">
                   Sân Bóng Thân Quen (Sân Nhà)
                 </label>
-                <input
-                  type="text"
-                  list="club-home-pitch-options"
+                <HomePitchComboInput
                   placeholder="Chọn sân có sẵn hoặc tự nhập…"
                   value={newClubHomePitch}
-                  onChange={(e) => setNewClubHomePitch(e.target.value)}
+                  onChange={setNewClubHomePitch}
+                  options={homePitchOptions}
                   className="w-full px-3 py-1.5 rounded-md border border-slate-300 bg-white text-[14px] focus:outline-none focus:border-[#0369a1]"
                 />
-                <datalist id="club-home-pitch-options">
-                  {homePitchOptions.map((opt) => (
-                    <option key={opt} value={opt} />
-                  ))}
-                </datalist>
                 {clubHomePitchError ? (
                   <p className="text-[13px] text-rose-600 font-medium mt-1 flex items-center gap-1">
                     <AlertCircle className="w-3.5 h-3.5 shrink-0" />
