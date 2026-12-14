@@ -1880,6 +1880,7 @@ export async function handleOfflineApi(urlStr: string, options: RequestInit = {}
       .filter((c: any) => {
         if (!q) return true;
         return (
+          String(c.inviteCode || '').toLowerCase() === q ||
           (c.name || '').toLowerCase().includes(q) ||
           (c.area || '').toLowerCase().includes(q) ||
           (c.description || '').toLowerCase().includes(q)
@@ -1890,10 +1891,13 @@ export async function handleOfflineApi(urlStr: string, options: RequestInit = {}
   }
 
   if (path === '/api/v1/clubs/join-by-code' && method === 'POST') {
+    const cid = body.clubId != null ? Number(body.clubId) : null;
     const code = String(body.inviteCode || '').trim().toUpperCase();
-    const club = store.clubs.find((c: any) => String(c.inviteCode || '').toUpperCase() === code);
+    const club = cid
+      ? store.clubs.find((c: any) => Number(c.id) === cid)
+      : store.clubs.find((c: any) => String(c.inviteCode || '').toUpperCase() === code);
     if (!club) {
-      return jsonResponse({ message: `Không tìm thấy CLB với mã "${code}".` }, 404);
+      return jsonResponse({ message: 'Không tìm thấy CLB tương ứng.' }, 404);
     }
     return jsonResponse({
       message: `Đã gửi yêu cầu gia nhập CLB "${club.name}". Vui lòng chờ đội trưởng duyệt.`,

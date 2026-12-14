@@ -133,9 +133,10 @@ export async function setClubRepresentative(
   );
 }
 
-/** Gửi yêu cầu gia nhập CLB bằng mã CLB (chờ đại diện duyệt). */
+/** Gửi yêu cầu gia nhập CLB bằng mã CLB hoặc ID CLB (chờ đại diện duyệt). */
 export async function joinClubByCode(payload: {
-  inviteCode: string;
+  clubId?: number;
+  inviteCode?: string;
   position?: string;
   jerseyNumber?: number;
   note?: string;

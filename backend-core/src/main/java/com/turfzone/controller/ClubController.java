@@ -288,7 +288,9 @@ public class ClubController {
             String name = c.getName() != null ? c.getName() : "";
             String area = c.getArea() != null ? c.getArea() : "";
             String desc = c.getDescription() != null ? c.getDescription() : "";
+            String code = c.getInviteCode() != null ? c.getInviteCode() : "";
             if (!q.isEmpty()
+                    && !code.equalsIgnoreCase(q)
                     && !name.toLowerCase().contains(q)
                     && !area.toLowerCase().contains(q)
                     && !desc.toLowerCase().contains(q)) {
@@ -615,20 +617,30 @@ public class ClubController {
                 "club", toDto(club, norm(u.getEmail()))));
     }
 
-    /** Người dùng nhập mã CLB để gửi yêu cầu xin gia nhập (chờ đại diện CLB duyệt). */
+    /** Người dùng nhập mã CLB hoặc chọn CLB từ danh sách để gửi yêu cầu xin gia nhập (chờ đại diện CLB duyệt). */
     @PostMapping("/join-by-code")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<?> joinByCode(@RequestBody Map<String, Object> body, @AuthenticationPrincipal User me) {
         User u = require(me);
+        Long clubId = null;
+        if (body != null && body.get("clubId") != null && !body.get("clubId").toString().trim().isEmpty()) {
+            try {
+                clubId = Long.parseLong(body.get("clubId").toString().trim());
+            } catch (NumberFormatException ignored) {}
+        }
         String code = body != null && body.get("inviteCode") != null
                 ? body.get("inviteCode").toString().trim().toUpperCase()
                 : "";
-        if (code.length() < 4) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Vui lòng nhập mã CLB hợp lệ."));
+        Club club = null;
+        if (clubId != null) {
+            club = clubRepository.findById(clubId).orElse(null);
+        } else if (code.length() >= 4) {
+            club = clubRepository.findByInviteCodeIgnoreCase(code).orElse(null);
+        } else {
+            return ResponseEntity.badRequest().body(Map.of("message", "Vui lòng chọn CLB hoặc nhập mã CLB hợp lệ."));
         }
-        Club club = clubRepository.findByInviteCodeIgnoreCase(code).orElse(null);
         if (club == null) {
-            return ResponseEntity.status(404).body(Map.of("message", "Không tìm thấy CLB với mã \"" + code + "\"."));
+            return ResponseEntity.status(404).body(Map.of("message", "Không tìm thấy CLB tương ứng."));
         }
         String email = norm(u.getEmail());
         Optional<ClubMember> existing = clubMemberRepository.findByClubIdAndMemberEmail(club.getId(), email);

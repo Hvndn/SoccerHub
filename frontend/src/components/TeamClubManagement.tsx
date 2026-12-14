@@ -41,6 +41,7 @@ import {
   createClub,
   updateClub,
   joinClubByCode,
+  discoverPublicClubs,
   approveClubMember,
   rejectClubMember,
   regenerateClubCode,
@@ -1383,6 +1384,9 @@ export default function TeamClubManagement({
   const [showMediaUrlBox, setShowMediaUrlBox] = useState(false);
   const [showJoinByCodeForm, setShowJoinByCodeForm] = useState(false);
   const [joinCodeInput, setJoinCodeInput] = useState("");
+  const [joinSearchResults, setJoinSearchResults] = useState<BackendClub[]>([]);
+  const [joinSearching, setJoinSearching] = useState(false);
+  const [previewJoinClub, setPreviewJoinClub] = useState<BackendClub | null>(null);
   const [joinPosition, setJoinPosition] = useState("MF");
   const [joinJersey, setJoinJersey] = useState("");
   const [joinNote, setJoinNote] = useState("");
@@ -1417,21 +1421,43 @@ export default function TeamClubManagement({
     }
   };
 
+  useEffect(() => {
+    if (!showJoinByCodeForm) return;
+    let alive = true;
+    const timer = window.setTimeout(() => {
+      setJoinSearching(true);
+      discoverPublicClubs(joinCodeInput.trim())
+        .then((list) => {
+          if (!alive) return;
+          setJoinSearchResults(Array.isArray(list) ? list : []);
+        })
+        .catch(() => {
+          if (alive) setJoinSearchResults([]);
+        })
+        .finally(() => {
+          if (alive) setJoinSearching(false);
+        });
+    }, 220);
+    return () => {
+      alive = false;
+      window.clearTimeout(timer);
+    };
+  }, [showJoinByCodeForm, joinCodeInput]);
+
   const handleJoinByCode = async (e: React.FormEvent) => {
     e.preventDefault();
     const code = joinCodeInput.trim().toUpperCase();
-    if (!code) return;
+    if (!previewJoinClub && !code) return;
     setJoiningByCode(true);
     setJoinFeedback(null);
     try {
       const res = await joinClubByCode({
-        inviteCode: code,
+        ...(previewJoinClub?.id ? { clubId: previewJoinClub.id } : { inviteCode: code }),
         position: joinPosition,
         jerseyNumber: joinJersey ? Number(joinJersey) : undefined,
         note: joinNote.trim() || undefined,
       });
       setJoinFeedback({ ok: true, msg: res.message || "Đã gửi yêu cầu gia nhập CLB!" });
-      setJoinCodeInput("");
       setJoinJersey("");
       setJoinNote("");
     } catch (err: any) {
@@ -1631,6 +1657,207 @@ export default function TeamClubManagement({
     },
   ];
 
+  const renderJoinClubPanel = () => (
+    <div className="p-4 sm:p-5 rounded-xl bg-emerald-50/60 border border-emerald-200 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 className="text-[15px] font-bold text-emerald-900">
+            Tìm Câu Lạc Bộ theo Mã CLB hoặc Tên CLB
+          </h3>
+          <p className="text-[13px] text-slate-600">
+            Tìm CLB để xem hồ sơ, ảnh hoạt động và gửi yêu cầu gia nhập cho đội trưởng duyệt.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            setShowJoinByCodeForm(false);
+            setPreviewJoinClub(null);
+          }}
+          className="text-slate-500 hover:text-slate-700 text-[13px] font-medium cursor-pointer"
+        >
+          Đóng lại ✕
+        </button>
+      </div>
+
+      <div className="relative">
+        <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+        <input
+          type="text"
+          value={joinCodeInput}
+          onChange={(e) => {
+            setJoinCodeInput(e.target.value);
+            setJoinFeedback(null);
+          }}
+          placeholder="Nhập Mã CLB (VD: TZ4K9M) hoặc Tên CLB, khu vực..."
+          className="w-full pl-9 pr-3 py-2.5 rounded-lg border border-slate-300 bg-white text-[14px] text-slate-900 focus:outline-none focus:border-[#0369a1]"
+        />
+      </div>
+
+      {/* Chi tiết Profile CLB trước khi gửi yêu cầu gia nhập */}
+      {previewJoinClub ? (
+        <div className="rounded-xl border border-sky-200 bg-white overflow-hidden space-y-4 pb-4">
+          <div className="relative h-36 sm:h-44 bg-slate-200">
+            {previewJoinClub.coverUrl ? (
+              <img
+                src={previewJoinClub.coverUrl}
+                alt={previewJoinClub.name}
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <div className="w-full h-full bg-gradient-to-r from-[#0369a1] to-sky-500" />
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setPreviewJoinClub(null);
+                setJoinFeedback(null);
+              }}
+              className="absolute top-3 right-3 px-3 py-1.5 rounded-lg bg-white/95 text-slate-800 text-[13px] font-bold shadow-xs cursor-pointer"
+            >
+              ← Chọn CLB khác
+            </button>
+          </div>
+
+          <div className="px-4 sm:px-5 space-y-4">
+            <div className="flex flex-wrap items-end gap-3 -mt-10 relative">
+              <div className="w-16 h-16 rounded-2xl bg-white border-2 border-white shadow-md overflow-hidden flex items-center justify-center shrink-0">
+                {previewJoinClub.logoUrl ? (
+                  <img
+                    src={previewJoinClub.logoUrl}
+                    alt={previewJoinClub.name}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <Shield className="w-7 h-7 text-[#0369a1]" />
+                )}
+              </div>
+              <div className="bg-white/95 px-3 py-1.5 rounded-xl border border-slate-200 shadow-xs">
+                <h4 className="text-base sm:text-lg font-bold text-slate-900">{previewJoinClub.name}</h4>
+                <p className="text-[13px] text-slate-600">
+                  {previewJoinClub.area || "Đà Nẵng"} · {previewJoinClub.memberCount} thành viên
+                  {previewJoinClub.ownerName ? ` · Đội trưởng: ${previewJoinClub.ownerName}` : ""}
+                </p>
+              </div>
+            </div>
+
+            {previewJoinClub.description && (
+              <p className="text-[14px] text-slate-700 italic">"{previewJoinClub.description}"</p>
+            )}
+
+            {Array.isArray(previewJoinClub.galleryItems) && previewJoinClub.galleryItems.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-[13px] font-bold text-slate-800">Ảnh &amp; Khoảnh khắc CLB</p>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                  {previewJoinClub.galleryItems.slice(0, 6).map((gi, idx) => (
+                    <div key={idx} className="rounded-lg overflow-hidden border border-slate-200 bg-slate-50">
+                      <img src={gi.url} alt={`Ảnh ${idx + 1}`} className="w-full h-28 object-cover" />
+                      <div className="px-2 py-1 text-[13px] text-slate-600 truncate">
+                        {gi.uploadedBy}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <form onSubmit={handleJoinByCode} className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+              <p className="text-[14px] font-bold text-slate-900">Gửi yêu cầu gia nhập CLB này</p>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-[13px] font-semibold text-slate-700 mb-1">Vị trí sở trường</label>
+                  <CustomSelect
+                    value={joinPosition}
+                    onChange={(e) => setJoinPosition(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-[14px] font-semibold"
+                  >
+                    <option value="GK">Thủ môn (GK)</option>
+                    <option value="DF">Hậu vệ (DF)</option>
+                    <option value="MF">Tiền vệ (MF)</option>
+                    <option value="FW">Tiền đạo (FW)</option>
+                  </CustomSelect>
+                </div>
+                <div>
+                  <label className="block text-[13px] font-semibold text-slate-700 mb-1">Số áo mong muốn</label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={99}
+                    value={joinJersey}
+                    onChange={(e) => setJoinJersey(e.target.value)}
+                    placeholder="VD: 10"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-[14px]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[13px] font-semibold text-slate-700 mb-1">Lời nhắn cho đội trưởng</label>
+                  <input
+                    type="text"
+                    value={joinNote}
+                    onChange={(e) => setJoinNote(e.target.value)}
+                    placeholder="Đá tối T3/T6 tại Hải Châu..."
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-[14px]"
+                  />
+                </div>
+              </div>
+              {joinFeedback && (
+                <p className={`text-[13px] font-bold ${joinFeedback.ok ? "text-emerald-700" : "text-rose-600"}`}>
+                  {joinFeedback.msg}
+                </p>
+              )}
+              <div className="flex justify-end">
+                <button
+                  type="submit"
+                  disabled={joiningByCode}
+                  className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[14px] disabled:opacity-50 cursor-pointer"
+                >
+                  {joiningByCode ? "Đang gửi..." : "Gửi Yêu Cầu Gia Nhập"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      ) : joinSearching ? (
+        <div className="py-6 text-center text-[13px] text-slate-500 flex items-center justify-center gap-2">
+          <Loader2 className="w-4 h-4 animate-spin" /> Đang tìm CLB phù hợp...
+        </div>
+      ) : joinSearchResults.length === 0 ? (
+        <p className="py-4 text-center text-[13px] text-slate-500">
+          Không tìm thấy CLB nào khớp "{joinCodeInput.trim()}".
+        </p>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+          {joinSearchResults.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              onClick={() => {
+                setPreviewJoinClub(c);
+                setJoinFeedback(null);
+              }}
+              className="p-3 rounded-xl bg-white border border-slate-200 hover:border-[#0369a1] hover:bg-sky-50/40 text-left flex items-center gap-3 cursor-pointer transition-all"
+            >
+              <div className="w-11 h-11 rounded-xl bg-sky-50 border border-sky-200 overflow-hidden flex items-center justify-center shrink-0">
+                {c.logoUrl ? (
+                  <img src={c.logoUrl} alt={c.name} className="w-full h-full object-cover" />
+                ) : (
+                  <Shield className="w-5 h-5 text-[#0369a1]" />
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-[14px] font-bold text-slate-900 truncate">{c.name}</p>
+                <p className="text-[13px] text-slate-500 truncate">
+                  {c.area || "Đà Nẵng"} · {c.memberCount} thành viên
+                </p>
+                <p className="text-[13px] text-[#0369a1] font-semibold">Xem hồ sơ &amp; xin gia nhập →</p>
+              </div>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+
   if (loadingClubs) {
     return (
       <div className="bg-white rounded-xl border border-slate-200 p-10 text-center space-y-3">
@@ -1670,7 +1897,7 @@ export default function TeamClubManagement({
               className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[14px] inline-flex items-center justify-center gap-2 cursor-pointer"
             >
               <Users className="w-4 h-4" />
-              <span>Gia Nhập Bằng Mã</span>
+              <span>Tìm &amp; Gia Nhập CLB</span>
             </button>
             <button
               type="button"
@@ -1686,87 +1913,7 @@ export default function TeamClubManagement({
           </div>
         </div>
 
-        {showJoinByCodeForm && (
-          <form
-            onSubmit={handleJoinByCode}
-            className="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-3"
-          >
-            <div className="flex items-center justify-between">
-              <h3 className="text-[15px] font-bold text-emerald-800">
-                Gia nhập Câu Lạc Bộ bằng Mã CLB
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowJoinByCodeForm(false)}
-                className="text-slate-500 hover:text-slate-700 text-[13px] font-medium cursor-pointer"
-              >
-                Đóng lại ✕
-              </button>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              <div>
-                <label className="block text-[13px] font-semibold text-slate-700 mb-1">Mã CLB *</label>
-                <input
-                  type="text"
-                  required
-                  value={joinCodeInput}
-                  onChange={(e) => setJoinCodeInput(e.target.value.toUpperCase())}
-                  placeholder="VD: TZ4K9M"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-mono font-bold text-[14px]"
-                />
-              </div>
-              <div>
-                <label className="block text-[13px] font-semibold text-slate-700 mb-1">Vị trí sở trường</label>
-                <CustomSelect
-                  value={joinPosition}
-                  onChange={(e) => setJoinPosition(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-[14px] font-semibold"
-                >
-                  <option value="GK">Thủ môn (GK)</option>
-                  <option value="DF">Hậu vệ (DF)</option>
-                  <option value="MF">Tiền vệ (MF)</option>
-                  <option value="FW">Tiền đạo (FW)</option>
-                </CustomSelect>
-              </div>
-              <div>
-                <label className="block text-[13px] font-semibold text-slate-700 mb-1">Số áo mong muốn</label>
-                <input
-                  type="number"
-                  min={1}
-                  max={99}
-                  value={joinJersey}
-                  onChange={(e) => setJoinJersey(e.target.value)}
-                  placeholder="VD: 10"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-[14px]"
-                />
-              </div>
-              <div>
-                <label className="block text-[13px] font-semibold text-slate-700 mb-1">Lời nhắn cho đội trưởng</label>
-                <input
-                  type="text"
-                  value={joinNote}
-                  onChange={(e) => setJoinNote(e.target.value)}
-                  placeholder="Đá tối T3/T6 tại Hải Châu..."
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-[14px]"
-                />
-              </div>
-            </div>
-            {joinFeedback && (
-              <p className={`text-[13px] font-bold ${joinFeedback.ok ? "text-emerald-700" : "text-rose-600"}`}>
-                {joinFeedback.msg}
-              </p>
-            )}
-            <div className="flex justify-end">
-              <button
-                type="submit"
-                disabled={joiningByCode || !joinCodeInput.trim()}
-                className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[14px] disabled:opacity-50 cursor-pointer"
-              >
-                {joiningByCode ? "Đang gửi..." : "Gửi Yêu Cầu Gia Nhập"}
-              </button>
-            </div>
-          </form>
-        )}
+        {showJoinByCodeForm && renderJoinClubPanel()}
 
         {showCreateClubForm && (
           <form
@@ -2016,87 +2163,7 @@ export default function TeamClubManagement({
           </div>
         </div>
 
-        {showJoinByCodeForm && (
-          <form
-            onSubmit={handleJoinByCode}
-            className="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-3"
-          >
-            <div className="flex items-center justify-between">
-              <h3 className="text-[15px] font-bold text-emerald-800">
-                Gia nhập Câu Lạc Bộ khác bằng Mã CLB
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowJoinByCodeForm(false)}
-                className="text-slate-500 hover:text-slate-700 text-[13px] font-medium cursor-pointer"
-              >
-                Đóng lại ✕
-              </button>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              <div>
-                <label className="block text-[13px] font-semibold text-slate-700 mb-1">Mã CLB *</label>
-                <input
-                  type="text"
-                  required
-                  value={joinCodeInput}
-                  onChange={(e) => setJoinCodeInput(e.target.value.toUpperCase())}
-                  placeholder="VD: TZ4K9M"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-mono font-bold text-[14px]"
-                />
-              </div>
-              <div>
-                <label className="block text-[13px] font-semibold text-slate-700 mb-1">Vị trí sở trường</label>
-                <CustomSelect
-                  value={joinPosition}
-                  onChange={(e) => setJoinPosition(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-[14px] font-semibold"
-                >
-                  <option value="GK">Thủ môn (GK)</option>
-                  <option value="DF">Hậu vệ (DF)</option>
-                  <option value="MF">Tiền vệ (MF)</option>
-                  <option value="FW">Tiền đạo (FW)</option>
-                </CustomSelect>
-              </div>
-              <div>
-                <label className="block text-[13px] font-semibold text-slate-700 mb-1">Số áo mong muốn</label>
-                <input
-                  type="number"
-                  min={1}
-                  max={99}
-                  value={joinJersey}
-                  onChange={(e) => setJoinJersey(e.target.value)}
-                  placeholder="VD: 10"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-[14px]"
-                />
-              </div>
-              <div>
-                <label className="block text-[13px] font-semibold text-slate-700 mb-1">Lời nhắn cho đội trưởng</label>
-                <input
-                  type="text"
-                  value={joinNote}
-                  onChange={(e) => setJoinNote(e.target.value)}
-                  placeholder="Đá tối T3/T6 tại Hải Châu..."
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-[14px]"
-                />
-              </div>
-            </div>
-            {joinFeedback && (
-              <p className={`text-[13px] font-bold ${joinFeedback.ok ? "text-emerald-700" : "text-rose-600"}`}>
-                {joinFeedback.msg}
-              </p>
-            )}
-            <div className="flex justify-end">
-              <button
-                type="submit"
-                disabled={joiningByCode || !joinCodeInput.trim()}
-                className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[14px] disabled:opacity-50 cursor-pointer"
-              >
-                {joiningByCode ? "Đang gửi..." : "Gửi Yêu Cầu Gia Nhập"}
-              </button>
-            </div>
-          </form>
-        )}
+        {showJoinByCodeForm && renderJoinClubPanel()}
 
         {/* Khu vực quản lý Ảnh Đại Diện, Ảnh Bìa & Kho ảnh CLB (Thiết kế Album gọn đẹp) */}
         {showMediaPanel && (
