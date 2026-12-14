@@ -274,6 +274,37 @@ public class ClubController {
         return ResponseEntity.ok(out);
     }
 
+    /** Tìm kiếm và khám phá các CLB công khai trên hệ thống (ẩn SĐT/email thành viên và inviteCode). */
+    @GetMapping("/discover")
+    public ResponseEntity<?> discoverClubs(
+            @RequestParam(required = false) String query,
+            @AuthenticationPrincipal User me
+    ) {
+        String q = query == null ? "" : query.trim().toLowerCase();
+        String viewerEmail = me != null ? norm(me.getEmail()) : "";
+        List<Club> all = clubRepository.findAll();
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (Club c : all) {
+            String name = c.getName() != null ? c.getName() : "";
+            String area = c.getArea() != null ? c.getArea() : "";
+            String desc = c.getDescription() != null ? c.getDescription() : "";
+            if (!q.isEmpty()
+                    && !name.toLowerCase().contains(q)
+                    && !area.toLowerCase().contains(q)
+                    && !desc.toLowerCase().contains(q)) {
+                continue;
+            }
+            Map<String, Object> dto = toDto(c, viewerEmail);
+            if (!Boolean.TRUE.equals(dto.get("canManage"))) {
+                dto.remove("inviteCode");
+            }
+            dto.remove("ownerEmail");
+            out.add(dto);
+            if (out.size() >= 30) break;
+        }
+        return ResponseEntity.ok(out);
+    }
+
     /** Tra cứu CLB của một người đại diện theo SĐT hoặc Email (dùng khi BTC/Chủ sân thêm đội thủ công). */
     @GetMapping("/lookup")
     @PreAuthorize("isAuthenticated()")

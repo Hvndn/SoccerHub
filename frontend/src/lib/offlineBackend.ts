@@ -1841,6 +1841,21 @@ export async function handleOfflineApi(urlStr: string, options: RequestInit = {}
   }
 
   // 6. Clubs, Chat, Canteen, Notifications, Admin
+  if (path === '/api/v1/clubs/discover') {
+    const q = (query.get('query') || '').trim().toLowerCase();
+    const list = store.clubs
+      .filter((c: any) => {
+        if (!q) return true;
+        return (
+          (c.name || '').toLowerCase().includes(q) ||
+          (c.area || '').toLowerCase().includes(q) ||
+          (c.description || '').toLowerCase().includes(q)
+        );
+      })
+      .slice(0, 30);
+    return jsonResponse(list);
+  }
+
   if (path === '/api/v1/clubs/join-by-code' && method === 'POST') {
     const code = String(body.inviteCode || '').trim().toUpperCase();
     const club = store.clubs.find((c: any) => String(c.inviteCode || '').toUpperCase() === code);

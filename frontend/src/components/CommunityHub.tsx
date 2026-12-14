@@ -27,7 +27,8 @@ import CommunityChat from "./CommunityChat";
 import GroupChatPanel from "./GroupChatPanel";
 import TeamClubManagement from "./TeamClubManagement";
 import ClubManagement from "./ClubManagement";
-import { fetchMyClubs } from "@/lib/clubService";
+import { fetchMyClubs, discoverPublicClubs, joinClubByCode, type Club as PublicClub } from "@/lib/clubService";
+import { getEloRankInfo } from "@/lib/eloUtils";
 
 interface Conversation {
   partnerEmail: string;
@@ -115,7 +116,17 @@ export default function CommunityHub({
 }: CommunityHubProps) {
   const myEmail = (user?.email || "").toLowerCase();
 
-  const [mode, setMode] = useState<"chat" | "clan" | "club">("chat");
+  const [mode, setMode] = useState<"chat" | "discover" | "clan" | "club">("chat");
+  const [discoverType, setDiscoverType] = useState<"users" | "clubs">("clubs");
+  const [discoverQuery, setDiscoverQuery] = useState("");
+  const [discoverUsers, setDiscoverUsers] = useState<any[]>([]);
+  const [discoverClubs, setDiscoverClubs] = useState<PublicClub[]>([]);
+  const [discoverLoading, setDiscoverLoading] = useState(false);
+  const [selectedPublicUser, setSelectedPublicUser] = useState<any | null>(null);
+  const [selectedPublicClub, setSelectedPublicClub] = useState<PublicClub | null>(null);
+  const [discoverJoinCode, setDiscoverJoinCode] = useState("");
+  const [discoverJoinMsg, setDiscoverJoinMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [discoverJoining, setDiscoverJoining] = useState(false);
   const [ownerHasClub, setOwnerHasClub] = useState(false);
 
   useEffect(() => {
@@ -314,7 +325,33 @@ export default function CommunityHub({
     setView({ kind: "home" });
   };
 
-  const switchMode = (m: "chat" | "clan" | "club") => {
+  useEffect(() => {
+    if (mode !== "discover") return;
+    let alive = true;
+    const timer = window.setTimeout(() => {
+      setDiscoverLoading(true);
+      const q = discoverQuery.trim();
+      const clubReq = discoverPublicClubs(q).catch(() => [] as PublicClub[]);
+      const userReq = user
+        ? apiRequest<any[]>(`/api/v1/chat/users?query=${encodeURIComponent(q || "a")}`).catch(() => [] as any[])
+        : Promise.resolve([] as any[]);
+      Promise.all([clubReq, userReq])
+        .then(([cList, uList]) => {
+          if (!alive) return;
+          setDiscoverClubs(Array.isArray(cList) ? cList : []);
+          setDiscoverUsers(Array.isArray(uList) ? uList : []);
+        })
+        .finally(() => {
+          if (alive) setDiscoverLoading(false);
+        });
+    }, 220);
+    return () => {
+      alive = false;
+      window.clearTimeout(timer);
+    };
+  }, [mode, discoverQuery, user]);
+
+  const switchMode = (m: "chat" | "discover" | "clan" | "club") => {
     if (m === mode) return;
     if (user?.role === "OWNER" && m === "club") return;
     setMode(m);
@@ -489,6 +526,18 @@ export default function CommunityHub({
             >
               <MessageCircle className="w-4 h-4" />
               <span>Phòng Chat & Tin Nhắn</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => switchMode("discover")}
+              className={`px-4 py-2 rounded-md text-[14px] font-bold border flex items-center gap-1.5 cursor-pointer ${
+                mode === "discover"
+                  ? "bg-[#0369a1] text-white border-[#0369a1]"
+                  : "bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100"
+              }`}
+            >
+              <Search className="w-4 h-4" />
+              <span>Tìm Thành Viên &amp; CLB</span>
             </button>
             {(user?.role !== "OWNER" || ownerHasClub) && (
               <button
@@ -742,6 +791,310 @@ export default function CommunityHub({
             </div>
           )}
           </div>
+        </div>
+      ) : mode === "discover" ? (
+        <div className="bg-white rounded-lg border border-slate-300 p-4 sm:p-5 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="relative flex-1 max-w-lg">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+              <input
+                type="text"
+                value={discoverQuery}
+                onChange={(e) => setDiscoverQuery(e.target.value)}
+                placeholder={
+                  discoverType === "clubs"
+                    ? "Tìm tên CLB, sân nhà, khu vực Đà Nẵng..."
+                    : "Tìm tên cầu thủ, khu vực, CLB..."
+                }
+                className="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-300 bg-white text-[14px] text-slate-900 focus:outline-none focus:border-[#0369a1]"
+              />
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setDiscoverType("clubs");
+                  setSelectedPublicUser(null);
+                }}
+                className={`px-3.5 py-2 rounded-lg text-[13px] font-bold border cursor-pointer ${
+                  discoverType === "clubs"
+                    ? "bg-[#0369a1] text-white border-[#0369a1]"
+                    : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+                }`}
+              >
+                Câu Lạc Bộ ({discoverClubs.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setDiscoverType("users");
+                  setSelectedPublicClub(null);
+                }}
+                className={`px-3.5 py-2 rounded-lg text-[13px] font-bold border cursor-pointer ${
+                  discoverType === "users"
+                    ? "bg-[#0369a1] text-white border-[#0369a1]"
+                    : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+                }`}
+              >
+                Thành Viên ({discoverUsers.length})
+              </button>
+            </div>
+          </div>
+
+          {/* Chi tiết Trang cá nhân CLB công khai (inline) */}
+          {selectedPublicClub && (
+            <div className="rounded-xl border border-sky-200 bg-sky-50/40 overflow-hidden space-y-4 pb-4">
+              <div className="relative h-36 sm:h-44 bg-slate-200">
+                {selectedPublicClub.coverUrl ? (
+                  <img
+                    src={selectedPublicClub.coverUrl}
+                    alt={selectedPublicClub.name}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <div className="w-full h-full bg-gradient-to-r from-[#0369a1] to-sky-500" />
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedPublicClub(null);
+                    setDiscoverJoinMsg(null);
+                  }}
+                  className="absolute top-3 right-3 px-3 py-1.5 rounded-lg bg-white/95 text-slate-800 text-[13px] font-bold shadow-xs cursor-pointer"
+                >
+                  Đóng trang CLB ✕
+                </button>
+              </div>
+              <div className="px-4 sm:px-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 -mt-10 relative">
+                  <div className="flex items-end gap-3">
+                    <div className="w-16 h-16 rounded-2xl bg-white border-2 border-white shadow-md overflow-hidden flex items-center justify-center shrink-0">
+                      {selectedPublicClub.logoUrl ? (
+                        <img
+                          src={selectedPublicClub.logoUrl}
+                          alt={selectedPublicClub.name}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <Building2 className="w-7 h-7 text-[#0369a1]" />
+                      )}
+                    </div>
+                    <div className="bg-white/95 px-3 py-1.5 rounded-xl border border-slate-200 shadow-xs">
+                      <h3 className="text-base sm:text-lg font-bold text-slate-900">{selectedPublicClub.name}</h3>
+                      <p className="text-[13px] text-slate-600">
+                        {selectedPublicClub.area || "Đà Nẵng"} · {selectedPublicClub.memberCount} thành viên
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {selectedPublicClub.description && (
+                  <p className="text-[14px] text-slate-700 italic">"{selectedPublicClub.description}"</p>
+                )}
+
+                {user && !selectedPublicClub.canManage && (
+                  <div className="p-3 rounded-xl bg-white border border-slate-200 flex flex-wrap items-center gap-2">
+                    <span className="text-[13px] font-bold text-slate-700">Có mã CLB này?</span>
+                    <input
+                      type="text"
+                      value={discoverJoinCode}
+                      onChange={(e) => setDiscoverJoinCode(e.target.value.toUpperCase())}
+                      placeholder="Nhập mã CLB..."
+                      className="px-3 py-1.5 rounded-lg border border-slate-300 font-mono font-bold text-[13px] w-36"
+                    />
+                    <button
+                      type="button"
+                      disabled={discoverJoining || !discoverJoinCode.trim()}
+                      onClick={async () => {
+                        setDiscoverJoining(true);
+                        setDiscoverJoinMsg(null);
+                        try {
+                          const res = await joinClubByCode({ inviteCode: discoverJoinCode.trim().toUpperCase() });
+                          setDiscoverJoinMsg({ ok: true, text: res.message || "Đã gửi yêu cầu gia nhập!" });
+                          setDiscoverJoinCode("");
+                        } catch (err: any) {
+                          setDiscoverJoinMsg({ ok: false, text: err?.message || "Mã không hợp lệ." });
+                        } finally {
+                          setDiscoverJoining(false);
+                        }
+                      }}
+                      className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[13px] font-bold disabled:opacity-50 cursor-pointer"
+                    >
+                      {discoverJoining ? "Đang gửi..." : "Xin Gia Nhập"}
+                    </button>
+                    {discoverJoinMsg && (
+                      <span className={`text-[13px] font-bold ${discoverJoinMsg.ok ? "text-emerald-700" : "text-rose-600"}`}>
+                        {discoverJoinMsg.text}
+                      </span>
+                    )}
+                  </div>
+                )}
+
+                {Array.isArray(selectedPublicClub.galleryItems) && selectedPublicClub.galleryItems.length > 0 && (
+                  <div className="space-y-2">
+                    <h4 className="text-[14px] font-bold text-slate-900">Ảnh &amp; Khoảnh khắc CLB</h4>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                      {selectedPublicClub.galleryItems.map((gi, idx) => (
+                        <div key={idx} className="rounded-xl overflow-hidden bg-white border border-slate-200">
+                          <div className="px-3 py-2 border-b border-slate-100 flex items-center justify-between gap-2">
+                            <span className="text-[13px] font-bold text-slate-800 truncate">{gi.uploadedBy}</span>
+                            <span className="text-[13px] text-slate-500">{formatTime(gi.uploadedAt)}</span>
+                          </div>
+                          <img src={gi.url} alt={`Ảnh ${idx + 1}`} className="w-full h-36 object-cover" />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Chi tiết Trang cá nhân User công khai (inline) */}
+          {selectedPublicUser && (
+            <div className="rounded-xl border border-sky-200 bg-sky-50/50 p-4 space-y-3">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 rounded-full bg-[#0369a1] text-white text-base font-black flex items-center justify-center shrink-0">
+                    {(selectedPublicUser.fullName || selectedPublicUser.name || "?").charAt(0).toUpperCase()}
+                  </div>
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-base font-bold text-slate-900">
+                        {selectedPublicUser.fullName || selectedPublicUser.name}
+                      </h3>
+                      <span className="px-2 py-0.5 rounded bg-white border border-slate-200 text-[13px] font-bold text-[#0369a1]">
+                        {selectedPublicUser.role === "OWNER" ? "Chủ sân" : selectedPublicUser.role === "ORGANIZER" ? "Ban tổ chức" : "Cầu thủ"}
+                      </span>
+                      {typeof selectedPublicUser.eloRating === "number" && (
+                        <span className={`px-2 py-0.5 rounded border text-[13px] font-bold ${getEloRankInfo(selectedPublicUser.eloRating).badgeClass}`}>
+                          {getEloRankInfo(selectedPublicUser.eloRating).name} ({selectedPublicUser.eloRating})
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[13px] text-slate-500">{selectedPublicUser.email}</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  {user && selectedPublicUser.email?.toLowerCase() !== myEmail && (
+                    <button
+                      type="button"
+                      onClick={() => openDm(selectedPublicUser.email, selectedPublicUser.fullName || selectedPublicUser.name)}
+                      className="px-3.5 py-1.5 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-white text-[13px] font-bold cursor-pointer"
+                    >
+                      Nhắn tin
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setSelectedPublicUser(null)}
+                    className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 text-[13px] font-bold cursor-pointer"
+                  >
+                    Đóng ✕
+                  </button>
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-2 text-[13px] text-slate-700">
+                {selectedPublicUser.position && (
+                  <span className="px-2.5 py-1 rounded-lg bg-white border border-slate-200">Vị trí: <strong>{selectedPublicUser.position}</strong></span>
+                )}
+                {selectedPublicUser.area && (
+                  <span className="px-2.5 py-1 rounded-lg bg-white border border-slate-200">Khu vực: <strong>{selectedPublicUser.area}</strong></span>
+                )}
+                {selectedPublicUser.currentClub && (
+                  <span className="px-2.5 py-1 rounded-lg bg-white border border-slate-200">CLB: <strong>{selectedPublicUser.currentClub}</strong></span>
+                )}
+                {selectedPublicUser.level && (
+                  <span className="px-2.5 py-1 rounded-lg bg-white border border-slate-200">Trình độ: <strong>{selectedPublicUser.level}</strong></span>
+                )}
+                {selectedPublicUser.dominantFoot && (
+                  <span className="px-2.5 py-1 rounded-lg bg-white border border-slate-200">Chân thuận: <strong>{selectedPublicUser.dominantFoot}</strong></span>
+                )}
+                {selectedPublicUser.jerseyNumber && (
+                  <span className="px-2.5 py-1 rounded-lg bg-white border border-slate-200">Số áo: <strong>#{selectedPublicUser.jerseyNumber}</strong></span>
+                )}
+              </div>
+            </div>
+          )}
+
+          {discoverLoading ? (
+            <div className="py-8 text-center text-slate-500 text-[14px] flex items-center justify-center gap-2">
+              <Loader2 className="w-4 h-4 animate-spin" /> Đang tìm kiếm...
+            </div>
+          ) : discoverType === "clubs" ? (
+            discoverClubs.length === 0 ? (
+              <p className="py-8 text-center text-[14px] text-slate-500">Không tìm thấy Câu Lạc Bộ nào phù hợp.</p>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {discoverClubs.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedPublicClub(c);
+                      setSelectedPublicUser(null);
+                      setDiscoverJoinMsg(null);
+                    }}
+                    className="p-3.5 rounded-xl border border-slate-200 hover:border-[#0369a1] bg-white hover:bg-sky-50/40 text-left flex items-center gap-3 cursor-pointer transition-all"
+                  >
+                    <div className="w-12 h-12 rounded-xl bg-sky-50 border border-sky-200 overflow-hidden flex items-center justify-center shrink-0">
+                      {c.logoUrl ? (
+                        <img src={c.logoUrl} alt={c.name} className="w-full h-full object-cover" />
+                      ) : (
+                        <Building2 className="w-5 h-5 text-[#0369a1]" />
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[14px] font-bold text-slate-900 truncate">{c.name}</p>
+                      <p className="text-[13px] text-slate-500 truncate">{c.area || "Đà Nẵng"}</p>
+                      <p className="text-[13px] text-[#0369a1] font-semibold">{c.memberCount} thành viên · Xem trang CLB</p>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )
+          ) : !user ? (
+            <div className="py-8 text-center space-y-2">
+              <p className="text-[14px] text-slate-600">Đăng nhập để tìm kiếm và xem trang cá nhân của thành viên khác.</p>
+              <button
+                type="button"
+                onClick={() => onOpenAuth?.("login", "PLAYER")}
+                className="px-4 py-2 rounded-lg bg-[#0369a1] text-white text-[13px] font-bold cursor-pointer"
+              >
+                Đăng Nhập Ngay
+              </button>
+            </div>
+          ) : discoverUsers.length === 0 ? (
+            <p className="py-8 text-center text-[14px] text-slate-500">Không tìm thấy thành viên nào phù hợp.</p>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {discoverUsers.map((u) => (
+                <button
+                  key={u.email}
+                  type="button"
+                  onClick={() => {
+                    setSelectedPublicUser(u);
+                    setSelectedPublicClub(null);
+                  }}
+                  className="p-3.5 rounded-xl border border-slate-200 hover:border-[#0369a1] bg-white hover:bg-sky-50/40 text-left flex items-center gap-3 cursor-pointer transition-all"
+                >
+                  <div className="w-11 h-11 rounded-full bg-[#0369a1] text-white text-[14px] font-black flex items-center justify-center shrink-0">
+                    {(u.fullName || u.name || "?").charAt(0).toUpperCase()}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[14px] font-bold text-slate-900 truncate">{u.fullName || u.name}</p>
+                    <p className="text-[13px] text-slate-500 truncate">
+                      {u.position || (u.role === "OWNER" ? "Chủ sân" : u.role === "ORGANIZER" ? "Ban tổ chức" : "Cầu thủ")}
+                      {u.area ? ` · ${u.area}` : ""}
+                    </p>
+                    <p className="text-[13px] text-[#0369a1] font-semibold">
+                      {typeof u.eloRating === "number" ? `${getEloRankInfo(u.eloRating).name} (${u.eloRating}) · ` : ""}Xem hồ sơ
+                    </p>
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       ) : mode === "clan" ? (
         user ? (

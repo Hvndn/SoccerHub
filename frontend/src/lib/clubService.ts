@@ -176,3 +176,10 @@ export async function regenerateClubCode(
     method: "POST",
   });
 }
+
+/** Tìm kiếm và khám phá các CLB công khai trên hệ thống. */
+export async function discoverPublicClubs(query: string = ""): Promise<Club[]> {
+  const qs = query.trim() ? `?query=${encodeURIComponent(query.trim())}` : "";
+  const data = await apiRequest<Club[]>(`/api/v1/clubs/discover${qs}`);
+  return Array.isArray(data) ? data : [];
+}
