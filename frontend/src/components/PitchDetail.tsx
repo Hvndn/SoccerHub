@@ -2032,33 +2032,9 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
                 />
               </div>
 
-              <div className="space-y-2">
-                <label className="text-[14px] font-bold text-slate-700 block">
-                  Phương thức thanh toán cọc:
-                </label>
-                <div className="grid grid-cols-2 gap-2 text-[13px]">
-                  {[
-                    { id: "VIETQR", label: "Chuyển khoản" },
-                    { id: "CASH_AT_PITCH", label: "Tiền mặt" },
-                  ].map((pm) => (
-                    <button
-                      key={pm.id}
-                      type="button"
-                      onClick={() => setPaymentMethod(pm.id as any)}
-                      className={`p-2 rounded-md border font-bold text-center cursor-pointer transition-colors ${
-                        paymentMethod === pm.id
-                          ? "bg-sky-50 border-[#0369a1] text-[#0369a1]"
-                          : "bg-white border-slate-300 text-slate-700 hover:bg-slate-50"
-                      }`}
-                    >
-                      {pm.label}
-                    </button>
-                  ))}
-                </div>
-                <p className="text-[13px] text-slate-500">
-                  Chính sách hoàn cọc: Hủy trước 24h hoàn 100%, trước 6h hoàn 50%. Giữ chỗ tối đa 15 phút khi chờ chuyển khoản.
-                </p>
-              </div>
+              <p className="text-[13px] text-slate-500">
+                Chính sách hoàn cọc: Hủy trước 24h hoàn 100%, trước 6h hoàn 50%. Giữ chỗ tối đa 15 phút khi chờ chuyển khoản.
+              </p>
 
               {/* Mức đặt cọc */}
               <div className="space-y-2">
