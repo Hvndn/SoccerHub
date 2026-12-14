@@ -505,9 +505,39 @@ export default function PitchSearch({ user, onOpenAuth, initialQuickFilter }: Pi
         top_n: aiTopN,
       });
 
-      if (res && res.recommendations && res.recommendations.length > 0) {
+      const effectiveRecs =
+        res && res.recommendations && res.recommendations.length > 0
+          ? res.recommendations
+          : clusters
+              .map((c) => {
+                const dist = calcDistanceKm(targetCoords.lat, targetCoords.lng, c.latitude, c.longitude);
+                const distScore = Math.max(0, 100 * (1 - dist / 20));
+                const price = c.avg_price_per_hour || 300000;
+                const budgetScore =
+                  aiTargetBudget <= 0
+                    ? 0
+                    : price <= aiTargetBudget
+                    ? 100
+                    : Math.min(100, Math.max(0, 100 * (1 - (price - aiTargetBudget) / aiTargetBudget)));
+                const normTypes = (c.pitch_types || []).map((t) => String(t).trim().toUpperCase());
+                const typeScore =
+                  aiPitchType === "ALL"
+                    ? 100
+                    : normTypes[0] === aiPitchType
+                    ? 100
+                    : normTypes.includes(aiPitchType)
+                    ? 82
+                    : 0;
+                const ratingScore = ((c.rating || 4.5) / 5) * 100;
+                const total = Math.round(0.32 * distScore + 0.23 * budgetScore + 0.3 * typeScore + 0.15 * ratingScore);
+                return { ...c, compatibility_score: total, distance_km: Math.round(dist * 100) / 100 };
+              })
+              .sort((a, b) => (b.compatibility_score ?? 0) - (a.compatibility_score ?? 0))
+              .slice(0, aiTopN);
+
+      if (effectiveRecs.length > 0) {
         const map: Record<string, { score: number; distance: number }> = {};
-        res.recommendations.forEach((item: any) => {
+        effectiveRecs.forEach((item: any) => {
           const dist = Number(item.distance_km ?? 0);
           let score = Number(item.compatibility_score ?? 75);
           if (aiPriority === "NEAREST") {
@@ -529,11 +559,11 @@ export default function PitchSearch({ user, onOpenAuth, initialQuickFilter }: Pi
         setAiResultsMap(map);
         toastOk(
           usedRelaxed
-            ? `Không có sân khớp hết bộ lọc gắt, AI đã mở rộng tìm Top ${res.recommendations.length} sân gần và phù hợp nhất!`
-            : `AI đã phân tích ${res.total_evaluated} sân phù hợp và xếp hạng Top ${res.recommendations.length} sân tối ưu nhất!`
+            ? `AI đã mở rộng tìm Top ${effectiveRecs.length} sân gần và phù hợp nhất!`
+            : `AI đã phân tích ${candidates.length} sân phù hợp và xếp hạng Top ${effectiveRecs.length} sân tối ưu nhất!`
         );
       } else {
-        toastInfo("AI Service đang bận hoặc phản hồi chậm. Vui lòng thử lại!");
+        toastInfo("Hiện chưa có dữ liệu sân phù hợp.");
       }
     } catch (err) {
       console.error("AI recommend error:", err);
