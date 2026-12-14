@@ -251,6 +251,39 @@ public class ChatController {
         return ResponseEntity.ok(result);
     }
 
+    private Map<String, Object> toPublicProfileMap(User u) {
+        String name = u.getFullName() != null ? u.getFullName() : "";
+        String email = u.getEmail() != null ? u.getEmail() : "";
+        String userRole = u.getRole() != null ? u.getRole().name() : "PLAYER";
+        Map<String, Object> row = new LinkedHashMap<>();
+        row.put("name", name.isEmpty() ? email.split("@")[0] : name);
+        row.put("fullName", name.isEmpty() ? email.split("@")[0] : name);
+        row.put("email", email);
+        row.put("role", userRole);
+        row.put("avatar", u.getAvatar());
+        row.put("position", u.getPosition());
+        row.put("level", u.getLevel());
+        row.put("area", u.getArea());
+        row.put("eloRating", u.getEloRating() != null ? u.getEloRating() : 1200);
+        row.put("currentClub", u.getCurrentClub());
+        row.put("favoriteSport", u.getFavoriteSport());
+        row.put("dominantFoot", u.getDominantFoot());
+        row.put("jerseyNumber", u.getJerseyNumber());
+        return row;
+    }
+
+    /** Xem hồ sơ công khai của một thành viên theo email trong phần Cộng đồng. */
+    @GetMapping("/users/profile")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<?> getPublicProfile(@RequestParam String email) {
+        if (email == null || email.trim().isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Thiếu email thành viên."));
+        }
+        return userRepository.findByEmail(email.trim())
+                .<ResponseEntity<?>>map(u -> ResponseEntity.ok(toPublicProfileMap(u)))
+                .orElseGet(() -> ResponseEntity.status(404).body(Map.of("message", "Không tìm thấy hồ sơ thành viên.")));
+    }
+
     /** Tìm kiếm người dùng để nhắn tin (theo tên hoặc email).
      *  Có thể lọc theo vai trò — dùng cho kênh liên lạc B2B: chủ sân tìm ban tổ chức,
      *  ban tổ chức tìm chủ sân (không cần biết trước email của nhau). */
@@ -279,14 +312,16 @@ public class ChatController {
             }
             String name = u.getFullName() != null ? u.getFullName() : "";
             String email = u.getEmail() != null ? u.getEmail() : "";
+            String area = u.getArea() != null ? u.getArea() : "";
+            String club = u.getCurrentClub() != null ? u.getCurrentClub() : "";
             String userRole = u.getRole() != null ? u.getRole().name() : "PLAYER";
             if (!roleFilter.isEmpty() && !roleFilter.equalsIgnoreCase(userRole)) continue;
-            if (q.isEmpty() || name.toLowerCase().contains(q) || email.toLowerCase().contains(q)) {
-                Map<String, Object> row = new LinkedHashMap<>();
-                row.put("name", name.isEmpty() ? email.split("@")[0] : name);
-                row.put("email", email);
-                row.put("role", userRole);
-                result.add(row);
+            if (q.isEmpty()
+                    || name.toLowerCase().contains(q)
+                    || email.toLowerCase().contains(q)
+                    || area.toLowerCase().contains(q)
+                    || club.toLowerCase().contains(q)) {
+                result.add(toPublicProfileMap(u));
             }
             if (result.size() >= 20) break;
         }

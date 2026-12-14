@@ -1927,8 +1927,58 @@ export async function handleOfflineApi(urlStr: string, options: RequestInit = {}
     return jsonResponse({ dm: 0, group: 0, total: 0 });
   }
 
+  if (path === '/api/v1/chat/users/profile') {
+    const targetEmail = (query.get('email') || '').trim().toLowerCase();
+    const u = store.users.find((x) => x.email.toLowerCase() === targetEmail);
+    if (!u) return jsonResponse({ message: 'Không tìm thấy hồ sơ thành viên.' }, 404);
+    return jsonResponse({
+      name: u.fullName,
+      fullName: u.fullName,
+      email: u.email,
+      role: u.role,
+      avatar: u.avatar,
+      position: u.position,
+      level: u.level,
+      area: u.area,
+      eloRating: u.eloRating ?? 1200,
+      currentClub: u.currentClub,
+      favoriteSport: u.favoriteSport,
+      dominantFoot: u.dominantFoot,
+      jerseyNumber: u.jerseyNumber,
+    });
+  }
+
   if (path === '/api/v1/chat/users') {
-    return jsonResponse(store.users);
+    const q = (query.get('query') || '').trim().toLowerCase();
+    const roleFilter = (query.get('role') || '').trim().toUpperCase();
+    const filtered = store.users
+      .filter((u) => {
+        if (roleFilter && u.role !== roleFilter) return false;
+        if (!q) return true;
+        return (
+          (u.fullName || '').toLowerCase().includes(q) ||
+          (u.email || '').toLowerCase().includes(q) ||
+          (u.area || '').toLowerCase().includes(q) ||
+          (u.currentClub || '').toLowerCase().includes(q)
+        );
+      })
+      .slice(0, 20)
+      .map((u) => ({
+        name: u.fullName,
+        fullName: u.fullName,
+        email: u.email,
+        role: u.role,
+        avatar: u.avatar,
+        position: u.position,
+        level: u.level,
+        area: u.area,
+        eloRating: u.eloRating ?? 1200,
+        currentClub: u.currentClub,
+        favoriteSport: u.favoriteSport,
+        dominantFoot: u.dominantFoot,
+        jerseyNumber: u.jerseyNumber,
+      }));
+    return jsonResponse(filtered);
   }
 
   if (path === '/api/v1/chat/messages') {

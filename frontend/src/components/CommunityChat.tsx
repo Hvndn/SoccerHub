@@ -14,6 +14,7 @@ import { useChatPushNotification } from "@/lib/pushNotify";
 import { uploadChatFile } from "@/lib/groupChat";
 import { useSiteConfig } from "@/components/SiteConfigContext";
 import CustomSelect from "@/components/CustomSelect";
+import { getEloRankInfo } from "@/lib/eloUtils";
 
 interface ChatMessage {
   id: number;
@@ -57,8 +58,18 @@ interface Conversation {
 
 interface UserInfo {
   name: string;
+  fullName?: string;
   email: string;
   role: string;
+  avatar?: string;
+  position?: string;
+  level?: string;
+  area?: string;
+  eloRating?: number;
+  currentClub?: string;
+  favoriteSport?: string;
+  dominantFoot?: string;
+  jerseyNumber?: string;
 }
 
 /** Vòng xoay trong ô chat tối thiểu 500ms để không nháy khi dữ liệu về nhanh. */
@@ -122,6 +133,36 @@ export default function CommunityChat({
   const [pitchOptions, setPitchOptions] = useState<Array<{ id: number; name: string; area?: string }>>([]);
   const [selectedPitchId, setSelectedPitchId] = useState<string>("");
   const [visibility, setVisibility] = useState<"PUBLIC" | "PRIVATE">("PUBLIC");
+  const [viewingProfile, setViewingProfile] = useState<UserInfo | null>(null);
+  const [profileLoading, setProfileLoading] = useState(false);
+
+  const openMemberProfile = useCallback(async (email?: string, fallback?: Partial<UserInfo>) => {
+    if (!email) return;
+    if (viewingProfile?.email?.toLowerCase() === email.toLowerCase()) {
+      setViewingProfile(null);
+      return;
+    }
+    setProfileLoading(true);
+    try {
+      const data = await apiRequest<UserInfo>(
+        `/api/v1/chat/users/profile?email=${encodeURIComponent(email)}`
+      );
+      setViewingProfile(data);
+    } catch {
+      if (fallback) {
+        setViewingProfile({
+          name: fallback.name || email,
+          email,
+          role: fallback.role || "PLAYER",
+          ...fallback,
+        });
+      } else {
+        toastErr("Không tải được hồ sơ thành viên.");
+      }
+    } finally {
+      setProfileLoading(false);
+    }
+  }, [viewingProfile?.email]);
 
   useEffect(() => {
     setSelectedPitchId("");
@@ -365,7 +406,14 @@ export default function CommunityChat({
         <div className={`max-w-[82%] sm:max-w-[70%] ${mine ? "items-end" : "items-start"} flex flex-col`}>
           {!mine && (
             <div className="flex items-center gap-1.5 mb-0.5 px-1">
-              <span className={`text-[14px] font-black ${ROLE_COLOR[m.senderRole] || "text-slate-600"}`}>{m.senderName}</span>
+              <button
+                type="button"
+                onClick={() => openMemberProfile(m.senderEmail, { name: m.senderName, role: m.senderRole })}
+                className={`text-[14px] font-black hover:underline cursor-pointer ${ROLE_COLOR[m.senderRole] || "text-slate-600"}`}
+                title="Xem hồ sơ thành viên"
+              >
+                {m.senderName}
+              </button>
               <span className="text-[14px] font-bold text-slate-400">{ROLE_LABEL[m.senderRole] ?? m.senderRole}</span>
             </div>
           )}
@@ -507,6 +555,63 @@ export default function CommunityChat({
                   <span className="font-bold">{pinnedMsg.senderName}: </span>
                   {pinnedMsg.content}
                 </p>
+              </div>
+            </div>
+          )}
+
+          {viewingProfile && (
+            <div className="px-4 py-3 border-b border-slate-200 bg-sky-50/70 space-y-2">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                  <span className="text-[14px] font-black text-slate-900">
+                    {viewingProfile.fullName || viewingProfile.name}
+                  </span>
+                  <span className="px-2 py-0.5 rounded bg-white border border-slate-200 text-[13px] font-bold text-[#0369a1]">
+                    {ROLE_LABEL[viewingProfile.role] ?? viewingProfile.role}
+                  </span>
+                  {typeof viewingProfile.eloRating === "number" && (
+                    <span className={`px-2 py-0.5 rounded border text-[13px] font-bold ${getEloRankInfo(viewingProfile.eloRating).badgeClass}`}>
+                      {getEloRankInfo(viewingProfile.eloRating).name} ({viewingProfile.eloRating})
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {viewingProfile.email.toLowerCase() !== myEmail && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMode("dm");
+                        startConversation(viewingProfile);
+                        fetchDm(viewingProfile.email);
+                      }}
+                      className="px-2.5 py-1 rounded-md bg-[#0369a1] text-white text-[13px] font-bold hover:bg-[#075985] cursor-pointer"
+                    >
+                      Nhắn tin
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setViewingProfile(null)}
+                    className="p-1 rounded-md text-slate-500 hover:bg-white cursor-pointer"
+                    aria-label="Đóng hồ sơ"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-2 text-[13px] text-slate-700">
+                {viewingProfile.position && (
+                  <span className="px-2 py-0.5 rounded bg-white border border-slate-200">Vị trí: <strong>{viewingProfile.position}</strong></span>
+                )}
+                {viewingProfile.area && (
+                  <span className="px-2 py-0.5 rounded bg-white border border-slate-200">Khu vực: <strong>{viewingProfile.area}</strong></span>
+                )}
+                {viewingProfile.currentClub && (
+                  <span className="px-2 py-0.5 rounded bg-white border border-slate-200">CLB: <strong>{viewingProfile.currentClub}</strong></span>
+                )}
+                {viewingProfile.level && (
+                  <span className="px-2 py-0.5 rounded bg-white border border-slate-200">Trình độ: <strong>{viewingProfile.level}</strong></span>
+                )}
               </div>
             </div>
           )}
@@ -659,21 +764,33 @@ export default function CommunityChat({
             {showNewChat && searchResults.length > 0 && (
               <div className="border-b border-slate-200 bg-white max-h-40 overflow-y-auto">
                 {searchResults.map((u) => (
-                  <button
+                  <div
                     key={u.email}
-                    type="button"
-                    onClick={() => startConversation(u)}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 transition-colors text-left"
+                    className="w-full flex items-center gap-2 px-3 py-2 border-b border-slate-100 hover:bg-slate-50"
                   >
-                    <div className="w-8 h-8 rounded-full bg-[#0369a1] text-white text-[14px] font-black flex items-center justify-center shrink-0">
-                      {u.name.charAt(0).toUpperCase()}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[14px] font-bold text-slate-900 truncate">{u.name}</p>
-                      <p className="text-[14px] text-slate-500 truncate">{u.email}</p>
-                    </div>
-                    <span className="text-[14px] font-bold text-slate-400">{ROLE_LABEL[u.role] ?? u.role}</span>
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => startConversation(u)}
+                      className="flex items-center gap-2.5 flex-1 min-w-0 text-left cursor-pointer"
+                    >
+                      <div className="w-8 h-8 rounded-full bg-[#0369a1] text-white text-[14px] font-black flex items-center justify-center shrink-0">
+                        {u.name.charAt(0).toUpperCase()}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[14px] font-bold text-slate-900 truncate">{u.name}</p>
+                        <p className="text-[13px] text-slate-500 truncate">
+                          {ROLE_LABEL[u.role] ?? u.role}{u.area ? ` • ${u.area}` : ""}
+                        </p>
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openMemberProfile(u.email, u)}
+                      className="px-2 py-1 rounded bg-sky-50 hover:bg-sky-100 text-[#0369a1] text-[13px] font-bold shrink-0 cursor-pointer"
+                    >
+                      Hồ sơ
+                    </button>
+                  </div>
                 ))}
               </div>
             )}
@@ -742,7 +859,62 @@ export default function CommunityChat({
                     <p className="text-sm font-black text-slate-900 truncate">{activePartner.partnerName}</p>
                     <p className="text-[14px] text-slate-500 truncate">{activePartner.partnerEmail}</p>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => openMemberProfile(activePartner.partnerEmail, { name: activePartner.partnerName })}
+                    className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-sky-50 text-[#0369a1] text-[13px] font-bold shrink-0 cursor-pointer transition-colors"
+                  >
+                    {profileLoading ? "Đang tải..." : viewingProfile?.email?.toLowerCase() === activePartner.partnerEmail.toLowerCase() ? "Ẩn hồ sơ" : "Xem hồ sơ"}
+                  </button>
                 </div>
+
+                {viewingProfile && (
+                  <div className="px-4 py-3 border-b border-slate-200 bg-sky-50/70 space-y-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                        <span className="text-[14px] font-black text-slate-900">
+                          {viewingProfile.fullName || viewingProfile.name}
+                        </span>
+                        <span className="px-2 py-0.5 rounded bg-white border border-slate-200 text-[13px] font-bold text-[#0369a1]">
+                          {ROLE_LABEL[viewingProfile.role] ?? viewingProfile.role}
+                        </span>
+                        {typeof viewingProfile.eloRating === "number" && (
+                          <span className={`px-2 py-0.5 rounded border text-[13px] font-bold ${getEloRankInfo(viewingProfile.eloRating).badgeClass}`}>
+                            {getEloRankInfo(viewingProfile.eloRating).name} ({viewingProfile.eloRating})
+                          </span>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setViewingProfile(null)}
+                        className="p-1 rounded-md text-slate-500 hover:bg-white cursor-pointer"
+                        aria-label="Đóng hồ sơ"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                    <div className="flex flex-wrap gap-2 text-[13px] text-slate-700">
+                      {viewingProfile.position && (
+                        <span className="px-2 py-0.5 rounded bg-white border border-slate-200">Vị trí: <strong>{viewingProfile.position}</strong></span>
+                      )}
+                      {viewingProfile.area && (
+                        <span className="px-2 py-0.5 rounded bg-white border border-slate-200">Khu vực: <strong>{viewingProfile.area}</strong></span>
+                      )}
+                      {viewingProfile.currentClub && (
+                        <span className="px-2 py-0.5 rounded bg-white border border-slate-200">CLB: <strong>{viewingProfile.currentClub}</strong></span>
+                      )}
+                      {viewingProfile.level && (
+                        <span className="px-2 py-0.5 rounded bg-white border border-slate-200">Trình độ: <strong>{viewingProfile.level}</strong></span>
+                      )}
+                      {viewingProfile.dominantFoot && (
+                        <span className="px-2 py-0.5 rounded bg-white border border-slate-200">Chân thuận: <strong>{viewingProfile.dominantFoot}</strong></span>
+                      )}
+                      {viewingProfile.jerseyNumber && (
+                        <span className="px-2 py-0.5 rounded bg-white border border-slate-200">Số áo: <strong>#{viewingProfile.jerseyNumber}</strong></span>
+                      )}
+                    </div>
+                  </div>
+                )}
 
                 {/* Messages */}
                 <div className="flex-1 overflow-y-auto px-3 sm:px-4 py-3 space-y-2.5 bg-slate-50/40">

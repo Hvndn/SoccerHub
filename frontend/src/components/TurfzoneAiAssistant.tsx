@@ -279,80 +279,124 @@ export default function TurfzoneAiAssistant() {
             "Gợi ý chiến thuật & tăng ELO:\n• Sân 5/Futsal: Sơ đồ Kim Cương (1-2-1) hoặc 2-2.\n• Sân 7: Sơ đồ 2-3-1 cân bằng công thủ hoặc 3-2-1 chắc chắn.\n• Cách tăng ELO: Bắt kèo đều đặn trên Chợ Kèo (thắng đối thủ ELO cao được cộng nhiều điểm hơn) và tham gia giải đấu.";
         } else if (isPersonQuery) {
           const cleanName = qNorm
-            .replace(/\b(tim kiem|tim|thong tin|ho so|cua|ve|cau thu|thanh vien|nguoi choi|la ai|o dau|giup|toi|cho|doi truong|chu san)\b/g, " ")
+            .replace(/\b(tim kiem|tim|thong tin|ho so|cua|ve|cau thu|thanh vien|nguoi choi|nguoi dung|la ai|o dau|giup|toi|cho|doi truong|chu san)\b/g, " ")
             .replace(/\s+/g, " ")
             .trim();
-          const hits: string[] = [];
 
-          if (user?.fullName) {
-            const nu = stripVn(user.fullName);
-            if (isSelfQuery || (cleanName && nu.includes(cleanName)) || (nu.length >= 4 && qNorm.includes(nu))) {
-              const roleLabel =
-                user.role === "OWNER"
-                  ? "Chủ sân"
-                  : user.role === "ORGANIZER"
-                    ? "Ban tổ chức"
-                    : user.role === "ADMIN"
-                      ? "Quản trị viên"
-                      : "Cầu thủ";
-              const info = [
-                `Vai trò: ${roleLabel}`,
-                user.position ? `Vị trí: ${user.position}` : "",
-                user.level ? `Trình độ: ${user.level}` : "",
-                user.area ? `Khu vực: ${user.area}` : "",
-                user.eloRating ? `ELO: ${user.eloRating}` : "",
-                user.currentClub ? `CLB: ${user.currentClub}` : "",
-              ]
-                .filter(Boolean)
-                .join(" · ");
-              hits.push(`• ${user.fullName} — ${info}`);
-              fallbackCards.push({
-                title: user.fullName,
-                subtitle: info,
-                badge: roleLabel,
-                href: "/ho-so",
-              });
-            }
-          }
+          if (!isSelfQuery && !cleanName) {
+            fallbackText =
+              "Bạn muốn tìm kiếm thông tin của ai? Hãy nhập tên cầu thủ, đội trưởng hoặc chủ sân cụ thể nhé (ví dụ: \"Tìm thông tin Hồ Văn Điền\").";
+            fallbackCards = [
+              { title: "Mở Cộng Đồng", subtitle: "Tìm kiếm & xem hồ sơ thành viên", badge: "Cộng đồng", href: "/cong-dong" },
+            ];
+          } else {
+            const hits: string[] = [];
 
-          for (const p of pitches) {
-            const owner = String(p.ownerName || "").trim();
-            const no = stripVn(owner);
-            if (owner && ((cleanName && no.includes(cleanName)) || (no.length >= 4 && qNorm.includes(no)))) {
-              hits.push(`• ${owner} là Chủ sân quản lý ${p.name} (${p.address || p.area || "Đà Nẵng"})`);
-              fallbackCards.push({
-                title: `${owner} · Chủ sân`,
-                subtitle: String(p.name || "Cụm sân"),
-                badge: "Chủ sân",
-                href: `/dat-san?pitchId=${p.id}`,
-              });
-            }
-          }
-
-          for (const c of clubs) {
-            for (const mb of c.members || []) {
-              const mName = String(mb?.fullName || mb?.name || "").trim();
-              const nm = stripVn(mName);
-              if (mName && ((cleanName && nm.includes(cleanName)) || (nm.length >= 4 && qNorm.includes(nm)))) {
-                hits.push(`• ${mName} thuộc CLB ${c.name} (${c.area || "Đà Nẵng"})`);
+            if (user?.fullName) {
+              const nu = stripVn(user.fullName);
+              if (isSelfQuery || (cleanName && nu.includes(cleanName)) || (nu.length >= 4 && qNorm.includes(nu))) {
+                const roleLabel =
+                  user.role === "OWNER"
+                    ? "Chủ sân"
+                    : user.role === "ORGANIZER"
+                      ? "Ban tổ chức"
+                      : user.role === "ADMIN"
+                        ? "Quản trị viên"
+                        : "Cầu thủ";
+                const info = [
+                  `Vai trò: ${roleLabel}`,
+                  user.position ? `Vị trí: ${user.position}` : "",
+                  user.level ? `Trình độ: ${user.level}` : "",
+                  user.area ? `Khu vực: ${user.area}` : "",
+                  user.eloRating ? `ELO: ${user.eloRating}` : "",
+                  user.currentClub ? `CLB: ${user.currentClub}` : "",
+                ]
+                  .filter(Boolean)
+                  .join(" · ");
+                hits.push(`• ${user.fullName} — ${info}`);
+                fallbackCards.push({
+                  title: user.fullName,
+                  subtitle: info,
+                  badge: roleLabel,
+                  href: "/ho-so",
+                });
               }
             }
-          }
 
-          for (const t of tournaments) {
-            for (const tm of t.teams || []) {
-              const cap = String(tm?.captainName || "").trim();
-              const ncap = stripVn(cap);
-              if (cap && ((cleanName && ncap.includes(cleanName)) || (ncap.length >= 4 && qNorm.includes(ncap)))) {
-                hits.push(`• ${cap} là đội trưởng đội ${tm.teamName} tại giải ${t.title}`);
+            if (cleanName && user) {
+              const matchedUsers = await apiRequest<any[]>(
+                `/api/v1/chat/users?query=${encodeURIComponent(cleanName)}`
+              ).catch(() => [] as any[]);
+              for (const u of (Array.isArray(matchedUsers) ? matchedUsers : []).slice(0, 3)) {
+                const uName = String(u?.name || u?.fullName || "").trim();
+                if (!uName) continue;
+                const rLabel =
+                  u.role === "OWNER"
+                    ? "Chủ sân"
+                    : u.role === "ORGANIZER"
+                      ? "Ban tổ chức"
+                      : u.role === "ADMIN"
+                        ? "Quản trị viên"
+                        : "Cầu thủ";
+                const detail = [
+                  rLabel,
+                  u.position || "",
+                  u.area || "",
+                  u.eloRating ? `ELO ${u.eloRating}` : "",
+                  u.currentClub ? `CLB ${u.currentClub}` : "",
+                ]
+                  .filter(Boolean)
+                  .join(" · ");
+                hits.push(`• ${uName} (${detail})`);
+                fallbackCards.push({
+                  title: uName,
+                  subtitle: detail,
+                  badge: rLabel,
+                  href: "/cong-dong",
+                });
               }
             }
-          }
 
-          fallbackText =
-            hits.length > 0
-              ? `Thông tin tìm thấy:\n${hits.slice(0, 4).join("\n")}`
-              : `Hiện chưa tìm thấy hồ sơ công khai khớp "${q}" trong dữ liệu CLB, giải đấu hay chủ sân trên hệ thống.`;
+            for (const p of pitches) {
+              const owner = String(p.ownerName || "").trim();
+              const no = stripVn(owner);
+              if (owner && ((cleanName && no.includes(cleanName)) || (no.length >= 4 && qNorm.includes(no)))) {
+                hits.push(`• ${owner} là Chủ sân quản lý ${p.name} (${p.address || p.area || "Đà Nẵng"})`);
+                fallbackCards.push({
+                  title: `${owner} · Chủ sân`,
+                  subtitle: String(p.name || "Cụm sân"),
+                  badge: "Chủ sân",
+                  href: `/dat-san?pitchId=${p.id}`,
+                });
+              }
+            }
+
+            for (const c of clubs) {
+              for (const mb of c.members || []) {
+                const mName = String(mb?.fullName || mb?.name || "").trim();
+                const nm = stripVn(mName);
+                if (mName && ((cleanName && nm.includes(cleanName)) || (nm.length >= 4 && qNorm.includes(nm)))) {
+                  hits.push(`• ${mName} thuộc CLB ${c.name} (${c.area || "Đà Nẵng"})`);
+                }
+              }
+            }
+
+            for (const t of tournaments) {
+              for (const tm of t.teams || []) {
+                const cap = String(tm?.captainName || "").trim();
+                const ncap = stripVn(cap);
+                if (cap && ((cleanName && ncap.includes(cleanName)) || (ncap.length >= 4 && qNorm.includes(ncap)))) {
+                  hits.push(`• ${cap} là đội trưởng đội ${tm.teamName} tại giải ${t.title}`);
+                }
+              }
+            }
+
+            const uniqueHits = Array.from(new Set(hits));
+            fallbackText =
+              uniqueHits.length > 0
+                ? `Thông tin tìm thấy:\n${uniqueHits.slice(0, 4).join("\n")}`
+                : `Hiện chưa tìm thấy hồ sơ công khai khớp "${q}" trên hệ thống.`;
+          }
         } else if (qNorm.includes("vietqr") || qNorm.includes("dat coc") || qNorm.includes("thanh toan")) {
           fallbackText =
             "Để đặt cọc VietQR: Bạn chọn cụm sân tại mục Đặt Sân → chọn ngày & ca trống → bấm Đặt Ca & Thanh Toán → quét mã VietQR bằng app ngân hàng. Hệ thống sẽ giữ chỗ tức thì trong 15 phút.";
