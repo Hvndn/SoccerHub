@@ -7,6 +7,7 @@ import {
   Search,
   Loader2,
   ChevronRight,
+  ArrowLeft,
   Shield,
   Plus,
   Trash2,
@@ -1658,41 +1659,64 @@ export default function TeamClubManagement({
   ];
 
   const renderJoinClubPanel = () => (
-    <div className="p-4 sm:p-5 rounded-xl bg-emerald-50/60 border border-emerald-200 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h3 className="text-[15px] font-bold text-emerald-900">
-            Tìm Câu Lạc Bộ theo Mã CLB hoặc Tên CLB
-          </h3>
-          <p className="text-[13px] text-slate-600">
-            Tìm CLB để xem hồ sơ, ảnh hoạt động và gửi yêu cầu gia nhập cho đội trưởng duyệt.
-          </p>
+    <div className="bg-white rounded-xl border border-slate-200 p-4 sm:p-6 space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => {
+              if (previewJoinClub) {
+                setPreviewJoinClub(null);
+                setJoinFeedback(null);
+              } else {
+                setShowJoinByCodeForm(false);
+              }
+            }}
+            className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 text-[13px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>{previewJoinClub ? "Quay lại tìm kiếm" : "Quay lại"}</span>
+          </button>
+          <div>
+            <h2 className="text-base sm:text-lg font-bold text-slate-900">
+              {previewJoinClub ? previewJoinClub.name : "Tìm & Gia Nhập Câu Lạc Bộ"}
+            </h2>
+            <p className="text-[13px] text-slate-500">
+              {previewJoinClub
+                ? "Xem hồ sơ CLB và gửi yêu cầu gia nhập cho đội trưởng duyệt"
+                : "Tìm theo Mã CLB hoặc Tên CLB để xem hồ sơ và gửi yêu cầu gia nhập"}
+            </p>
+          </div>
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            setShowJoinByCodeForm(false);
-            setPreviewJoinClub(null);
-          }}
-          className="text-slate-500 hover:text-slate-700 text-[13px] font-medium cursor-pointer"
-        >
-          Đóng lại ✕
-        </button>
+        {previewJoinClub && (
+          <button
+            type="button"
+            onClick={() => {
+              setShowJoinByCodeForm(false);
+              setPreviewJoinClub(null);
+            }}
+            className="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-[13px] font-semibold cursor-pointer"
+          >
+            Về trang CLB của tôi
+          </button>
+        )}
       </div>
 
-      <div className="relative">
-        <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-        <input
-          type="text"
-          value={joinCodeInput}
-          onChange={(e) => {
-            setJoinCodeInput(e.target.value);
-            setJoinFeedback(null);
-          }}
-          placeholder="Nhập Mã CLB (VD: TZ4K9M) hoặc Tên CLB, khu vực..."
-          className="w-full pl-9 pr-3 py-2.5 rounded-lg border border-slate-300 bg-white text-[14px] text-slate-900 focus:outline-none focus:border-[#0369a1]"
-        />
-      </div>
+      {!previewJoinClub && (
+        <div className="relative">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={joinCodeInput}
+            onChange={(e) => {
+              setJoinCodeInput(e.target.value);
+              setJoinFeedback(null);
+            }}
+            placeholder="Nhập Mã CLB (VD: TZ4K9M) hoặc Tên CLB, khu vực..."
+            className="w-full pl-9 pr-3 py-2.5 rounded-lg border border-slate-300 bg-white text-[14px] text-slate-900 focus:outline-none focus:border-[#0369a1]"
+          />
+        </div>
+      )}
 
       {/* Chi tiết Profile CLB trước khi gửi yêu cầu gia nhập */}
       {previewJoinClub ? (
@@ -1869,6 +1893,10 @@ export default function TeamClubManagement({
     );
   }
 
+  if (showJoinByCodeForm) {
+    return renderJoinClubPanel();
+  }
+
   if (clubs.length === 0) {
     return (
       <div className="bg-white rounded-xl border border-slate-200 p-6 sm:p-8 space-y-5">
@@ -1912,8 +1940,6 @@ export default function TeamClubManagement({
             </button>
           </div>
         </div>
-
-        {showJoinByCodeForm && renderJoinClubPanel()}
 
         {showCreateClubForm && (
           <form
@@ -2004,6 +2030,221 @@ export default function TeamClubManagement({
             </div>
           </form>
         )}
+      </div>
+    );
+  }
+
+  if (showMediaPanel) {
+    return (
+      <div className="bg-white rounded-xl border border-slate-200 p-4 sm:p-6 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setShowMediaPanel(false)}
+              className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 text-[13px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Quay lại CLB</span>
+            </button>
+            <div>
+              <h2 className="text-base sm:text-lg font-bold text-slate-900">
+                Ảnh &amp; Khoảnh khắc — {currentClub.name}
+              </h2>
+              <p className="text-[13px] text-slate-500">
+                Lưu lại người đăng, thời gian đăng và chọn Ảnh đại diện / Ảnh bìa cho CLB.
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {mediaNotice && (
+              <span className="px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[13px] font-bold">
+                {mediaNotice}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => setShowMediaUrlBox((v) => !v)}
+              className="px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[13px] font-semibold cursor-pointer"
+            >
+              {showMediaUrlBox ? "Ẩn dán link" : "Dán link ảnh"}
+            </button>
+            <label className="px-3.5 py-1.5 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[13px] inline-flex items-center gap-1.5 cursor-pointer">
+              <Plus className="w-4 h-4" />
+              <span>Tải ảnh lên</span>
+              <input
+                type="file"
+                accept="image/*"
+                multiple
+                className="hidden"
+                onChange={(e) => {
+                  handleUploadClubGalleryFiles(e.target.files);
+                  e.currentTarget.value = "";
+                }}
+              />
+            </label>
+          </div>
+        </div>
+
+        {showMediaUrlBox && (
+          <div className="flex flex-wrap items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+            <input
+              type="url"
+              value={mediaUrlInput}
+              onChange={(e) => setMediaUrlInput(e.target.value)}
+              placeholder="Dán đường dẫn ảnh (https://...)..."
+              className="flex-1 min-w-[200px] px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-[13px]"
+            />
+            <button
+              type="button"
+              disabled={!mediaUrlInput.trim() || mediaSaving}
+              onClick={handleAddClubMediaUrl}
+              className="px-3.5 py-1.5 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[13px] disabled:opacity-50 cursor-pointer"
+            >
+              Lưu ảnh
+            </button>
+          </div>
+        )}
+
+        {(() => {
+          const itemByUrl = new Map<string, ClubGalleryItem>();
+          for (const gi of currentClub.galleryItems || []) {
+            if (gi?.url) itemByUrl.set(gi.url, gi);
+          }
+          const allUrls = Array.from(
+            new Set(
+              [
+                currentClub.logoUrl,
+                currentClub.coverUrl,
+                ...(currentClub.galleryItems || []).map((g) => g.url),
+                ...(currentClub.galleryUrls || []),
+              ].filter((x): x is string => !!x && x.trim().length > 0)
+            )
+          );
+          const fmtTime = (iso?: string) => {
+            if (!iso) return "Gần đây";
+            const d = new Date(iso);
+            if (Number.isNaN(d.getTime())) return iso;
+            return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()} · ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+          };
+          return (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+              {allUrls.map((imgUrl, idx) => {
+                const meta = itemByUrl.get(imgUrl);
+                const isAvatar = currentClub.logoUrl === imgUrl;
+                const isCover = currentClub.coverUrl === imgUrl;
+                const roleText = isAvatar && isCover
+                  ? "Đang dùng làm Avatar & Ảnh bìa"
+                  : isAvatar
+                  ? "Đang dùng làm Ảnh đại diện"
+                  : isCover
+                  ? "Đang dùng làm Ảnh bìa"
+                  : "Ảnh bài đăng CLB";
+                return (
+                  <div
+                    key={idx}
+                    className={`rounded-xl overflow-hidden bg-slate-50 border flex flex-col transition-all ${
+                      isAvatar
+                        ? "border-[#0369a1] ring-2 ring-[#0369a1]/20"
+                        : isCover
+                        ? "border-emerald-600 ring-2 ring-emerald-500/20"
+                        : "border-slate-200"
+                    }`}
+                  >
+                    <div className="px-3 py-2 bg-white border-b border-slate-100 flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-[13px] font-bold text-slate-900 truncate">
+                          {meta?.uploadedBy || user?.fullName || "Ban quản lý CLB"}
+                        </p>
+                        <p className="text-[13px] text-slate-500 truncate">
+                          {fmtTime(meta?.uploadedAt)}
+                        </p>
+                      </div>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[13px] font-bold shrink-0 ${
+                          isAvatar
+                            ? "bg-sky-50 text-[#0369a1] border border-sky-200"
+                            : isCover
+                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                            : "bg-slate-100 text-slate-600"
+                        }`}
+                      >
+                        {isAvatar ? "Ảnh đại diện" : isCover ? "Ảnh bìa" : "Khoảnh khắc"}
+                      </span>
+                    </div>
+
+                    <div className="relative aspect-[16/10] bg-slate-100">
+                      <img
+                        src={imgUrl}
+                        alt={`Ảnh CLB ${idx + 1}`}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+
+                    <div className="p-2.5 bg-white border-t border-slate-100 space-y-2">
+                      <p className="text-[13px] text-slate-600 font-medium">{roleText}</p>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={mediaSaving || isAvatar}
+                          onClick={() => persistClubMedia({ logoUrl: imgUrl }, "Đã đặt làm Ảnh đại diện CLB!")}
+                          className="flex-1 px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-[#0369a1] border border-sky-200 text-[13px] font-bold disabled:opacity-45 cursor-pointer"
+                        >
+                          Đặt Avatar
+                        </button>
+                        <button
+                          type="button"
+                          disabled={mediaSaving || isCover}
+                          onClick={() => persistClubMedia({ coverUrl: imgUrl }, "Đã đặt làm Ảnh bìa CLB!")}
+                          className="flex-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[13px] font-bold disabled:opacity-45 cursor-pointer"
+                        >
+                          Đặt Ảnh bìa
+                        </button>
+                        <button
+                          type="button"
+                          disabled={mediaSaving}
+                          onClick={() => {
+                            const nextItems = (currentClub.galleryItems || []).filter((g) => g.url !== imgUrl);
+                            const nextGallery = (currentClub.galleryUrls || []).filter((u) => u !== imgUrl);
+                            persistClubMedia(
+                              {
+                                galleryItems: nextItems,
+                                galleryUrls: nextGallery,
+                                ...(isAvatar ? { logoUrl: "" } : {}),
+                                ...(isCover ? { coverUrl: "" } : {}),
+                              },
+                              "Đã xóa ảnh khỏi CLB."
+                            );
+                          }}
+                          className="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[13px] font-bold cursor-pointer"
+                          title="Xóa ảnh"
+                        >
+                          Xóa
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+
+              <label className="min-h-[210px] rounded-xl border-2 border-dashed border-slate-300 hover:border-[#0369a1] hover:bg-sky-50/40 flex flex-col items-center justify-center gap-1.5 text-slate-500 hover:text-[#0369a1] cursor-pointer transition-colors">
+                <Plus className="w-6 h-6" />
+                <span className="text-[14px] font-bold">Đăng ảnh mới</span>
+                <span className="text-[13px] text-slate-400">Chọn từ máy tính / điện thoại</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  className="hidden"
+                  onChange={(e) => {
+                    handleUploadClubGalleryFiles(e.target.files);
+                    e.currentTarget.value = "";
+                  }}
+                />
+              </label>
+            </div>
+          );
+        })()}
       </div>
     );
   }
@@ -2163,214 +2404,6 @@ export default function TeamClubManagement({
           </div>
         </div>
 
-        {showJoinByCodeForm && renderJoinClubPanel()}
-
-        {/* Khu vực quản lý Ảnh Đại Diện, Ảnh Bìa & Kho ảnh CLB (Thiết kế Album gọn đẹp) */}
-        {showMediaPanel && (
-          <div className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-sky-50 border border-sky-200 text-[#0369a1] flex items-center justify-center shrink-0">
-                  <ImageIcon className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 className="text-[15px] font-bold text-slate-900">Ảnh &amp; Khoảnh khắc CLB</h3>
-                  <p className="text-[13px] text-slate-500">
-                    Lưu lại người đăng, thời gian đăng và trạng thái Avatar / Ảnh bìa của từng hình.
-                  </p>
-                </div>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                {mediaNotice && (
-                  <span className="px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[13px] font-bold">
-                    {mediaNotice}
-                  </span>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setShowMediaUrlBox((v) => !v)}
-                  className="px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[13px] font-semibold cursor-pointer"
-                >
-                  {showMediaUrlBox ? "Ẩn dán link" : "Dán link ảnh"}
-                </button>
-                <label className="px-3.5 py-1.5 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[13px] inline-flex items-center gap-1.5 cursor-pointer">
-                  <Plus className="w-4 h-4" />
-                  <span>Tải ảnh lên</span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    multiple
-                    className="hidden"
-                    onChange={(e) => {
-                      handleUploadClubGalleryFiles(e.target.files);
-                      e.currentTarget.value = "";
-                    }}
-                  />
-                </label>
-              </div>
-            </div>
-
-            {showMediaUrlBox && (
-              <div className="flex flex-wrap items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                <input
-                  type="url"
-                  value={mediaUrlInput}
-                  onChange={(e) => setMediaUrlInput(e.target.value)}
-                  placeholder="Dán đường dẫn ảnh (https://...)..."
-                  className="flex-1 min-w-[200px] px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-[13px]"
-                />
-                <button
-                  type="button"
-                  disabled={!mediaUrlInput.trim() || mediaSaving}
-                  onClick={handleAddClubMediaUrl}
-                  className="px-3.5 py-1.5 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[13px] disabled:opacity-50 cursor-pointer"
-                >
-                  Lưu ảnh
-                </button>
-              </div>
-            )}
-
-            {(() => {
-              const itemByUrl = new Map<string, ClubGalleryItem>();
-              for (const gi of currentClub.galleryItems || []) {
-                if (gi?.url) itemByUrl.set(gi.url, gi);
-              }
-              const allUrls = Array.from(
-                new Set(
-                  [
-                    currentClub.logoUrl,
-                    currentClub.coverUrl,
-                    ...(currentClub.galleryItems || []).map((g) => g.url),
-                    ...(currentClub.galleryUrls || []),
-                  ].filter((x): x is string => !!x && x.trim().length > 0)
-                )
-              );
-              const fmtTime = (iso?: string) => {
-                if (!iso) return "Gần đây";
-                const d = new Date(iso);
-                if (Number.isNaN(d.getTime())) return iso;
-                return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()} · ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-              };
-              return (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                  {allUrls.map((imgUrl, idx) => {
-                    const meta = itemByUrl.get(imgUrl);
-                    const isAvatar = currentClub.logoUrl === imgUrl;
-                    const isCover = currentClub.coverUrl === imgUrl;
-                    const roleText = isAvatar && isCover
-                      ? "Đang dùng làm Avatar & Ảnh bìa"
-                      : isAvatar
-                      ? "Đang dùng làm Ảnh đại diện"
-                      : isCover
-                      ? "Đang dùng làm Ảnh bìa"
-                      : "Ảnh bài đăng CLB";
-                    return (
-                      <div
-                        key={idx}
-                        className={`rounded-xl overflow-hidden bg-slate-50 border flex flex-col transition-all ${
-                          isAvatar
-                            ? "border-[#0369a1] ring-2 ring-[#0369a1]/20"
-                            : isCover
-                            ? "border-emerald-600 ring-2 ring-emerald-500/20"
-                            : "border-slate-200"
-                        }`}
-                      >
-                        <div className="px-3 py-2 bg-white border-b border-slate-100 flex items-center justify-between gap-2">
-                          <div className="min-w-0">
-                            <p className="text-[13px] font-bold text-slate-900 truncate">
-                              {meta?.uploadedBy || user?.fullName || "Ban quản lý CLB"}
-                            </p>
-                            <p className="text-[13px] text-slate-500 truncate">
-                              {fmtTime(meta?.uploadedAt)}
-                            </p>
-                          </div>
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-[13px] font-bold shrink-0 ${
-                              isAvatar
-                                ? "bg-sky-50 text-[#0369a1] border border-sky-200"
-                                : isCover
-                                ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                                : "bg-slate-100 text-slate-600"
-                            }`}
-                          >
-                            {isAvatar ? "Ảnh đại diện" : isCover ? "Ảnh bìa" : "Khoảnh khắc"}
-                          </span>
-                        </div>
-
-                        <div className="relative aspect-[16/10] bg-slate-100">
-                          <img
-                            src={imgUrl}
-                            alt={`Ảnh CLB ${idx + 1}`}
-                            className="w-full h-full object-cover"
-                          />
-                        </div>
-
-                        <div className="p-2.5 bg-white border-t border-slate-100 space-y-2">
-                          <p className="text-[13px] text-slate-600 font-medium">{roleText}</p>
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <button
-                              type="button"
-                              disabled={mediaSaving || isAvatar}
-                              onClick={() => persistClubMedia({ logoUrl: imgUrl }, "Đã đặt làm Ảnh đại diện CLB!")}
-                              className="flex-1 px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-[#0369a1] border border-sky-200 text-[13px] font-bold disabled:opacity-45 cursor-pointer"
-                            >
-                              Đặt Avatar
-                            </button>
-                            <button
-                              type="button"
-                              disabled={mediaSaving || isCover}
-                              onClick={() => persistClubMedia({ coverUrl: imgUrl }, "Đã đặt làm Ảnh bìa CLB!")}
-                              className="flex-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[13px] font-bold disabled:opacity-45 cursor-pointer"
-                            >
-                              Đặt Ảnh bìa
-                            </button>
-                            <button
-                              type="button"
-                              disabled={mediaSaving}
-                              onClick={() => {
-                                const nextItems = (currentClub.galleryItems || []).filter((g) => g.url !== imgUrl);
-                                const nextGallery = (currentClub.galleryUrls || []).filter((u) => u !== imgUrl);
-                                persistClubMedia(
-                                  {
-                                    galleryItems: nextItems,
-                                    galleryUrls: nextGallery,
-                                    ...(isAvatar ? { logoUrl: "" } : {}),
-                                    ...(isCover ? { coverUrl: "" } : {}),
-                                  },
-                                  "Đã xóa ảnh khỏi CLB."
-                                );
-                              }}
-                              className="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[13px] font-bold cursor-pointer"
-                              title="Xóa ảnh"
-                            >
-                              Xóa
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-
-                  <label className="min-h-[210px] rounded-xl border-2 border-dashed border-slate-300 hover:border-[#0369a1] hover:bg-sky-50/40 flex flex-col items-center justify-center gap-1.5 text-slate-500 hover:text-[#0369a1] cursor-pointer transition-colors">
-                    <Plus className="w-6 h-6" />
-                    <span className="text-[14px] font-bold">Đăng ảnh mới</span>
-                    <span className="text-[13px] text-slate-400">Chọn từ máy tính / điện thoại</span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      multiple
-                      className="hidden"
-                      onChange={(e) => {
-                        handleUploadClubGalleryFiles(e.target.files);
-                        e.currentTarget.value = "";
-                      }}
-                    />
-                  </label>
-                </div>
-              );
-            })()}
-          </div>
-        )}
 
         {/* Inline Create Club Form with Immediate Field Validations */}
         {showCreateClubForm && (

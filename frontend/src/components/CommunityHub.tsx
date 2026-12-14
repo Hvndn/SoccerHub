@@ -887,6 +887,7 @@ export default function CommunityHub({
         )
       ) : mode === "discover" ? (
         <div className="bg-white rounded-lg border border-slate-300 p-4 sm:p-5 space-y-4">
+          {!selectedPublicClub && !selectedPublicUser && (
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="relative flex-1 max-w-lg">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
@@ -933,8 +934,9 @@ export default function CommunityHub({
               </button>
             </div>
           </div>
+          )}
 
-          {/* Chi tiết Trang cá nhân CLB công khai (inline) */}
+          {/* Chi tiết Trang cá nhân CLB công khai (trang riêng có nút Quay lại) */}
           {selectedPublicClub && (
             <div className="rounded-xl border border-sky-200 bg-sky-50/40 overflow-hidden space-y-4 pb-4">
               <div className="relative h-36 sm:h-44 bg-slate-200">
@@ -953,9 +955,10 @@ export default function CommunityHub({
                     setSelectedPublicClub(null);
                     setDiscoverJoinMsg(null);
                   }}
-                  className="absolute top-3 right-3 px-3 py-1.5 rounded-lg bg-white/95 text-slate-800 text-[13px] font-bold shadow-xs cursor-pointer"
+                  className="absolute top-3 left-3 px-3 py-1.5 rounded-lg bg-white/95 hover:bg-white text-slate-800 text-[13px] font-bold shadow-xs inline-flex items-center gap-1.5 cursor-pointer"
                 >
-                  Đóng trang CLB ✕
+                  <ArrowLeft className="w-4 h-4" />
+                  <span>Quay lại danh sách</span>
                 </button>
               </div>
               <div className="px-4 sm:px-5 space-y-4">
@@ -1087,9 +1090,10 @@ export default function CommunityHub({
                   <button
                     type="button"
                     onClick={() => setSelectedPublicUser(null)}
-                    className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 text-[13px] font-bold cursor-pointer"
+                    className="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-[13px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
                   >
-                    Đóng ✕
+                    <ArrowLeft className="w-4 h-4" />
+                    <span>Quay lại</span>
                   </button>
                 </div>
               </div>
@@ -1116,7 +1120,8 @@ export default function CommunityHub({
             </div>
           )}
 
-          {discoverLoading ? (
+          {!selectedPublicClub && !selectedPublicUser && (
+          discoverLoading ? (
             <div className="py-8 text-center text-slate-500 text-[14px] flex items-center justify-center gap-2">
               <Loader2 className="w-4 h-4 animate-spin" /> Đang tìm kiếm...
             </div>
@@ -1202,6 +1207,7 @@ export default function CommunityHub({
                 </button>
               ))}
             </div>
+          )
           )}
         </div>
       ) : mode === "clan" ? (
