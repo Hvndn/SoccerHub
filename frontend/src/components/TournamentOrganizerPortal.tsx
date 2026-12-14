@@ -2065,16 +2065,22 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
                   : "bg-white border-slate-200/90 hover:border-slate-300"
               }`}
               onClick={() => {
-                setSelectedTournamentId(Number(t.id));
-                setBottomTab("teams");
+                triggerRouteLoading(`Đang mở giải ${t.title}…`);
+                window.setTimeout(() => {
+                  setSelectedTournamentId(Number(t.id));
+                  setBottomTab("teams");
+                }, 220);
               }}
               role="button"
               tabIndex={0}
               onKeyDown={(e) => {
                 if (e.key === "Enter" || e.key === " ") {
                   e.preventDefault();
-                  setSelectedTournamentId(Number(t.id));
-                  setBottomTab("teams");
+                  triggerRouteLoading(`Đang mở giải ${t.title}…`);
+                  window.setTimeout(() => {
+                    setSelectedTournamentId(Number(t.id));
+                    setBottomTab("teams");
+                  }, 220);
                 }
               }}
             >
@@ -2262,7 +2268,10 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
           <div className="flex items-center justify-between">
             <button
               type="button"
-              onClick={() => setSelectedTournamentId(null)}
+              onClick={() => {
+                triggerRouteLoading("Đang quay lại danh sách giải đấu…");
+                window.setTimeout(() => setSelectedTournamentId(null), 220);
+              }}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-bold text-[13px] shadow-xs cursor-pointer transition-colors"
             >
               <ChevronLeft className="w-4 h-4 text-slate-600" />

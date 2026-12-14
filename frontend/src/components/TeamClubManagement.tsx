@@ -599,7 +599,12 @@ export default function TeamClubManagement({
             name: c.name,
             slug: c.slug || c.name.toLowerCase().replace(/\s+/g, "-"),
             slogan: c.description || local?.slogan || "Chơi hết mình, giao lưu hết sức",
-            inviteCode: c.inviteCode || local?.inviteCode || "",
+            inviteCode:
+              c.inviteCode ||
+              local?.inviteCode ||
+              (Number.isFinite(Number(c.id)) && Number(c.id) > 0
+                ? `TZ${String(Number(c.id)).padStart(4, "0")}`
+                : ""),
             ownerName: c.ownerName || local?.ownerName || user?.fullName || "",
             canManage: c.canManage !== undefined ? c.canManage : (local?.canManage ?? true),
             homePitch: c.area || local?.homePitch || "Chưa chọn sân nhà",
@@ -913,7 +918,7 @@ export default function TeamClubManagement({
 
     let createdId = `club-${Date.now()}`;
     let createdSlug = clubNameTrimmed.toLowerCase().replace(/\s+/g, "-");
-    let createdInviteCode = Math.random().toString(36).substring(2, 8).toUpperCase();
+    let createdInviteCode = "";
     try {
       const res = await createClub({
         name: clubNameTrimmed,
@@ -924,7 +929,8 @@ export default function TeamClubManagement({
       if (res?.club?.id != null) {
         createdId = String(res.club.id);
         createdSlug = res.club.slug || createdSlug;
-        createdInviteCode = res.club.inviteCode || createdInviteCode;
+        createdInviteCode =
+          res.club.inviteCode || `TZ${String(res.club.id).padStart(4, "0")}`;
       }
     } catch {
       // Fallback to local club entry if backend is unavailable
@@ -2391,15 +2397,6 @@ export default function TeamClubManagement({
                         <Copy className="w-3 h-3" />
                         <span>{copiedInviteCode ? "Đã copy" : "Copy mã"}</span>
                       </button>
-                      {currentClub.canManage && (
-                        <button
-                          type="button"
-                          onClick={handleRegenerateInviteCode}
-                          className="px-2 py-0.5 rounded border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 font-semibold cursor-pointer"
-                        >
-                          Đổi mã
-                        </button>
-                      )}
                     </>
                   ) : (
                     <button

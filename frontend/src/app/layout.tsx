@@ -134,9 +134,9 @@ export default function RootLayout({
  <html
  lang="vi"
  suppressHydrationWarning
- className={`${beVietnamPro.variable} ${jetbrainsMono.variable} overflow-x-hidden`}
+ className={`${beVietnamPro.variable} ${jetbrainsMono.variable} overflow-x-clip`}
  >
- <body className="min-h-screen bg-slate-50 text-slate-900 transition-colors duration-300 overflow-x-hidden antialiased">
+ <body className="min-h-screen bg-slate-50 text-slate-900 transition-colors duration-300 overflow-x-clip antialiased">
   <script
    type="application/ld+json"
    dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

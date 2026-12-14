@@ -135,7 +135,7 @@ public class ClubController {
     /** DTO trả về cho client. */
     private Map<String, Object> toDto(Club club, String viewerEmail) {
         if (club.getInviteCode() == null || club.getInviteCode().isBlank()) {
-            club.setInviteCode(uniqueInviteCode());
+            club.setInviteCode(String.format("TZ%04d", club.getId()));
             clubRepository.save(club);
         }
         List<ClubMember> allMembers = clubMemberRepository.findByClubIdOrderByIsRepresentativeDescJoinedAtAsc(club.getId());
@@ -290,7 +290,7 @@ public class ClubController {
             String desc = c.getDescription() != null ? c.getDescription() : "";
             String code = c.getInviteCode() != null ? c.getInviteCode() : "";
             if (!q.isEmpty()
-                    && !code.equalsIgnoreCase(q)
+                    && !code.toLowerCase().contains(q)
                     && !name.toLowerCase().contains(q)
                     && !area.toLowerCase().contains(q)
                     && !desc.toLowerCase().contains(q)) {

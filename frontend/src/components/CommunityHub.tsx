@@ -583,34 +583,6 @@ export default function CommunityHub({
               <Search className="w-4 h-4" />
               <span>Tìm Thành Viên &amp; CLB</span>
             </button>
-            {(user?.role !== "OWNER" || ownerHasClub) && (
-              <button
-                type="button"
-                onClick={() => switchMode("clan")}
-                className={`px-4 py-2 rounded-md text-[14px] font-bold border flex items-center gap-1.5 cursor-pointer ${
-                  mode === "clan"
-                    ? "bg-[#0369a1] text-white border-[#0369a1]"
-                    : "bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100"
-                }`}
-              >
-                <Users className="w-4 h-4" />
-                <span>Đội Bóng</span>
-              </button>
-            )}
-            {user?.role !== "OWNER" && (
-              <button
-                type="button"
-                onClick={() => switchMode("club")}
-                className={`px-4 py-2 rounded-md text-[14px] font-bold border flex items-center gap-1.5 cursor-pointer ${
-                  mode === "club"
-                    ? "bg-[#0369a1] text-white border-[#0369a1]"
-                    : "bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100"
-                }`}
-              >
-                <Building2 className="w-4 h-4" />
-                <span>CLB Của Tôi</span>
-              </button>
-            )}
           </div>
         </div>
 
@@ -1126,24 +1098,55 @@ export default function CommunityHub({
                   </button>
                 </div>
               </div>
-              <div className="flex flex-wrap gap-2 text-[13px] text-slate-700">
-                {selectedPublicUser.position && (
-                  <span className="px-2.5 py-1 rounded-lg bg-white border border-slate-200">Vị trí: <strong>{selectedPublicUser.position}</strong></span>
-                )}
-                {selectedPublicUser.area && (
-                  <span className="px-2.5 py-1 rounded-lg bg-white border border-slate-200">Khu vực: <strong>{selectedPublicUser.area}</strong></span>
-                )}
-                {selectedPublicUser.currentClub && (
-                  <span className="px-2.5 py-1 rounded-lg bg-white border border-slate-200">CLB: <strong>{selectedPublicUser.currentClub}</strong></span>
-                )}
-                {selectedPublicUser.level && (
-                  <span className="px-2.5 py-1 rounded-lg bg-white border border-slate-200">Trình độ: <strong>{selectedPublicUser.level}</strong></span>
-                )}
-                {selectedPublicUser.dominantFoot && (
-                  <span className="px-2.5 py-1 rounded-lg bg-white border border-slate-200">Chân thuận: <strong>{selectedPublicUser.dominantFoot}</strong></span>
-                )}
-                {selectedPublicUser.jerseyNumber && (
-                  <span className="px-2.5 py-1 rounded-lg bg-white border border-slate-200">Số áo: <strong>#{selectedPublicUser.jerseyNumber}</strong></span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 pt-1">
+                <div className="p-3 rounded-xl bg-white border border-slate-200">
+                  <p className="text-[13px] text-slate-500 font-semibold">Vị trí sở trường</p>
+                  <p className="text-[14px] font-bold text-slate-900 mt-0.5">
+                    {selectedPublicUser.position || "Chưa khai báo"}
+                  </p>
+                </div>
+                <div className="p-3 rounded-xl bg-white border border-slate-200">
+                  <p className="text-[13px] text-slate-500 font-semibold">Trình độ &amp; Bậc Rank</p>
+                  <p className="text-[14px] font-bold text-slate-900 mt-0.5">
+                    {selectedPublicUser.role === "PLAYER" && typeof selectedPublicUser.eloRating === "number"
+                      ? `${getEloRankInfo(selectedPublicUser.eloRating).name} (${selectedPublicUser.eloRating} ELO)`
+                      : selectedPublicUser.level || "Chưa khai báo"}
+                  </p>
+                </div>
+                <div className="p-3 rounded-xl bg-white border border-slate-200">
+                  <p className="text-[13px] text-slate-500 font-semibold">Chân thuận &amp; Số áo</p>
+                  <p className="text-[14px] font-bold text-slate-900 mt-0.5">
+                    {selectedPublicUser.dominantFoot || "Chưa rõ"}
+                    {selectedPublicUser.jerseyNumber ? ` · Áo #${selectedPublicUser.jerseyNumber}` : ""}
+                  </p>
+                </div>
+                <div className="p-3 rounded-xl bg-white border border-slate-200">
+                  <p className="text-[13px] text-slate-500 font-semibold">Chiều cao / Cân nặng</p>
+                  <p className="text-[14px] font-bold text-slate-900 mt-0.5">
+                    {selectedPublicUser.height ? `${selectedPublicUser.height} cm` : "—"} /{" "}
+                    {selectedPublicUser.weight ? `${selectedPublicUser.weight} kg` : "—"}
+                  </p>
+                </div>
+                <div className="p-3 rounded-xl bg-white border border-slate-200">
+                  <p className="text-[13px] text-slate-500 font-semibold">Khung giờ thường đá</p>
+                  <p className="text-[14px] font-bold text-slate-900 mt-0.5">
+                    {selectedPublicUser.preferredTime || "Chưa khai báo"}
+                  </p>
+                </div>
+                <div className="p-3 rounded-xl bg-white border border-slate-200">
+                  <p className="text-[13px] text-slate-500 font-semibold">Khu vực &amp; CLB hiện tại</p>
+                  <p className="text-[14px] font-bold text-slate-900 mt-0.5">
+                    {selectedPublicUser.area || "Đà Nẵng"}
+                    {selectedPublicUser.currentClub ? ` · ${selectedPublicUser.currentClub}` : ""}
+                  </p>
+                </div>
+                {selectedPublicUser.favoriteSport && (
+                  <div className="p-3 rounded-xl bg-white border border-slate-200 sm:col-span-2 lg:col-span-3">
+                    <p className="text-[13px] text-slate-500 font-semibold">Môn thể thức yêu thích</p>
+                    <p className="text-[14px] font-bold text-slate-900 mt-0.5">
+                      {selectedPublicUser.favoriteSport}
+                    </p>
+                  </div>
                 )}
               </div>
             </div>

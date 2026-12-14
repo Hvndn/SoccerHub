@@ -269,6 +269,9 @@ public class ChatController {
         row.put("favoriteSport", u.getFavoriteSport());
         row.put("dominantFoot", u.getDominantFoot());
         row.put("jerseyNumber", u.getJerseyNumber());
+        row.put("height", u.getHeight());
+        row.put("weight", u.getWeight());
+        row.put("preferredTime", u.getPreferredTime());
         return row;
     }
 

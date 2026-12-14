@@ -1880,7 +1880,7 @@ export async function handleOfflineApi(urlStr: string, options: RequestInit = {}
       .filter((c: any) => {
         if (!q) return true;
         return (
-          String(c.inviteCode || '').toLowerCase() === q ||
+          String(c.inviteCode || '').toLowerCase().includes(q) ||
           (c.name || '').toLowerCase().includes(q) ||
           (c.area || '').toLowerCase().includes(q) ||
           (c.description || '').toLowerCase().includes(q)
@@ -1908,11 +1908,12 @@ export async function handleOfflineApi(urlStr: string, options: RequestInit = {}
   if (path === '/api/v1/clubs/mine' || path === '/api/v1/clubs') {
     if (method === 'POST') {
       const currentUser = getCurrentOfflineUser(store);
-      const code = Math.random().toString(36).substring(2, 8).toUpperCase();
+      const newId = Date.now();
+      const code = `TZ${String(newId).slice(-4).padStart(4, '0')}`;
       const creatorName = currentUser?.fullName || 'Đội Trưởng';
       const creatorEmail = currentUser?.email || '';
       const club = {
-        id: Date.now(),
+        id: newId,
         inviteCode: code,
         ownerName: creatorName,
         ownerEmail: creatorEmail,
@@ -2050,6 +2051,9 @@ export async function handleOfflineApi(urlStr: string, options: RequestInit = {}
       favoriteSport: u.favoriteSport,
       dominantFoot: u.dominantFoot,
       jerseyNumber: u.jerseyNumber,
+      height: u.height,
+      weight: u.weight,
+      preferredTime: u.preferredTime,
     });
   }
 
@@ -2084,6 +2088,9 @@ export async function handleOfflineApi(urlStr: string, options: RequestInit = {}
         favoriteSport: u.favoriteSport,
         dominantFoot: u.dominantFoot,
         jerseyNumber: u.jerseyNumber,
+        height: u.height,
+        weight: u.weight,
+        preferredTime: u.preferredTime,
       }));
     return jsonResponse(filtered);
   }
