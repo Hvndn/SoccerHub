@@ -47,6 +47,7 @@ public class DataInitializer implements CommandLineRunner {
     private final BookingRepository bookingRepository;
     private final NotificationRepository notificationRepository;
     private final PasswordEncoder passwordEncoder;
+    private final RichSampleDataSeeder richSampleDataSeeder;
 
     @Override
     public void run(String... args) {
@@ -103,6 +104,11 @@ public class DataInitializer implements CommandLineRunner {
             seedDemoBookings();
         } catch (Exception e) {
             log.warn("[DataInitializer] Bỏ qua seed đơn đặt sân mẫu do lỗi: {}", e.getMessage());
+        }
+        try {
+            richSampleDataSeeder.seedRichData();
+        } catch (Exception e) {
+            log.warn("[DataInitializer] Bỏ qua seed dữ liệu mở rộng do lỗi: {}", e.getMessage());
         }
         log.info("[DataInitializer] Hoàn tất quá trình kiểm tra dữ liệu khởi tạo.");
     }
