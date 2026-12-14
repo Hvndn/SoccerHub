@@ -36,6 +36,7 @@ import { fetchTournaments, sportLabel } from "@/lib/tournamentService";
 import CommunityChat from "./CommunityChat";
 import { MessageSquare } from "lucide-react";
 import CustomSelect from "@/components/CustomSelect";
+import PageSpinner from "@/components/PageSpinner";
 import { getMyBookingsApi, getAllPitchesApi, type BookingSearchResult } from "@/lib/pitchService";
 import {
   fetchMyClubs,
@@ -1395,6 +1396,15 @@ export default function TeamClubManagement({
   const [joinFeedback, setJoinFeedback] = useState<{ ok: boolean; msg: string } | null>(null);
   const [approvingEmail, setApprovingEmail] = useState<string | null>(null);
   const [copiedInviteCode, setCopiedInviteCode] = useState(false);
+  const [subPageLoadingLabel, setSubPageLoadingLabel] = useState<string | null>(null);
+
+  const navigateSubPage = (label: string, action: () => void) => {
+    setSubPageLoadingLabel(label);
+    window.setTimeout(() => {
+      action();
+      setSubPageLoadingLabel(null);
+    }, 280);
+  };
   const [mediaSaving, setMediaSaving] = useState(false);
   const [mediaNotice, setMediaNotice] = useState("");
 
@@ -1664,14 +1674,19 @@ export default function TeamClubManagement({
         <div className="flex items-center gap-3">
           <button
             type="button"
-            onClick={() => {
-              if (previewJoinClub) {
-                setPreviewJoinClub(null);
-                setJoinFeedback(null);
-              } else {
-                setShowJoinByCodeForm(false);
-              }
-            }}
+            onClick={() =>
+              navigateSubPage(
+                previewJoinClub ? "Đang quay lại tìm kiếm…" : "Đang quay lại trang CLB…",
+                () => {
+                  if (previewJoinClub) {
+                    setPreviewJoinClub(null);
+                    setJoinFeedback(null);
+                  } else {
+                    setShowJoinByCodeForm(false);
+                  }
+                }
+              )
+            }
             className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 text-[13px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
@@ -1855,10 +1870,12 @@ export default function TeamClubManagement({
             <button
               key={c.id}
               type="button"
-              onClick={() => {
-                setPreviewJoinClub(c);
-                setJoinFeedback(null);
-              }}
+              onClick={() =>
+                navigateSubPage(`Đang mở hồ sơ ${c.name}…`, () => {
+                  setPreviewJoinClub(c);
+                  setJoinFeedback(null);
+                })
+              }
               className="p-3 rounded-xl bg-white border border-slate-200 hover:border-[#0369a1] hover:bg-sky-50/40 text-left flex items-center gap-3 cursor-pointer transition-all"
             >
               <div className="w-11 h-11 rounded-xl bg-sky-50 border border-sky-200 overflow-hidden flex items-center justify-center shrink-0">
@@ -1893,6 +1910,14 @@ export default function TeamClubManagement({
     );
   }
 
+  if (subPageLoadingLabel) {
+    return (
+      <div className="bg-white rounded-xl border border-slate-200 py-16 px-6 flex items-center justify-center animate-fade-in">
+        <PageSpinner size="md" sub={subPageLoadingLabel} />
+      </div>
+    );
+  }
+
   if (showJoinByCodeForm) {
     return renderJoinClubPanel();
   }
@@ -1917,11 +1942,13 @@ export default function TeamClubManagement({
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={() => {
-                setShowJoinByCodeForm((prev) => !prev);
-                setShowCreateClubForm(false);
-                setJoinFeedback(null);
-              }}
+              onClick={() =>
+                navigateSubPage("Đang mở trang tìm kiếm CLB…", () => {
+                  setShowJoinByCodeForm(true);
+                  setShowCreateClubForm(false);
+                  setJoinFeedback(null);
+                })
+              }
               className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[14px] inline-flex items-center justify-center gap-2 cursor-pointer"
             >
               <Users className="w-4 h-4" />
@@ -2041,7 +2068,11 @@ export default function TeamClubManagement({
           <div className="flex items-center gap-3">
             <button
               type="button"
-              onClick={() => setShowMediaPanel(false)}
+              onClick={() =>
+                navigateSubPage("Đang quay lại trang CLB…", () => {
+                  setShowMediaPanel(false);
+                })
+              }
               className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 text-[13px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4" />
@@ -2265,7 +2296,11 @@ export default function TeamClubManagement({
           <div className="absolute inset-0 bg-slate-900/20" />
           <button
             type="button"
-            onClick={() => setShowMediaPanel((v) => !v)}
+            onClick={() =>
+              navigateSubPage("Đang tải ảnh & khoảnh khắc CLB…", () => {
+                setShowMediaPanel(true);
+              })
+            }
             className="absolute bottom-3 right-3 px-3 py-1.5 rounded-lg bg-white/95 hover:bg-white text-slate-800 font-bold text-[13px] border border-slate-200 shadow-xs inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Camera className="w-4 h-4 text-[#0369a1]" />
@@ -2383,10 +2418,12 @@ export default function TeamClubManagement({
             )}
             <button
               type="button"
-              onClick={() => {
-                setShowJoinByCodeForm(!showJoinByCodeForm);
-                setJoinFeedback(null);
-              }}
+              onClick={() =>
+                navigateSubPage("Đang mở trang tìm kiếm CLB…", () => {
+                  setShowJoinByCodeForm(true);
+                  setJoinFeedback(null);
+                })
+              }
               className="px-3.5 py-2 rounded-md bg-sky-50 hover:bg-sky-100 text-[#0369a1] border border-sky-200 font-bold text-[14px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <Users className="w-4 h-4 shrink-0" />

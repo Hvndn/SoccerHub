@@ -24,6 +24,7 @@ import {
 import { apiRequest, ensureLoggedIn } from "@/lib/api";
 import { fetchTournaments, type Tournament } from "@/lib/tournamentService";
 import CommunityChat from "./CommunityChat";
+import PageSpinner from "./PageSpinner";
 import GroupChatPanel from "./GroupChatPanel";
 import TeamClubManagement from "./TeamClubManagement";
 import ClubManagement from "./ClubManagement";
@@ -127,6 +128,15 @@ export default function CommunityHub({
   const [discoverJoinCode, setDiscoverJoinCode] = useState("");
   const [discoverJoinMsg, setDiscoverJoinMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [discoverJoining, setDiscoverJoining] = useState(false);
+  const [discoverPageLoadingLabel, setDiscoverPageLoadingLabel] = useState<string | null>(null);
+
+  const navigateDiscoverWithDelay = (label: string, action: () => void) => {
+    setDiscoverPageLoadingLabel(label);
+    window.setTimeout(() => {
+      action();
+      setDiscoverPageLoadingLabel(null);
+    }, 280);
+  };
   const [ownerHasClub, setOwnerHasClub] = useState(false);
 
   useEffect(() => {
@@ -887,6 +897,12 @@ export default function CommunityHub({
         )
       ) : mode === "discover" ? (
         <div className="bg-white rounded-lg border border-slate-300 p-4 sm:p-5 space-y-4">
+          {discoverPageLoadingLabel ? (
+            <div className="py-16 flex items-center justify-center animate-fade-in">
+              <PageSpinner size="md" sub={discoverPageLoadingLabel} />
+            </div>
+          ) : (
+            <>
           {!selectedPublicClub && !selectedPublicUser && (
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="relative flex-1 max-w-lg">
@@ -951,10 +967,12 @@ export default function CommunityHub({
                 )}
                 <button
                   type="button"
-                  onClick={() => {
-                    setSelectedPublicClub(null);
-                    setDiscoverJoinMsg(null);
-                  }}
+                  onClick={() =>
+                    navigateDiscoverWithDelay("Đang quay lại danh sách…", () => {
+                      setSelectedPublicClub(null);
+                      setDiscoverJoinMsg(null);
+                    })
+                  }
                   className="absolute top-3 left-3 px-3 py-1.5 rounded-lg bg-white/95 hover:bg-white text-slate-800 text-[13px] font-bold shadow-xs inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <ArrowLeft className="w-4 h-4" />
@@ -1089,7 +1107,11 @@ export default function CommunityHub({
                   )}
                   <button
                     type="button"
-                    onClick={() => setSelectedPublicUser(null)}
+                    onClick={() =>
+                      navigateDiscoverWithDelay("Đang quay lại danh sách…", () => {
+                        setSelectedPublicUser(null);
+                      })
+                    }
                     className="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-[13px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <ArrowLeft className="w-4 h-4" />
@@ -1134,11 +1156,13 @@ export default function CommunityHub({
                   <button
                     key={c.id}
                     type="button"
-                    onClick={() => {
-                      setSelectedPublicClub(c);
-                      setSelectedPublicUser(null);
-                      setDiscoverJoinMsg(null);
-                    }}
+                    onClick={() =>
+                      navigateDiscoverWithDelay(`Đang mở hồ sơ ${c.name}…`, () => {
+                        setSelectedPublicClub(c);
+                        setSelectedPublicUser(null);
+                        setDiscoverJoinMsg(null);
+                      })
+                    }
                     className="p-3.5 rounded-xl border border-slate-200 hover:border-[#0369a1] bg-white hover:bg-sky-50/40 text-left flex items-center gap-3 cursor-pointer transition-all"
                   >
                     <div className="w-12 h-12 rounded-xl bg-sky-50 border border-sky-200 overflow-hidden flex items-center justify-center shrink-0">
@@ -1176,10 +1200,15 @@ export default function CommunityHub({
                 <button
                   key={u.email}
                   type="button"
-                  onClick={() => {
-                    setSelectedPublicUser(u);
-                    setSelectedPublicClub(null);
-                  }}
+                  onClick={() =>
+                    navigateDiscoverWithDelay(
+                      `Đang mở hồ sơ ${u.fullName || u.name || "thành viên"}…`,
+                      () => {
+                        setSelectedPublicUser(u);
+                        setSelectedPublicClub(null);
+                      }
+                    )
+                  }
                   className="p-3.5 rounded-xl border border-slate-200 hover:border-[#0369a1] bg-white hover:bg-sky-50/40 text-left flex items-center gap-3 cursor-pointer transition-all"
                 >
                   <div className="w-11 h-11 rounded-full bg-[#0369a1] text-white text-[14px] font-black flex items-center justify-center shrink-0">
@@ -1208,6 +1237,8 @@ export default function CommunityHub({
               ))}
             </div>
           )
+          )}
+            </>
           )}
         </div>
       ) : mode === "clan" ? (
