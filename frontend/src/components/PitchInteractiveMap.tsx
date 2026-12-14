@@ -132,8 +132,15 @@ export default function PitchInteractiveMap({
       const markersLayer = L.layerGroup().addTo(map);
       markersLayerRef.current = markersLayer;
 
-      // Thêm markers cho từng sân
-      renderPitchMarkers(L, map, markersLayer);
+      // Thêm markers cho từng sân (lần đầu fitBounds để bao quát toàn bộ sân)
+      renderPitchMarkers(L, map, markersLayer, true);
+
+      // Tự động gom/bung cụm sân khi người dùng phóng to / thu nhỏ bản đồ
+      map.on("zoomend", () => {
+        if (markersLayerRef.current) {
+          renderPitchMarkers(L, map, markersLayerRef.current, false);
+        }
+      });
     });
 
     return () => {
@@ -146,16 +153,123 @@ export default function PitchInteractiveMap({
   }, [pitches, singlePitchMode]);
 
   // Cập nhật Markers khi danh sách sân hoặc sân được chọn thay đổi
-  const renderPitchMarkers = (L: any, map: any, markersLayer: any) => {
+  const renderPitchMarkers = (
+    L: any,
+    map: any,
+    markersLayer: any,
+    fitToBounds: boolean = false
+  ) => {
     markersLayer.clearLayers();
 
     const bounds: [number, number][] = [];
+    const zoom = typeof map?.getZoom === "function" ? map.getZoom() : 13;
 
-    pitches.forEach((pitch, idx) => {
-      const lat = pitch.latitude || 16.0544 + (idx * 0.004 - 0.008);
-      const lng = pitch.longitude || 108.2022 + ((idx % 3) * 0.005 - 0.005);
+    // Chuẩn hóa tọa độ và tách nhẹ các sân bị trùng khít tọa độ ở mức zoom gần
+    const seenCoords = new Map<string, number>();
+    const normalizedPitches = pitches.map((pitch, idx) => {
+      let lat = pitch.latitude || 16.0544 + (idx * 0.004 - 0.008);
+      let lng = pitch.longitude || 108.2022 + ((idx % 3) * 0.005 - 0.005);
+      const key = `${lat.toFixed(4)}_${lng.toFixed(4)}`;
+      const dupCount = seenCoords.get(key) || 0;
+      seenCoords.set(key, dupCount + 1);
+      if (dupCount > 0 && zoom >= 15) {
+        const angle = (dupCount * Math.PI) / 3;
+        lat += Math.cos(angle) * 0.00028;
+        lng += Math.sin(angle) * 0.00028;
+      }
       bounds.push([lat, lng]);
+      return { pitch, lat, lng };
+    });
 
+    // Tự động gom cụm các sân gần nhau khi zoom xa (< 15)
+    const shouldCluster = !singlePitchMode && normalizedPitches.length > 1 && zoom < 15;
+    const clusterThresholdPx = pinOnly ? 38 : 62;
+
+    type ClusterGroup = {
+      items: typeof normalizedPitches;
+      avgLat: number;
+      avgLng: number;
+    };
+
+    const clusters: ClusterGroup[] = [];
+    if (shouldCluster && typeof map?.latLngToLayerPoint === "function") {
+      normalizedPitches.forEach((item) => {
+        const pt = map.latLngToLayerPoint([item.lat, item.lng]);
+        let matched: ClusterGroup | null = null;
+        for (const c of clusters) {
+          const cPt = map.latLngToLayerPoint([c.avgLat, c.avgLng]);
+          const dist = Math.hypot(pt.x - cPt.x, pt.y - cPt.y);
+          if (dist < clusterThresholdPx) {
+            matched = c;
+            break;
+          }
+        }
+        if (matched) {
+          matched.items.push(item);
+          const n = matched.items.length;
+          matched.avgLat = matched.items.reduce((s, i) => s + i.lat, 0) / n;
+          matched.avgLng = matched.items.reduce((s, i) => s + i.lng, 0) / n;
+        } else {
+          clusters.push({ items: [item], avgLat: item.lat, avgLng: item.lng });
+        }
+      });
+    } else {
+      normalizedPitches.forEach((item) => {
+        clusters.push({ items: [item], avgLat: item.lat, avgLng: item.lng });
+      });
+    }
+
+    clusters.forEach((cluster) => {
+      // Nếu là cụm >= 2 sân -> hiển thị Cluster Badge gọn gàng
+      if (cluster.items.length > 1) {
+        const minPrice = cluster.items.reduce((min, i) => {
+          const p = i.pitch.priceOriginal || 300000;
+          return p < min ? p : min;
+        }, Infinity);
+        const minPriceText = Number.isFinite(minPrice)
+          ? `${Math.round(minPrice / 1000)}k+`
+          : "";
+        const hasSelectedInside =
+          selectedPitchId &&
+          cluster.items.some((i) => String(i.pitch.id) === String(selectedPitchId));
+
+        const clusterHtml = `
+          <div class="group cursor-pointer relative -translate-x-1/2 -translate-y-1/2 transition-transform hover:scale-110 ${
+            hasSelectedInside ? "z-50 scale-105" : "z-30"
+          }">
+            <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-full shadow-lg border-2 font-bold text-[13px] whitespace-nowrap ${
+              hasSelectedInside
+                ? "bg-amber-600 text-white border-white ring-4 ring-amber-500/30"
+                : "bg-[#0369a1] text-white border-white hover:bg-[#025685]"
+            }">
+              <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-white text-[#0369a1] text-[12px] font-black">${cluster.items.length}</span>
+              <span>sân${minPriceText ? ` • từ ${minPriceText}` : ""}</span>
+            </div>
+          </div>
+        `;
+        const clusterIcon = L.divIcon({
+          className: "custom-pitch-cluster",
+          html: clusterHtml,
+          iconSize: [110, 34],
+          iconAnchor: [55, 17],
+        });
+        const clusterMarker = L.marker([cluster.avgLat, cluster.avgLng], {
+          icon: clusterIcon,
+        }).addTo(markersLayer);
+        clusterMarker.on("click", () => {
+          const clusterBounds = cluster.items.map((i) => [i.lat, i.lng] as [number, number]);
+          try {
+            map.fitBounds(clusterBounds, { padding: [60, 60], maxZoom: 16 });
+          } catch {
+            map.flyTo([cluster.avgLat, cluster.avgLng], Math.min(16, zoom + 2), {
+              duration: 0.5,
+            });
+          }
+        });
+        return;
+      }
+
+      const { pitch, lat, lng } = cluster.items[0];
       const isSelected = selectedPitchId && String(pitch.id) === String(selectedPitchId);
       const priceText = pitch.priceOriginal
         ? `${Math.round(pitch.priceOriginal / 1000)}k`
@@ -210,8 +324,8 @@ export default function PitchInteractiveMap({
       }
     });
 
-    // Tự động căn chỉnh bao quát tất cả sân nếu không ở chế độ 1 sân
-    if (!singlePitchMode && bounds.length > 1 && map) {
+    // Tự động căn chỉnh bao quát tất cả sân nếu không ở chế độ 1 sân (chỉ chạy lần đầu)
+    if (fitToBounds && !singlePitchMode && bounds.length > 1 && map) {
       try {
         map.fitBounds(bounds, { padding: [50, 50], maxZoom: 15 });
       } catch {

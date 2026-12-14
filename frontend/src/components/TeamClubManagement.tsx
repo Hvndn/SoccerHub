@@ -357,6 +357,31 @@ export default function TeamClubManagement({
   // New Club Form State
   const [newClubName, setNewClubName] = useState("");
   const [newClubHomePitch, setNewClubHomePitch] = useState("");
+  const [homePitchOptions, setHomePitchOptions] = useState<string[]>([
+    "Quận Hải Châu, Đà Nẵng",
+    "Quận Thanh Khê, Đà Nẵng",
+    "Quận Sơn Trà, Đà Nẵng",
+    "Quận Ngũ Hành Sơn, Đà Nẵng",
+    "Quận Liên Chiểu, Đà Nẵng",
+    "Quận Cẩm Lệ, Đà Nẵng",
+    "Huyện Hòa Vang, Đà Nẵng",
+  ]);
+  useEffect(() => {
+    if (!showCreateClubForm) return;
+    let alive = true;
+    getAllPitchesApi()
+      .then((list) => {
+        if (!alive || !Array.isArray(list)) return;
+        const pitchNames = list
+          .map((p: any) => (p?.name ? String(p.name).trim() : ""))
+          .filter(Boolean);
+        setHomePitchOptions((prev) => Array.from(new Set([...pitchNames, ...prev])));
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [showCreateClubForm]);
   const [newClubSlogan, setNewClubSlogan] = useState("");
   const [newClubLevel, setNewClubLevel] = useState<
     "Văn Phòng Phong Trào" | "Bán Chuyên Chiến" | "Dưỡng Sinh Cuối Tuần"
@@ -1409,11 +1434,17 @@ export default function TeamClubManagement({
                 </label>
                 <input
                   type="text"
+                  list="club-home-pitch-options"
                   value={newClubHomePitch}
                   onChange={(e) => setNewClubHomePitch(e.target.value)}
-                  placeholder="Ví dụ: Quận Hải Châu, Đà Nẵng"
+                  placeholder="Chọn sân có sẵn hoặc tự nhập..."
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-[14px]"
                 />
+                <datalist id="club-home-pitch-options">
+                  {homePitchOptions.map((opt) => (
+                    <option key={opt} value={opt} />
+                  ))}
+                </datalist>
               </div>
               <div>
                 <label className="block text-[13px] font-semibold text-slate-700 mb-1">
@@ -1752,11 +1783,17 @@ export default function TeamClubManagement({
                 </label>
                 <input
                   type="text"
-                  placeholder="Ví dụ: Sân Chuyên Việt, Sân Tuyên Sơn…"
+                  list="club-home-pitch-options"
+                  placeholder="Chọn sân có sẵn hoặc tự nhập…"
                   value={newClubHomePitch}
                   onChange={(e) => setNewClubHomePitch(e.target.value)}
                   className="w-full px-3 py-1.5 rounded-md border border-slate-300 bg-white text-[14px] focus:outline-none focus:border-[#0369a1]"
                 />
+                <datalist id="club-home-pitch-options">
+                  {homePitchOptions.map((opt) => (
+                    <option key={opt} value={opt} />
+                  ))}
+                </datalist>
                 {clubHomePitchError ? (
                   <p className="text-[13px] text-rose-600 font-medium mt-1 flex items-center gap-1">
                     <AlertCircle className="w-3.5 h-3.5 shrink-0" />
