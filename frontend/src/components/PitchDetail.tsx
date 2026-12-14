@@ -131,7 +131,7 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
   const [selectedCategory, setSelectedCategory] = useState<string>("ALL");
   const [selectedTimeFilter, setSelectedTimeFilter] = useState<string>("ALL");
   const [depositOption, setDepositOption] = useState<"30%" | "50%" | "100%">("50%");
-  const [paymentMethod, setPaymentMethod] = useState<"VIETQR" | "WALLET" | "CASH_AT_PITCH">("VIETQR");
+  const [paymentMethod, setPaymentMethod] = useState<"VIETQR" | "CASH_AT_PITCH">("VIETQR");
   const [txRefInput, setTxRefInput] = useState("");
   const [proofImageInput, setProofImageInput] = useState("");
   const [proofNoteInput, setProofNoteInput] = useState("");
@@ -1534,7 +1534,7 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
                 <div className="flex justify-between">
                   <span className="text-slate-600">Phương thức:</span>
                   <strong className="text-slate-900">
-                    {paymentMethod === "VIETQR" ? "Chuyển khoản VietQR" : paymentMethod === "WALLET" ? "Ví MoMo / ZaloPay" : "Cọc tại quầy"}
+                    {paymentMethod === "CASH_AT_PITCH" ? "Tiền mặt" : "Chuyển khoản"}
                   </strong>
                 </div>
                 <div className="flex justify-between pt-2 border-t border-slate-200">
@@ -2036,11 +2036,10 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
                 <label className="text-[14px] font-bold text-slate-700 block">
                   Phương thức thanh toán cọc:
                 </label>
-                <div className="grid grid-cols-3 gap-2 text-[13px]">
+                <div className="grid grid-cols-2 gap-2 text-[13px]">
                   {[
-                    { id: "VIETQR", label: "VietQR 24/7" },
-                    { id: "WALLET", label: "Ví MoMo / ZaloPay" },
-                    { id: "CASH_AT_PITCH", label: "Cọc tại quầy" },
+                    { id: "VIETQR", label: "Chuyển khoản" },
+                    { id: "CASH_AT_PITCH", label: "Tiền mặt" },
                   ].map((pm) => (
                     <button
                       key={pm.id}

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState, useEffect } from "react";
+import React, { useMemo, useState, useEffect, useRef } from "react";
 import { toastOk, toastInfo, toastErr } from "@/lib/toast";
 import AvatarUploader from "@/components/AvatarUploader";
 import { resolveAvatarUrl } from "@/lib/avatar";
@@ -59,8 +59,11 @@ export default function PlayerProfileConsole({
   const [tournaments, setTournaments] = useState<any[]>([]);
   const [myBookings, setMyBookings] = useState<any[]>([]);
   const [matchPosts, setMatchPosts] = useState<any[]>([]);
+  const [statsLoaded, setStatsLoaded] = useState(false);
+  const syncedEloRef = useRef<number | null>(null);
   useEffect(() => {
     let alive = true;
+    setStatsLoaded(false);
     Promise.all([
       fetchTournaments().catch(() => []),
       activeUser ? apiRequest<any[]>("/api/v1/pitches/bookings/my-bookings").catch(() => []) : Promise.resolve([]),
@@ -70,6 +73,7 @@ export default function PlayerProfileConsole({
       setTournaments(Array.isArray(tList) ? tList : []);
       setMyBookings(Array.isArray(bList) ? bList : []);
       setMatchPosts(Array.isArray(mList) ? mList : []);
+      setStatsLoaded(true);
     });
     return () => {
       alive = false;
@@ -425,13 +429,18 @@ export default function PlayerProfileConsole({
   const recordStr = `${perf.wins}-${perf.draws}-${perf.losses}`;
 
   const userElo = useMemo(() => {
-    if (typeof activeUser?.eloRating === "number" && activeUser.eloRating > 0) {
-      return activeUser.eloRating;
-    }
     const base = 1200;
     const gain = perf.wins * 25 + perf.draws * 5 - perf.losses * 18;
     return Math.max(800, base + gain);
-  }, [activeUser?.eloRating, perf.wins, perf.draws, perf.losses]);
+  }, [perf.wins, perf.draws, perf.losses]);
+
+  useEffect(() => {
+    if (!statsLoaded || !activeUser?.id || !contextUser?.id) return;
+    if (activeUser.id !== contextUser.id) return;
+    if (activeUser.eloRating === userElo || syncedEloRef.current === userElo) return;
+    syncedEloRef.current = userElo;
+    updateProfile({ eloRating: userElo }).catch(() => {});
+  }, [statsLoaded, activeUser?.id, activeUser?.eloRating, contextUser?.id, userElo, updateProfile]);
 
   const rankInfo = useMemo(() => getEloRankInfo(userElo), [userElo]);
 

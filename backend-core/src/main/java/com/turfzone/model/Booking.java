@@ -75,7 +75,7 @@ public class Booking {
     @Builder.Default
     private Boolean isRecurring = false;
 
-    /** Phương thức thanh toán: VIETQR, WALLET, CASH_AT_PITCH */
+    /** Phương thức thanh toán: VIETQR (Chuyển khoản), CASH_AT_PITCH (Tiền mặt) */
     @Builder.Default
     @Column(length = 30)
     private String paymentMethod = "VIETQR";

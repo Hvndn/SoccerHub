@@ -2245,11 +2245,9 @@ const handleConfirmCheckin = async (slot: any) => {
                   <div>
                     <span className="text-slate-500">Phương thức: </span>
                     <strong>
-                      {selectedSlotForAction.paymentMethod === "WALLET"
-                        ? "Ví MoMo / ZaloPay"
-                        : selectedSlotForAction.paymentMethod === "CASH_AT_PITCH"
-                        ? "Cọc tại quầy"
-                        : "Chuyển khoản VietQR"}
+                      {selectedSlotForAction.paymentMethod === "CASH_AT_PITCH"
+                        ? "Tiền mặt"
+                        : "Chuyển khoản"}
                     </strong>
                   </div>
                   {selectedSlotForAction.transactionRef && (

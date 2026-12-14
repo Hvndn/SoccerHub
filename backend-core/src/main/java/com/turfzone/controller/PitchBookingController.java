@@ -1085,7 +1085,7 @@ public class PitchBookingController {
         String paymentMethod = req.get("paymentMethod") != null
                 ? String.valueOf(req.get("paymentMethod")).trim().toUpperCase()
                 : "VIETQR";
-        if (!Set.of("VIETQR", "WALLET", "CASH_AT_PITCH").contains(paymentMethod)) {
+        if (!Set.of("VIETQR", "CASH_AT_PITCH").contains(paymentMethod)) {
             paymentMethod = "VIETQR";
         }
 
@@ -1442,9 +1442,10 @@ Booking saved = bookingRepository.save(booking);
             }
             if (req.get("paymentMethod") != null) {
                 String pm = String.valueOf(req.get("paymentMethod")).trim().toUpperCase();
-                if (Set.of("VIETQR", "WALLET", "CASH_AT_PITCH").contains(pm)) {
-                    b.setPaymentMethod(pm);
+                if (!Set.of("VIETQR", "CASH_AT_PITCH").contains(pm)) {
+                    pm = "VIETQR";
                 }
+                b.setPaymentMethod(pm);
             }
             String txRef = req.get("transactionRef") != null ? String.valueOf(req.get("transactionRef")).trim() : "";
             String proofUrl = req.get("paymentProofUrl") != null ? String.valueOf(req.get("paymentProofUrl")).trim() : "";

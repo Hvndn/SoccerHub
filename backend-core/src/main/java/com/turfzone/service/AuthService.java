@@ -224,6 +224,10 @@ public class AuthService {
         if (req.getWeight() != null) user.setWeight(req.getWeight().trim());
         if (req.getPreferredTime() != null) user.setPreferredTime(req.getPreferredTime().trim());
         if (req.getCurrentClub() != null) user.setCurrentClub(req.getCurrentClub().trim());
+        if (req.getEloRating() != null) {
+            int clampedElo = Math.max(800, Math.min(2500, req.getEloRating()));
+            user.setEloRating(clampedElo);
+        }
 
         userRepository.save(user);
 
