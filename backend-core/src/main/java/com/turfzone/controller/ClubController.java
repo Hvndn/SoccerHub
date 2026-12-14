@@ -129,6 +129,17 @@ public class ClubController {
         m.put("area", club.getArea());
         m.put("phone", club.getPhone());
         m.put("logoUrl", club.getLogoUrl());
+        m.put("coverUrl", club.getCoverUrl());
+        List<String> gallery = new ArrayList<>();
+        if (club.getGalleryJson() != null && !club.getGalleryJson().isBlank()) {
+            try {
+                com.fasterxml.jackson.databind.ObjectMapper om = new com.fasterxml.jackson.databind.ObjectMapper();
+                @SuppressWarnings("unchecked")
+                List<String> parsed = om.readValue(club.getGalleryJson(), List.class);
+                if (parsed != null) gallery.addAll(parsed);
+            } catch (Exception ignored) {}
+        }
+        m.put("galleryUrls", gallery);
         m.put("ownerEmail", club.getOwnerEmail());
         m.put("ownerName", club.getOwnerName());
         m.put("maxMembers", club.getMaxMembers());
@@ -332,6 +343,20 @@ public class ClubController {
         if (body.get("area") != null) club.setArea(body.get("area").toString().trim());
         if (body.get("phone") != null) club.setPhone(body.get("phone").toString().trim());
         if (body.get("logoUrl") != null) club.setLogoUrl(body.get("logoUrl").toString().trim());
+        if (body.get("coverUrl") != null) club.setCoverUrl(body.get("coverUrl").toString().trim());
+        if (body.get("galleryUrls") instanceof List<?> rawGallery) {
+            try {
+                List<String> clean = rawGallery.stream()
+                        .filter(Objects::nonNull)
+                        .map(Object::toString)
+                        .map(String::trim)
+                        .filter(s -> !s.isEmpty())
+                        .distinct()
+                        .limit(24)
+                        .toList();
+                club.setGalleryJson(new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(clean));
+            } catch (Exception ignored) {}
+        }
         if (body.get("maxMembers") != null) {
             club.setMaxMembers(parseMaxMembers(body.get("maxMembers")));
         }

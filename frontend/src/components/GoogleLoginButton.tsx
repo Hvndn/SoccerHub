@@ -137,20 +137,20 @@ export default function GoogleLoginButton({
               if (token) {
                 setAuthToken(token, data.user?.role);
               }
-              // CHỈ đánh dấu cần hoàn tất hồ sơ khi cầu thủ CHƯA có dữ liệu hồ sơ.
-              // Trước đây đánh dấu cho MỌI lần đăng nhập Google nên người chơi cũ
-              // cũng bị đẩy vào trang "Khởi tạo hồ sơ cầu thủ" mỗi lần đăng nhập.
-              const hasProfile = !!(
-                data.user?.position ||
-                data.user?.dominantFoot ||
-                data.user?.jerseyNumber
-              );
-              if (data.user?.role === "PLAYER" && data.user?.email && !hasProfile) {
+              // Mọi tài khoản mới (bất kể vai trò PLAYER / OWNER / ORGANIZER) chưa hoàn thiện
+              // thông tin cơ bản sẽ được chuyển sang trang khởi tạo hồ sơ trước.
+              const needsSetup =
+                data.user?.role !== "ADMIN" &&
+                (data.user?.profileCompleted === false ||
+                  !data.user?.area ||
+                  (data.user?.role === "PLAYER" && !data.user?.position));
+              if (needsSetup && data.user?.email) {
                 markPlayerSetupPending(data.user.email);
               }
               onSuccess?.(data.user);
-              if (mode === "login") {
-                // reload để AuthContext pick up token
+              if (needsSetup) {
+                window.location.href = "/player-setup";
+              } else if (mode === "login") {
                 window.location.reload();
               }
             } catch (e: any) {

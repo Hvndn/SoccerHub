@@ -142,20 +142,15 @@ export default function PlayerSetup() {
  router.replace("/");
  return;
  }
- if (user.role !== "PLAYER") {
+ if (user.role === "ADMIN") {
  router.replace("/");
  return;
  }
- // Không còn cờ "chưa khởi tạo" và hồ sơ đã có dữ liệu -> không cần vào lại trang này
- const pending = isPlayerSetupPending(user.email || "");
- const hasProfile = !!(user.position || user.dominantFoot || user.jerseyNumber);
-  // Chi redirect khi ho so DA hoan tat khoi tao (profileCompleted khac false).
-  // Dung co DB (khong phu thuoc localStorage) de nguoi dung moi dang ky tren
-  // thiet bi khac / sau khi xoa cache van duoc yeu cau khoi tao ho so.
-  if (user.profileCompleted !== false) {
-  router.replace("/");
-  return;
-  }
+ // Chi redirect khi ho so DA hoan tat khoi tao (profileCompleted khac false) va khong con co pending.
+ if (user.profileCompleted !== false && !isPlayerSetupPending(user.email || "")) {
+ router.replace("/");
+ return;
+ }
  setForm({
  position: user.position || "",
  dominantFoot: user.dominantFoot || "Phải",
@@ -174,29 +169,43 @@ export default function PlayerSetup() {
  const set = (k: keyof FormState) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
  setForm((f) => ({ ...f, [k]: e.target.value }));
 
+ const isPlayerRole = user?.role === "PLAYER";
+
  const progress = useMemo(() => {
- const checks = [
+ const checks = isPlayerRole
+ ? [
  !!form.position,
  !!form.dominantFoot,
  !!form.jerseyNumber && Number(form.jerseyNumber) > 0,
  !!form.height && Number(form.height) > 0,
  !!form.weight && Number(form.weight) > 0,
  !!form.area.trim(),
+ ]
+ : [
+ !!form.area.trim(),
+ !!form.favoriteSport,
+ !!form.preferredTime,
  ];
  return Math.round((checks.filter(Boolean).length / checks.length) * 100);
- }, [form]);
+ }, [form, isPlayerRole]);
 
  const handleSubmit = async (e: React.FormEvent) => {
  e.preventDefault();
  if (!user) return;
- if (!form.position) {
+ if (isPlayerRole && !form.position) {
  setError("Vui lòng chọn vị trí thi đấu của bạn.");
+ return;
+ }
+ if (!form.area.trim()) {
+ setError("Vui lòng nhập khu vực hoạt động của bạn (VD: Quận Hải Châu, Đà Nẵng).");
  return;
  }
  setSaving(true);
  setError(null);
  try {
- const updated = await updateProfile({
+ const updated = await updateProfile(
+ isPlayerRole
+ ? {
  position: form.position,
  dominantFoot: form.dominantFoot,
  jerseyNumber: form.jerseyNumber,
@@ -207,8 +216,15 @@ export default function PlayerSetup() {
  area: form.area.trim(),
  level: form.level,
  favoriteSport: form.favoriteSport,
-  profileCompleted: true,
- });
+ profileCompleted: true,
+ }
+ : {
+ preferredTime: form.preferredTime,
+ area: form.area.trim(),
+ favoriteSport: form.favoriteSport,
+ profileCompleted: true,
+ }
+ );
  setUser(updated);
  clearPlayerSetupPending(user.email || "");
  router.replace("/");
@@ -238,11 +254,17 @@ export default function PlayerSetup() {
  </div>
  <div className="min-w-0">
  <h1 className="text-xl sm:text-2xl font-black text-slate-900">
- Khởi tạo hồ sơ cầu thủ
+ {isPlayerRole
+ ? "Khởi tạo hồ sơ cầu thủ"
+ : user?.role === "OWNER"
+ ? "Hoàn thiện thông tin Chủ sân"
+ : "Hoàn thiện thông tin Ban tổ chức"}
  </h1>
  <p className="text-[14px] text-slate-500 mt-0.5">
- Chào mừng <strong className="text-slate-800">{user?.fullName}</strong> — hoàn tất hồ sơ để
- hệ thống ghép kèo và đánh giá phong độ phù hợp với bạn.
+ Chào mừng <strong className="text-slate-800">{user?.fullName}</strong> —{" "}
+ {isPlayerRole
+ ? "hoàn tất hồ sơ để hệ thống ghép kèo và đánh giá phong độ phù hợp với bạn."
+ : "hoàn tất thông tin khu vực và sở thích cơ bản trước khi bắt đầu."}
  </p>
  </div>
  </div>
@@ -269,10 +291,14 @@ export default function PlayerSetup() {
  >
  <div className="flex items-center gap-2 pb-1 border-b border-slate-100">
  <Sparkles className="w-4 h-4 text-amber-600" />
- <h2 className="font-black text-sm text-slate-900">Thông tin thi đấu</h2>
+ <h2 className="font-black text-sm text-slate-900">
+ {isPlayerRole ? "Thông tin thi đấu" : "Thông tin cơ bản"}
+ </h2>
  </div>
 
  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+ {isPlayerRole && (
+ <>
  <Field label="Vị trí thi đấu" icon={<ChevronRight className="w-3.5 h-3.5" />} required>
  <CustomSelect value={form.position} onChange={set("position")} className={inputCls} required>
  <option value="">— Chọn vị trí —</option>
@@ -305,6 +331,8 @@ export default function PlayerSetup() {
  className={inputCls}
  />
  </Field>
+ </>
+ )}
 
  <Field label="Môn thể thức yêu thích" icon={<ShieldCheck className="w-3.5 h-3.5" />}>
  <CustomSelect value={form.favoriteSport} onChange={set("favoriteSport")} className={inputCls}>
@@ -316,6 +344,8 @@ export default function PlayerSetup() {
  </CustomSelect>
  </Field>
 
+ {isPlayerRole && (
+ <>
  <Field label="Chiều cao (cm)" icon={<Ruler className="w-3.5 h-3.5" />} required>
  <input
  type="number"
@@ -339,8 +369,10 @@ export default function PlayerSetup() {
  className={inputCls}
  />
  </Field>
+ </>
+ )}
 
- <Field label="Khu vực chơi bóng" icon={<MapPin className="w-3.5 h-3.5" />} required>
+ <Field label={isPlayerRole ? "Khu vực chơi bóng" : "Khu vực hoạt động"} icon={<MapPin className="w-3.5 h-3.5" />} required>
  <input
  value={form.area}
  onChange={set("area")}
@@ -350,7 +382,7 @@ export default function PlayerSetup() {
  />
  </Field>
 
- <Field label="Khung giờ thường chơi" icon={<Clock className="w-3.5 h-3.5" />}>
+ <Field label={isPlayerRole ? "Khung giờ thường chơi" : "Khung giờ hoạt động chính"} icon={<Clock className="w-3.5 h-3.5" />}>
  <CustomSelect value={form.preferredTime} onChange={set("preferredTime")} className={inputCls}>
  {TIMES.map((t) => (
  <option key={t} value={t}>
@@ -360,6 +392,8 @@ export default function PlayerSetup() {
  </CustomSelect>
  </Field>
 
+ {isPlayerRole && (
+ <>
  <Field label="Trình độ hiện tại" icon={<Sparkles className="w-3.5 h-3.5" />}>
  <CustomSelect value={form.level} onChange={set("level")} className={inputCls}>
  {LEVELS.map((l) => (
@@ -378,6 +412,8 @@ export default function PlayerSetup() {
  className={inputCls}
  />
  </Field>
+ </>
+ )}
  </div>
 
  {error && (

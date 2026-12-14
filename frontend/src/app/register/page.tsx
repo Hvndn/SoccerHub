@@ -174,11 +174,11 @@ export default function RegisterPage() {
         level: role === "PLAYER" ? level : undefined,
       });
 
-      if (role === "PLAYER" && user?.email) {
+      if (user?.email) {
         markPlayerSetupPending(user.email);
       }
 
-      router.push(role === "PLAYER" ? "/player-setup" : "/");
+      router.push("/player-setup");
     } catch (err: any) {
       setErrorMsg(err?.message || "Đăng ký không thành công. Vui lòng kiểm tra lại thông tin và thử lại.");
       setIsSubmitting(false);
@@ -439,7 +439,8 @@ export default function RegisterPage() {
                     mode="register"
 role={role}
                     onSuccess={(u) => {
-                      router.push(u?.role === "PLAYER" ? "/player-setup" : "/");
+                      const targetRole = u?.role || role;
+                      router.push(targetRole !== "ADMIN" ? "/player-setup" : "/");
                     }}
                   />
                 </div>

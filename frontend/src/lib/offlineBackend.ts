@@ -1843,10 +1843,13 @@ export async function handleOfflineApi(urlStr: string, options: RequestInit = {}
   // 6. Clubs, Chat, Canteen, Notifications, Admin
   if (path === '/api/v1/clubs/mine' || path === '/api/v1/clubs') {
     if (method === 'POST') {
-      const club = { id: Date.now(), memberCount: 1, members: [], ...body };
+      const club = { id: Date.now(), memberCount: 1, members: [], galleryUrls: [], ...body };
       store.clubs.unshift(club);
       saveStore(store);
       return jsonResponse({ message: 'Tạo CLB thành công', club }, 201);
+    }
+    if (path === '/api/v1/clubs/mine') {
+      return jsonResponse(store.clubs.filter((c) => Number(c.id) !== 1));
     }
     return jsonResponse(store.clubs);
   }
@@ -1855,6 +1858,10 @@ export async function handleOfflineApi(urlStr: string, options: RequestInit = {}
   if (singleClubMatch) {
     const cid = Number(singleClubMatch[1]);
     const club = store.clubs.find((c) => Number(c.id) === cid) || store.clubs[0];
+    if (method === 'PUT' && club) {
+      Object.assign(club, body);
+      saveStore(store);
+    }
     return jsonResponse({ message: 'Thành công', club, ...club });
   }
 

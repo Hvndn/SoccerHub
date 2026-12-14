@@ -137,10 +137,11 @@ public class GoogleAuthService {
                 .password(new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder().encode(randomPass))
                 .phone(null)
                 .role(targetRole)
-                .position(targetRole == UserRole.PLAYER ? "Cầu Thủ Pro" : null)
+                .position(null)
                 .area(null)
                 .favoriteSport("football")
                 .level(targetRole == UserRole.PLAYER ? "Nghiệp dư" : null)
+                .profileCompleted(false)
                 .avatar(picture != null ? picture : name.substring(0, Math.min(2, name.length())).toUpperCase())
                 .enabled(true)
                 .build();

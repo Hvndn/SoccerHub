@@ -21,6 +21,8 @@ export interface Club {
   area?: string | null;
   phone?: string | null;
   logoUrl?: string | null;
+  coverUrl?: string | null;
+  galleryUrls?: string[];
   ownerEmail?: string;
   ownerName?: string | null;
   maxMembers?: number;
@@ -66,6 +68,8 @@ export async function updateClub(
     area: string;
     phone: string;
     logoUrl: string;
+    coverUrl: string;
+    galleryUrls: string[];
     maxMembers: number;
   }>
 ): Promise<{ message: string; club: Club }> {

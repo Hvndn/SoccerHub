@@ -44,9 +44,17 @@ public class Club {
     @Column(length = 20)
     private String phone;
 
-    /** Logo CLB (URL ảnh). */
-    @Column(length = 500)
+    /** Logo / Ảnh đại diện CLB (URL hoặc data URL nén). */
+    @Column(columnDefinition = "LONGTEXT")
     private String logoUrl;
+
+    /** Ảnh bìa CLB (URL hoặc data URL nén). */
+    @Column(columnDefinition = "LONGTEXT")
+    private String coverUrl;
+
+    /** Kho ảnh CLB lưu dưới dạng JSON array các URL/ảnh. */
+    @Column(columnDefinition = "LONGTEXT")
+    private String galleryJson;
 
     /** Email người tạo = đại diện đầu tiên của CLB. */
     @Column(nullable = false, length = 120)

@@ -133,7 +133,7 @@ public class RichSampleDataSeeder {
      * Tạo ~70 tài khoản đa dạng: 52 PLAYER, 10 OWNER, 7 ORGANIZER, 1 ADMIN phụ.
      */
     private List<User> seedExtraUsers(String encodedPass) {
-        String[] playerNames = {
+        String[] playerLastFirst = {
                 "Nguyễn Văn Hùng", "Trần Quốc Bảo", "Lê Minh Khoa", "Phạm Hoàng Nam",
                 "Huỳnh Tấn Phát", "Võ Đức Anh", "Đặng Ngọc Sơn", "Bùi Quang Huy",
                 "Đỗ Thanh Tùng", "Ngô Gia Khánh", "Dương Trọng Nhân", "Phan Nhật Minh",
@@ -148,6 +148,22 @@ public class RichSampleDataSeeder {
                 "Ngô Tùng Quốc", "Dương Văn Khoa", "Phan Tuấn Tài", "Trương Tiến Anh",
                 "Lý Minh Quân", "Vũ Tiến Long", "Mai Sỹ Hoàng", "Hồ Thanh Minh"
         };
+        String[] extraSuffixes = {"A", "B"};
+        List<String> allPlayerNames = new ArrayList<>(Arrays.asList(playerLastFirst));
+        String[] extraFirst = {
+                "Nguyễn Hữu Thắng", "Trần Bảo Toàn", "Lê Văn Xuân", "Phạm Văn Luân",
+                "Huỳnh Công Đến", "Võ Nguyên Hoàng", "Đặng Văn Tới", "Bùi Ngọc Long",
+                "Đỗ Sỹ Huy", "Ngô Đức Huy", "Dương Văn Lợi", "Phan Du Học",
+                "Trương Dũ Đạt", "Lý Trung Hiếu", "Vũ Hồng Quân", "Mai Quốc Tú",
+                "Hồ Văn Cường", "Nguyễn Thái Sơn", "Trần Ngọc Sơn", "Phạm Đình Duy",
+                "Lê Quốc Nhật Nam", "Võ Đình Lâm", "Đặng Quang Tú", "Bùi Văn Hoàng",
+                "Đỗ Văn Trung", "Ngô Văn Lương", "Dương Quang Nho", "Phan Bá Quyền",
+                "Trương Nhựt Huy", "Lý Văn Đạt", "Vũ Minh Hiếu", "Mai Thế Vương",
+                "Hồ Minh Dĩ", "Nguyễn Văn Vĩ", "Trần Hữu Đông Triều", "Phạm Mạnh Hùng",
+                "Lê Phạm Thành Long", "Võ Huy Toàn", "Đặng Anh Tuấn", "Bùi Xuân Lộc"
+        };
+        allPlayerNames.addAll(Arrays.asList(extraFirst));
+        String[] playerNames = allPlayerNames.toArray(new String[0]);
         String[] positions = {"Tiền Đạo (ST)", "Tiền Vệ (CM)", "Hậu Vệ (CB)", "Thủ Môn (GK)"};
         String[] feet = {"Phải", "Trái", "Cả hai"};
         String[] levels = {"Phong trào", "Hạng Đồng", "Hạng Bạc", "Hạng Vàng", "Bán Chuyên"};
