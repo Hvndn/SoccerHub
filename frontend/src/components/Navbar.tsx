@@ -931,18 +931,12 @@ const mobileNav = rawMobileNav.filter((item) => {
  {user.email || user.phone || ""}
  </p>
  
- {user.role === "PLAYER" && (
+ {user.role === "PLAYER" && user.area && (
  <div className="flex items-center gap-1.5 pt-2 text-[13px] flex-wrap">
-   <span className="flex items-center gap-1 text-amber-800 bg-amber-50 px-2 py-0.5 rounded-md font-bold border border-amber-200">
-     <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-     {user.level || "Phong trào"}
+   <span className="inline-flex items-center gap-1 text-sky-800 bg-sky-50 px-2 py-0.5 rounded-md font-bold border border-sky-200">
+     <Award className="w-3.5 h-3.5 text-[#0369a1]" />
+     {user.area}
    </span>
-   {user.area && (
-     <span className="inline-flex items-center gap-1 text-sky-800 bg-sky-50 px-2 py-0.5 rounded-md font-bold border border-sky-200">
-       <Award className="w-3.5 h-3.5 text-[#0369a1]" />
-       {user.area}
-     </span>
-   )}
  </div>
  )}
  </div>
