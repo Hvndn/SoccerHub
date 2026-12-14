@@ -333,13 +333,18 @@ export default function CommunityHub({
       const q = discoverQuery.trim();
       const clubReq = discoverPublicClubs(q).catch(() => [] as PublicClub[]);
       const userReq = user
-        ? apiRequest<any[]>(`/api/v1/chat/users?query=${encodeURIComponent(q || "a")}`).catch(() => [] as any[])
+        ? apiRequest<any[]>(
+            `/api/v1/chat/users?discover=true${q ? `&query=${encodeURIComponent(q)}` : ""}`
+          ).catch(() => [] as any[])
         : Promise.resolve([] as any[]);
       Promise.all([clubReq, userReq])
         .then(([cList, uList]) => {
           if (!alive) return;
           setDiscoverClubs(Array.isArray(cList) ? cList : []);
-          setDiscoverUsers(Array.isArray(uList) ? uList : []);
+          const cleanUsers = (Array.isArray(uList) ? uList : []).filter(
+            (u) => String(u?.role || "").toUpperCase() !== "ADMIN"
+          );
+          setDiscoverUsers(cleanUsers);
         })
         .finally(() => {
           if (alive) setDiscoverLoading(false);
@@ -964,9 +969,15 @@ export default function CommunityHub({
                         {selectedPublicUser.fullName || selectedPublicUser.name}
                       </h3>
                       <span className="px-2 py-0.5 rounded bg-white border border-slate-200 text-[13px] font-bold text-[#0369a1]">
-                        {selectedPublicUser.role === "OWNER" ? "Chủ sân" : selectedPublicUser.role === "ORGANIZER" ? "Ban tổ chức" : "Cầu thủ"}
+                        {selectedPublicUser.role === "OWNER"
+                          ? "Chủ sân"
+                          : selectedPublicUser.role === "ORGANIZER"
+                          ? "Ban tổ chức"
+                          : selectedPublicUser.role === "ADMIN"
+                          ? "Quản trị viên"
+                          : "Cầu thủ"}
                       </span>
-                      {typeof selectedPublicUser.eloRating === "number" && (
+                      {selectedPublicUser.role === "PLAYER" && typeof selectedPublicUser.eloRating === "number" && (
                         <span className={`px-2 py-0.5 rounded border text-[13px] font-bold ${getEloRankInfo(selectedPublicUser.eloRating).badgeClass}`}>
                           {getEloRankInfo(selectedPublicUser.eloRating).name} ({selectedPublicUser.eloRating})
                         </span>
@@ -1084,11 +1095,20 @@ export default function CommunityHub({
                   <div className="min-w-0 flex-1">
                     <p className="text-[14px] font-bold text-slate-900 truncate">{u.fullName || u.name}</p>
                     <p className="text-[13px] text-slate-500 truncate">
-                      {u.position || (u.role === "OWNER" ? "Chủ sân" : u.role === "ORGANIZER" ? "Ban tổ chức" : "Cầu thủ")}
+                      {u.role === "PLAYER"
+                        ? u.position || "Cầu thủ"
+                        : u.role === "OWNER"
+                        ? "Chủ sân"
+                        : u.role === "ORGANIZER"
+                        ? "Ban tổ chức"
+                        : "Quản trị viên"}
                       {u.area ? ` · ${u.area}` : ""}
                     </p>
                     <p className="text-[13px] text-[#0369a1] font-semibold">
-                      {typeof u.eloRating === "number" ? `${getEloRankInfo(u.eloRating).name} (${u.eloRating}) · ` : ""}Xem hồ sơ
+                      {u.role === "PLAYER" && typeof u.eloRating === "number"
+                        ? `${getEloRankInfo(u.eloRating).name} (${u.eloRating}) · `
+                        : ""}
+                      Xem hồ sơ
                     </p>
                   </div>
                 </button>

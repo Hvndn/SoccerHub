@@ -292,15 +292,16 @@ public class ChatController {
     public ResponseEntity<List<Map<String, Object>>> searchUsers(
             @RequestParam(required = false) String query,
             @RequestParam(required = false) String role,
+            @RequestParam(required = false, defaultValue = "false") boolean discover,
             @AuthenticationPrincipal User me
     ) {
         String q = (query == null) ? "" : query.trim().toLowerCase();
         String roleFilter = (role == null) ? "" : role.trim().toUpperCase();
-        // Chỉ chặn khi cả query và roleFilter đều rỗng (tránh dump toàn bộ CSDL user).
-        // Khi có roleFilter (ví dụ B2B: OWNER tìm ORGANIZER, ORGANIZER tìm OWNER) -> cho phép lấy danh sách đối tác.
-        if (q.isEmpty() && roleFilter.isEmpty()) {
+        // Chỉ chặn khi cả query, roleFilter đều rỗng và không phải chế độ khám phá cộng đồng.
+        if (q.isEmpty() && roleFilter.isEmpty() && !discover) {
             return ResponseEntity.ok(new ArrayList<Map<String, Object>>());
         }
+        int limit = discover ? 30 : 20;
         List<User> users = userRepository.findAll();
         List<Map<String, Object>> result = new ArrayList<>();
         for (User u : users) {
@@ -315,6 +316,8 @@ public class ChatController {
             String area = u.getArea() != null ? u.getArea() : "";
             String club = u.getCurrentClub() != null ? u.getCurrentClub() : "";
             String userRole = u.getRole() != null ? u.getRole().name() : "PLAYER";
+            // Không hiển thị tài khoản ADMIN trong tìm kiếm cộng đồng trừ khi lọc rõ role ADMIN.
+            if (roleFilter.isEmpty() && "ADMIN".equalsIgnoreCase(userRole)) continue;
             if (!roleFilter.isEmpty() && !roleFilter.equalsIgnoreCase(userRole)) continue;
             if (q.isEmpty()
                     || name.toLowerCase().contains(q)
@@ -323,7 +326,7 @@ public class ChatController {
                     || club.toLowerCase().contains(q)) {
                 result.add(toPublicProfileMap(u));
             }
-            if (result.size() >= 20) break;
+            if (result.size() >= limit) break;
         }
         return ResponseEntity.ok(result);
     }

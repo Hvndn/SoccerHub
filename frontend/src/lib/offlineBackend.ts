@@ -2021,6 +2021,7 @@ export async function handleOfflineApi(urlStr: string, options: RequestInit = {}
     const roleFilter = (query.get('role') || '').trim().toUpperCase();
     const filtered = store.users
       .filter((u) => {
+        if (!roleFilter && u.role === 'ADMIN') return false;
         if (roleFilter && u.role !== roleFilter) return false;
         if (!q) return true;
         return (
@@ -2030,7 +2031,7 @@ export async function handleOfflineApi(urlStr: string, options: RequestInit = {}
           (u.currentClub || '').toLowerCase().includes(q)
         );
       })
-      .slice(0, 20)
+      .slice(0, 30)
       .map((u) => ({
         name: u.fullName,
         fullName: u.fullName,
