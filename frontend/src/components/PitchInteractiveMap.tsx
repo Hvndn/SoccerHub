@@ -220,38 +220,43 @@ export default function PitchInteractiveMap({
     }
 
     clusters.forEach((cluster) => {
-      // Nếu là cụm >= 2 sân -> hiển thị Cluster Badge gọn gàng
+      // Nếu là cụm >= 2 sân -> hiển thị gọn gàng (pinOnly: chỉ icon vị trí; thường: vòng tròn số lượng nhỏ)
       if (cluster.items.length > 1) {
-        const minPrice = cluster.items.reduce((min, i) => {
-          const p = i.pitch.priceOriginal || 300000;
-          return p < min ? p : min;
-        }, Infinity);
-        const minPriceText = Number.isFinite(minPrice)
-          ? `${Math.round(minPrice / 1000)}k+`
-          : "";
         const hasSelectedInside =
           selectedPitchId &&
           cluster.items.some((i) => String(i.pitch.id) === String(selectedPitchId));
 
-        const clusterHtml = `
+        const clusterHtml = pinOnly
+          ? `
+          <div class="group cursor-pointer relative -translate-x-1/2 -translate-y-full transition-transform hover:scale-115 ${
+            hasSelectedInside ? "scale-115 z-50" : "z-30"
+          }" title="${cluster.items.length} cụm sân tại khu vực này">
+            <svg width="32" height="38" viewBox="0 0 32 38" fill="none" xmlns="http://www.w3.org/2000/svg" class="drop-shadow-md">
+              <path d="M16 1C7.716 1 1 7.716 1 16C1 26.5 16 37 16 37C16 37 31 26.5 31 16C31 7.716 24.284 1 16 1Z" fill="${
+                hasSelectedInside ? "#d97706" : "#0369a1"
+              }" stroke="#ffffff" stroke-width="2.2"/>
+              <circle cx="16" cy="15.5" r="5.5" fill="#ffffff"/>
+            </svg>
+          </div>
+        `
+          : `
           <div class="group cursor-pointer relative -translate-x-1/2 -translate-y-1/2 transition-transform hover:scale-110 ${
             hasSelectedInside ? "z-50 scale-105" : "z-30"
-          }">
-            <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-full shadow-lg border-2 font-bold text-[13px] whitespace-nowrap ${
+          }" title="${cluster.items.length} cụm sân tại khu vực này — bấm để phóng to">
+            <div class="w-9 h-9 rounded-full shadow-lg border-2 flex items-center justify-center font-black text-[13px] ${
               hasSelectedInside
                 ? "bg-amber-600 text-white border-white ring-4 ring-amber-500/30"
                 : "bg-[#0369a1] text-white border-white hover:bg-[#025685]"
             }">
-              <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-white text-[#0369a1] text-[12px] font-black">${cluster.items.length}</span>
-              <span>sân${minPriceText ? ` • từ ${minPriceText}` : ""}</span>
+              ${cluster.items.length}
             </div>
           </div>
         `;
         const clusterIcon = L.divIcon({
           className: "custom-pitch-cluster",
           html: clusterHtml,
-          iconSize: [110, 34],
-          iconAnchor: [55, 17],
+          iconSize: pinOnly ? [32, 38] : [36, 36],
+          iconAnchor: pinOnly ? [16, 38] : [18, 18],
         });
         const clusterMarker = L.marker([cluster.avgLat, cluster.avgLng], {
           icon: clusterIcon,
