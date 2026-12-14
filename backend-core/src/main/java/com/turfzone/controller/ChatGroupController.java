@@ -368,7 +368,7 @@ public class ChatGroupController {
             return ResponseEntity.status(404).body(Map.of("message", "Không tìm thấy tin nhắn trong nhóm."));
         }
         ChatGroup group = groupRepository.findById(id).orElse(null);
-        boolean isCreator = group != null && email.equalsIgnoreCase(group.getCreatedBy());
+        boolean isCreator = group != null && email.equalsIgnoreCase(group.getOwnerEmail());
         boolean isAdmin = me.getRole() != null && "ADMIN".equalsIgnoreCase(me.getRole().name());
         if (!email.equalsIgnoreCase(msg.getSenderEmail()) && !isCreator && !isAdmin) {
             return ResponseEntity.status(403).body(Map.of("message", "Không có quyền xóa tin nhắn này."));
