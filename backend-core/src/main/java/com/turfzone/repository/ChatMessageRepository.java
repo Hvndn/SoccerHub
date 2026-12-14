@@ -46,6 +46,17 @@ public interface ChatMessageRepository extends JpaRepository<ChatMessage, Long> 
            "ORDER BY m.createdAt DESC LIMIT 50")
     List<ChatMessage> findPinnedByChannel(String channel);
 
+    /** Tin ghim trong một nhóm chat. */
+    @Query("SELECT m FROM ChatMessage m WHERE m.groupId = ?1 AND m.pinned = true " +
+           "ORDER BY m.createdAt DESC LIMIT 50")
+    List<ChatMessage> findPinnedByGroupId(Long groupId);
+
+    /** Tin ghim trong cuộc trò chuyện riêng (DM) giữa 2 người. */
+    @Query("SELECT m FROM ChatMessage m WHERE ((m.senderEmail = ?1 AND m.recipientEmail = ?2) OR " +
+           "(m.senderEmail = ?2 AND m.recipientEmail = ?1)) AND m.pinned = true " +
+           "ORDER BY m.createdAt DESC LIMIT 50")
+    List<ChatMessage> findPinnedDirectMessages(String email1, String email2);
+
     /** Tin nhắn trực tiếp giữa 2 người (cả 2 chiều), mới nhất đầu tiên. */
     @Query("SELECT m FROM ChatMessage m WHERE " +
            "(m.senderEmail = ?1 AND m.recipientEmail = ?2) OR " +

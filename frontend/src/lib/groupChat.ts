@@ -37,11 +37,16 @@ export interface GroupMessage {
   replyToId?: number | null;
   content: string;
   createdAt: string;
-  // New fields for file/reaction/read
+  // New fields for file/reaction/read/pin/edit/location
+  pinned?: boolean;
   fileUrl?: string | null;
   fileType?: string | null;
   fileName?: string | null;
   fileSize?: number | null;
+  locationName?: string | null;
+  locationLat?: number | null;
+  locationLng?: number | null;
+  editedAt?: string | null;
   readAt?: string | null;
   reactions?: ReactionSummary[];
 }
@@ -98,18 +103,44 @@ export async function sendGroupMessage(
   fileUrl?: string | null,
   fileType?: string | null,
   fileName?: string | null,
-  fileSize?: number | null
+  fileSize?: number | null,
+  location?: { name?: string | null; lat?: number | null; lng?: number | null } | null
 ): Promise<GroupMessage> {
   return apiRequest<GroupMessage>(`/api/v1/chat-groups/${id}/messages`, {
     method: "POST",
-    body: JSON.stringify({ 
-      content, 
+    body: JSON.stringify({
+      content,
       replyToId: replyToId ?? null,
       fileUrl,
       fileType,
       fileName,
-      fileSize
+      fileSize,
+      locationName: location?.name ?? null,
+      locationLat: location?.lat ?? null,
+      locationLng: location?.lng ?? null,
     }),
+  });
+}
+
+/** Ghim / gỡ ghim tin nhắn trong nhóm. */
+export async function pinGroupMessage(groupId: number, msgId: number, value: boolean): Promise<GroupMessage> {
+  return apiRequest<GroupMessage>(`/api/v1/chat-groups/${groupId}/messages/${msgId}/pin?value=${value}`, {
+    method: "POST",
+  });
+}
+
+/** Chỉnh sửa tin nhắn trong nhóm. */
+export async function editGroupMessage(groupId: number, msgId: number, content: string): Promise<GroupMessage> {
+  return apiRequest<GroupMessage>(`/api/v1/chat-groups/${groupId}/messages/${msgId}`, {
+    method: "PUT",
+    body: JSON.stringify({ content }),
+  });
+}
+
+/** Xóa tin nhắn trong nhóm. */
+export async function deleteGroupMessage(groupId: number, msgId: number): Promise<void> {
+  await apiRequest(`/api/v1/chat-groups/${groupId}/messages/${msgId}`, {
+    method: "DELETE",
   });
 }
 

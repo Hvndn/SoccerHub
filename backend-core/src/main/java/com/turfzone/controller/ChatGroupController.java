@@ -239,9 +239,37 @@ public class ChatGroupController {
         ResponseEntity<?> forbidden = requireMember(id, email);
         if (forbidden != null) return forbidden;
 
+        String fileUrl = req.get("fileUrl") != null ? req.get("fileUrl").toString().trim() : null;
+        if (fileUrl != null && fileUrl.isBlank()) fileUrl = null;
+        String fileType = req.get("fileType") != null ? req.get("fileType").toString().trim() : null;
+        String fileName = req.get("fileName") != null ? req.get("fileName").toString().trim() : null;
+        Long fileSize = null;
+        if (req.get("fileSize") != null) {
+            try { fileSize = Long.valueOf(req.get("fileSize").toString()); } catch (NumberFormatException ignored) { }
+        }
+        String locationName = req.get("locationName") != null ? req.get("locationName").toString().trim() : null;
+        if (locationName != null && locationName.isBlank()) locationName = null;
+        Double locationLat = null;
+        Double locationLng = null;
+        if (req.get("locationLat") != null && req.get("locationLng") != null) {
+            try {
+                locationLat = Double.valueOf(req.get("locationLat").toString());
+                locationLng = Double.valueOf(req.get("locationLng").toString());
+            } catch (NumberFormatException ignored) {
+                locationLat = null;
+                locationLng = null;
+            }
+        }
+
         String content = req.get("content") != null ? req.get("content").toString().trim() : "";
         if (content.isEmpty()) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Tin nhắn không được rỗng."));
+            if (fileUrl != null) {
+                content = "IMAGE".equalsIgnoreCase(fileType) ? "[Hình ảnh]" : "[Tệp đính kèm]";
+            } else if (locationName != null || (locationLat != null && locationLng != null)) {
+                content = locationName != null ? "[Vị trí] " + locationName : "[Vị trí]";
+            } else {
+                return ResponseEntity.badRequest().body(Map.of("message", "Tin nhắn không được rỗng."));
+            }
         }
         if (content.length() > 500) {
             return ResponseEntity.badRequest().body(Map.of("message", "Tin nhắn tối đa 500 ký tự."));
@@ -258,6 +286,13 @@ public class ChatGroupController {
                 .senderRole(me.getRole() != null ? me.getRole().name() : "PLAYER")
                 .groupId(id)
                 .replyToId(replyToId)
+                .fileUrl(fileUrl)
+                .fileType(fileType)
+                .fileName(fileName)
+                .fileSize(fileSize)
+                .locationName(locationName)
+                .locationLat(locationLat)
+                .locationLng(locationLng)
                 .content(content)
                 .build());
 
@@ -265,6 +300,81 @@ public class ChatGroupController {
         memberRepository.markRead(id, email, LocalDateTime.now());
 
         return ResponseEntity.ok(saved);
+    }
+
+    @PostMapping("/{id}/messages/{msgId}/pin")
+    public ResponseEntity<?> pinMessage(@PathVariable Long id,
+                                        @PathVariable Long msgId,
+                                        @RequestParam boolean value,
+                                        @AuthenticationPrincipal User me) {
+        String email = emailOf(me);
+        if (email.isEmpty()) return ResponseEntity.status(401).body(Map.of("message", "Chưa đăng nhập."));
+        ResponseEntity<?> forbidden = requireMember(id, email);
+        if (forbidden != null) return forbidden;
+        ChatMessage msg = messageRepository.findById(msgId).orElse(null);
+        if (msg == null || !id.equals(msg.getGroupId())) {
+            return ResponseEntity.status(404).body(Map.of("message", "Không tìm thấy tin nhắn trong nhóm."));
+        }
+        if (value) {
+            messageRepository.findPinnedByGroupId(id).forEach(m -> {
+                m.setPinned(false);
+                messageRepository.save(m);
+            });
+            msg.setPinned(true);
+        } else {
+            msg.setPinned(false);
+        }
+        return ResponseEntity.ok(messageRepository.save(msg));
+    }
+
+    @PutMapping("/{id}/messages/{msgId}")
+    public ResponseEntity<?> editMessage(@PathVariable Long id,
+                                         @PathVariable Long msgId,
+                                         @RequestBody Map<String, Object> req,
+                                         @AuthenticationPrincipal User me) {
+        String email = emailOf(me);
+        if (email.isEmpty()) return ResponseEntity.status(401).body(Map.of("message", "Chưa đăng nhập."));
+        ResponseEntity<?> forbidden = requireMember(id, email);
+        if (forbidden != null) return forbidden;
+        ChatMessage msg = messageRepository.findById(msgId).orElse(null);
+        if (msg == null || !id.equals(msg.getGroupId())) {
+            return ResponseEntity.status(404).body(Map.of("message", "Không tìm thấy tin nhắn trong nhóm."));
+        }
+        if (!email.equalsIgnoreCase(msg.getSenderEmail())) {
+            return ResponseEntity.status(403).body(Map.of("message", "Chỉ tác giả mới chỉnh sửa được tin nhắn."));
+        }
+        String content = req.get("content") != null ? req.get("content").toString().trim() : "";
+        if (content.isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Nội dung tin nhắn không được rỗng."));
+        }
+        if (content.length() > 500) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Tin nhắn tối đa 500 ký tự."));
+        }
+        msg.setContent(content);
+        msg.setEditedAt(LocalDateTime.now());
+        return ResponseEntity.ok(messageRepository.save(msg));
+    }
+
+    @DeleteMapping("/{id}/messages/{msgId}")
+    public ResponseEntity<?> deleteMessage(@PathVariable Long id,
+                                           @PathVariable Long msgId,
+                                           @AuthenticationPrincipal User me) {
+        String email = emailOf(me);
+        if (email.isEmpty()) return ResponseEntity.status(401).body(Map.of("message", "Chưa đăng nhập."));
+        ResponseEntity<?> forbidden = requireMember(id, email);
+        if (forbidden != null) return forbidden;
+        ChatMessage msg = messageRepository.findById(msgId).orElse(null);
+        if (msg == null || !id.equals(msg.getGroupId())) {
+            return ResponseEntity.status(404).body(Map.of("message", "Không tìm thấy tin nhắn trong nhóm."));
+        }
+        ChatGroup group = groupRepository.findById(id).orElse(null);
+        boolean isCreator = group != null && email.equalsIgnoreCase(group.getCreatedBy());
+        boolean isAdmin = me.getRole() != null && "ADMIN".equalsIgnoreCase(me.getRole().name());
+        if (!email.equalsIgnoreCase(msg.getSenderEmail()) && !isCreator && !isAdmin) {
+            return ResponseEntity.status(403).body(Map.of("message", "Không có quyền xóa tin nhắn này."));
+        }
+        messageRepository.delete(msg);
+        return ResponseEntity.ok(Map.of("deleted", true));
     }
 
     @PostMapping("/{id}/read")

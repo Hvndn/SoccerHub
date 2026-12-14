@@ -95,6 +95,17 @@ public class ChatMessage {
     /** Kích thước file (bytes). */
     private Long fileSize;
 
+    /** Tên địa điểm / vị trí đính kèm. */
+    @Column(length = 200)
+    private String locationName;
+
+    /** Vĩ độ & kinh độ vị trí đính kèm. */
+    private Double locationLat;
+    private Double locationLng;
+
+    /** Thời điểm chỉnh sửa tin nhắn gần nhất (null = chưa chỉnh sửa). */
+    private LocalDateTime editedAt;
+
     /** Thời điểm tin nhắn được đọc (null = chưa đọc). Dùng cho DM & group. */
     private LocalDateTime readAt;
 

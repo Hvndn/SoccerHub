@@ -175,7 +175,11 @@ public class ChatController {
         return ResponseEntity.ok(result);
     }
 
-    /** Ghim / bỏ ghim một tin nhắn trong kênh. Chỉ tác giả tin nhắn được phép. */
+    private boolean isAdminUser(User me) {
+        return me != null && me.getRole() != null && "ADMIN".equalsIgnoreCase(me.getRole().name());
+    }
+
+    /** Ghim / bỏ ghim một tin nhắn trong kênh công khai hoặc DM. */
     @PostMapping("/messages/{id}/pin")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<?> pin(
@@ -186,15 +190,29 @@ public class ChatController {
         if (me == null) return ResponseEntity.status(401).body(Map.of("message", "Chưa đăng nhập."));
         ChatMessage msg = chatMessageRepository.findById(id).orElse(null);
         if (msg == null) return ResponseEntity.status(404).body(Map.of("message", "Không tìm thấy tin nhắn."));
-        if (me.getEmail() == null || !me.getEmail().equalsIgnoreCase(msg.getSenderEmail())) {
-            return ResponseEntity.status(403).body(Map.of("message", "Chỉ tác giả mới ghim được tin nhắn."));
+        String myEmail = me.getEmail() != null ? me.getEmail().trim().toLowerCase() : "";
+        boolean isDm = msg.getRecipientEmail() != null && !msg.getRecipientEmail().isBlank();
+        boolean isParticipant = myEmail.equalsIgnoreCase(msg.getSenderEmail())
+                || (isDm && myEmail.equalsIgnoreCase(msg.getRecipientEmail()));
+        if (!isParticipant && !isAdminUser(me)) {
+            return ResponseEntity.status(403).body(Map.of("message", "Không có quyền ghim hoặc gỡ ghim tin nhắn này."));
         }
-        String ch = normalizeChannel(msg.getChannel());
         if (value) {
-            chatMessageRepository.findPinnedByChannel(ch).forEach(m -> {
-                m.setPinned(false);
-                chatMessageRepository.save(m);
-            });
+            if (isDm) {
+                chatMessageRepository.findPinnedDirectMessages(
+                        msg.getSenderEmail().toLowerCase(),
+                        msg.getRecipientEmail().toLowerCase()
+                ).forEach(m -> {
+                    m.setPinned(false);
+                    chatMessageRepository.save(m);
+                });
+            } else {
+                String ch = normalizeChannel(msg.getChannel());
+                chatMessageRepository.findPinnedByChannel(ch).forEach(m -> {
+                    m.setPinned(false);
+                    chatMessageRepository.save(m);
+                });
+            }
             msg.setPinned(true);
         } else {
             msg.setPinned(false);
@@ -202,14 +220,41 @@ public class ChatController {
         return ResponseEntity.ok(chatMessageRepository.save(msg));
     }
 
-    /** Xóa tin nhắn của chính mình (trong kênh công khai). */
+    /** Chỉnh sửa nội dung tin nhắn của chính mình (công khai hoặc DM). */
+    @PutMapping("/messages/{id}")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<?> edit(
+            @PathVariable Long id,
+            @RequestBody Map<String, Object> req,
+            @AuthenticationPrincipal User me
+    ) {
+        if (me == null) return ResponseEntity.status(401).body(Map.of("message", "Chưa đăng nhập."));
+        ChatMessage msg = chatMessageRepository.findById(id).orElse(null);
+        if (msg == null) return ResponseEntity.status(404).body(Map.of("message", "Không tìm thấy tin nhắn."));
+        if (me.getEmail() == null || !me.getEmail().equalsIgnoreCase(msg.getSenderEmail())) {
+            return ResponseEntity.status(403).body(Map.of("message", "Chỉ tác giả mới chỉnh sửa được tin nhắn."));
+        }
+        String content = req != null && req.get("content") != null ? req.get("content").toString().trim() : "";
+        if (content.isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Nội dung tin nhắn không được rỗng."));
+        }
+        if (content.length() > 500) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Tin nhắn tối đa 500 ký tự."));
+        }
+        msg.setContent(content);
+        msg.setEditedAt(LocalDateTime.now());
+        return ResponseEntity.ok(chatMessageRepository.save(msg));
+    }
+
+    /** Xóa tin nhắn của chính mình (hoặc Admin xóa tin công khai). */
     @DeleteMapping("/messages/{id}")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<?> delete(@PathVariable Long id, @AuthenticationPrincipal User me) {
         if (me == null) return ResponseEntity.status(401).body(Map.of("message", "Chưa đăng nhập."));
         ChatMessage msg = chatMessageRepository.findById(id).orElse(null);
         if (msg == null) return ResponseEntity.status(404).body(Map.of("message", "Không tìm thấy tin nhắn."));
-        if (me.getEmail() == null || !me.getEmail().equalsIgnoreCase(msg.getSenderEmail())) {
+        boolean isAuthor = me.getEmail() != null && me.getEmail().equalsIgnoreCase(msg.getSenderEmail());
+        if (!isAuthor && !isAdminUser(me)) {
             return ResponseEntity.status(403).body(Map.of("message", "Chỉ tác giả mới xóa được tin nhắn."));
         }
         chatMessageRepository.delete(msg);
@@ -345,11 +390,39 @@ public class ChatController {
         if (me == null) {
             return ResponseEntity.status(401).body(Map.of("message", "Chưa đăng nhập."));
         }
+        String fileUrl = req != null && req.get("fileUrl") != null ? req.get("fileUrl").toString().trim() : null;
+        if (fileUrl != null && fileUrl.isBlank()) fileUrl = null;
+        String fileType = req != null && req.get("fileType") != null ? req.get("fileType").toString().trim() : null;
+        String fileName = req != null && req.get("fileName") != null ? req.get("fileName").toString().trim() : null;
+        Long fileSize = null;
+        if (req != null && req.get("fileSize") != null) {
+            try { fileSize = Long.valueOf(req.get("fileSize").toString()); } catch (NumberFormatException ignored) { }
+        }
+        String locationName = req != null && req.get("locationName") != null ? req.get("locationName").toString().trim() : null;
+        if (locationName != null && locationName.isBlank()) locationName = null;
+        Double locationLat = null;
+        Double locationLng = null;
+        if (req != null && req.get("locationLat") != null && req.get("locationLng") != null) {
+            try {
+                locationLat = Double.valueOf(req.get("locationLat").toString());
+                locationLng = Double.valueOf(req.get("locationLng").toString());
+            } catch (NumberFormatException ignored) {
+                locationLat = null;
+                locationLng = null;
+            }
+        }
+
         String content = req != null && req.get("content") != null
                 ? req.get("content").toString().trim()
                 : "";
         if (content.isEmpty()) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Tin nhắn không được rỗng."));
+            if (fileUrl != null) {
+                content = "IMAGE".equalsIgnoreCase(fileType) ? "[Hình ảnh]" : "[Tệp đính kèm]";
+            } else if (locationName != null || (locationLat != null && locationLng != null)) {
+                content = locationName != null ? "[Vị trí] " + locationName : "[Vị trí]";
+            } else {
+                return ResponseEntity.badRequest().body(Map.of("message", "Tin nhắn không được rỗng."));
+            }
         }
         if (content.length() > 500) {
             return ResponseEntity.badRequest().body(Map.of("message", "Tin nhắn tối đa 500 ký tự."));
@@ -453,6 +526,13 @@ public class ChatController {
                 .pitchOwnerEmail(pitchOwnerEmail)
                 .privateTargetEmail(privateTargetEmail)
                 .visibility(visibility)
+                .fileUrl(fileUrl)
+                .fileType(fileType)
+                .fileName(fileName)
+                .fileSize(fileSize)
+                .locationName(locationName)
+                .locationLat(locationLat)
+                .locationLng(locationLng)
                 .content(content)
                 .build());
 

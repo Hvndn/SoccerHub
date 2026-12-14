@@ -4,11 +4,10 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   MessageCircle, Send, Loader2, Users, Search, ArrowLeft, UserPlus,
   Reply, Pin, Trash2, X, Bookmark, Smile, Paperclip, Image, FileText, Check, Eye,
-  Lock, Globe, MapPin,
+  Lock, Globe, MapPin, Pencil, ExternalLink,
 } from "lucide-react";
-import { apiRequest } from "@/lib/api";
+import { apiRequest, API_BASE_URL, ensureLoggedIn } from "@/lib/api";
 import { toastErr, toastOk } from "@/lib/toast";
-import { ensureLoggedIn } from "@/lib/api";
 import PageSpinner from "./PageSpinner";
 import { useChatPushNotification } from "@/lib/pushNotify";
 import { uploadChatFile } from "@/lib/groupChat";
@@ -37,6 +36,10 @@ interface ChatMessage {
   fileType?: string | null;
   fileName?: string | null;
   fileSize?: number | null;
+  locationName?: string | null;
+  locationLat?: number | null;
+  locationLng?: number | null;
+  editedAt?: string | null;
   readAt?: string | null;
   reactions?: ReactionSummary[];
 }
@@ -135,6 +138,29 @@ export default function CommunityChat({
   const [visibility, setVisibility] = useState<"PUBLIC" | "PRIVATE">("PUBLIC");
   const [viewingProfile, setViewingProfile] = useState<UserInfo | null>(null);
   const [profileLoading, setProfileLoading] = useState(false);
+
+  // Chỉnh sửa tin nhắn inline
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editingText, setEditingText] = useState("");
+  const [editingSaving, setEditingSaving] = useState(false);
+
+  // Đính kèm hình ảnh / tệp & vị trí
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [pendingFile, setPendingFile] = useState<{
+    fileUrl: string;
+    fileType: string;
+    fileName: string;
+    fileSize: number;
+  } | null>(null);
+  const [uploadingFile, setUploadingFile] = useState(false);
+  const [showLocationBox, setShowLocationBox] = useState(false);
+  const [locLabel, setLocLabel] = useState("");
+  const [locLoading, setLocLoading] = useState(false);
+  const [pendingLocation, setPendingLocation] = useState<{
+    name: string;
+    lat?: number | null;
+    lng?: number | null;
+  } | null>(null);
 
   const openMemberProfile = useCallback(async (email?: string, fallback?: Partial<UserInfo>) => {
     if (!email) return;
@@ -242,10 +268,61 @@ export default function CommunityChat({
     }
   }, [pubMessages.length, mode]);
 
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (!ensureLoggedIn("gửi hình ảnh")) return;
+    setUploadingFile(true);
+    try {
+      const uploaded = await uploadChatFile(file);
+      setPendingFile(uploaded);
+    } catch (err: any) {
+      toastErr(err?.message || "Không tải lên được tệp.");
+    } finally {
+      setUploadingFile(false);
+    }
+  };
+
+  const handleCaptureGps = () => {
+    if (!navigator.geolocation) {
+      toastErr("Trình duyệt không hỗ trợ định vị GPS.");
+      return;
+    }
+    setLocLoading(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setPendingLocation({
+          name: locLabel.trim() || "Vị trí hiện tại",
+          lat: Number(pos.coords.latitude.toFixed(6)),
+          lng: Number(pos.coords.longitude.toFixed(6)),
+        });
+        setShowLocationBox(false);
+        setLocLoading(false);
+      },
+      () => {
+        setLocLoading(false);
+        toastErr("Không lấy được vị trí GPS. Bạn có thể nhập tên địa điểm thủ công.");
+      },
+      { timeout: 8000 }
+    );
+  };
+
+  const handleSaveManualLocation = () => {
+    const label = locLabel.trim();
+    if (!label) {
+      toastErr("Vui lòng nhập tên địa điểm hoặc bấm Lấy vị trí GPS.");
+      return;
+    }
+    setPendingLocation({ name: label, lat: null, lng: null });
+    setShowLocationBox(false);
+    setLocLabel("");
+  };
+
   const handlePubSend = async (e?: React.FormEvent) => {
     e?.preventDefault();
     const text = pubInput.trim();
-    if (!text) return;
+    if (!text && !pendingFile && !pendingLocation) return;
     if (!ensureLoggedIn("gửi tin nhắn")) return;
 
     const effectiveVisibility: "PUBLIC" | "PRIVATE" =
@@ -272,10 +349,19 @@ export default function CommunityChat({
           replyToId: replyTo ? replyTo.id : null,
           pitchId: effectivePitchId,
           visibility: isPitchChannel || effectiveVisibility === "PRIVATE" ? effectiveVisibility : "PUBLIC",
+          fileUrl: pendingFile?.fileUrl ?? null,
+          fileType: pendingFile?.fileType ?? null,
+          fileName: pendingFile?.fileName ?? null,
+          fileSize: pendingFile?.fileSize ?? null,
+          locationName: pendingLocation?.name ?? null,
+          locationLat: pendingLocation?.lat ?? null,
+          locationLng: pendingLocation?.lng ?? null,
         }),
       });
       setPubInput("");
       setReplyTo(null);
+      setPendingFile(null);
+      setPendingLocation(null);
       await fetchPublic(true);
     } catch (err: any) {
       toastErr(err?.message || "Không gửi được tin nhắn.");
@@ -284,30 +370,74 @@ export default function CommunityChat({
     }
   };
 
-  // ---- Ghim / bỏ ghim tin nhắn ----
+  // ---- Ghim / gỡ ghim tin nhắn (công khai & DM) ----
   const handlePin = async (m: ChatMessage) => {
     try {
       await apiRequest(`/api/v1/chat/messages/${m.id}/pin?value=${!m.pinned}`, { method: "POST" });
-      toastOk(m.pinned ? "Đã bỏ ghim tin nhắn." : "Đã ghim tin nhắn trong kênh.");
-      await fetchPublic(true);
+      toastOk(m.pinned ? "Đã gỡ ghim tin nhắn." : "Đã ghim tin nhắn.");
+      if (mode === "dm" && activePartner) {
+        await fetchDm(activePartner.partnerEmail, true);
+      } else {
+        await fetchPublic(true);
+      }
     } catch (err: any) {
-      toastErr(err?.message || "Không ghim được tin nhắn.");
+      toastErr(err?.message || "Không cập nhật được trạng thái ghim.");
     }
   };
 
-  // ---- Xóa tin nhắn của chính mình ----
+  // ---- Chỉnh sửa tin nhắn inline ----
+  const handleStartEdit = (m: ChatMessage) => {
+    setEditingId(m.id);
+    setEditingText(m.content || "");
+  };
+
+  const handleEditSave = async (m: ChatMessage) => {
+    const next = editingText.trim();
+    if (!next) {
+      toastErr("Nội dung tin nhắn không được để trống.");
+      return;
+    }
+    setEditingSaving(true);
+    try {
+      await apiRequest(`/api/v1/chat/messages/${m.id}`, {
+        method: "PUT",
+        body: JSON.stringify({ content: next }),
+      });
+      setEditingId(null);
+      setEditingText("");
+      toastOk("Đã cập nhật tin nhắn.");
+      if (mode === "dm" && activePartner) {
+        await fetchDm(activePartner.partnerEmail, true);
+        await fetchConversations();
+      } else {
+        await fetchPublic(true);
+      }
+    } catch (err: any) {
+      toastErr(err?.message || "Không chỉnh sửa được tin nhắn.");
+    } finally {
+      setEditingSaving(false);
+    }
+  };
+
+  // ---- Xóa tin nhắn (công khai & DM) ----
   const handleDelete = async (m: ChatMessage) => {
     try {
       await apiRequest(`/api/v1/chat/messages/${m.id}`, { method: "DELETE" });
       toastOk("Đã xóa tin nhắn.");
-      await fetchPublic(true);
+      if (mode === "dm" && activePartner) {
+        await fetchDm(activePartner.partnerEmail, true);
+        await fetchConversations();
+      } else {
+        await fetchPublic(true);
+      }
     } catch (err: any) {
       toastErr(err?.message || "Không xóa được tin nhắn.");
     }
   };
 
-  /** Tìm tin ghim trong kênh hiện tại. */
+  /** Tìm tin ghim trong kênh hiện tại hoặc DM. */
   const pinnedMsg = useMemo(() => pubMessages.find((m) => m.pinned) || null, [pubMessages]);
+  const dmPinnedMsg = useMemo(() => dmMessages.find((m) => m.pinned) || null, [dmMessages]);
   /** Map id -> tin để hiển thị trích dẫn khi reply. */
   const msgById = useMemo(() => {
     const map: Record<number, ChatMessage> = {};
@@ -357,15 +487,28 @@ export default function CommunityChat({
   const handleDmSend = async (e?: React.FormEvent) => {
     e?.preventDefault();
     const text = dmInput.trim();
-    if (!text || !activePartner) return;
+    if ((!text && !pendingFile && !pendingLocation) || !activePartner) return;
     if (!ensureLoggedIn("gửi tin nhắn")) return;
     setDmSending(true);
     try {
       await apiRequest("/api/v1/chat/messages", {
         method: "POST",
-        body: JSON.stringify({ content: text, recipientEmail: activePartner.partnerEmail, recipientName: activePartner.partnerName }),
+        body: JSON.stringify({
+          content: text,
+          recipientEmail: activePartner.partnerEmail,
+          recipientName: activePartner.partnerName,
+          fileUrl: pendingFile?.fileUrl ?? null,
+          fileType: pendingFile?.fileType ?? null,
+          fileName: pendingFile?.fileName ?? null,
+          fileSize: pendingFile?.fileSize ?? null,
+          locationName: pendingLocation?.name ?? null,
+          locationLat: pendingLocation?.lat ?? null,
+          locationLng: pendingLocation?.lng ?? null,
+        }),
       });
       setDmInput("");
+      setPendingFile(null);
+      setPendingLocation(null);
       await fetchDm(activePartner.partnerEmail, true);
       await fetchConversations();
     } catch (err: any) {
@@ -462,45 +605,161 @@ export default function CommunityChat({
                 {quoted.senderName}: {quoted.content}
               </div>
             )}
-            {m.content}
-          </div>
-          <div className={`flex items-center gap-1.5 mt-0.5 px-1 ${mine ? "flex-row-reverse" : ""}`}>
-            <span className="text-[14px] text-slate-400">{formatTime(m.createdAt)}</span>
-            <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
-              {mode === "public" && (
-                <>
+            {m.fileUrl && (
+              <div className="mb-1.5">
+                {m.fileType === "IMAGE" ? (
+                  <a
+                    href={m.fileUrl.startsWith("http") ? m.fileUrl : `${API_BASE_URL}${m.fileUrl}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="block rounded-xl overflow-hidden border border-black/10 max-w-[260px]"
+                  >
+                    <img
+                      src={m.fileUrl.startsWith("http") ? m.fileUrl : `${API_BASE_URL}${m.fileUrl}`}
+                      alt={m.fileName || "Ảnh đính kèm"}
+                      className="w-full max-h-56 object-cover"
+                    />
+                  </a>
+                ) : (
+                  <a
+                    href={m.fileUrl.startsWith("http") ? m.fileUrl : `${API_BASE_URL}${m.fileUrl}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[13px] font-medium border ${
+                      mine
+                        ? "bg-white/15 border-white/25 text-white"
+                        : "bg-slate-50 border-slate-200 text-[#0369a1]"
+                    }`}
+                  >
+                    <FileText className="w-4 h-4 shrink-0" />
+                    <span className="truncate max-w-[200px]">{m.fileName || "Tệp đính kèm"}</span>
+                  </a>
+                )}
+              </div>
+            )}
+            {(m.locationName || (m.locationLat != null && m.locationLng != null)) && (
+              <div className="mb-1.5">
+                {m.locationLat != null && m.locationLng != null ? (
+                  <a
+                    href={`https://www.google.com/maps?q=${m.locationLat},${m.locationLng}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[13px] font-semibold border ${
+                      mine
+                        ? "bg-white/15 border-white/25 text-white hover:bg-white/25"
+                        : "bg-emerald-50 border-emerald-200 text-emerald-800 hover:bg-emerald-100"
+                    }`}
+                  >
+                    <MapPin className="w-3.5 h-3.5 shrink-0" />
+                    <span>{m.locationName || "Xem vị trí trên bản đồ"}</span>
+                    <ExternalLink className="w-3 h-3 shrink-0 opacity-80" />
+                  </a>
+                ) : (
+                  <span
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[13px] font-semibold border ${
+                      mine
+                        ? "bg-white/15 border-white/25 text-white"
+                        : "bg-emerald-50 border-emerald-200 text-emerald-800"
+                    }`}
+                  >
+                    <MapPin className="w-3.5 h-3.5 shrink-0" />
+                    <span>{m.locationName}</span>
+                  </span>
+                )}
+              </div>
+            )}
+            {editingId === m.id ? (
+              <div className="space-y-2 min-w-[200px]">
+                <input
+                  type="text"
+                  value={editingText}
+                  onChange={(e) => setEditingText(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      handleEditSave(m);
+                    } else if (e.key === "Escape") {
+                      setEditingId(null);
+                    }
+                  }}
+                  maxLength={500}
+                  autoFocus
+                  className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#0369a1]"
+                />
+                <div className="flex items-center justify-end gap-1.5">
                   <button
                     type="button"
-                    onClick={() => setReplyTo(m)}
-                    className="p-1 rounded-md text-slate-400 hover:text-[#0369a1] hover:bg-slate-100 transition-colors"
-                    title="Trả lời"
-                    aria-label="Trả lời tin nhắn"
+                    onClick={() => setEditingId(null)}
+                    disabled={editingSaving}
+                    className="px-2.5 py-1 rounded-lg text-[13px] font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer"
                   >
-                    <Reply className="w-3.5 h-3.5" />
+                    Hủy
                   </button>
-                  {canManage && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => handlePin(m)}
-                        className="p-1 rounded-md text-slate-400 hover:text-amber-600 hover:bg-slate-100 transition-colors"
-                        title={m.pinned ? "Bỏ ghim" : "Ghim tin nhắn"}
-                        aria-label="Ghim tin nhắn"
-                      >
-                        <Pin className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDelete(m)}
-                        className="p-1 rounded-md text-slate-400 hover:text-rose-600 hover:bg-slate-100 transition-colors"
-                        title="Xóa tin nhắn"
-                        aria-label="Xóa tin nhắn"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </>
-                  )}
-                </>
+                  <button
+                    type="button"
+                    onClick={() => handleEditSave(m)}
+                    disabled={editingSaving || !editingText.trim()}
+                    className="px-2.5 py-1 rounded-lg text-[13px] font-semibold bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-50 cursor-pointer"
+                  >
+                    {editingSaving ? "Đang lưu..." : "Lưu"}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <span>{m.content}</span>
+            )}
+          </div>
+          <div className={`flex items-center gap-1.5 mt-0.5 px-1 ${mine ? "flex-row-reverse" : ""}`}>
+            <span className="text-[13px] text-slate-400">
+              {formatTime(m.createdAt)}
+              {m.editedAt ? " · đã sửa" : ""}
+            </span>
+            <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+              {mode === "public" && (
+                <button
+                  type="button"
+                  onClick={() => setReplyTo(m)}
+                  className="p-1 rounded-md text-slate-400 hover:text-[#0369a1] hover:bg-slate-100 transition-colors"
+                  title="Trả lời"
+                  aria-label="Trả lời tin nhắn"
+                >
+                  <Reply className="w-3.5 h-3.5" />
+                </button>
+              )}
+              {(canManage || mode === "dm") && (
+                <button
+                  type="button"
+                  onClick={() => handlePin(m)}
+                  className={`p-1 rounded-md hover:bg-slate-100 transition-colors ${
+                    m.pinned ? "text-amber-600" : "text-slate-400 hover:text-amber-600"
+                  }`}
+                  title={m.pinned ? "Gỡ ghim" : "Ghim tin nhắn"}
+                  aria-label={m.pinned ? "Gỡ ghim tin nhắn" : "Ghim tin nhắn"}
+                >
+                  <Pin className="w-3.5 h-3.5" />
+                </button>
+              )}
+              {mine && editingId !== m.id && (
+                <button
+                  type="button"
+                  onClick={() => handleStartEdit(m)}
+                  className="p-1 rounded-md text-slate-400 hover:text-[#0369a1] hover:bg-slate-100 transition-colors"
+                  title="Chỉnh sửa"
+                  aria-label="Chỉnh sửa tin nhắn"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                </button>
+              )}
+              {canManage && (
+                <button
+                  type="button"
+                  onClick={() => handleDelete(m)}
+                  className="p-1 rounded-md text-slate-400 hover:text-rose-600 hover:bg-slate-100 transition-colors"
+                  title="Xóa tin nhắn"
+                  aria-label="Xóa tin nhắn"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
               )}
             </div>
           </div>
@@ -511,6 +770,15 @@ export default function CommunityChat({
 
   return (
     <div className="flex flex-col h-[520px] sm:h-[600px] rounded-2xl border border-slate-200 bg-white overflow-hidden">
+      {/* Input ẩn dùng chung để chọn ảnh/tệp */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*,.pdf,.doc,.docx"
+        onChange={handleFileSelect}
+        className="hidden"
+      />
+
       {/* Header with tabs */}
       <div className="flex items-center gap-1 px-3 py-2.5 border-b border-slate-100 bg-slate-50">
         <button
@@ -556,6 +824,16 @@ export default function CommunityChat({
                   {pinnedMsg.content}
                 </p>
               </div>
+              {(pinnedMsg.senderEmail?.toLowerCase() === myEmail || user?.role === "ADMIN") && (
+                <button
+                  type="button"
+                  onClick={() => handlePin(pinnedMsg)}
+                  className="shrink-0 px-2.5 py-1 rounded-lg bg-white border border-amber-300 text-amber-800 hover:bg-amber-100 text-[13px] font-semibold transition-colors cursor-pointer"
+                  title="Gỡ ghim tin nhắn này"
+                >
+                  Gỡ ghim
+                </button>
+              )}
             </div>
           )}
 
@@ -708,7 +986,105 @@ export default function CommunityChat({
             </div>
           )}
 
+          {(pendingFile || pendingLocation || showLocationBox) && (
+            <div className="px-3 py-2 border-t border-slate-200 bg-slate-50 space-y-2">
+              {pendingFile && (
+                <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-[13px]">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Image className="w-4 h-4 text-[#0369a1] shrink-0" />
+                    <span className="truncate font-medium text-slate-700">{pendingFile.fileName}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setPendingFile(null)}
+                    className="p-1 text-slate-400 hover:text-rose-600 cursor-pointer"
+                    aria-label="Xóa tệp đính kèm"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
+              {pendingLocation && (
+                <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-[13px]">
+                  <div className="flex items-center gap-2 min-w-0 text-emerald-800 font-medium">
+                    <MapPin className="w-4 h-4 shrink-0" />
+                    <span className="truncate">
+                      {pendingLocation.name}
+                      {pendingLocation.lat != null ? ` (${pendingLocation.lat}, ${pendingLocation.lng})` : ""}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setPendingLocation(null)}
+                    className="p-1 text-emerald-700 hover:text-rose-600 cursor-pointer"
+                    aria-label="Xóa vị trí đính kèm"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
+              {showLocationBox && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    type="text"
+                    value={locLabel}
+                    onChange={(e) => setLocLabel(e.target.value)}
+                    placeholder="Tên sân / địa điểm (tùy chọn)..."
+                    className="flex-1 min-w-[160px] px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-[13px] text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0369a1]"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleCaptureGps}
+                    disabled={locLoading}
+                    className="px-2.5 py-1.5 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-white text-[13px] font-semibold cursor-pointer disabled:opacity-50"
+                  >
+                    {locLoading ? "Đang định vị..." : "Lấy GPS hiện tại"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSaveManualLocation}
+                    className="px-2.5 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-[13px] font-semibold cursor-pointer"
+                  >
+                    Gắn tên địa điểm
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowLocationBox(false)}
+                    className="p-1.5 text-slate-500 hover:text-slate-700 cursor-pointer"
+                    aria-label="Đóng chọn vị trí"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
           <form onSubmit={handlePubSend} className="flex items-center gap-2 px-3 py-2.5 border-t border-slate-200 bg-white">
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={!user || !canChat || uploadingFile}
+              title="Gửi hình ảnh / tệp"
+              aria-label="Gửi hình ảnh"
+              className="shrink-0 w-9 h-9 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 flex items-center justify-center transition-colors disabled:opacity-40 cursor-pointer"
+            >
+              {uploadingFile ? <Loader2 className="w-4 h-4 animate-spin" /> : <Image className="w-4 h-4" />}
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowLocationBox((v) => !v)}
+              disabled={!user || !canChat}
+              title="Gửi vị trí"
+              aria-label="Gửi vị trí"
+              className={`shrink-0 w-9 h-9 rounded-xl border flex items-center justify-center transition-colors disabled:opacity-40 cursor-pointer ${
+                showLocationBox || pendingLocation
+                  ? "border-emerald-300 bg-emerald-50 text-emerald-700"
+                  : "border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600"
+              }`}
+            >
+              <MapPin className="w-4 h-4" />
+            </button>
             <input
               type="text"
               value={pubInput}
@@ -722,7 +1098,7 @@ export default function CommunityChat({
               type="submit"
             aria-label="Gửi tin nhắn"
             title="Gửi tin nhắn"
-              disabled={!user || !canChat || pubSending || !pubInput.trim()}
+              disabled={!user || !canChat || pubSending || (!pubInput.trim() && !pendingFile && !pendingLocation)}
               className="shrink-0 w-10 h-10 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white flex items-center justify-center transition-colors active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
             >
               {pubSending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
@@ -916,6 +1292,27 @@ export default function CommunityChat({
                   </div>
                 )}
 
+                {/* Tin ghim DM */}
+                {dmPinnedMsg && (
+                  <div className="flex items-start gap-2 px-3 sm:px-4 py-2 bg-amber-50 border-b border-amber-200">
+                    <Pin className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[13px] font-bold text-amber-700">Tin ghim</p>
+                      <p className="text-[13px] text-slate-700 truncate">
+                        <span className="font-bold">{dmPinnedMsg.senderName}: </span>
+                        {dmPinnedMsg.content}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handlePin(dmPinnedMsg)}
+                      className="shrink-0 px-2.5 py-1 rounded-lg bg-white border border-amber-300 text-amber-800 hover:bg-amber-100 text-[13px] font-semibold transition-colors cursor-pointer"
+                    >
+                      Gỡ ghim
+                    </button>
+                  </div>
+                )}
+
                 {/* Messages */}
                 <div className="flex-1 overflow-y-auto px-3 sm:px-4 py-3 space-y-2.5 bg-slate-50/40">
                   {dmLoading ? (
@@ -933,8 +1330,106 @@ export default function CommunityChat({
                   <div ref={dmBottomRef} />
                 </div>
 
+                {(pendingFile || pendingLocation || showLocationBox) && (
+                  <div className="px-3 py-2 border-t border-slate-200 bg-slate-50 space-y-2">
+                    {pendingFile && (
+                      <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-[13px]">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <Image className="w-4 h-4 text-[#0369a1] shrink-0" />
+                          <span className="truncate font-medium text-slate-700">{pendingFile.fileName}</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setPendingFile(null)}
+                          className="p-1 text-slate-400 hover:text-rose-600 cursor-pointer"
+                          aria-label="Xóa tệp đính kèm"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    )}
+                    {pendingLocation && (
+                      <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-[13px]">
+                        <div className="flex items-center gap-2 min-w-0 text-emerald-800 font-medium">
+                          <MapPin className="w-4 h-4 shrink-0" />
+                          <span className="truncate">
+                            {pendingLocation.name}
+                            {pendingLocation.lat != null ? ` (${pendingLocation.lat}, ${pendingLocation.lng})` : ""}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setPendingLocation(null)}
+                          className="p-1 text-emerald-700 hover:text-rose-600 cursor-pointer"
+                          aria-label="Xóa vị trí đính kèm"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    )}
+                    {showLocationBox && (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <input
+                          type="text"
+                          value={locLabel}
+                          onChange={(e) => setLocLabel(e.target.value)}
+                          placeholder="Tên sân / địa điểm (tùy chọn)..."
+                          className="flex-1 min-w-[160px] px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-[13px] text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0369a1]"
+                        />
+                        <button
+                          type="button"
+                          onClick={handleCaptureGps}
+                          disabled={locLoading}
+                          className="px-2.5 py-1.5 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-white text-[13px] font-semibold cursor-pointer disabled:opacity-50"
+                        >
+                          {locLoading ? "Đang định vị..." : "Lấy GPS hiện tại"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleSaveManualLocation}
+                          className="px-2.5 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-[13px] font-semibold cursor-pointer"
+                        >
+                          Gắn tên địa điểm
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setShowLocationBox(false)}
+                          className="p-1.5 text-slate-500 hover:text-slate-700 cursor-pointer"
+                          aria-label="Đóng chọn vị trí"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 {/* Input */}
                 <form onSubmit={handleDmSend} className="flex items-center gap-2 px-3 py-2.5 border-t border-slate-200 bg-white">
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={!canChat || uploadingFile}
+                    title="Gửi hình ảnh / tệp"
+                    aria-label="Gửi hình ảnh"
+                    className="shrink-0 w-9 h-9 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 flex items-center justify-center transition-colors disabled:opacity-40 cursor-pointer"
+                  >
+                    {uploadingFile ? <Loader2 className="w-4 h-4 animate-spin" /> : <Image className="w-4 h-4" />}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowLocationBox((v) => !v)}
+                    disabled={!canChat}
+                    title="Gửi vị trí"
+                    aria-label="Gửi vị trí"
+                    className={`shrink-0 w-9 h-9 rounded-xl border flex items-center justify-center transition-colors disabled:opacity-40 cursor-pointer ${
+                      showLocationBox || pendingLocation
+                        ? "border-emerald-300 bg-emerald-50 text-emerald-700"
+                        : "border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600"
+                    }`}
+                  >
+                    <MapPin className="w-4 h-4" />
+                  </button>
                   <input
                     type="text"
                     value={dmInput}
@@ -948,7 +1443,7 @@ export default function CommunityChat({
                     type="submit"
                   aria-label="Gửi tin nhắn"
                   title="Gửi tin nhắn"
-                    disabled={!canChat || dmSending || !dmInput.trim()}
+                    disabled={!canChat || dmSending || (!dmInput.trim() && !pendingFile && !pendingLocation)}
                     className="shrink-0 w-10 h-10 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white flex items-center justify-center transition-colors active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     {dmSending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
