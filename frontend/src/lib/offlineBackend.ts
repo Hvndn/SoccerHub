@@ -1849,7 +1849,23 @@ export async function handleOfflineApi(urlStr: string, options: RequestInit = {}
       return jsonResponse({ message: 'Tạo CLB thành công', club }, 201);
     }
     if (path === '/api/v1/clubs/mine') {
-      return jsonResponse(store.clubs.filter((c) => Number(c.id) !== 1));
+      const currentUser = getCurrentOfflineUser(store);
+      const email = (currentUser?.email || '').toLowerCase().trim();
+      const offlineList = store.clubs.filter((c) => Number(c.id) !== 1);
+      if (offlineList.length === 0 && email && typeof window !== 'undefined') {
+        try {
+          const cachedRaw = localStorage.getItem(`Turfzone_clubs_v1_${email}`);
+          if (cachedRaw) {
+            const cached = JSON.parse(cachedRaw);
+            if (Array.isArray(cached) && cached.length > 0) {
+              return jsonResponse(cached);
+            }
+          }
+        } catch {
+          // ignore
+        }
+      }
+      return jsonResponse(offlineList);
     }
     return jsonResponse(store.clubs);
   }
