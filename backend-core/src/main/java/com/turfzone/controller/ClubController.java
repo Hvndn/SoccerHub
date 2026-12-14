@@ -71,6 +71,23 @@ public class ClubController {
         return slug;
     }
 
+    /** Sinh mã mời CLB 6 ký tự duy nhất. */
+    private String uniqueInviteCode() {
+        String chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+        java.security.SecureRandom rnd = new java.security.SecureRandom();
+        for (int attempt = 0; attempt < 20; attempt++) {
+            StringBuilder sb = new StringBuilder(6);
+            for (int i = 0; i < 6; i++) {
+                sb.append(chars.charAt(rnd.nextInt(chars.length())));
+            }
+            String code = sb.toString();
+            if (!clubRepository.existsByInviteCode(code)) {
+                return code;
+            }
+        }
+        return "TZ" + Long.toString(System.currentTimeMillis() % 10000, 36).toUpperCase();
+    }
+
     /** Số thành viên tối đa (0 = không giới hạn). Parse an toàn, giá trị rác -> 0. */
     private static int parseMaxMembers(Object raw) {
         if (raw == null) return 0;
@@ -117,44 +134,96 @@ public class ClubController {
 
     /** DTO trả về cho client. */
     private Map<String, Object> toDto(Club club, String viewerEmail) {
-        List<ClubMember> members = clubMemberRepository.findByClubIdOrderByIsRepresentativeDescJoinedAtAsc(club.getId());
+        if (club.getInviteCode() == null || club.getInviteCode().isBlank()) {
+            club.setInviteCode(uniqueInviteCode());
+            clubRepository.save(club);
+        }
+        List<ClubMember> allMembers = clubMemberRepository.findByClubIdOrderByIsRepresentativeDescJoinedAtAsc(club.getId());
+        List<ClubMember> approvedMembers = allMembers.stream()
+                .filter(x -> x.getStatus() == null || "APPROVED".equalsIgnoreCase(x.getStatus()))
+                .toList();
+        List<ClubMember> pendingMembers = allMembers.stream()
+                .filter(x -> "PENDING".equalsIgnoreCase(x.getStatus()))
+                .toList();
         boolean rep = isRepresentative(club.getId(), viewerEmail);
-        // Danh sách thành viên (email + SĐT) chỉ trả cho thành viên / đại diện của CLB.
+        // Danh sách thành viên (email + SĐT) chỉ trả cho thành viên đã duyệt / đại diện của CLB.
         boolean isMember = viewerEmail != null && !viewerEmail.isBlank()
-                && members.stream().anyMatch(x -> viewerEmail.equalsIgnoreCase(x.getMemberEmail()));
+                && approvedMembers.stream().anyMatch(x -> viewerEmail.equalsIgnoreCase(x.getMemberEmail()));
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", club.getId());
         m.put("name", club.getName());
         m.put("slug", club.getSlug());
+        m.put("inviteCode", club.getInviteCode());
         m.put("description", club.getDescription());
         m.put("area", club.getArea());
         m.put("phone", club.getPhone());
         m.put("logoUrl", club.getLogoUrl());
         m.put("coverUrl", club.getCoverUrl());
         List<String> gallery = new ArrayList<>();
+        List<Map<String, Object>> galleryItems = new ArrayList<>();
         if (club.getGalleryJson() != null && !club.getGalleryJson().isBlank()) {
             try {
                 com.fasterxml.jackson.databind.ObjectMapper om = new com.fasterxml.jackson.databind.ObjectMapper();
                 @SuppressWarnings("unchecked")
-                List<String> parsed = om.readValue(club.getGalleryJson(), List.class);
-                if (parsed != null) gallery.addAll(parsed);
+                List<Object> parsed = om.readValue(club.getGalleryJson(), List.class);
+                if (parsed != null) {
+                    for (Object item : parsed) {
+                        if (item instanceof String str && !str.isBlank()) {
+                            gallery.add(str);
+                            Map<String, Object> gi = new LinkedHashMap<>();
+                            gi.put("url", str);
+                            gi.put("uploadedBy", club.getOwnerName() != null ? club.getOwnerName() : "Ban quản lý CLB");
+                            gi.put("uploadedAt", club.getCreatedAt() != null ? club.getCreatedAt().toString() : LocalDateTime.now().toString());
+                            galleryItems.add(gi);
+                        } else if (item instanceof Map<?, ?> rawMap) {
+                            Object urlObj = rawMap.get("url");
+                            String uStr = urlObj != null ? urlObj.toString().trim() : "";
+                            if (!uStr.isEmpty()) {
+                                gallery.add(uStr);
+                                Map<String, Object> gi = new LinkedHashMap<>();
+                                gi.put("url", uStr);
+                                gi.put("uploadedBy", rawMap.get("uploadedBy") != null ? rawMap.get("uploadedBy").toString() : (club.getOwnerName() != null ? club.getOwnerName() : "Thành viên CLB"));
+                                gi.put("uploadedAt", rawMap.get("uploadedAt") != null ? rawMap.get("uploadedAt").toString() : LocalDateTime.now().toString());
+                                galleryItems.add(gi);
+                            }
+                        }
+                    }
+                }
             } catch (Exception ignored) {}
         }
         m.put("galleryUrls", gallery);
+        m.put("galleryItems", galleryItems);
         m.put("ownerEmail", club.getOwnerEmail());
         m.put("ownerName", club.getOwnerName());
         m.put("maxMembers", club.getMaxMembers());
         m.put("createdAt", club.getCreatedAt());
-        m.put("memberCount", members.size());
-        m.put("memberList", members.stream().map(x -> {
+        m.put("memberCount", approvedMembers.size());
+        m.put("memberList", approvedMembers.stream().map(x -> {
             Map<String, Object> mm = new LinkedHashMap<>();
+            mm.put("id", x.getId());
             mm.put("email", x.getMemberEmail());
             mm.put("name", x.getMemberName());
             mm.put("phone", x.getMemberPhone());
+            mm.put("position", x.getPosition());
+            mm.put("jerseyNumber", x.getJerseyNumber());
+            mm.put("status", x.getStatus() != null ? x.getStatus() : "APPROVED");
             mm.put("isRepresentative", Boolean.TRUE.equals(x.getIsRepresentative()));
             mm.put("joinedAt", x.getJoinedAt());
             return mm;
         }).toList());
+        m.put("pendingMembers", rep ? pendingMembers.stream().map(x -> {
+            Map<String, Object> mm = new LinkedHashMap<>();
+            mm.put("id", x.getId());
+            mm.put("email", x.getMemberEmail());
+            mm.put("name", x.getMemberName());
+            mm.put("phone", x.getMemberPhone());
+            mm.put("position", x.getPosition());
+            mm.put("jerseyNumber", x.getJerseyNumber());
+            mm.put("joinNote", x.getJoinNote());
+            mm.put("status", "PENDING");
+            mm.put("joinedAt", x.getJoinedAt());
+            return mm;
+        }).toList() : java.util.Collections.emptyList());
         // Chỉ đại diện mới thấy danh sách đầy đủ; thành viên thường chỉ thấy tên CLB.
         m.put("canManage", rep);
         // Khi không phải thành viên thì memberList = rỗng để không lộ SĐT + email người ngoài.
@@ -193,23 +262,13 @@ public class ClubController {
         for (Club c : repClubs) {
             out.add(toDto(c, email));
         }
-        // CLB mà tôi là thành viên (không phải đại diện) — chỉ thông tin tối thiểu.
+        // CLB mà tôi là thành viên đã duyệt (không phải đại diện) — trả DTO đầy đủ để xem đội hình & ảnh CLB.
         List<Map<String, Object>> memberOf = clubMemberRepository.findByMemberEmailOrderByJoinedAtDesc(email).stream()
                 .filter(m -> !Boolean.TRUE.equals(m.getIsRepresentative()))
-                .map(m -> {
-                    Map<String, Object> mm = new LinkedHashMap<>();
-                    clubRepository.findById(m.getClubId()).ifPresent(c -> {
-                        mm.put("id", c.getId());
-                        mm.put("name", c.getName());
-                        mm.put("slug", c.getSlug());
-                        mm.put("logoUrl", c.getLogoUrl());
-                        mm.put("area", c.getArea());
-                        mm.put("memberCount", clubMemberRepository.countByClubId(c.getId()));
-                        mm.put("canManage", false);
-                    });
-                    return mm;
-                })
-                .filter(m -> !m.isEmpty())
+                .filter(m -> m.getStatus() == null || "APPROVED".equalsIgnoreCase(m.getStatus()))
+                .map(m -> clubRepository.findById(m.getClubId()).orElse(null))
+                .filter(Objects::nonNull)
+                .map(c -> toDto(c, email))
                 .toList();
         out.addAll(memberOf);
         return ResponseEntity.ok(out);
@@ -278,6 +337,7 @@ public class ClubController {
         Club club = Club.builder()
                 .name(name)
                 .slug(uniqueSlug(slugify(name)))
+                .inviteCode(uniqueInviteCode())
                 .description(body.get("description") != null ? body.get("description").toString().trim() : null)
                 .area(body.get("area") != null ? body.get("area").toString().trim() : u.getArea())
                 .phone(body.get("phone") != null ? body.get("phone").toString().trim() : u.getPhone())
@@ -345,7 +405,27 @@ public class ClubController {
         if (body.get("phone") != null) club.setPhone(body.get("phone").toString().trim());
         if (body.get("logoUrl") != null) club.setLogoUrl(body.get("logoUrl").toString().trim());
         if (body.get("coverUrl") != null) club.setCoverUrl(body.get("coverUrl").toString().trim());
-        if (body.get("galleryUrls") instanceof List<?> rawGallery) {
+        if (body.get("galleryItems") instanceof List<?> rawItems) {
+            try {
+                List<Map<String, Object>> cleanItems = new ArrayList<>();
+                java.util.Set<String> seenUrls = new java.util.LinkedHashSet<>();
+                for (Object obj : rawItems) {
+                    if (obj instanceof Map<?, ?> rm) {
+                        Object uObj = rm.get("url");
+                        String uStr = uObj != null ? uObj.toString().trim() : "";
+                        if (!uStr.isEmpty() && seenUrls.add(uStr)) {
+                            Map<String, Object> gi = new LinkedHashMap<>();
+                            gi.put("url", uStr);
+                            gi.put("uploadedBy", rm.get("uploadedBy") != null ? rm.get("uploadedBy").toString() : (u.getFullName() != null ? u.getFullName() : u.getEmail()));
+                            gi.put("uploadedAt", rm.get("uploadedAt") != null ? rm.get("uploadedAt").toString() : LocalDateTime.now().toString());
+                            cleanItems.add(gi);
+                        }
+                    }
+                    if (cleanItems.size() >= 24) break;
+                }
+                club.setGalleryJson(new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(cleanItems));
+            } catch (Exception ignored) {}
+        } else if (body.get("galleryUrls") instanceof List<?> rawGallery) {
             try {
                 List<String> clean = rawGallery.stream()
                         .filter(Objects::nonNull)
@@ -502,5 +582,128 @@ public class ClubController {
                         ? "Đã bổ nhiệm " + target + " làm đại diện CLB."
                         : "Đã thu hồi vai trò đại diện của " + target + ".",
                 "club", toDto(club, norm(u.getEmail()))));
+    }
+
+    /** Người dùng nhập mã CLB để gửi yêu cầu xin gia nhập (chờ đại diện CLB duyệt). */
+    @PostMapping("/join-by-code")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<?> joinByCode(@RequestBody Map<String, Object> body, @AuthenticationPrincipal User me) {
+        User u = require(me);
+        String code = body != null && body.get("inviteCode") != null
+                ? body.get("inviteCode").toString().trim().toUpperCase()
+                : "";
+        if (code.length() < 4) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Vui lòng nhập mã CLB hợp lệ."));
+        }
+        Club club = clubRepository.findByInviteCodeIgnoreCase(code).orElse(null);
+        if (club == null) {
+            return ResponseEntity.status(404).body(Map.of("message", "Không tìm thấy CLB với mã "" + code + ""."));
+        }
+        String email = norm(u.getEmail());
+        Optional<ClubMember> existing = clubMemberRepository.findByClubIdAndMemberEmail(club.getId(), email);
+        if (existing.isPresent()) {
+            String st = existing.get().getStatus();
+            if ("PENDING".equalsIgnoreCase(st)) {
+                return ResponseEntity.badRequest().body(Map.of("message", "Bạn đã gửi yêu cầu gia nhập CLB "" + club.getName() + "" và đang chờ duyệt."));
+            }
+            return ResponseEntity.badRequest().body(Map.of("message", "Bạn đã là thành viên của CLB "" + club.getName() + ""."));
+        }
+        if (club.getMaxMembers() != null && club.getMaxMembers() > 0
+                && clubMemberRepository.countByClubId(club.getId()) >= club.getMaxMembers()) {
+            return ResponseEntity.badRequest().body(Map.of("message", "CLB "" + club.getName() + "" đã đủ số thành viên tối đa."));
+        }
+        String pos = body.get("position") != null ? body.get("position").toString().trim() : (u.getPosition() != null ? u.getPosition() : "MF");
+        Integer jersey = null;
+        if (body.get("jerseyNumber") != null && !body.get("jerseyNumber").toString().trim().isEmpty()) {
+            try {
+                jersey = Integer.parseInt(body.get("jerseyNumber").toString().trim());
+            } catch (NumberFormatException ignored) {}
+        }
+        String note = body.get("note") != null ? body.get("note").toString().trim() : "";
+
+        clubMemberRepository.save(ClubMember.builder()
+                .clubId(club.getId())
+                .memberEmail(email)
+                .memberName(u.getFullName() != null ? u.getFullName() : email)
+                .memberPhone(u.getPhone())
+                .isRepresentative(false)
+                .isActive(false)
+                .status("PENDING")
+                .position(pos)
+                .jerseyNumber(jersey)
+                .joinNote(note)
+                .joinedAt(LocalDateTime.now())
+                .build());
+        return ResponseEntity.ok(Map.of(
+                "message", "Đã gửi yêu cầu gia nhập CLB "" + club.getName() + "". Vui lòng chờ đội trưởng duyệt.",
+                "clubName", club.getName()));
+    }
+
+    /** Đại diện CLB duyệt yêu cầu gia nhập. */
+    @PostMapping("/{id}/members/approve")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<?> approveMember(@PathVariable Long id, @RequestBody Map<String, Object> body,
+                                           @AuthenticationPrincipal User me) {
+        User u = require(me);
+        Club club = findClub(id);
+        if (club == null) return ResponseEntity.badRequest().body(Map.of("message", "Không tìm thấy CLB"));
+        if (!isRepresentative(id, norm(u.getEmail()))) {
+            return ResponseEntity.status(403).body(Map.of("message", "Chỉ đại diện CLB mới được duyệt thành viên."));
+        }
+        String target = norm(body != null && body.get("memberEmail") != null ? body.get("memberEmail").toString() : "");
+        if (target.isEmpty()) return ResponseEntity.badRequest().body(Map.of("message", "Thiếu email thành viên."));
+        Optional<ClubMember> found = clubMemberRepository.findByClubIdAndMemberEmail(id, target);
+        if (found.isEmpty()) return ResponseEntity.badRequest().body(Map.of("message", "Không tìm thấy yêu cầu gia nhập."));
+        ClubMember cm = found.get();
+        cm.setStatus("APPROVED");
+        cm.setIsActive(true);
+        cm.setJoinedAt(LocalDateTime.now());
+        clubMemberRepository.save(cm);
+        userRepository.findByEmail(target).ifPresent(targetUser -> {
+            if (targetUser.getCurrentClub() == null || targetUser.getCurrentClub().isBlank()) {
+                targetUser.setCurrentClub(club.getName());
+                userRepository.save(targetUser);
+            }
+        });
+        return ResponseEntity.ok(Map.of(
+                "message", "Đã duyệt " + (cm.getMemberName() != null ? cm.getMemberName() : target) + " vào CLB.",
+                "club", toDto(club, norm(u.getEmail()))));
+    }
+
+    /** Đại diện CLB từ chối yêu cầu gia nhập. */
+    @PostMapping("/{id}/members/reject")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<?> rejectMember(@PathVariable Long id, @RequestBody Map<String, Object> body,
+                                          @AuthenticationPrincipal User me) {
+        User u = require(me);
+        Club club = findClub(id);
+        if (club == null) return ResponseEntity.badRequest().body(Map.of("message", "Không tìm thấy CLB"));
+        if (!isRepresentative(id, norm(u.getEmail()))) {
+            return ResponseEntity.status(403).body(Map.of("message", "Chỉ đại diện CLB mới được từ chối yêu cầu."));
+        }
+        String target = norm(body != null && body.get("memberEmail") != null ? body.get("memberEmail").toString() : "");
+        if (target.isEmpty()) return ResponseEntity.badRequest().body(Map.of("message", "Thiếu email thành viên."));
+        clubMemberRepository.deleteByClubIdAndMemberEmail(id, target);
+        return ResponseEntity.ok(Map.of(
+                "message", "Đã từ chối yêu cầu gia nhập của " + target + ".",
+                "club", toDto(club, norm(u.getEmail()))));
+    }
+
+    /** Đại diện CLB tạo lại mã mời mới. */
+    @PostMapping("/{id}/regenerate-code")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<?> regenerateCode(@PathVariable Long id, @AuthenticationPrincipal User me) {
+        User u = require(me);
+        Club club = findClub(id);
+        if (club == null) return ResponseEntity.badRequest().body(Map.of("message", "Không tìm thấy CLB"));
+        if (!isRepresentative(id, norm(u.getEmail()))) {
+            return ResponseEntity.status(403).body(Map.of("message", "Chỉ đại diện CLB mới được đổi mã mời."));
+        }
+        club.setInviteCode(uniqueInviteCode());
+        club.setUpdatedAt(LocalDateTime.now());
+        Club saved = clubRepository.save(club);
+        return ResponseEntity.ok(Map.of(
+                "message", "Đã tạo mã CLB mới: " + saved.getInviteCode(),
+                "club", toDto(saved, norm(u.getEmail()))));
     }
 }

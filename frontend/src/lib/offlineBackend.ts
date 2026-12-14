@@ -1841,9 +1841,22 @@ export async function handleOfflineApi(urlStr: string, options: RequestInit = {}
   }
 
   // 6. Clubs, Chat, Canteen, Notifications, Admin
+  if (path === '/api/v1/clubs/join-by-code' && method === 'POST') {
+    const code = String(body.inviteCode || '').trim().toUpperCase();
+    const club = store.clubs.find((c: any) => String(c.inviteCode || '').toUpperCase() === code);
+    if (!club) {
+      return jsonResponse({ message: `Không tìm thấy CLB với mã "${code}".` }, 404);
+    }
+    return jsonResponse({
+      message: `Đã gửi yêu cầu gia nhập CLB "${club.name}". Vui lòng chờ đội trưởng duyệt.`,
+      clubName: club.name,
+    });
+  }
+
   if (path === '/api/v1/clubs/mine' || path === '/api/v1/clubs') {
     if (method === 'POST') {
-      const club = { id: Date.now(), memberCount: 1, members: [], galleryUrls: [], ...body };
+      const code = Math.random().toString(36).substring(2, 8).toUpperCase();
+      const club = { id: Date.now(), inviteCode: code, memberCount: 1, members: [], galleryUrls: [], galleryItems: [], pendingMembers: [], ...body };
       store.clubs.unshift(club);
       saveStore(store);
       return jsonResponse({ message: 'Tạo CLB thành công', club }, 201);

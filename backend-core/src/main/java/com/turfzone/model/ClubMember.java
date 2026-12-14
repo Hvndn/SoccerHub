@@ -48,6 +48,22 @@ public class ClubMember {
     @Builder.Default
     private Boolean isActive = true;
 
+    /** Trạng thái kiểm duyệt gia nhập: APPROVED, PENDING, REJECTED. */
+    @Builder.Default
+    @Column(length = 20)
+    private String status = "APPROVED";
+
+    /** Vị trí đăng ký khi xin gia nhập CLB. */
+    @Column(length = 30)
+    private String position;
+
+    /** Số áo đăng ký khi xin gia nhập CLB. */
+    private Integer jerseyNumber;
+
+    /** Lời nhắn xin gia nhập CLB. */
+    @Column(length = 200)
+    private String joinNote;
+
     @Builder.Default
     private LocalDateTime joinedAt = LocalDateTime.now();
 }

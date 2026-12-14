@@ -52,9 +52,13 @@ public class Club {
     @Column(columnDefinition = "LONGTEXT")
     private String coverUrl;
 
-    /** Kho ảnh CLB lưu dưới dạng JSON array các URL/ảnh. */
+    /** Kho ảnh CLB lưu dưới dạng JSON array các URL/ảnh hoặc object metadata. */
     @Column(columnDefinition = "LONGTEXT")
     private String galleryJson;
+
+    /** Mã mời gia nhập CLB (6 ký tự in hoa, duy nhất). */
+    @Column(unique = true, length = 16)
+    private String inviteCode;
 
     /** Email người tạo = đại diện đầu tiên của CLB. */
     @Column(nullable = false, length = 120)

@@ -6,28 +6,42 @@ import { apiRequest } from "./api";
  * ========================================================= */
 
 export interface ClubMemberRow {
+  id?: number;
   email: string;
   name?: string | null;
   phone?: string | null;
+  position?: string | null;
+  jerseyNumber?: number | null;
+  joinNote?: string | null;
+  status?: "APPROVED" | "PENDING" | "REJECTED" | string;
   isRepresentative: boolean;
   joinedAt?: string | null;
+}
+
+export interface ClubGalleryItem {
+  url: string;
+  uploadedBy: string;
+  uploadedAt: string;
 }
 
 export interface Club {
   id: number;
   name: string;
   slug: string;
+  inviteCode?: string | null;
   description?: string | null;
   area?: string | null;
   phone?: string | null;
   logoUrl?: string | null;
   coverUrl?: string | null;
   galleryUrls?: string[];
+  galleryItems?: ClubGalleryItem[];
   ownerEmail?: string;
   ownerName?: string | null;
   maxMembers?: number;
   memberCount: number;
   memberList?: ClubMemberRow[];
+  pendingMembers?: ClubMemberRow[];
   /** true nếu người đang xem là đại diện CLB này. */
   canManage: boolean;
   createdAt?: string | null;
@@ -70,6 +84,7 @@ export async function updateClub(
     logoUrl: string;
     coverUrl: string;
     galleryUrls: string[];
+    galleryItems: ClubGalleryItem[];
     maxMembers: number;
   }>
 ): Promise<{ message: string; club: Club }> {
@@ -116,4 +131,48 @@ export async function setClubRepresentative(
     `/api/v1/clubs/${clubId}/members/${encodeURIComponent(email)}/representative`,
     { method: "PATCH", body: JSON.stringify({ isRepresentative }) }
   );
+}
+
+/** Gửi yêu cầu gia nhập CLB bằng mã CLB (chờ đại diện duyệt). */
+export async function joinClubByCode(payload: {
+  inviteCode: string;
+  position?: string;
+  jerseyNumber?: number;
+  note?: string;
+}): Promise<{ message: string; clubName?: string }> {
+  return apiRequest<{ message: string; clubName?: string }>("/api/v1/clubs/join-by-code", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+/** Duyệt yêu cầu gia nhập CLB (chỉ đại diện). */
+export async function approveClubMember(
+  clubId: number,
+  memberEmail: string
+): Promise<{ message: string; club: Club }> {
+  return apiRequest<{ message: string; club: Club }>(`/api/v1/clubs/${clubId}/members/approve`, {
+    method: "POST",
+    body: JSON.stringify({ memberEmail }),
+  });
+}
+
+/** Từ chối yêu cầu gia nhập CLB (chỉ đại diện). */
+export async function rejectClubMember(
+  clubId: number,
+  memberEmail: string
+): Promise<{ message: string; club: Club }> {
+  return apiRequest<{ message: string; club: Club }>(`/api/v1/clubs/${clubId}/members/reject`, {
+    method: "POST",
+    body: JSON.stringify({ memberEmail }),
+  });
+}
+
+/** Tạo lại mã mời CLB (chỉ đại diện). */
+export async function regenerateClubCode(
+  clubId: number
+): Promise<{ message: string; club: Club }> {
+  return apiRequest<{ message: string; club: Club }>(`/api/v1/clubs/${clubId}/regenerate-code`, {
+    method: "POST",
+  });
 }

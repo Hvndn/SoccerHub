@@ -36,7 +36,18 @@ import CommunityChat from "./CommunityChat";
 import { MessageSquare } from "lucide-react";
 import CustomSelect from "@/components/CustomSelect";
 import { getMyBookingsApi, getAllPitchesApi, type BookingSearchResult } from "@/lib/pitchService";
-import { fetchMyClubs, createClub, updateClub, type Club as BackendClub } from "@/lib/clubService";
+import {
+  fetchMyClubs,
+  createClub,
+  updateClub,
+  joinClubByCode,
+  approveClubMember,
+  rejectClubMember,
+  regenerateClubCode,
+  type Club as BackendClub,
+  type ClubGalleryItem,
+  type ClubMemberRow,
+} from "@/lib/clubService";
 
 interface HomePitchComboInputProps {
   value: string;
@@ -219,9 +230,13 @@ interface GrassrootsClub {
   primaryColor: string;
   secondaryColor: string;
   level: "Văn Phòng Phong Trào" | "Bán Chuyên Chiến" | "Dưỡng Sinh Cuối Tuần";
+  inviteCode?: string;
+  canManage?: boolean;
   logoUrl?: string;
   coverUrl?: string;
   galleryUrls?: string[];
+  galleryItems?: ClubGalleryItem[];
+  pendingMembers?: ClubMemberRow[];
   fundBalance: number;
   roster: SquadPlayer[];
   expenses: ClubExpense[];
@@ -563,10 +578,14 @@ export default function TeamClubManagement({
             name: c.name,
             slug: c.slug || c.name.toLowerCase().replace(/\s+/g, "-"),
             slogan: c.description || local?.slogan || "Chơi hết mình, giao lưu hết sức",
+            inviteCode: c.inviteCode || local?.inviteCode || "",
+            canManage: c.canManage !== undefined ? c.canManage : (local?.canManage ?? true),
             homePitch: c.area || local?.homePitch || "Chưa chọn sân nhà",
             logoUrl: c.logoUrl || local?.logoUrl || "",
             coverUrl: c.coverUrl || local?.coverUrl || "",
             galleryUrls: Array.isArray(c.galleryUrls) && c.galleryUrls.length > 0 ? c.galleryUrls : (local?.galleryUrls || []),
+            galleryItems: Array.isArray(c.galleryItems) && c.galleryItems.length > 0 ? c.galleryItems : (local?.galleryItems || []),
+            pendingMembers: Array.isArray(c.pendingMembers) ? c.pendingMembers : [],
             primaryColor: local?.primaryColor || "#0284c7",
             secondaryColor: local?.secondaryColor || "#ffffff",
             level: local?.level || "Văn Phòng Phong Trào",
@@ -866,6 +885,7 @@ export default function TeamClubManagement({
 
     let createdId = `club-${Date.now()}`;
     let createdSlug = clubNameTrimmed.toLowerCase().replace(/\s+/g, "-");
+    let createdInviteCode = Math.random().toString(36).substring(2, 8).toUpperCase();
     try {
       const res = await createClub({
         name: clubNameTrimmed,
@@ -876,6 +896,7 @@ export default function TeamClubManagement({
       if (res?.club?.id != null) {
         createdId = String(res.club.id);
         createdSlug = res.club.slug || createdSlug;
+        createdInviteCode = res.club.inviteCode || createdInviteCode;
       }
     } catch {
       // Fallback to local club entry if backend is unavailable
@@ -885,6 +906,8 @@ export default function TeamClubManagement({
       id: createdId,
       name: clubNameTrimmed,
       slug: createdSlug,
+      inviteCode: createdInviteCode,
+      canManage: true,
       slogan: newClubSlogan.trim() || "Chơi hết mình, giao lưu hết sức",
       homePitch: newClubHomePitch.trim() || "Chưa chọn sân nhà",
       primaryColor: "#0284c7",
@@ -1330,10 +1353,22 @@ export default function TeamClubManagement({
   const [showMediaPanel, setShowMediaPanel] = useState(false);
   const [mediaUrlInput, setMediaUrlInput] = useState("");
   const [showMediaUrlBox, setShowMediaUrlBox] = useState(false);
+  const [showJoinByCodeForm, setShowJoinByCodeForm] = useState(false);
+  const [joinCodeInput, setJoinCodeInput] = useState("");
+  const [joinPosition, setJoinPosition] = useState("MF");
+  const [joinJersey, setJoinJersey] = useState("");
+  const [joinNote, setJoinNote] = useState("");
+  const [joiningByCode, setJoiningByCode] = useState(false);
+  const [joinFeedback, setJoinFeedback] = useState<{ ok: boolean; msg: string } | null>(null);
+  const [approvingEmail, setApprovingEmail] = useState<string | null>(null);
+  const [copiedInviteCode, setCopiedInviteCode] = useState(false);
   const [mediaSaving, setMediaSaving] = useState(false);
   const [mediaNotice, setMediaNotice] = useState("");
 
-  const persistClubMedia = async (patch: { logoUrl?: string; coverUrl?: string; galleryUrls?: string[] }, msg: string) => {
+  const persistClubMedia = async (
+    patch: { logoUrl?: string; coverUrl?: string; galleryUrls?: string[]; galleryItems?: ClubGalleryItem[] },
+    msg: string
+  ) => {
     if (!currentClub) return;
     setMediaSaving(true);
     setClubs((prev) =>
@@ -1351,6 +1386,111 @@ export default function TeamClubManagement({
       setTimeout(() => setMediaNotice(""), 3500);
     } finally {
       setMediaSaving(false);
+    }
+  };
+
+  const handleJoinByCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const code = joinCodeInput.trim().toUpperCase();
+    if (!code) return;
+    setJoiningByCode(true);
+    setJoinFeedback(null);
+    try {
+      const res = await joinClubByCode({
+        inviteCode: code,
+        position: joinPosition,
+        jerseyNumber: joinJersey ? Number(joinJersey) : undefined,
+        note: joinNote.trim() || undefined,
+      });
+      setJoinFeedback({ ok: true, msg: res.message || "Đã gửi yêu cầu gia nhập CLB!" });
+      setJoinCodeInput("");
+      setJoinJersey("");
+      setJoinNote("");
+    } catch (err: any) {
+      setJoinFeedback({ ok: false, msg: err?.message || "Không tìm thấy CLB hoặc không thể gửi yêu cầu." });
+    } finally {
+      setJoiningByCode(false);
+    }
+  };
+
+  const handleApprovePending = async (memberEmail: string) => {
+    if (!currentClub) return;
+    const numericId = Number(currentClub.id);
+    if (!Number.isFinite(numericId) || numericId <= 0) return;
+    setApprovingEmail(memberEmail);
+    try {
+      const res = await approveClubMember(numericId, memberEmail);
+      const updatedClub = res?.club;
+      if (updatedClub) {
+        setClubs((prev) =>
+          prev.map((c) =>
+            c.id === currentClub.id
+              ? {
+                  ...c,
+                  pendingMembers: updatedClub.pendingMembers || [],
+                  roster: Array.isArray(updatedClub.memberList)
+                    ? updatedClub.memberList.map((m, idx) => ({
+                        id: `m-${updatedClub.id}-${idx}-${m.email}`,
+                        name: m.name || m.email.split("@")[0] || "Thành viên",
+                        jerseyNumber: Number(m.jerseyNumber) || idx + 1,
+                        position: (m.position as any) || (m.isRepresentative ? "MF" : "FW"),
+                        role: m.isRepresentative ? "Đội Trưởng" : "Thành Viên",
+                        phone: m.phone || "",
+                        rsvpStatus: "ATTENDING",
+                        paidFee: true,
+                      }))
+                    : c.roster,
+                }
+              : c
+          )
+        );
+      }
+    } catch {
+      // ignore
+    } finally {
+      setApprovingEmail(null);
+    }
+  };
+
+  const handleRejectPending = async (memberEmail: string) => {
+    if (!currentClub) return;
+    const numericId = Number(currentClub.id);
+    if (!Number.isFinite(numericId) || numericId <= 0) return;
+    setApprovingEmail(memberEmail);
+    try {
+      const res = await rejectClubMember(numericId, memberEmail);
+      const updatedClub = res?.club;
+      if (updatedClub) {
+        setClubs((prev) =>
+          prev.map((c) =>
+            c.id === currentClub.id
+              ? { ...c, pendingMembers: updatedClub.pendingMembers || [] }
+              : c
+          )
+        );
+      }
+    } catch {
+      // ignore
+    } finally {
+      setApprovingEmail(null);
+    }
+  };
+
+  const handleRegenerateInviteCode = async () => {
+    if (!currentClub) return;
+    const numericId = Number(currentClub.id);
+    if (!Number.isFinite(numericId) || numericId <= 0) return;
+    try {
+      const res = await regenerateClubCode(numericId);
+      if (res?.club?.inviteCode) {
+        setClubs((prev) =>
+          prev.map((c) => (c.id === currentClub.id ? { ...c, inviteCode: res.club.inviteCode || "" } : c))
+        );
+        setMediaNotice(`Đã đổi mã CLB thành ${res.club.inviteCode}`);
+        setTimeout(() => setMediaNotice(""), 3000);
+      }
+    } catch {
+      // ignore
     }
   };
 
@@ -1389,16 +1529,37 @@ export default function TeamClubManagement({
       }
     }
     if (added.length === 0) return;
-    const nextGallery = Array.from(new Set([...(currentClub.galleryUrls || []), ...added])).slice(0, 24);
-    await persistClubMedia({ galleryUrls: nextGallery }, `Đã thêm ${added.length} ảnh vào kho ảnh CLB!`);
+    const uploader = user?.fullName || user?.email || "Thành viên CLB";
+    const nowIso = new Date().toISOString();
+    const prevItems: ClubGalleryItem[] = currentClub.galleryItems && currentClub.galleryItems.length > 0
+      ? currentClub.galleryItems
+      : (currentClub.galleryUrls || []).map((u) => ({ url: u, uploadedBy: uploader, uploadedAt: nowIso }));
+    const existingSet = new Set(prevItems.map((x) => x.url));
+    const newItems = added
+      .filter((u) => !existingSet.has(u))
+      .map((u) => ({ url: u, uploadedBy: uploader, uploadedAt: nowIso }));
+    const nextItems = [...newItems, ...prevItems].slice(0, 24);
+    const nextGallery = nextItems.map((x) => x.url);
+    await persistClubMedia(
+      { galleryUrls: nextGallery, galleryItems: nextItems },
+      `Đã đăng ${newItems.length} ảnh mới lên CLB!`
+    );
   };
 
   const handleAddClubMediaUrl = async () => {
     const url = mediaUrlInput.trim();
     if (!url || !currentClub) return;
-    const nextGallery = Array.from(new Set([...(currentClub.galleryUrls || []), url])).slice(0, 24);
+    const uploader = user?.fullName || user?.email || "Thành viên CLB";
+    const nowIso = new Date().toISOString();
+    const prevItems: ClubGalleryItem[] = currentClub.galleryItems && currentClub.galleryItems.length > 0
+      ? currentClub.galleryItems
+      : (currentClub.galleryUrls || []).map((u) => ({ url: u, uploadedBy: uploader, uploadedAt: nowIso }));
+    const nextItems = prevItems.some((x) => x.url === url)
+      ? prevItems
+      : [{ url, uploadedBy: uploader, uploadedAt: nowIso }, ...prevItems].slice(0, 24);
+    const nextGallery = nextItems.map((x) => x.url);
     setMediaUrlInput("");
-    await persistClubMedia({ galleryUrls: nextGallery }, "Đã thêm ảnh vào kho ảnh CLB!");
+    await persistClubMedia({ galleryUrls: nextGallery, galleryItems: nextItems }, "Đã đăng ảnh mới lên CLB!");
   };
 
   // Sub-tabs list
@@ -1463,15 +1624,114 @@ export default function TeamClubManagement({
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => setShowCreateClubForm((prev) => !prev)}
-            className="px-4 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[14px] inline-flex items-center justify-center gap-2 cursor-pointer shrink-0"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Tạo CLB Mới</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                setShowJoinByCodeForm((prev) => !prev);
+                setShowCreateClubForm(false);
+                setJoinFeedback(null);
+              }}
+              className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[14px] inline-flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <Users className="w-4 h-4" />
+              <span>Gia Nhập Bằng Mã</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setShowCreateClubForm((prev) => !prev);
+                setShowJoinByCodeForm(false);
+              }}
+              className="px-4 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[14px] inline-flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Tạo CLB Mới</span>
+            </button>
+          </div>
         </div>
+
+        {showJoinByCodeForm && (
+          <form
+            onSubmit={handleJoinByCode}
+            className="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-3"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-[15px] font-bold text-emerald-800">
+                Gia nhập Câu Lạc Bộ bằng Mã CLB
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowJoinByCodeForm(false)}
+                className="text-slate-500 hover:text-slate-700 text-[13px] font-medium cursor-pointer"
+              >
+                Đóng lại ✕
+              </button>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div>
+                <label className="block text-[13px] font-semibold text-slate-700 mb-1">Mã CLB *</label>
+                <input
+                  type="text"
+                  required
+                  value={joinCodeInput}
+                  onChange={(e) => setJoinCodeInput(e.target.value.toUpperCase())}
+                  placeholder="VD: TZ4K9M"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-mono font-bold text-[14px]"
+                />
+              </div>
+              <div>
+                <label className="block text-[13px] font-semibold text-slate-700 mb-1">Vị trí sở trường</label>
+                <CustomSelect
+                  value={joinPosition}
+                  onChange={(e) => setJoinPosition(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-[14px] font-semibold"
+                >
+                  <option value="GK">Thủ môn (GK)</option>
+                  <option value="DF">Hậu vệ (DF)</option>
+                  <option value="MF">Tiền vệ (MF)</option>
+                  <option value="FW">Tiền đạo (FW)</option>
+                </CustomSelect>
+              </div>
+              <div>
+                <label className="block text-[13px] font-semibold text-slate-700 mb-1">Số áo mong muốn</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={99}
+                  value={joinJersey}
+                  onChange={(e) => setJoinJersey(e.target.value)}
+                  placeholder="VD: 10"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-[14px]"
+                />
+              </div>
+              <div>
+                <label className="block text-[13px] font-semibold text-slate-700 mb-1">Lời nhắn cho đội trưởng</label>
+                <input
+                  type="text"
+                  value={joinNote}
+                  onChange={(e) => setJoinNote(e.target.value)}
+                  placeholder="Đá tối T3/T6 tại Hải Châu..."
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-[14px]"
+                />
+              </div>
+            </div>
+            {joinFeedback && (
+              <p className={`text-[13px] font-bold ${joinFeedback.ok ? "text-emerald-700" : "text-rose-600"}`}>
+                {joinFeedback.msg}
+              </p>
+            )}
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                disabled={joiningByCode || !joinCodeInput.trim()}
+                className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[14px] disabled:opacity-50 cursor-pointer"
+              >
+                {joiningByCode ? "Đang gửi..." : "Gửi Yêu Cầu Gia Nhập"}
+              </button>
+            </div>
+          </form>
+        )}
 
         {showCreateClubForm && (
           <form
@@ -1586,7 +1846,7 @@ export default function TeamClubManagement({
             className="absolute bottom-3 right-3 px-3 py-1.5 rounded-lg bg-white/95 hover:bg-white text-slate-800 font-bold text-[13px] border border-slate-200 shadow-xs inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Camera className="w-4 h-4 text-[#0369a1]" />
-            <span>{showMediaPanel ? "Đóng Kho Ảnh" : "Đổi Ảnh Bìa / Avatar"}</span>
+            <span>{showMediaPanel ? "Đóng Ảnh CLB" : "Ảnh CLB"}</span>
           </button>
         </div>
 
@@ -1630,6 +1890,35 @@ export default function TeamClubManagement({
                 <span>•</span>
                 <span className="italic text-slate-500">"{currentClub.slogan}"</span>
               </p>
+              {currentClub.inviteCode && (
+                <div className="flex flex-wrap items-center gap-2 mt-1.5 text-[13px]">
+                  <span className="text-slate-500 font-semibold">Mã CLB:</span>
+                  <span className="px-2.5 py-0.5 rounded-md bg-sky-50 border border-sky-200 font-mono font-black text-[#0369a1]">
+                    {currentClub.inviteCode}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(currentClub.inviteCode || "");
+                      setCopiedInviteCode(true);
+                      setTimeout(() => setCopiedInviteCode(false), 2000);
+                    }}
+                    className="px-2 py-0.5 rounded border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold cursor-pointer inline-flex items-center gap-1"
+                  >
+                    <Copy className="w-3 h-3" />
+                    <span>{copiedInviteCode ? "Đã copy" : "Copy mã"}</span>
+                  </button>
+                  {currentClub.canManage && (
+                    <button
+                      type="button"
+                      onClick={handleRegenerateInviteCode}
+                      className="px-2 py-0.5 rounded border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 font-semibold cursor-pointer"
+                    >
+                      Đổi mã
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 
@@ -1648,6 +1937,17 @@ export default function TeamClubManagement({
             )}
             <button
               type="button"
+              onClick={() => {
+                setShowJoinByCodeForm(!showJoinByCodeForm);
+                setJoinFeedback(null);
+              }}
+              className="px-3.5 py-2 rounded-md bg-sky-50 hover:bg-sky-100 text-[#0369a1] border border-sky-200 font-bold text-[14px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <Users className="w-4 h-4 shrink-0" />
+              <span>Gia Nhập Mã</span>
+            </button>
+            <button
+              type="button"
               onClick={() => setShowCreateClubForm(!showCreateClubForm)}
               className="px-3.5 py-2 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-bold text-[14px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
             >
@@ -1658,6 +1958,88 @@ export default function TeamClubManagement({
           </div>
         </div>
 
+        {showJoinByCodeForm && (
+          <form
+            onSubmit={handleJoinByCode}
+            className="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-3"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-[15px] font-bold text-emerald-800">
+                Gia nhập Câu Lạc Bộ khác bằng Mã CLB
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowJoinByCodeForm(false)}
+                className="text-slate-500 hover:text-slate-700 text-[13px] font-medium cursor-pointer"
+              >
+                Đóng lại ✕
+              </button>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div>
+                <label className="block text-[13px] font-semibold text-slate-700 mb-1">Mã CLB *</label>
+                <input
+                  type="text"
+                  required
+                  value={joinCodeInput}
+                  onChange={(e) => setJoinCodeInput(e.target.value.toUpperCase())}
+                  placeholder="VD: TZ4K9M"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-mono font-bold text-[14px]"
+                />
+              </div>
+              <div>
+                <label className="block text-[13px] font-semibold text-slate-700 mb-1">Vị trí sở trường</label>
+                <CustomSelect
+                  value={joinPosition}
+                  onChange={(e) => setJoinPosition(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-[14px] font-semibold"
+                >
+                  <option value="GK">Thủ môn (GK)</option>
+                  <option value="DF">Hậu vệ (DF)</option>
+                  <option value="MF">Tiền vệ (MF)</option>
+                  <option value="FW">Tiền đạo (FW)</option>
+                </CustomSelect>
+              </div>
+              <div>
+                <label className="block text-[13px] font-semibold text-slate-700 mb-1">Số áo mong muốn</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={99}
+                  value={joinJersey}
+                  onChange={(e) => setJoinJersey(e.target.value)}
+                  placeholder="VD: 10"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-[14px]"
+                />
+              </div>
+              <div>
+                <label className="block text-[13px] font-semibold text-slate-700 mb-1">Lời nhắn cho đội trưởng</label>
+                <input
+                  type="text"
+                  value={joinNote}
+                  onChange={(e) => setJoinNote(e.target.value)}
+                  placeholder="Đá tối T3/T6 tại Hải Châu..."
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-[14px]"
+                />
+              </div>
+            </div>
+            {joinFeedback && (
+              <p className={`text-[13px] font-bold ${joinFeedback.ok ? "text-emerald-700" : "text-rose-600"}`}>
+                {joinFeedback.msg}
+              </p>
+            )}
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                disabled={joiningByCode || !joinCodeInput.trim()}
+                className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[14px] disabled:opacity-50 cursor-pointer"
+              >
+                {joiningByCode ? "Đang gửi..." : "Gửi Yêu Cầu Gia Nhập"}
+              </button>
+            </div>
+          </form>
+        )}
+
         {/* Khu vực quản lý Ảnh Đại Diện, Ảnh Bìa & Kho ảnh CLB (Thiết kế Album gọn đẹp) */}
         {showMediaPanel && (
           <div className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-4">
@@ -1667,9 +2049,9 @@ export default function TeamClubManagement({
                   <ImageIcon className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-[15px] font-bold text-slate-900">Thư viện ảnh CLB</h3>
+                  <h3 className="text-[15px] font-bold text-slate-900">Ảnh &amp; Khoảnh khắc CLB</h3>
                   <p className="text-[13px] text-slate-500">
-                    Chọn ảnh bất kỳ làm Ảnh đại diện hoặc Ảnh bìa cho CLB.
+                    Lưu lại người đăng, thời gian đăng và trạng thái Avatar / Ảnh bìa của từng hình.
                   </p>
                 </div>
               </div>
@@ -1724,97 +2106,130 @@ export default function TeamClubManagement({
             )}
 
             {(() => {
-              const allImgs = Array.from(
+              const itemByUrl = new Map<string, ClubGalleryItem>();
+              for (const gi of currentClub.galleryItems || []) {
+                if (gi?.url) itemByUrl.set(gi.url, gi);
+              }
+              const allUrls = Array.from(
                 new Set(
-                  [currentClub.logoUrl, currentClub.coverUrl, ...(currentClub.galleryUrls || [])].filter(
-                    (x): x is string => !!x && x.trim().length > 0
-                  )
+                  [
+                    currentClub.logoUrl,
+                    currentClub.coverUrl,
+                    ...(currentClub.galleryItems || []).map((g) => g.url),
+                    ...(currentClub.galleryUrls || []),
+                  ].filter((x): x is string => !!x && x.trim().length > 0)
                 )
               );
+              const fmtTime = (iso?: string) => {
+                if (!iso) return "Gần đây";
+                const d = new Date(iso);
+                if (Number.isNaN(d.getTime())) return iso;
+                return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()} · ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+              };
               return (
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
-                  {allImgs.map((imgUrl, idx) => {
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                  {allUrls.map((imgUrl, idx) => {
+                    const meta = itemByUrl.get(imgUrl);
                     const isAvatar = currentClub.logoUrl === imgUrl;
                     const isCover = currentClub.coverUrl === imgUrl;
+                    const roleText = isAvatar && isCover
+                      ? "Đang dùng làm Avatar & Ảnh bìa"
+                      : isAvatar
+                      ? "Đang dùng làm Ảnh đại diện"
+                      : isCover
+                      ? "Đang dùng làm Ảnh bìa"
+                      : "Ảnh bài đăng CLB";
                     return (
                       <div
                         key={idx}
-                        className={`group relative aspect-[4/3] rounded-xl overflow-hidden bg-slate-100 border transition-all ${
+                        className={`rounded-xl overflow-hidden bg-slate-50 border flex flex-col transition-all ${
                           isAvatar
-                            ? "border-[#0369a1] ring-2 ring-[#0369a1]/25"
+                            ? "border-[#0369a1] ring-2 ring-[#0369a1]/20"
                             : isCover
-                            ? "border-emerald-600 ring-2 ring-emerald-500/25"
-                            : "border-slate-200 hover:border-slate-300"
+                            ? "border-emerald-600 ring-2 ring-emerald-500/20"
+                            : "border-slate-200"
                         }`}
                       >
-                        <img
-                          src={imgUrl}
-                          alt={`Ảnh CLB ${idx + 1}`}
-                          className="w-full h-full object-cover"
-                        />
-
-                        {(isAvatar || isCover) && (
-                          <div className="absolute top-2 left-2 flex flex-wrap gap-1">
-                            {isAvatar && (
-                              <span className="px-2 py-0.5 rounded-full bg-[#0369a1] text-white text-[13px] font-bold shadow-xs">
-                                Avatar
-                              </span>
-                            )}
-                            {isCover && (
-                              <span className="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[13px] font-bold shadow-xs">
-                                Ảnh bìa
-                              </span>
-                            )}
+                        <div className="px-3 py-2 bg-white border-b border-slate-100 flex items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="text-[13px] font-bold text-slate-900 truncate">
+                              {meta?.uploadedBy || user?.fullName || "Ban quản lý CLB"}
+                            </p>
+                            <p className="text-[13px] text-slate-500 truncate">
+                              {fmtTime(meta?.uploadedAt)}
+                            </p>
                           </div>
-                        )}
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[13px] font-bold shrink-0 ${
+                              isAvatar
+                                ? "bg-sky-50 text-[#0369a1] border border-sky-200"
+                                : isCover
+                                ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                : "bg-slate-100 text-slate-600"
+                            }`}
+                          >
+                            {isAvatar ? "Ảnh đại diện" : isCover ? "Ảnh bìa" : "Khoảnh khắc"}
+                          </span>
+                        </div>
 
-                        <div className="absolute inset-x-0 bottom-0 p-1.5 bg-slate-900/75 backdrop-blur-xs flex items-center justify-between gap-1">
-                          <div className="flex items-center gap-1 min-w-0">
+                        <div className="relative aspect-[16/10] bg-slate-100">
+                          <img
+                            src={imgUrl}
+                            alt={`Ảnh CLB ${idx + 1}`}
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+
+                        <div className="p-2.5 bg-white border-t border-slate-100 space-y-2">
+                          <p className="text-[13px] text-slate-600 font-medium">{roleText}</p>
+                          <div className="flex flex-wrap items-center gap-1.5">
                             <button
                               type="button"
                               disabled={mediaSaving || isAvatar}
                               onClick={() => persistClubMedia({ logoUrl: imgUrl }, "Đã đặt làm Ảnh đại diện CLB!")}
-                              className="px-2 py-0.5 rounded bg-white/15 hover:bg-[#0369a1] text-white text-[13px] font-semibold disabled:opacity-45 cursor-pointer"
+                              className="flex-1 px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-[#0369a1] border border-sky-200 text-[13px] font-bold disabled:opacity-45 cursor-pointer"
                             >
-                              Avatar
+                              Đặt Avatar
                             </button>
                             <button
                               type="button"
                               disabled={mediaSaving || isCover}
                               onClick={() => persistClubMedia({ coverUrl: imgUrl }, "Đã đặt làm Ảnh bìa CLB!")}
-                              className="px-2 py-0.5 rounded bg-white/15 hover:bg-emerald-600 text-white text-[13px] font-semibold disabled:opacity-45 cursor-pointer"
+                              className="flex-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[13px] font-bold disabled:opacity-45 cursor-pointer"
                             >
-                              Bìa
+                              Đặt Ảnh bìa
+                            </button>
+                            <button
+                              type="button"
+                              disabled={mediaSaving}
+                              onClick={() => {
+                                const nextItems = (currentClub.galleryItems || []).filter((g) => g.url !== imgUrl);
+                                const nextGallery = (currentClub.galleryUrls || []).filter((u) => u !== imgUrl);
+                                persistClubMedia(
+                                  {
+                                    galleryItems: nextItems,
+                                    galleryUrls: nextGallery,
+                                    ...(isAvatar ? { logoUrl: "" } : {}),
+                                    ...(isCover ? { coverUrl: "" } : {}),
+                                  },
+                                  "Đã xóa ảnh khỏi CLB."
+                                );
+                              }}
+                              className="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[13px] font-bold cursor-pointer"
+                              title="Xóa ảnh"
+                            >
+                              Xóa
                             </button>
                           </div>
-                          <button
-                            type="button"
-                            disabled={mediaSaving}
-                            onClick={() => {
-                              const nextGallery = (currentClub.galleryUrls || []).filter((u) => u !== imgUrl);
-                              persistClubMedia(
-                                {
-                                  galleryUrls: nextGallery,
-                                  ...(isAvatar ? { logoUrl: "" } : {}),
-                                  ...(isCover ? { coverUrl: "" } : {}),
-                                },
-                                "Đã xóa ảnh khỏi kho CLB."
-                              );
-                            }}
-                            className="p-1 rounded bg-white/15 hover:bg-rose-600 text-white cursor-pointer shrink-0"
-                            title="Xóa ảnh"
-                            aria-label="Xóa ảnh"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
                         </div>
                       </div>
                     );
                   })}
 
-                  <label className="aspect-[4/3] rounded-xl border-2 border-dashed border-slate-300 hover:border-[#0369a1] hover:bg-sky-50/40 flex flex-col items-center justify-center gap-1 text-slate-500 hover:text-[#0369a1] cursor-pointer transition-colors">
-                    <Plus className="w-5 h-5" />
-                    <span className="text-[13px] font-semibold">Thêm ảnh</span>
+                  <label className="min-h-[210px] rounded-xl border-2 border-dashed border-slate-300 hover:border-[#0369a1] hover:bg-sky-50/40 flex flex-col items-center justify-center gap-1.5 text-slate-500 hover:text-[#0369a1] cursor-pointer transition-colors">
+                    <Plus className="w-6 h-6" />
+                    <span className="text-[14px] font-bold">Đăng ảnh mới</span>
+                    <span className="text-[13px] text-slate-400">Chọn từ máy tính / điện thoại</span>
                     <input
                       type="file"
                       accept="image/*"
@@ -2207,6 +2622,54 @@ export default function TeamClubManagement({
                 </div>
               </div>
             </form>
+          )}
+
+          {currentClub.canManage && (currentClub.pendingMembers || []).length > 0 && (
+            <div className="bg-amber-50/80 rounded-xl border border-amber-200 p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-[15px] font-bold text-amber-900">
+                  Yêu cầu xin gia nhập chờ duyệt ({(currentClub.pendingMembers || []).length})
+                </h3>
+              </div>
+              <div className="space-y-2">
+                {(currentClub.pendingMembers || []).map((pm) => (
+                  <div
+                    key={pm.email}
+                    className="p-3 rounded-lg bg-white border border-amber-200 flex flex-wrap items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0 space-y-0.5">
+                      <p className="text-[14px] font-bold text-slate-900">
+                        {pm.name || pm.email}
+                        {pm.position ? ` · Vị trí: ${pm.position}` : ""}
+                        {pm.jerseyNumber ? ` · Số áo #${pm.jerseyNumber}` : ""}
+                      </p>
+                      <p className="text-[13px] text-slate-500">
+                        {pm.email}{pm.phone ? ` · ${pm.phone}` : ""}
+                        {pm.joinNote ? ` — "${pm.joinNote}"` : ""}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        disabled={approvingEmail === pm.email}
+                        onClick={() => handleApprovePending(pm.email)}
+                        className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[13px] font-bold cursor-pointer disabled:opacity-50"
+                      >
+                        Duyệt
+                      </button>
+                      <button
+                        type="button"
+                        disabled={approvingEmail === pm.email}
+                        onClick={() => handleRejectPending(pm.email)}
+                        className="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[13px] font-bold cursor-pointer disabled:opacity-50"
+                      >
+                        Từ chối
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
           )}
 
           {/* Roster Table */}
