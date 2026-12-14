@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import { createPitchApi, getMyPitchesApi, deletePitchApi, updatePitchApi } from "@/lib/pitchService";
 import CustomSelect from "@/components/CustomSelect";
+import { triggerRouteLoading } from "@/components/GlobalRouteTransition";
 
 interface StadiumOwnerOnboardingProps {
  onComplete?: () => void;
@@ -88,14 +89,11 @@ export default function StadiumOwnerOnboarding({
  // New Pitch Modal state
  const [showAddModal, setShowAddModal] = useState(false);
 
- // Form them san hien INLINE (khong popup) -> tu cuon toi khi mo.
- useEffect(() => {
-  if (!showAddModal) return;
-  const raf = requestAnimationFrame(() => {
-   document.getElementById("inline-showaddmodal")?.scrollIntoView({ behavior: "smooth", block: "center" });
-  });
-  return () => cancelAnimationFrame(raf);
- }, [showAddModal]);
+ // Mở trang con thêm sân kèm hiệu ứng loading chuyển trang.
+ const openAddPitchSubPage = (open: boolean) => {
+  triggerRouteLoading(open ? "Đang mở trang thêm sân mới…" : "Đang quay lại danh sách sân…");
+  window.setTimeout(() => setShowAddModal(open), 220);
+ };
  const [newPitchName, setNewPitchName] = useState("");
  const [newSport, setNewSport] = useState("Bóng đá 7 người");
   // Backend luu ma loai san chuan (SAN_5/SAN_7/SAN_11/FUTSAL) — chuyen de "Bong da 7 nguoi" thanh ma dung, nguoc lai se khong co san con nao.
@@ -208,6 +206,90 @@ export default function StadiumOwnerOnboarding({
  }
  setPitches((prev) => prev.filter((p) => p.id !== id));
  };
+
+ if (showAddModal) {
+  return (
+   <div className="max-w-xl mx-auto py-4 space-y-4 animate-fade-in">
+    <div className="flex items-center justify-between bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+     <button
+      type="button"
+      onClick={() => openAddPitchSubPage(false)}
+      className="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-[13px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
+     >
+      <ArrowLeft className="w-4 h-4" />
+      <span>Quay lại danh sách sân</span>
+     </button>
+     <span className="text-[13px] font-semibold text-slate-500">Bước 2: Cấu hình sân con</span>
+    </div>
+    <div className="bg-white p-5 sm:p-6 rounded-2xl sm:rounded-3xl w-full border border-slate-200 space-y-4 shadow-sm">
+     <h3 className="font-extrabold text-lg text-slate-900">Thêm Sân Mới Vào Cụm</h3>
+     <div className="space-y-3 text-[14px]">
+      <div className="space-y-1">
+       <label className="font-bold text-slate-700">Tên Sân Con:</label>
+       <input
+        type="text"
+        value={newPitchName}
+        onChange={(e) => setNewPitchName(e.target.value)}
+        placeholder="VD: Sân 7C, Sân PB-03"
+        className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-bold text-slate-900"
+       />
+      </div>
+      <div className="space-y-1">
+       <label className="font-bold text-slate-700">Bộ Môn Thể Thao:</label>
+       <CustomSelect
+        value={newSport}
+        onChange={(e) => setNewSport(e.target.value)}
+        className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-bold text-slate-900"
+       >
+        <option>Bóng đá 7 người (Sân Cỏ Nhân Tạo)</option>
+        <option>Bóng đá 5 người (Sân Cỏ Nhân Tạo)</option>
+        <option>Bóng đá 11 người (Sân Cỏ Tự Nhiên)</option>
+        <option>Bóng đá Futsal (Sân Trong Nhà)</option>
+       </CustomSelect>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+       <div className="space-y-1">
+        <label className="font-bold text-slate-700">Giá Giờ Thường:</label>
+        <input
+         type="number"
+         value={newNormalPrice}
+         onChange={(e) => setNewNormalPrice(Number(e.target.value))}
+         className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-mono font-bold text-slate-900"
+        />
+       </div>
+       <div className="space-y-1">
+        <label className="font-bold text-slate-700">Giá Giờ Vàng:</label>
+        <input
+         type="number"
+         value={newPeakPrice}
+         onChange={(e) => setNewPeakPrice(Number(e.target.value))}
+         className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-mono font-bold text-emerald-600"
+        />
+       </div>
+      </div>
+     </div>
+     <div className="flex space-x-2 pt-2">
+      <button
+       type="button"
+       onClick={() => openAddPitchSubPage(false)}
+       className="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[14px] cursor-pointer"
+      >
+       Quay lại
+      </button>
+      <button
+       type="button"
+       disabled={submittingPitch}
+       onClick={handleAddPitch}
+       className="flex-1 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-extrabold text-[14px] shadow-md disabled:opacity-50 flex items-center justify-center space-x-1 cursor-pointer"
+      >
+       {submittingPitch && <Loader2 className="w-4 h-4 animate-spin" />}
+       <span>{submittingPitch ? "Đang Lưu..." : "Xác Nhận Thêm"}</span>
+      </button>
+     </div>
+    </div>
+   </div>
+  );
+ }
 
  return (
  <div className="space-y-4 sm:space-y-8 animate-fade-in-up">
@@ -424,8 +506,8 @@ export default function StadiumOwnerOnboarding({
 
  <button
  type="button"
- onClick={() => setShowAddModal(true)}
- className="px-4 py-2 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-extrabold text-[14px] shadow-md flex items-center space-x-1.5 transition-all shrink-0"
+ onClick={() => openAddPitchSubPage(true)}
+ className="px-4 py-2 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-extrabold text-[14px] shadow-md flex items-center space-x-1.5 transition-all shrink-0 cursor-pointer"
  >
  <Plus className="w-4 h-4" />
  <span>+ Thêm Sân Mới</span>
@@ -622,78 +704,6 @@ export default function StadiumOwnerOnboarding({
  </button>
  </div>
 
- {/* ADD NEW PITCH MODAL */}
- {showAddModal && (
- <div id="inline-showaddmodal" className="w-full animate-fade-in">
- <div className="bg-white p-4 sm:p-6 rounded-2xl sm:rounded-3xl max-w-md w-full border border-slate-200 space-y-3 sm:space-y-4 shadow-sm">
- <h3 className="font-extrabold text-base text-slate-900 ">Thêm Sân Mới Vào Cụm</h3>
- <div className="space-y-3 text-[14px]">
- <div className="space-y-1">
- <label className="font-bold text-slate-700 ">Tên Sân Con:</label>
- <input
- type="text"
- value={newPitchName}
- onChange={(e) => setNewPitchName(e.target.value)}
- placeholder="VD: Sân 7C, Sân PB-03"
- className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-bold text-slate-900 "
- />
- </div>
- <div className="space-y-1">
- <label className="font-bold text-slate-700 ">Bộ Môn Thể Thao:</label>
- <CustomSelect
- value={newSport}
- onChange={(e) => setNewSport(e.target.value)}
- className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-bold text-slate-900 "
- >
- <option>Bóng đá 7 người (Sân Cỏ Nhân Tạo)</option>
- <option>Bóng đá 5 người (Sân Cỏ Nhân Tạo)</option>
- <option>Bóng đá 11 người (Sân Cỏ Tự Nhiên)</option>
- <option>Bóng đá Futsal (Sân Trong Nhà)</option>
- </CustomSelect>
- </div>
- <div className="grid grid-cols-2 gap-2">
- <div className="space-y-1">
- <label className="font-bold text-slate-700 ">Giá Giờ Thường:</label>
- <input
- type="number"
- value={newNormalPrice}
- onChange={(e) => setNewNormalPrice(Number(e.target.value))}
- className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-mono font-bold text-slate-900 "
- />
- </div>
- <div className="space-y-1">
- <label className="font-bold text-slate-700 ">Giá Giờ Vàng:</label>
- <input
- type="number"
- value={newPeakPrice}
- onChange={(e) => setNewPeakPrice(Number(e.target.value))}
- className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-mono font-bold text-emerald-500"
- />
- </div>
- </div>
- </div>
-
- <div className="flex space-x-2 pt-2">
- <button
- type="button"
- onClick={() => setShowAddModal(false)}
- className="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-[14px]"
- >
- Hủy
- </button>
- <button
- type="button"
- disabled={submittingPitch}
- onClick={handleAddPitch}
- className="flex-1 py-2.5 rounded-xl bg-[#0369a1] text-white font-extrabold text-[14px] shadow-md disabled:opacity-50 flex items-center justify-center space-x-1"
- >
- {submittingPitch && <Loader2 className="w-4 h-4 animate-spin" />}
- <span>{submittingPitch ? "Đang Lưu..." : "Xác Nhận Thêm"}</span>
- </button>
- </div>
- </div>
- </div>
- )}
  </div>
  );
 }

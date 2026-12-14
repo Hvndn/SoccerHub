@@ -32,7 +32,9 @@ import {
   Sparkles,
   ExternalLink,
   RefreshCw,
+  ArrowLeft,
 } from "lucide-react";
+import { triggerRouteLoading } from "@/components/GlobalRouteTransition";
 import SafeImage from "@/components/SafeImage";
 import { useAuth } from "@/context/AuthContext";
 import { UserProfile } from "@/lib/authService";
@@ -240,6 +242,11 @@ export default function OwnerProfileConsole({
         .toUpperCase()
     : "CS";
 
+  const openOwnerSubPage = (label: string, fn: () => void) => {
+    triggerRouteLoading(label);
+    window.setTimeout(fn, 220);
+  };
+
   const handleToggleEdit = () => {
     if (!activeUser) {
       if (onOpenAuth) onOpenAuth("login", "OWNER");
@@ -247,7 +254,10 @@ export default function OwnerProfileConsole({
       return;
     }
     setErrorMsg("");
-    setIsEditing((v) => !v);
+    openOwnerSubPage(
+      isEditing ? "Đang quay lại hồ sơ chủ sân…" : "Đang mở trang chỉnh sửa hồ sơ…",
+      () => setIsEditing((v) => !v)
+    );
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -352,8 +362,257 @@ export default function OwnerProfileConsole({
     closeTime: "23:00",
   };
 
+  if (isEditing) {
+    return (
+      <div className="w-full text-slate-900 space-y-5 pb-12 animate-fade-in">
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-xs">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => openOwnerSubPage("Đang quay lại hồ sơ chủ sân…", () => setIsEditing(false))}
+              className="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-[13px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Quay lại</span>
+            </button>
+            <div>
+              <h1 className="text-lg sm:text-xl font-black text-slate-900">Chỉnh Sửa Hồ Sơ Chủ Sân</h1>
+              <p className="text-[13px] text-slate-500">Cập nhật thông tin liên hệ và ảnh đại diện của chủ cụm sân</p>
+            </div>
+          </div>
+        </div>
+
+        <form onSubmit={handleSave} className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 space-y-4 text-[14px] shadow-xs">
+          {errorMsg && (
+            <div className="p-3.5 rounded-xl bg-rose-50 text-rose-800 border border-rose-200 text-[13px]">
+              {errorMsg}
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-[13px] font-bold text-slate-700 mb-1">
+                Họ và tên Chủ Sân *
+              </label>
+              <input
+                type="text"
+                required
+                value={form.fullName}
+                onChange={(e) => setForm({ ...form, fullName: e.target.value })}
+                className={`w-full px-3 py-2.5 rounded-xl border bg-white focus:outline-none focus:ring-2 ${
+                  profileErrors.fullName && form.fullName ? "border-rose-400 focus:ring-rose-500" : "border-slate-300 focus:ring-[#0369a1]"
+                }`}
+              />
+              {profileErrors.fullName && form.fullName && (
+                <p className="mt-1 text-[13px] font-semibold text-rose-600">{profileErrors.fullName}</p>
+              )}
+            </div>
+
+            <div>
+              <label className="block text-[13px] font-bold text-slate-700 mb-1">
+                Số điện thoại liên hệ
+              </label>
+              <input
+                type="tel"
+                value={form.phone}
+                onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                placeholder="0909…"
+                className={`w-full px-3 py-2.5 rounded-xl border bg-white focus:outline-none focus:ring-2 ${
+                  profileErrors.phone && form.phone ? "border-rose-400 focus:ring-rose-500" : "border-slate-300 focus:ring-[#0369a1]"
+                }`}
+              />
+              {profileErrors.phone && form.phone && (
+                <p className="mt-1 text-[13px] font-semibold text-rose-600">{profileErrors.phone}</p>
+              )}
+            </div>
+
+            <div>
+              <label className="block text-[13px] font-bold text-slate-700 mb-1">
+                Khu vực hoạt động
+              </label>
+              <input
+                type="text"
+                value={form.area}
+                onChange={(e) => setForm({ ...form, area: e.target.value })}
+                className="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white focus:border-[#0369a1] outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[13px] font-bold text-slate-700 mb-1">
+                Email đăng nhập *
+              </label>
+              <input
+                type="email"
+                required
+                value={form.email}
+                onChange={(e) => setForm({ ...form, email: e.target.value })}
+                className={`w-full px-3 py-2.5 rounded-xl border bg-white focus:outline-none focus:ring-2 ${
+                  profileErrors.email && form.email ? "border-rose-400 focus:ring-rose-500" : "border-slate-300 focus:ring-[#0369a1]"
+                }`}
+              />
+              {profileErrors.email && form.email && (
+                <p className="mt-1 text-[13px] font-semibold text-rose-600">{profileErrors.email}</p>
+              )}
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-[13px] font-bold text-slate-700 mb-1">
+              Ảnh đại diện
+            </label>
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+              <input
+                type="text"
+                value={form.avatar}
+                onChange={(e) => setForm({ ...form, avatar: e.target.value })}
+                placeholder="URL ảnh đại diện..."
+                className="flex-1 px-3 py-2.5 rounded-xl border border-slate-300 bg-white focus:border-[#0369a1] outline-none"
+              />
+              <AvatarUploader
+                compact
+                onUploaded={(url) => setForm({ ...form, avatar: url })}
+                label="Tải ảnh từ máy"
+              />
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+            <button
+              type="button"
+              onClick={() => openOwnerSubPage("Đang quay lại hồ sơ chủ sân…", () => setIsEditing(false))}
+              className="px-4 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold cursor-pointer"
+            >
+              Hủy
+            </button>
+            <button
+              type="submit"
+              disabled={isSaving || !isProfileValid}
+              className="px-5 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-bold flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            >
+              <Save className="w-4 h-4" />
+              <span>{isSaving ? "Đang lưu..." : "Lưu Thay Đổi"}</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    );
+  }
+
+  if (isEditingBank) {
+    return (
+      <div className="w-full text-slate-900 space-y-5 pb-12 animate-fade-in">
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-xs">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => openOwnerSubPage("Đang quay lại hồ sơ chủ sân…", () => setIsEditingBank(false))}
+              className="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-[13px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Quay lại</span>
+            </button>
+            <div>
+              <h1 className="text-lg sm:text-xl font-black text-slate-900">Cập Nhật Tài Khoản Ngân Hàng Nhận Cọc</h1>
+              <p className="text-[13px] text-slate-500">Khách đặt sân qua VietQR sẽ chuyển khoản trực tiếp vào tài khoản này</p>
+            </div>
+          </div>
+        </div>
+
+        <form
+          onSubmit={handleSaveBankInfo}
+          className="p-5 sm:p-6 rounded-2xl bg-white border border-slate-200/90 space-y-4 text-[14px] shadow-xs"
+        >
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-[13px] font-bold text-slate-700 mb-1">
+                Ngân hàng thụ hưởng *
+              </label>
+              <input
+                type="text"
+                required
+                value={tempBankInfo.bankName}
+                onChange={(e) =>
+                  setTempBankInfo({ ...tempBankInfo, bankName: e.target.value })
+                }
+                placeholder="VD: MB Bank, Vietcombank..."
+                className={`w-full px-3 py-2.5 rounded-xl border text-[13px] focus:outline-none focus:ring-2 ${
+                  bankErrors.bankName && tempBankInfo.bankName ? "border-rose-400 focus:ring-rose-500" : "border-slate-300 focus:ring-[#0369a1]"
+                }`}
+              />
+              {bankErrors.bankName && tempBankInfo.bankName && (
+                <p className="mt-1 text-[13px] font-semibold text-rose-600">{bankErrors.bankName}</p>
+              )}
+            </div>
+            <div>
+              <label className="block text-[13px] font-bold text-slate-700 mb-1">
+                Số tài khoản nhận tiền *
+              </label>
+              <input
+                type="text"
+                required
+                value={tempBankInfo.accountNumber}
+                onChange={(e) =>
+                  setTempBankInfo({ ...tempBankInfo, accountNumber: e.target.value.replace(/[^0-9]/g, "") })
+                }
+                placeholder="6-20 chữ số..."
+                className={`w-full px-3 py-2.5 rounded-xl border text-[13px] font-mono focus:outline-none focus:ring-2 ${
+                  bankErrors.accountNumber && tempBankInfo.accountNumber ? "border-rose-400 focus:ring-rose-500" : "border-slate-300 focus:ring-[#0369a1]"
+                }`}
+              />
+              {bankErrors.accountNumber && tempBankInfo.accountNumber && (
+                <p className="mt-1 text-[13px] font-semibold text-rose-600">{bankErrors.accountNumber}</p>
+              )}
+            </div>
+            <div>
+              <label className="block text-[13px] font-bold text-slate-700 mb-1">
+                Tên chủ tài khoản (In hoa) *
+              </label>
+              <input
+                type="text"
+                required
+                value={tempBankInfo.accountHolder}
+                onChange={(e) =>
+                  setTempBankInfo({
+                    ...tempBankInfo,
+                    accountHolder: e.target.value.toUpperCase(),
+                  })
+                }
+                placeholder="NGUYEN VAN A"
+                className={`w-full px-3 py-2.5 rounded-xl border text-[13px] focus:outline-none focus:ring-2 ${
+                  bankErrors.accountHolder && tempBankInfo.accountHolder ? "border-rose-400 focus:ring-rose-500" : "border-slate-300 focus:ring-[#0369a1]"
+                }`}
+              />
+              {bankErrors.accountHolder && tempBankInfo.accountHolder && (
+                <p className="mt-1 text-[13px] font-semibold text-rose-600">{bankErrors.accountHolder}</p>
+              )}
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+            <button
+              type="button"
+              onClick={() => openOwnerSubPage("Đang quay lại hồ sơ chủ sân…", () => setIsEditingBank(false))}
+              className="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-bold text-[13px] cursor-pointer"
+            >
+              Hủy bỏ
+            </button>
+            <button
+              type="submit"
+              disabled={!isBankValid}
+              className="px-5 py-2 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[13px] flex items-center gap-1.5 cursor-pointer shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <Save className="w-4 h-4" />
+              <span>Lưu Tài Khoản</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    );
+  }
+
   return (
-    <div className="w-full text-slate-900 space-y-6 pb-12">
+    <div className="w-full text-slate-900 space-y-6 pb-12 animate-fade-in">
       {/* ==================== KHỐI 0: HEADER HỒ SƠ CHỦ SÂN ==================== */}
       <div className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 space-y-5 shadow-xs">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-200">
@@ -465,125 +724,6 @@ export default function OwnerProfileConsole({
             <p className="font-bold text-slate-900 mt-1 truncate">{displayArea}</p>
           </div>
         </div>
-
-        {/* FORM SỬA THÔNG TIN INLINE TẠI CHỖ */}
-        {isEditing && (
-          <form onSubmit={handleSave} className="pt-4 border-t border-slate-200 space-y-4 text-[14px] animate-fade-in">
-            <h3 className="text-base font-bold text-slate-900">Cập Nhật Thông Tin Cá Nhân</h3>
-
-            {errorMsg && (
-              <div className="p-3.5 rounded-xl bg-rose-50 text-rose-800 border border-rose-200 text-[13px]">
-                {errorMsg}
-              </div>
-            )}
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-[13px] font-bold text-slate-700 mb-1">
-                  Họ và tên Chủ Sân *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={form.fullName}
-                  onChange={(e) => setForm({ ...form, fullName: e.target.value })}
-                  className={`w-full px-3 py-2 rounded-xl border bg-white focus:outline-none focus:ring-2 ${
-                    profileErrors.fullName && form.fullName ? "border-rose-400 focus:ring-rose-500" : "border-slate-300 focus:ring-[#0369a1]"
-                  }`}
-                />
-                {profileErrors.fullName && form.fullName && (
-                  <p className="mt-1 text-[13px] font-semibold text-rose-600">{profileErrors.fullName}</p>
-                )}
-              </div>
-
-              <div>
-                <label className="block text-[13px] font-bold text-slate-700 mb-1">
-                  Số điện thoại liên hệ
-                </label>
-                <input
-                  type="tel"
-                  value={form.phone}
-                  onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                  placeholder="0909…"
-                  className={`w-full px-3 py-2 rounded-xl border bg-white focus:outline-none focus:ring-2 ${
-                    profileErrors.phone && form.phone ? "border-rose-400 focus:ring-rose-500" : "border-slate-300 focus:ring-[#0369a1]"
-                  }`}
-                />
-                {profileErrors.phone && form.phone && (
-                  <p className="mt-1 text-[13px] font-semibold text-rose-600">{profileErrors.phone}</p>
-                )}
-              </div>
-
-              <div>
-                <label className="block text-[13px] font-bold text-slate-700 mb-1">
-                  Khu vực hoạt động
-                </label>
-                <input
-                  type="text"
-                  value={form.area}
-                  onChange={(e) => setForm({ ...form, area: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:border-[#0369a1] outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[13px] font-bold text-slate-700 mb-1">
-                  Email đăng nhập *
-                </label>
-                <input
-                  type="email"
-                  required
-                  value={form.email}
-                  onChange={(e) => setForm({ ...form, email: e.target.value })}
-                  className={`w-full px-3 py-2 rounded-xl border bg-white focus:outline-none focus:ring-2 ${
-                    profileErrors.email && form.email ? "border-rose-400 focus:ring-rose-500" : "border-slate-300 focus:ring-[#0369a1]"
-                  }`}
-                />
-                {profileErrors.email && form.email && (
-                  <p className="mt-1 text-[13px] font-semibold text-rose-600">{profileErrors.email}</p>
-                )}
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-[13px] font-bold text-slate-700 mb-1">
-                Ảnh đại diện
-              </label>
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                <input
-                  type="text"
-                  value={form.avatar}
-                  onChange={(e) => setForm({ ...form, avatar: e.target.value })}
-                  placeholder="URL ảnh đại diện..."
-                  className="flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-white focus:border-[#0369a1] outline-none"
-                />
-                <AvatarUploader
-                  compact
-                  onUploaded={(url) => setForm({ ...form, avatar: url })}
-                  label="Tải ảnh từ máy"
-                />
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setIsEditing(false)}
-                className="px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold"
-              >
-                Hủy
-              </button>
-              <button
-                type="submit"
-                disabled={isSaving || !isProfileValid}
-                className="px-5 py-2 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-bold flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-              >
-                <Save className="w-4 h-4" />
-                <span>{isSaving ? "Đang lưu..." : "Lưu Thay Đổi"}</span>
-              </button>
-            </div>
-          </form>
-        )}
       </div>
 
       {/* ==================== KHỐI 1: BẢNG CHỈ SỐ HIỆU SUẤT KINH DOANH ==================== */}
@@ -939,12 +1079,14 @@ export default function OwnerProfileConsole({
                     type="button"
                     onClick={() => {
                       setTempBankInfo(bankInfo);
-                      setIsEditingBank(!isEditingBank);
+                      openOwnerSubPage("Đang mở trang cấu hình tài khoản ngân hàng…", () =>
+                        setIsEditingBank(true)
+                      );
                     }}
                     className="text-[13px] font-bold text-[#0369a1] hover:underline flex items-center gap-1 cursor-pointer"
                   >
                     <Edit3 className="w-3.5 h-3.5" />
-                    <span>{isEditingBank ? "Đóng" : "Thay đổi số tài khoản"}</span>
+                    <span>Thay đổi số tài khoản</span>
                   </button>
                 </div>
 
@@ -969,99 +1111,6 @@ export default function OwnerProfileConsole({
                   * Khách đặt sân khi chọn quét VietQR sẽ chuyển khoản cọc trực tiếp vào tài khoản này. Hệ thống tự động kiểm tra biến động số dư và chốt ca.
                 </p>
               </div>
-
-              {/* FORM SỬA TÀI KHOẢN NGÂN HÀNG INLINE */}
-              {isEditingBank && (
-                <form
-                  onSubmit={handleSaveBankInfo}
-                  className="p-4 rounded-2xl bg-white border border-slate-300 space-y-3 text-[14px] animate-fade-in"
-                >
-                  <h4 className="font-bold text-slate-900">Chỉnh Sửa Tài Khoản Ngân Hàng Nhận Tiền Cọc</h4>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div>
-                      <label className="block text-[13px] font-bold text-slate-700 mb-1">
-                        Ngân hàng thụ hưởng *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={tempBankInfo.bankName}
-                        onChange={(e) =>
-                          setTempBankInfo({ ...tempBankInfo, bankName: e.target.value })
-                        }
-                        placeholder="VD: MB Bank, Vietcombank..."
-                        className={`w-full px-3 py-2 rounded-xl border text-[13px] focus:outline-none focus:ring-2 ${
-                          bankErrors.bankName && tempBankInfo.bankName ? "border-rose-400 focus:ring-rose-500" : "border-slate-300 focus:ring-[#0369a1]"
-                        }`}
-                      />
-                      {bankErrors.bankName && tempBankInfo.bankName && (
-                        <p className="mt-1 text-[13px] font-semibold text-rose-600">{bankErrors.bankName}</p>
-                      )}
-                    </div>
-                    <div>
-                      <label className="block text-[13px] font-bold text-slate-700 mb-1">
-                        Số tài khoản nhận tiền *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={tempBankInfo.accountNumber}
-                        onChange={(e) =>
-                          setTempBankInfo({ ...tempBankInfo, accountNumber: e.target.value.replace(/[^0-9]/g, "") })
-                        }
-                        placeholder="6-20 chữ số..."
-                        className={`w-full px-3 py-2 rounded-xl border text-[13px] font-mono focus:outline-none focus:ring-2 ${
-                          bankErrors.accountNumber && tempBankInfo.accountNumber ? "border-rose-400 focus:ring-rose-500" : "border-slate-300 focus:ring-[#0369a1]"
-                        }`}
-                      />
-                      {bankErrors.accountNumber && tempBankInfo.accountNumber && (
-                        <p className="mt-1 text-[13px] font-semibold text-rose-600">{bankErrors.accountNumber}</p>
-                      )}
-                    </div>
-                    <div>
-                      <label className="block text-[13px] font-bold text-slate-700 mb-1">
-                        Tên chủ tài khoản (In hoa) *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={tempBankInfo.accountHolder}
-                        onChange={(e) =>
-                          setTempBankInfo({
-                            ...tempBankInfo,
-                            accountHolder: e.target.value.toUpperCase(),
-                          })
-                        }
-                        placeholder="NGUYEN VAN A"
-                        className={`w-full px-3 py-2 rounded-xl border text-[13px] focus:outline-none focus:ring-2 ${
-                          bankErrors.accountHolder && tempBankInfo.accountHolder ? "border-rose-400 focus:ring-rose-500" : "border-slate-300 focus:ring-[#0369a1]"
-                        }`}
-                      />
-                      {bankErrors.accountHolder && tempBankInfo.accountHolder && (
-                        <p className="mt-1 text-[13px] font-semibold text-rose-600">{bankErrors.accountHolder}</p>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="flex justify-end gap-2 pt-2">
-                    <button
-                      type="button"
-                      onClick={() => setIsEditingBank(false)}
-                      className="px-3.5 py-1.5 rounded-xl border border-slate-300 text-slate-700 font-bold text-[13px]"
-                    >
-                      Hủy bỏ
-                    </button>
-                    <button
-                      type="submit"
-                      disabled={!isBankValid}
-                      className="px-4 py-1.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[13px] flex items-center gap-1.5 cursor-pointer shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      <Save className="w-3.5 h-3.5" />
-                      <span>Lưu Tài Khoản</span>
-                    </button>
-                  </div>
-                </form>
-              )}
             </div>
 
             {/* MÃ VIETQR MẪU MINH HỌA */}

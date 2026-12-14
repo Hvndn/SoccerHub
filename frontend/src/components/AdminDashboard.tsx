@@ -678,11 +678,11 @@ setInfoPhone(p?.phone ?? "");
 setInfoImageUrl(p?.imageUrl ?? "");
 setInfoDescription(p?.description ?? "");
 setInfoPitchTypes(Array.isArray(p?.pitchTypes) ? [...p.pitchTypes] : []);
-setInfoAmenities(Array.isArray(p?.amenities) ? [...p.amenities] : []);
-const existingGallery = Array.isArray(p?.gallery) && p.gallery.length > 0 ? p.gallery : (p?.imageUrl ? [p.imageUrl] : []);
-setInfoGallery(existingGallery);
-setShowEditInfoModal(true);
-};
+  setInfoAmenities(Array.isArray(p?.amenities) ? [...p.amenities] : []);
+  const existingGallery = Array.isArray(p?.gallery) && p.gallery.length > 0 ? p.gallery : (p?.imageUrl ? [p.imageUrl] : []);
+  setInfoGallery(existingGallery);
+  openAdminSubPage("Đang mở trang sửa hồ sơ cụm sân…", () => setShowEditInfoModal(true));
+ };
 
 /** Bật/tắt một mục trong danh sách bộ môn hoặc tiện ích. */
 const toggleInfoList = (
@@ -1430,9 +1430,9 @@ setIsSavingInfo(false);
           </div>
           <button 
             type="button"
-            onClick={() => { setShowOfflineModal(false); setInlineOfflinePitch(null); }} 
+            onClick={closeAllAdminSubPages} 
             className="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
-            title="Đóng form"
+            title="Quay lại Bảng Điều Hành"
           >
             <X className="w-5 h-5" />
           </button>
@@ -1589,10 +1589,10 @@ setIsSavingInfo(false);
           <div className="flex space-x-2.5 pt-2">
             <button
               type="button"
-              onClick={() => { setShowOfflineModal(false); setInlineOfflinePitch(null); }}
+              onClick={closeAllAdminSubPages}
               className="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition-colors cursor-pointer"
             >
-              Hủy
+              Quay lại
             </button>
             <button
               type="submit"
@@ -2349,6 +2349,31 @@ const handleConfirmCheckin = async (slot: any) => {
     );
   };
 
+  const openAdminSubPage = (label: string, fn: () => void) => {
+    triggerRouteLoading(label);
+    window.setTimeout(fn, 220);
+  };
+
+  const hasAdminSubPage =
+    showAddPitchModal ||
+    showHoursModal ||
+    showOfflineModal ||
+    showEditInfoModal ||
+    showAddWarehouseForm ||
+    Boolean(canteenEditingId);
+
+  const closeAllAdminSubPages = () => {
+    openAdminSubPage("Đang quay lại Bảng Điều Hành…", () => {
+      setShowAddPitchModal(false);
+      setShowHoursModal(false);
+      setShowOfflineModal(false);
+      setInlineOfflinePitch(null);
+      setShowEditInfoModal(false);
+      setShowAddWarehouseForm(false);
+      setCanteenEditingId(null);
+    });
+  };
+
   return (
  <div className="space-y-4 sm:space-y-8 animate-fade-in-up pb-16">
  {/* Toast Feedback Notification */}
@@ -2515,7 +2540,7 @@ const handleConfirmCheckin = async (slot: any) => {
  )}
 
  {/* HEADER BANNER WITH REAL BACKEND DATA */}
-      <div className="bg-white p-3.5 sm:p-6 lg:p-7 rounded-2xl sm:rounded-3xl border border-slate-200/90 space-y-3.5 sm:space-y-4 shadow-xs">
+      <div className={hasAdminSubPage ? "hidden" : "bg-white p-3.5 sm:p-6 lg:p-7 rounded-2xl sm:rounded-3xl border border-slate-200/90 space-y-3.5 sm:space-y-4 shadow-xs"}>
         
         {/* ==================== 1. MOBILE ULTRA-COMPACT APP BAR (< sm, cao ~80px) ==================== */}
         <div className="sm:hidden space-y-1.5">
@@ -2600,7 +2625,7 @@ const handleConfirmCheckin = async (slot: any) => {
 
             <button
               type="button"
-              onClick={() => setShowHoursModal(true)}
+              onClick={() => openAdminSubPage("Đang mở trang cấu hình giờ hoạt động…", () => setShowHoursModal(true))}
               className="py-1.5 px-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 font-bold text-[13px] transition-all active:scale-95 flex items-center space-x-1 shrink-0 cursor-pointer"
               title="Cài đặt khung giờ mở cửa và đóng cửa"
             >
@@ -2742,7 +2767,7 @@ const handleConfirmCheckin = async (slot: any) => {
 
               <button
                 type="button"
-                onClick={() => setShowAddPitchModal(true)}
+                onClick={() => openAdminSubPage("Đang mở trang thêm sân con…", () => setShowAddPitchModal(true))}
                 className="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 font-bold text-[13px] shadow-xs transition-all active:scale-95 flex items-center space-x-1.5 whitespace-nowrap cursor-pointer"
               >
                 <Plus className="w-4 h-4 shrink-0 text-[#0369a1]" />
@@ -2771,7 +2796,7 @@ const handleConfirmCheckin = async (slot: any) => {
         </div>
 
         {/* ==================== 3. SUB TAB NAVIGATION TOOLBAR (Segmented Bar) ==================== */}
-        <div className="p-1 sm:p-1.5 rounded-2xl bg-slate-100/90 border border-slate-200/80 flex items-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar">
+        <div className={hasAdminSubPage ? "hidden" : "p-1 sm:p-1.5 rounded-2xl bg-slate-100/90 border border-slate-200/80 flex items-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar"}>
           {siteConfig.roles.OWNER.ownerTabs.matrix && (
           <button
             type="button"
@@ -2872,11 +2897,22 @@ const handleConfirmCheckin = async (slot: any) => {
         </div>
       </div>
 
-      {/* FORM THÊM SÂN CON MỚI VÀO CỤM (HIỂN THỊ INLINE NGAY TẠI CHỖ) */}
+      {/* TRANG CON: THÊM SÂN CON MỚI VÀO CỤM */}
       {showAddPitchModal && (
-        <div id="admin-inline-add-pitch" className="w-full animate-fade-in">
+        <div id="admin-inline-add-pitch" className="w-full max-w-2xl mx-auto space-y-4 animate-fade-in">
+          <div className="flex items-center justify-between bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+            <button
+              type="button"
+              onClick={closeAllAdminSubPages}
+              className="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-[13px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Quay lại Bảng Điều Hành</span>
+            </button>
+            <span className="text-[13px] font-semibold text-slate-500">Quản lý sân con</span>
+          </div>
           <div 
-            className="bg-white p-4 sm:p-6 rounded-2xl max-w-xl w-full border-2 border-sky-300 space-y-4 shadow-md animate-modal-pop"
+            className="bg-white p-5 sm:p-6 rounded-2xl w-full border border-slate-200 space-y-4 shadow-sm"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -2891,7 +2927,7 @@ const handleConfirmCheckin = async (slot: any) => {
               </div>
               <button 
                 type="button"
-                onClick={() => setShowAddPitchModal(false)} 
+                onClick={closeAllAdminSubPages} 
                 className="text-slate-400 hover:text-slate-700 p-1.5 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
               >
                 <X className="w-5 h-5" />
@@ -2984,10 +3020,10 @@ const handleConfirmCheckin = async (slot: any) => {
               <div className="flex space-x-2.5 pt-2">
                 <button
                   type="button"
-                  onClick={() => setShowAddPitchModal(false)}
+                  onClick={closeAllAdminSubPages}
                   className="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[13px] transition-colors cursor-pointer"
                 >
-                  Hủy
+                  Quay lại
                 </button>
                 <button
                   type="submit"
@@ -3002,12 +3038,22 @@ const handleConfirmCheckin = async (slot: any) => {
         </div>
       )}
 
-      {/* FORM CẤU HÌNH GIỜ HOẠT ĐỘNG CỤM SÂN (INLINE NGAY DƯỚI HEADER) */}
-      {/* MODAL 4: CÀI ĐẶT THỜI GIAN HOẠT ĐỘNG & THỜI LƯỢNG CA SÂN */}
+      {/* TRANG CON: CÀI ĐẶT THỜI GIAN HOẠT ĐỘNG & THỜI LƯỢNG CA SÂN */}
  {showHoursModal && (
-  <div id="admin-inline-hours" className="w-full animate-fade-in">
+  <div id="admin-inline-hours" className="w-full max-w-2xl mx-auto space-y-4 animate-fade-in">
+   <div className="flex items-center justify-between bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+    <button
+     type="button"
+     onClick={closeAllAdminSubPages}
+     className="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-[13px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
+    >
+     <ArrowLeft className="w-4 h-4" />
+     <span>Quay lại Bảng Điều Hành</span>
+    </button>
+    <span className="text-[13px] font-semibold text-slate-500">Giờ hoạt động cụm sân</span>
+   </div>
  <div 
- className="bg-white p-4 sm:p-7 rounded-lg max-w-md w-full border border-slate-200 space-y-3 sm:space-y-4 shadow-sm animate-modal-pop my-auto max-h-[90vh] overflow-y-auto"
+ className="bg-white p-5 sm:p-7 rounded-2xl w-full border border-slate-200 space-y-4 shadow-sm"
  onClick={(e) => e.stopPropagation()}
  >
  <div className="flex items-center justify-between border-b border-slate-100 pb-3.5">
@@ -3017,8 +3063,8 @@ const handleConfirmCheckin = async (slot: any) => {
  </div>
  <button 
  type="button"
- onClick={() => setShowHoursModal(false)} 
- className="text-slate-500 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100 transition-colors"
+ onClick={closeAllAdminSubPages} 
+ className="text-slate-500 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
  >
  <X className="w-5 h-5" />
  </button>
@@ -3071,10 +3117,10 @@ const handleConfirmCheckin = async (slot: any) => {
  <div className="flex space-x-2.5 pt-2">
  <button
  type="button"
- onClick={() => setShowHoursModal(false)}
- className="flex-1 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition-colors"
+ onClick={closeAllAdminSubPages}
+ className="flex-1 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition-colors cursor-pointer"
  >
- Đóng
+ Quay lại
  </button>
  <button
  type="submit"
@@ -3090,16 +3136,29 @@ const handleConfirmCheckin = async (slot: any) => {
   </div>
   )}
 
-      {/* FORM ĐẶT CA TRỰC TIẾP TẠI QUẦY (INLINE KHI BẤM NÚT ĐẶT CA QUẦY Ở HEADER) */}
-      {showOfflineModal && inlineOfflinePitch === "TOP" && (
-        <div id="admin-inline-offline" className="w-full animate-fade-in flex justify-start">
-          {renderOfflineBookingForm("TOP")}
+      {/* TRANG CON: ĐẶT CA TRỰC TIẾP TẠI QUẦY */}
+      {showOfflineModal && (
+        <div id="admin-inline-offline" className="w-full max-w-2xl mx-auto space-y-4 animate-fade-in">
+          <div className="flex items-center justify-between bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+            <button
+              type="button"
+              onClick={closeAllAdminSubPages}
+              className="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-[13px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Quay lại Bảng Điều Hành</span>
+            </button>
+            <span className="text-[13px] font-semibold text-slate-500">Đặt ca trực tiếp tại quầy</span>
+          </div>
+          <div className="w-full flex justify-center">
+            {renderOfflineBookingForm(inlineOfflinePitch || "TOP")}
+          </div>
         </div>
       )}
 
       
  {/* --- SUB-TAB CONTENT 5: DOANH THU & XUAT BAO CAO (rieng biet, khong gop voi cac tab khac) --- */}
- {activeSubTab === "reports" && (
+ {!hasAdminSubPage && activeSubTab === "reports" && (
  <div className="space-y-3 sm:space-y-6">
  {/* === BIỂU ĐỒ THỐNG KÊ CHỦ SÂN (recharts) === */}
  <OwnerCharts activePitch={activePitch} />
@@ -3194,7 +3253,7 @@ const handleConfirmCheckin = async (slot: any) => {
  )}
 
  {/* QUICK SEARCH & CHECK-IN TOOLBAR */}
-        {activeSubTab === "matrix" && (
+        {!hasAdminSubPage && activeSubTab === "matrix" && (
           <div className="space-y-3">
             <div className="glass-panel p-3.5 sm:p-5 rounded-2xl border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3 bg-white shadow-xs">
               <div className="flex items-center space-x-3 w-full sm:w-auto">
@@ -3352,7 +3411,7 @@ const handleConfirmCheckin = async (slot: any) => {
         )}
 
         {/* --- SUB-TAB CONTENT 1: LIVE MATRIX VIEW --- */}
- {activeSubTab === "matrix" && (
+ {!hasAdminSubPage && activeSubTab === "matrix" && (
  <div className="space-y-3 sm:space-y-6">
  <div className="glass-panel p-4 sm:p-6 rounded-lg border border-slate-200 space-y-3 sm:space-y-5">
  <div className="space-y-4 pb-4 border-b border-slate-200">
@@ -3796,13 +3855,6 @@ const handleConfirmCheckin = async (slot: any) => {
   </div>
 )}
 
-{/* FORM ĐẶT CA TRỰC TIẾP TẠI QUẦY (INLINE NGAY TRONG SÂN CON ĐƯỢC CHỌN) */}
-        {showOfflineModal && inlineOfflinePitch === pitch.pitchName && (
-          <div id={`admin-inline-offline-${pitch.pitchId}`} className="w-full animate-fade-in">
-            {renderOfflineBookingForm(pitch.pitchName)}
-          </div>
-        )}
-
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-sm">
  {pitch.slots.length === 0 ? (
  <div className="col-span-full py-6 sm:py-8 text-center text-sm text-slate-500 bg-white/40 rounded-xl border border-dashed border-slate-200 flex items-center justify-center space-x-2">
@@ -3820,11 +3872,13 @@ const handleConfirmCheckin = async (slot: any) => {
  <div
  onClick={() => {
  if (slot.status === "empty") {
- setOfflinePitchId(pitch.pitchName);
- setOfflineTime(slot.time);
- setOfflineDate(matrixDate);
- setInlineOfflinePitch(pitch.pitchName);
- setShowOfflineModal(true);
+ openAdminSubPage("Đang mở trang đặt ca tại quầy…", () => {
+  setOfflinePitchId(pitch.pitchName);
+  setOfflineTime(slot.time);
+  setOfflineDate(matrixDate);
+  setInlineOfflinePitch(pitch.pitchName);
+  setShowOfflineModal(true);
+ });
  } else if (isThisSlotSelected) {
  setSelectedSlotForAction(null);
  } else {
@@ -3942,9 +3996,11 @@ const handleConfirmCheckin = async (slot: any) => {
  )}
 
  {/* --- SUB-TAB CONTENT 2: PITCH INVENTORY & MANAGEMENT --- */}
- {activeSubTab === "pitches" && (
+ {activeSubTab === "pitches" && (!hasAdminSubPage || showEditInfoModal) && (
  <div className="space-y-3 sm:space-y-6">
- <div className="glass-panel p-4 sm:p-6 rounded-lg border border-slate-200 space-y-3 sm:space-y-5">
+ <div className={hasAdminSubPage ? "space-y-4" : "glass-panel p-4 sm:p-6 rounded-lg border border-slate-200 space-y-3 sm:space-y-5"}>
+ {!hasAdminSubPage && (
+ <>
  <div className="flex items-center justify-between border-b border-slate-100 pb-4">
  <div>
  <h2 className="text-xl font-black text-slate-900 flex items-center space-x-2.5">
@@ -3983,19 +4039,31 @@ const handleConfirmCheckin = async (slot: any) => {
  </button>
  <button
  type="button"
- onClick={() => setShowHoursModal(true)}
- className="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 font-extrabold text-sm shadow-sm transition-all flex items-center space-x-2 active:scale-95"
+ onClick={() => openAdminSubPage("Đang mở trang cấu hình giờ hoạt động…", () => setShowHoursModal(true))}
+ className="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 font-extrabold text-sm shadow-sm transition-all flex items-center space-x-2 active:scale-95 cursor-pointer"
  >
  <Clock className="w-4 h-4 text-[#0b4f6c]" />
  <span>Giờ Mở Cửa</span>
  </button>
  </div>
+ </>
+ )}
 
- {/* FORM SỬA HỒ SƠ CỤM SÂN (INLINE TẠI CHỖ TAB SÂN CON) */}
- {/* MODAL 0: SỬA HỒ SƠ CỤM SÂN (tên, địa chỉ, SĐT, bộ môn, tiện ích, ảnh, mô tả) */}
+  {/* TRANG CON: SỬA HỒ SƠ CỤM SÂN */}
   {showEditInfoModal && (
-  <div id="admin-inline-edit-info" className="w-full animate-fade-in">
-  <div className="bg-white rounded-lg shadow-sm w-full max-w-2xl my-8 border border-slate-200 overflow-hidden">
+  <div id="admin-inline-edit-info" className="w-full max-w-3xl mx-auto space-y-4 animate-fade-in">
+  <div className="flex items-center justify-between bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+  <button
+  type="button"
+  onClick={closeAllAdminSubPages}
+  className="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-[13px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
+  >
+  <ArrowLeft className="w-4 h-4" />
+  <span>Quay lại Bảng Điều Hành</span>
+  </button>
+  <span className="text-[13px] font-semibold text-slate-500">Hồ sơ cụm sân</span>
+  </div>
+  <div className="bg-white rounded-2xl shadow-sm w-full border border-slate-200 overflow-hidden">
   <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-slate-100">
   <div className="flex items-center gap-2.5">
   <Pencil className="w-5 h-5 text-[#0369a1]" />
@@ -4003,8 +4071,8 @@ const handleConfirmCheckin = async (slot: any) => {
   </div>
   <button
   type="button"
-  onClick={() => setShowEditInfoModal(false)}
-  className="text-slate-500 hover:text-slate-700 p-1.5 rounded-lg hover:bg-slate-100 transition-colors"
+  onClick={closeAllAdminSubPages}
+  className="text-slate-500 hover:text-slate-700 p-1.5 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
   aria-label="Đóng"
   >
   <X className="w-5 h-5" />
@@ -4259,10 +4327,10 @@ const handleConfirmCheckin = async (slot: any) => {
   <div className="flex gap-3 pt-2">
   <button
   type="button"
-  onClick={() => setShowEditInfoModal(false)}
-  className="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition-colors"
+  onClick={closeAllAdminSubPages}
+  className="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition-colors cursor-pointer"
   >
-  Huỷ Bỏ
+  Quay lại
   </button>
   <button
   type="submit"
@@ -4277,6 +4345,8 @@ const handleConfirmCheckin = async (slot: any) => {
   </div>
   )}
 
+ {!hasAdminSubPage && (
+ <>
  <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200">
    <div className="flex flex-wrap items-center gap-1.5">
      <span className="text-[14px] font-bold text-slate-500 mr-1">Lọc loại sân:</span>
@@ -4360,12 +4430,14 @@ const handleConfirmCheckin = async (slot: any) => {
  )))
  }
  </div>
+ </>
+ )}
  </div>
  </div>
  )}
 
  {/* --- SUB-TAB CONTENT 3: GIÁ THUÊ SÂN (ghi vào bảng pitches qua API) --- */}
- {activeSubTab === "pricing" && (
+ {!hasAdminSubPage && activeSubTab === "pricing" && (
  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-6">
  <div className="glass-panel p-4 sm:p-6 rounded-lg border border-slate-200 space-y-3 sm:space-y-5">
  <div className="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -4504,8 +4576,10 @@ const handleConfirmCheckin = async (slot: any) => {
  )}
 
  {/* --- SUB-TAB CONTENT 4: QUẢN LÝ KHO VẬT TƯ & CANTEEN SÂN BÓNG --- */}
-      {activeSubTab === "canteen" && (
-        <div className="glass-panel p-3.5 sm:p-6 rounded-2xl border border-slate-200 space-y-4 sm:space-y-6">
+      {activeSubTab === "canteen" && (!hasAdminSubPage || showAddWarehouseForm || Boolean(canteenEditingId)) && (
+        <div className={hasAdminSubPage ? "space-y-4" : "glass-panel p-3.5 sm:p-6 rounded-2xl border border-slate-200 space-y-4 sm:space-y-6"}>
+          {!hasAdminSubPage && (
+          <>
           {/* HEADER TO RÕ + NÚT CHỨC NĂNG */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-100 pb-4">
             <div className="flex items-center space-x-3">
@@ -4536,16 +4610,18 @@ const handleConfirmCheckin = async (slot: any) => {
               <button
                 type="button"
                 onClick={() => {
-                  setShowAddWarehouseForm(!showAddWarehouseForm);
-                  if (canteenEditingId) {
-                    setCanteenEditingId(null);
-                    setCanteenForm({ name: "", price: "", stock: "", unit: "" });
-                  }
+                  openAdminSubPage("Đang mở trang thêm vật tư mới…", () => {
+                    setShowAddWarehouseForm(true);
+                    if (canteenEditingId) {
+                      setCanteenEditingId(null);
+                      setCanteenForm({ name: "", price: "", stock: "", unit: "" });
+                    }
+                  });
                 }}
                 className="px-3.5 py-2 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-[13px] font-bold transition-all flex items-center gap-1.5 shadow-xs cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
-                <span>{showAddWarehouseForm || canteenEditingId ? "Đóng Form Nhập" : "+ Thêm Vật Tư Mới"}</span>
+                <span>+ Thêm Vật Tư Mới</span>
               </button>
 
               <button
@@ -4610,10 +4686,26 @@ const handleConfirmCheckin = async (slot: any) => {
               <p className="text-[13px] text-slate-500">Mặt hàng có tồn kho &le; 5</p>
             </div>
           </div>
+          </>
+          )}
 
-          {/* FORM INLINE THÊM / SỬA MÓN & NHẬP KHO */}
+          {/* TRANG CON: THÊM / SỬA MÓN & NHẬP KHO */}
           {(showAddWarehouseForm || canteenEditingId) && (
-            <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3.5 animate-fadeIn">
+            <div className="max-w-3xl mx-auto space-y-4 animate-fade-in">
+              <div className="flex items-center justify-between bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+                <button
+                  type="button"
+                  onClick={closeAllAdminSubPages}
+                  className="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-[13px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                  <span>Quay lại Kho Vật Tư</span>
+                </button>
+                <span className="text-[13px] font-semibold text-slate-500">
+                  {canteenEditingId ? "Cập nhật mặt hàng" : "Thêm mặt hàng mới"}
+                </span>
+              </div>
+              <div className="p-5 sm:p-6 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-3.5">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                 <span className="text-[14px] font-extrabold text-slate-900">
                   {canteenEditingId ? "✏️ Cập Nhật Thông Tin Mặt Hàng" : "➕ Thêm Mặt Hàng / Vật Tư Mới Vào Kho"}
@@ -4711,19 +4803,21 @@ const handleConfirmCheckin = async (slot: any) => {
                   <button
                     type="button"
                     onClick={() => {
-                      setCanteenEditingId(null);
                       setCanteenForm({ name: "", price: "", stock: "", unit: "" });
-                      setShowAddWarehouseForm(false);
+                      closeAllAdminSubPages();
                     }}
                     className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-600 hover:text-slate-900 text-[14px] font-bold hover:bg-slate-100 transition-all cursor-pointer"
                   >
-                    Hủy
+                    Quay lại
                   </button>
                 </div>
               </div>
             </div>
+            </div>
           )}
 
+          {!hasAdminSubPage && (
+          <>
           {/* BỘ LỌC DANH MỤC & TÌM KIẾM THEO TÊN (ĐỒNG BỘ TOÀN BỘ VỀ TONE SLATE VÀ TURF BLUE) */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
             {/* 5 Chips phân loại */}
@@ -4804,8 +4898,8 @@ const handleConfirmCheckin = async (slot: any) => {
               </p>
               <button
                 type="button"
-                onClick={() => setShowAddWarehouseForm(true)}
-                className="px-4 py-2 rounded-xl bg-[#0369a1] text-white text-[13px] font-bold shadow-xs hover:bg-[#075985]"
+                onClick={() => openAdminSubPage("Đang mở trang thêm vật tư mới…", () => setShowAddWarehouseForm(true))}
+                className="px-4 py-2 rounded-xl bg-[#0369a1] text-white text-[13px] font-bold shadow-xs hover:bg-[#075985] cursor-pointer"
               >
                 + Khởi Tạo Mặt Hàng Đầu Tiên
               </button>
@@ -5020,14 +5114,16 @@ const handleConfirmCheckin = async (slot: any) => {
                             <button
                               type="button"
                               onClick={() => {
-                                setCanteenEditingId(item.id);
-                                setCanteenForm({
-                                  name: item.name ?? "",
-                                  price: String(item.price ?? ""),
-                                  stock: String(item.stock ?? 0),
-                                  unit: item.unit ?? "",
+                                openAdminSubPage("Đang mở trang sửa thông tin mặt hàng…", () => {
+                                  setCanteenEditingId(item.id);
+                                  setCanteenForm({
+                                    name: item.name ?? "",
+                                    price: String(item.price ?? ""),
+                                    stock: String(item.stock ?? 0),
+                                    unit: item.unit ?? "",
+                                  });
+                                  setShowAddWarehouseForm(true);
                                 });
-                                setShowAddWarehouseForm(true);
                               }}
                               className="w-8 h-8 rounded-xl border border-slate-200 bg-white text-slate-600 hover:text-slate-900 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer"
                               title="Sửa thông tin mặt hàng"
@@ -5053,12 +5149,14 @@ const handleConfirmCheckin = async (slot: any) => {
               );
             })()
           )}
+          </>
+          )}
         </div>
       )}
 
 
       {/* --- SUB-TAB CONTENT 6: QUẢN LÝ ĐỘI BÓNG RUỘT & THẺ VIP --- */}
-      {activeSubTab === "vip" && (
+      {!hasAdminSubPage && activeSubTab === "vip" && (
         <div className="glass-panel p-3.5 sm:p-6 rounded-2xl border border-slate-200 space-y-4 sm:space-y-6">
           {/* HEADER VÀ NÚT THÊM */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-100 pb-4">
