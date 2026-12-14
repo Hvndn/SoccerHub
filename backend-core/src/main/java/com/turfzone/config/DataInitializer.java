@@ -113,14 +113,23 @@ public class DataInitializer implements CommandLineRunner {
         log.info("[DataInitializer] Hoàn tất quá trình kiểm tra dữ liệu khởi tạo.");
     }
 
-private void seedUsers() {
+    private void seedUsers() {
+        // Cập nhật tài khoản admin cũ sang admin@gmail.com nếu chưa chuyển
+        userRepository.findByEmail("admin@Turfzone.vn").ifPresent(oldAdmin -> {
+            if (userRepository.findByEmail("admin@gmail.com").isEmpty()) {
+                oldAdmin.setEmail("admin@gmail.com");
+                oldAdmin.setRole(UserRole.ADMIN);
+                oldAdmin.setEnabled(true);
+                userRepository.save(oldAdmin);
+                log.info("Migrated default ADMIN account email to admin@gmail.com");
+            }
+        });
+
         // QUAN TRỌNG: chỉ tạo tài khoản admin mặc định khi hệ thống CHƯA CÓ admin nào.
-        // Nếu kiểm tra theo existsByEmail thì khi quản trị xóa acc demo, lần khởi động sau
-        // acc đó sẽ tự hồi sinh với mật khẩu admin123 -> lưng backdoor không xóa được.
-        if (userRepository.countByRole(UserRole.ADMIN) == 0 && !userRepository.existsByEmail("admin@Turfzone.vn")) {
+        if (userRepository.countByRole(UserRole.ADMIN) == 0 && !userRepository.existsByEmail("admin@gmail.com")) {
             User admin = User.builder()
                     .fullName("Quản Trị Hệ Thống")
-                    .email("admin@Turfzone.vn")
+                    .email("admin@gmail.com")
                     .phone("0900000001")
                     .password(passwordEncoder.encode("admin123"))
                     .role(UserRole.ADMIN)
@@ -129,7 +138,7 @@ private void seedUsers() {
                     .enabled(true)
                     .build();
             userRepository.save(admin);
-            log.info("Seeded default ADMIN account: admin@Turfzone.vn / admin123");
+            log.info("Seeded default ADMIN account: admin@gmail.com / admin123");
         }
 
         // 0b. Tài khoản demo cho buổi bảo vệ / trình diễn (PLAYER - OWNER - ORGANIZER)

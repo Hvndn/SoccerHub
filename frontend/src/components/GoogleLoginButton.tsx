@@ -21,11 +21,13 @@ import { markPlayerSetupPending } from "@/components/PlayerSetup";
  */
 export default function GoogleLoginButton({
   mode = "login",
+  role,
   disabled = false,
   className = "",
   onSuccess,
 }: {
   mode?: "login" | "register";
+  role?: "PLAYER" | "OWNER" | "ORGANIZER";
   disabled?: boolean;
   className?: string;
   onSuccess?: (user: any) => void;
@@ -63,7 +65,7 @@ export default function GoogleLoginButton({
         const r = await fetch(`${API_BASE_URL}/api/v1/auth/google`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ idToken }),
+          body: JSON.stringify(role ? { idToken, role } : { idToken }),
         });
 
         let data: any = null;
@@ -107,7 +109,7 @@ export default function GoogleLoginButton({
     }
 
     throw lastError || new Error("Không thể kết nối tới máy chủ. Vui lòng thử lại.");
-  }, []);
+  }, [role]);
 
   // Khởi tạo GSI khi component mount
   useEffect(() => {

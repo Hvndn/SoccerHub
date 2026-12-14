@@ -75,6 +75,15 @@ public class GoogleAuthService {
      * - Nếu chưa có → tạo tài khoản mới với role PLAYER, password ngẫu nhiên
      */
     public User findOrCreateUser(GoogleIdToken.Payload payload) {
+        return findOrCreateUser(payload, null);
+    }
+
+    /**
+     * Đăng nhập/đăng ký bằng Google kèm vai trò lựa chọn khi đăng ký mới.
+     * - Nếu email đã có tài khoản → trả về user đó (role giữ nguyên)
+     * - Nếu chưa có → tạo tài khoản mới với role hợp lệ (PLAYER / OWNER / ORGANIZER)
+     */
+    public User findOrCreateUser(GoogleIdToken.Payload payload, String requestedRole) {
         String email = payload.getEmail();
         if (email == null || email.isBlank()) {
             throw new IllegalArgumentException("Google không trả về email.");
@@ -87,6 +96,13 @@ public class GoogleAuthService {
                 throw new IllegalArgumentException("Tài khoản đã bị quản trị viên khóa.");
             }
             return existing;
+        }
+
+        UserRole targetRole = UserRole.PLAYER;
+        if (requestedRole != null && !requestedRole.isBlank()) {
+            String normalized = requestedRole.trim().toUpperCase();
+            if ("OWNER".equals(normalized)) targetRole = UserRole.OWNER;
+            else if ("ORGANIZER".equals(normalized)) targetRole = UserRole.ORGANIZER;
         }
 
         // Tạo mới
@@ -103,16 +119,16 @@ public class GoogleAuthService {
                 .email(emailLower)
                 .password(new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder().encode(randomPass))
                 .phone(null)
-                .role(UserRole.PLAYER)
-                .position("Cầu Thủ Pro")
+                .role(targetRole)
+                .position(targetRole == UserRole.PLAYER ? "Cầu Thủ Pro" : null)
                 .area(null)
                 .favoriteSport("football")
-                .level("Nghiệp dư")
+                .level(targetRole == UserRole.PLAYER ? "Nghiệp dư" : null)
                 .avatar(picture != null ? picture : name.substring(0, Math.min(2, name.length())).toUpperCase())
                 .enabled(true)
                 .build();
         userRepository.save(user);
-        log.info("[GoogleAuth] Tao tai khoan moi tu Google: {}", emailLower);
+        log.info("[GoogleAuth] Tao tai khoan moi tu Google: {} (role={})", emailLower, targetRole);
         return user;
     }
 }

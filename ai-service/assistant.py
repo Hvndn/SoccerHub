@@ -352,6 +352,21 @@ def _analyze_tournament_overview(t: Dict[str, Any], bracket: Dict[str, Any], nor
     }
 
 
+def _dedupe_items(items: List[Dict[str, Any]], key_fn) -> List[Dict[str, Any]]:
+    seen = set()
+    out: List[Dict[str, Any]] = []
+    for item in items or []:
+        k = _strip_accents(str(key_fn(item) or "")).strip()
+        if not k:
+            out.append(item)
+            continue
+        if k in seen:
+            continue
+        seen.add(k)
+        out.append(item)
+    return out
+
+
 def answer_turfzone_query(
     query: str,
     pitches: List[Dict[str, Any]],
@@ -369,6 +384,15 @@ def answer_turfzone_query(
     top_scorers = top_scorers or []
     my_bookings = my_bookings or []
     history = history or []
+
+    # Khử trùng lặp dữ liệu đầu vào để AI không bao giờ trả về các mục trùng tên
+    pitches = _dedupe_items(pitches or [], lambda p: p.get("name"))
+    tournaments = _dedupe_items(tournaments or [], lambda t: t.get("title"))
+    matchmaking_posts = _dedupe_items(
+        matchmaking_posts or [],
+        lambda m: f"{m.get('teamName') or ''}|{m.get('pitchName') or ''}|{m.get('matchTime') or ''}",
+    )
+    clubs = _dedupe_items(clubs, lambda c: c.get("name"))
 
     # Nếu câu hỏi quá ngắn mang tính hỏi tiếp nối ("giá bao nhiêu", "ở đâu", "mấy giờ"),
     # ghép thêm ngữ cảnh từ câu trả lời gần nhất của trợ lý để suy luận chính xác.
@@ -507,7 +531,8 @@ def answer_turfzone_query(
     matched_amen = [label for kw, label in amenity_map if kw in norm_q]
     want_late = any(k in norm_q for k in ["mo muon", "sau 22", "dem", "toi muon", "khuya"])
     want_early = any(k in norm_q for k in ["mo som", "sang som", "6h", "6 gio"])
-    if (matched_amen or want_late or want_early) and pitches:
+    has_other_pitch_filters = bool(_detect_area(norm_q) or _detect_pitch_type(norm_q) or _extract_budget(norm_q) > 0)
+    if (matched_amen or want_late or want_early) and pitches and not has_other_pitch_filters:
         filtered_p = []
         for p in pitches:
             if p.get("active") is False:
@@ -960,36 +985,58 @@ def answer_turfzone_query(
             "cards": cards,
         }
 
-    # 5. Tra cứu Cụm sân (lọc theo khu vực, loại sân, giá, giờ mở cửa, tiện ích)
-    if any(k in norm_q for k in ["san", "dat san", "tim san", "tim kiem san", "gia", "re", "khu vuc", "o dau", "da bong", "futsal", "mo cua", "dong cua", "hai chau", "son tra", "cam le", "thanh khe", "ngu hanh son", "lien chieu", "hoa vang"]):
+    # 5. Tra cứu & Gợi ý Cụm sân (kết hợp khu vực, địa chỉ, loại sân, giá, tiện ích, giờ mở cửa)
+    if any(k in norm_q for k in ["san", "dat san", "tim san", "tim kiem san", "goi y san", "kiem san", "thue san", "san bong", "san 5", "san 7", "san 11", "gia", "re", "khu vuc", "o dau", "da bong", "futsal", "mo cua", "dong cua", "hai chau", "son tra", "cam le", "thanh khe", "ngu hanh son", "lien chieu", "hoa vang"]):
         area = _detect_area(norm_q)
         pitch_type = _detect_pitch_type(norm_q)
         max_budget = _extract_budget(norm_q)
-        want_cheap = "re" in norm_q or "thap" in norm_q
+        want_cheap = "re" in norm_q or "thap" in norm_q or "binh dan" in norm_q
 
         scored_pitches = []
         for p in pitches:
             if p.get("active") is False:
                 continue
-            p_area = _strip_accents(str(p.get("area") or p.get("address") or ""))
+            p_loc = _strip_accents(f"{p.get('area') or ''} {p.get('address') or ''} {p.get('name') or ''}")
             p_types = [str(x).upper() for x in (p.get("pitchTypes") or [])]
             price = int(p.get("avgPricePerHour") or 0)
+            p_amens = _strip_accents(" ".join(str(a) for a in (p.get("amenities") or [])))
 
-            if area and _strip_accents(area) not in p_area:
+            if area and _strip_accents(area) not in p_loc:
                 continue
             if pitch_type and p_types and pitch_type not in p_types:
                 continue
             if max_budget > 0 and price > max_budget:
                 continue
+            if matched_amen and not all(any(w in p_amens for w in _strip_accents(am).split()) for am in matched_amen):
+                continue
+            if want_late:
+                close_h = int(str(p.get("closeTime") or "22:30").split(":")[0] or 22)
+                if close_h < 22:
+                    continue
+            if want_early:
+                open_h = int(str(p.get("openTime") or "14:00").split(":")[0] or 14)
+                if open_h > 8:
+                    continue
 
             rating = float(p.get("rating") or 4.5)
             scored_pitches.append((rating, -price if want_cheap else 0, p))
 
         scored_pitches.sort(key=lambda x: (-x[1] if want_cheap else -x[0], x[2].get("avgPricePerHour") or 0))
-        top = [x[2] for x in scored_pitches[:4]]
+        top = [x[2] for x in scored_pitches[:5]]
         if not top and pitches:
-            top = [p for p in pitches if p.get("active") is not False][:4]
-            prefix = "Không có sân khớp hoàn toàn bộ lọc, gợi ý các cụm sân đang hoạt động:"
+            # Nới lỏng dần nếu bộ lọc quá chặt: ưu tiên giữ khu vực hoặc loại sân
+            relaxed = []
+            for p in pitches:
+                if p.get("active") is False:
+                    continue
+                p_loc = _strip_accents(f"{p.get('area') or ''} {p.get('address') or ''} {p.get('name') or ''}")
+                p_types = [str(x).upper() for x in (p.get("pitchTypes") or [])]
+                if area and _strip_accents(area) in p_loc:
+                    relaxed.append(p)
+                elif not area and pitch_type and pitch_type in p_types:
+                    relaxed.append(p)
+            top = (relaxed or [p for p in pitches if p.get("active") is not False])[:5]
+            prefix = "Không có sân khớp 100% mọi điều kiện, gợi ý các cụm sân gần tiêu chí nhất:"
         else:
             prefix = f"Tìm thấy {len(scored_pitches)} cụm sân phù hợp:"
 

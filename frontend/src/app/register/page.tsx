@@ -437,6 +437,7 @@ export default function RegisterPage() {
                 <div className="flex justify-center">
                   <GoogleLoginButton
                     mode="register"
+role={role}
                     onSuccess={(u) => {
                       router.push(u?.role === "PLAYER" ? "/player-setup" : "/");
                     }}

@@ -767,6 +767,20 @@ export default function AuthModal({
  </div>
  
  </div>
+ {/* Đăng ký nhanh bằng Google giữ nguyên vai trò vừa chọn */}
+ <div className="mt-3 pt-3 border-t border-slate-100">
+   <p className="text-center text-[13px] font-bold text-slate-500 mb-2">
+     Hoặc tiếp tục nhanh bằng Google với vai trò đã chọn
+   </p>
+   <GoogleLoginButton
+     mode="register"
+     role={role}
+     onSuccess={(u) => {
+       onLoginSuccess({ ...u, isNewOwner: u?.role === "OWNER" });
+       onClose();
+     }}
+   />
+ </div>
  </>
  ) : (
  <>
