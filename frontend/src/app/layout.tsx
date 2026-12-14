@@ -8,6 +8,7 @@ import Toaster from "@/components/Toaster";
 import GlobalMaintenanceBanner from "@/components/GlobalMaintenanceBanner";
 import { SiteConfigProvider } from "@/components/SiteConfigContext";
 import SiteAiAssistantSlot from "@/components/SiteAiAssistantSlot";
+import GlobalRouteTransition from "@/components/GlobalRouteTransition";
 
 /**
  * Be Vietnam Pro: font thiết kế cho tiếng Việt, hỗ trợ đầy đủ dấu và toàn bộ
@@ -146,6 +147,7 @@ export default function RootLayout({
  <ThemeProvider>
  {/* Vòng xoay hiện ngay khi F5, tự ẩn sau khi React mount */}
  <BootSplash />
+ <GlobalRouteTransition />
  {/* Thông báo nhỏ góc phải, thay cho window.alert */}
  <Toaster />
  <GlobalMaintenanceBanner />

@@ -1963,8 +1963,14 @@ export default function TeamClubManagement({
             <button
               type="button"
               onClick={() => {
-                setShowCreateClubForm((prev) => !prev);
-                setShowJoinByCodeForm(false);
+                if (!showCreateClubForm) {
+                  navigateSubPage("Đang mở form tạo CLB…", () => {
+                    setShowCreateClubForm(true);
+                    setShowJoinByCodeForm(false);
+                  });
+                } else {
+                  setShowCreateClubForm(false);
+                }
               }}
               className="px-4 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[14px] inline-flex items-center justify-center gap-2 cursor-pointer"
             >
@@ -2437,7 +2443,13 @@ export default function TeamClubManagement({
             </button>
             <button
               type="button"
-              onClick={() => setShowCreateClubForm(!showCreateClubForm)}
+              onClick={() => {
+                if (!showCreateClubForm) {
+                  navigateSubPage("Đang mở form tạo CLB…", () => setShowCreateClubForm(true));
+                } else {
+                  setShowCreateClubForm(false);
+                }
+              }}
               className="px-3.5 py-2 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-bold text-[14px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <Plus className="w-4 h-4 shrink-0" />
@@ -2596,7 +2608,9 @@ export default function TeamClubManagement({
               <button
                 key={tab.key}
                 type="button"
-                onClick={() => setActiveSubTab(tab.key as any)}
+                onClick={() =>
+                  navigateSubPage(`Đang mở ${tab.shortLabel}…`, () => setActiveSubTab(tab.key as any))
+                }
                 className={`px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-md text-[13px] sm:text-[14px] font-bold border transition-colors cursor-pointer ${
                   activeSubTab === tab.key
                     ? "bg-[#0369a1] text-white border-[#0369a1]"
@@ -2622,7 +2636,13 @@ export default function TeamClubManagement({
               </div>
               <button
                 type="button"
-                onClick={() => setShowAddMemberForm(!showAddMemberForm)}
+                onClick={() => {
+                  if (!showAddMemberForm) {
+                    navigateSubPage("Đang mở form thêm cầu thủ…", () => setShowAddMemberForm(true));
+                  } else {
+                    setShowAddMemberForm(false);
+                  }
+                }}
                 className="px-3 py-1.5 rounded-md bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[13px] inline-flex items-center gap-1 cursor-pointer shrink-0"
               >
                 <Plus className="w-4 h-4" />

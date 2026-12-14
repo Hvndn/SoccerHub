@@ -1,5 +1,6 @@
 "use client";
 import CustomSelect from "@/components/CustomSelect";
+import { triggerRouteLoading } from "@/components/GlobalRouteTransition";
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { useAuth } from "@/context/AuthContext";
@@ -2569,7 +2570,16 @@ const handleConfirmCheckin = async (slot: any) => {
           <div className="flex items-center gap-1.5">
             <button
               type="button"
-              onClick={() => { setOfflinePitchId(pitchMatrix[0]?.pitchName || ""); setOfflineTime(offlineAvailableSlots[0] ?? ""); setOfflineDate(matrixDate); setInlineOfflinePitch("TOP"); setShowOfflineModal(true); }}
+              onClick={() => {
+                triggerRouteLoading("Đang mở form đặt ca tại quầy…");
+                window.setTimeout(() => {
+                  setOfflinePitchId(pitchMatrix[0]?.pitchName || "");
+                  setOfflineTime(offlineAvailableSlots[0] ?? "");
+                  setOfflineDate(matrixDate);
+                  setInlineOfflinePitch("TOP");
+                  setShowOfflineModal(true);
+                }, 220);
+              }}
               className="flex-1 py-1.5 px-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[13px] shadow-xs transition-all active:scale-95 flex items-center justify-center space-x-1.5 cursor-pointer truncate"
             >
               <PhoneCall className="w-3.5 h-3.5 shrink-0" />
@@ -2578,7 +2588,10 @@ const handleConfirmCheckin = async (slot: any) => {
 
             <button
               type="button"
-              onClick={() => setShowAddPitchModal(true)}
+              onClick={() => {
+                triggerRouteLoading("Đang mở form thêm sân con…");
+                window.setTimeout(() => setShowAddPitchModal(true), 220);
+              }}
               className="py-1.5 px-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-[#0369a1] font-bold text-[13px] transition-all active:scale-95 flex items-center space-x-1 shrink-0 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5 shrink-0" />
@@ -2738,7 +2751,16 @@ const handleConfirmCheckin = async (slot: any) => {
 
               <button
                 type="button"
-                onClick={() => { setOfflinePitchId(pitchMatrix[0]?.pitchName || ""); setOfflineTime(offlineAvailableSlots[0] ?? ""); setOfflineDate(matrixDate); setInlineOfflinePitch("TOP"); setShowOfflineModal(true); }}
+                onClick={() => {
+                triggerRouteLoading("Đang mở form đặt ca tại quầy…");
+                window.setTimeout(() => {
+                  setOfflinePitchId(pitchMatrix[0]?.pitchName || "");
+                  setOfflineTime(offlineAvailableSlots[0] ?? "");
+                  setOfflineDate(matrixDate);
+                  setInlineOfflinePitch("TOP");
+                  setShowOfflineModal(true);
+                }, 220);
+              }}
                 className="px-4 py-2 rounded-xl bg-[#0369a1] hover:bg-[#0284c7] text-white font-bold text-[13px] shadow-xs transition-all active:scale-95 flex items-center space-x-1.5 whitespace-nowrap cursor-pointer"
               >
                 <PhoneCall className="w-4 h-4 shrink-0" />
@@ -3936,7 +3958,10 @@ const handleConfirmCheckin = async (slot: any) => {
 
  <button
  type="button"
- onClick={() => setShowAddPitchModal(true)}
+ onClick={() => {
+   triggerRouteLoading("Đang mở form thêm sân con…");
+   window.setTimeout(() => setShowAddPitchModal(true), 220);
+ }}
  className="px-4 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-extrabold text-sm shadow-md transition-all flex items-center space-x-2 active:scale-95"
  >
  <Plus className="w-4 h-4" />

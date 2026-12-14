@@ -1,5 +1,6 @@
 "use client";
 import CustomSelect from "@/components/CustomSelect";
+import { triggerRouteLoading } from "@/components/GlobalRouteTransition";
 
 import TournamentInviteModal from "./TournamentInviteModal";
 import DrawLotteryOverlay from "./DrawLotteryOverlay";
@@ -2189,8 +2190,11 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
-                    setSelectedTournamentId(Number(t.id));
-                    setBottomTab("teams");
+                    triggerRouteLoading(`Đang mở giải ${t.title}…`);
+                    window.setTimeout(() => {
+                      setSelectedTournamentId(Number(t.id));
+                      setBottomTab("teams");
+                    }, 220);
                   }}
                   className="px-3.5 py-1.5 rounded-xl text-[13px] font-bold bg-[#0369a1] hover:bg-[#0284c7] text-white transition-all cursor-pointer shadow-xs flex items-center gap-1 group-hover:translate-x-0.5"
                   title="Vào xem và điều hành giải đấu"

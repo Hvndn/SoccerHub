@@ -25,6 +25,7 @@ import { apiRequest, ensureLoggedIn } from "@/lib/api";
 import { fetchTournaments, type Tournament } from "@/lib/tournamentService";
 import CommunityChat from "./CommunityChat";
 import PageSpinner from "./PageSpinner";
+import { triggerRouteLoading } from "@/components/GlobalRouteTransition";
 import GroupChatPanel from "./GroupChatPanel";
 import TeamClubManagement from "./TeamClubManagement";
 import ClubManagement from "./ClubManagement";
@@ -286,8 +287,11 @@ export default function CommunityHub({
     }
     markSeen("ch:" + c.slug);
     setTick((x) => x + 1);
-    setSelectedRoom({ kind: "public", slug: c.slug, name: c.name, desc: c.desc });
-    setMobileRoomOpen(true);
+    triggerRouteLoading(`Đang mở ${c.name}…`);
+    window.setTimeout(() => {
+      setSelectedRoom({ kind: "public", slug: c.slug, name: c.name, desc: c.desc });
+      setMobileRoomOpen(true);
+    }, 220);
   };
 
   const openTournamentChat = () => {
@@ -391,7 +395,10 @@ export default function CommunityHub({
   const switchMode = (m: "chat" | "discover" | "clan" | "club") => {
     if (m === mode) return;
     if (user?.role === "OWNER" && m === "club") return;
-    setMode(m);
+    triggerRouteLoading("Đang chuyển mục…");
+    window.setTimeout(() => {
+      setMode(m);
+    }, 220);
   };
 
   const CHANNEL_ICON: Record<string, React.ComponentType<{ className?: string }>> = {

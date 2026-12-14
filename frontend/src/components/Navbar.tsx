@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
+import { triggerRouteLoading } from "@/components/GlobalRouteTransition";
 import SafeImage from "@/components/SafeImage";
 import NavbarAvatar from "@/components/NavbarAvatar";
 import {
@@ -174,16 +175,20 @@ export default function Navbar({
 
       if (tabParam) {
         if (isHome) {
+          triggerRouteLoading("Đang chuyển mục…");
           setActiveTab(tabParam);
           window.history.pushState({ tab: tabParam }, "", targetLink);
         } else {
+          triggerRouteLoading("Đang chuyển trang…");
           window.location.assign(targetLink);
         }
         return;
       }
 
+      triggerRouteLoading("Đang chuyển trang…");
       router.push(targetLink);
     } catch {
+      triggerRouteLoading("Đang chuyển trang…");
       router.push(targetLink);
     }
   };
@@ -857,6 +862,7 @@ const mobileNav = rawMobileNav.filter((item) => {
                       type="button"
                       onClick={() => {
                         setShowNotifications(false);
+                        triggerRouteLoading("Đang mở thông báo…");
                         router.push("/notifications");
                       }}
                       className="text-[13px] sm:text-[14px] font-black text-[#0b4f6c] hover:underline cursor-pointer"
