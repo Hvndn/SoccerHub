@@ -1009,8 +1009,17 @@ export default function TeamClubManagement({
     setShowAddMemberForm(false);
   };
 
-  // Handle removing a player
+  // Handle removing a player (prevent removing Captain or self)
   const handleRemoveMember = (playerId: string) => {
+    const target = currentClub.roster.find((p) => p.id === playerId);
+    if (!target) return;
+    const isCaptain = target.role === "Đội Trưởng";
+    const isSelf =
+      !!user?.fullName &&
+      target.name.trim().toLowerCase() === user.fullName.trim().toLowerCase();
+    if (isCaptain || isSelf) {
+      return;
+    }
     if (!confirm("Bạn có chắc chắn muốn xóa cầu thủ này khỏi danh sách đội?")) return;
     const updated = clubs.map((c) => {
       if (c.id === currentClub.id) {
@@ -1974,7 +1983,7 @@ export default function TeamClubManagement({
               className="px-3.5 py-2 rounded-md bg-sky-50 hover:bg-sky-100 text-[#0369a1] border border-sky-200 font-bold text-[14px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <Users className="w-4 h-4 shrink-0" />
-              <span>Gia Nhập Mã</span>
+              <span>Gia Nhập CLB Khác</span>
             </button>
             <button
               type="button"
@@ -2790,14 +2799,18 @@ export default function TeamClubManagement({
                           <Phone className="w-3.5 h-3.5" />
                         </a>
                       )}
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveMember(p.id)}
-                        className="p-2 text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-md border border-rose-200 cursor-pointer"
-                        title="Xóa cầu thủ"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                      {p.role !== "Đội Trưởng" &&
+                        (!user?.fullName ||
+                          p.name.trim().toLowerCase() !== user.fullName.trim().toLowerCase()) && (
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveMember(p.id)}
+                            className="p-2 text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-md border border-rose-200 cursor-pointer"
+                            title="Xóa cầu thủ"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
                     </div>
                   </div>
                 ))}
@@ -2882,14 +2895,20 @@ export default function TeamClubManagement({
                           </div>
                         </td>
                         <td className="p-3 text-center">
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveMember(p.id)}
-                            title="Xóa khỏi đội"
-                            className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded cursor-pointer transition-colors"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
+                          {p.role !== "Đội Trưởng" &&
+                          (!user?.fullName ||
+                            p.name.trim().toLowerCase() !== user.fullName.trim().toLowerCase()) ? (
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveMember(p.id)}
+                              title="Xóa khỏi đội"
+                              className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded cursor-pointer transition-colors"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          ) : (
+                            <span className="text-[13px] text-slate-400 font-medium">—</span>
+                          )}
                         </td>
                       </tr>
                     ))}

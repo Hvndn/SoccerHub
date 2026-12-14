@@ -150,6 +150,13 @@ export default function CommunityHub({
     };
   }, [user?.role, user?.email]);
   const [view, setView] = useState<HubView>({ kind: "home" });
+  const [selectedRoom, setSelectedRoom] = useState<Exclude<HubView, { kind: "home" | "clan" }>>({
+    kind: "public",
+    slug: "general",
+    name: "Phòng Chat Chung",
+    desc: "Kênh trao đổi cộng đồng bóng đá phủi Đà Nẵng",
+  });
+  const [mobileRoomOpen, setMobileRoomOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [tick, setTick] = useState(0);
@@ -190,7 +197,15 @@ export default function CommunityHub({
         fetchTournaments().catch(() => [] as Tournament[]),
       ]);
       if (seq !== refreshSeqRef.current) return;
-      setChannels(Array.isArray(chans) ? chans : []);
+      const listChans = Array.isArray(chans) ? chans : [];
+      setChannels(listChans);
+      if (listChans.length > 0) {
+        setSelectedRoom((prev) =>
+          prev.kind === "public" && prev.slug === "general" && listChans[0].slug !== "general"
+            ? { kind: "public", slug: listChans[0].slug, name: listChans[0].name, desc: listChans[0].desc }
+            : prev
+        );
+      }
       setConversations(Array.isArray(convos) ? convos : []);
 
       // Lọc các giải đấu mà tài khoản hiện tại có quyền tham gia phòng chat
@@ -261,7 +276,8 @@ export default function CommunityHub({
     }
     markSeen("ch:" + c.slug);
     setTick((x) => x + 1);
-    setView({ kind: "public", slug: c.slug, name: c.name, desc: c.desc });
+    setSelectedRoom({ kind: "public", slug: c.slug, name: c.name, desc: c.desc });
+    setMobileRoomOpen(true);
   };
 
   const openTournamentChat = () => {
@@ -318,7 +334,9 @@ export default function CommunityHub({
       markSeen("dm:" + partnerEmail);
       setTick((x) => x + 1);
     }
-    setView({ kind: "dm", partnerEmail, partnerName });
+    setMode("chat");
+    setSelectedRoom({ kind: "dm", partnerEmail, partnerName });
+    setMobileRoomOpen(true);
   };
 
   const back = () => {
@@ -575,228 +593,294 @@ export default function CommunityHub({
           </div>
         </div>
 
-        {/* Search & Quick Actions when in Chat mode */}
-        {mode === "chat" && (
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2 flex-1">
-              <div className="relative flex-1 min-w-[220px] max-w-md">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                <input
-                  type="text"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Tìm phòng chat, đội bóng, người liên hệ..."
-                  className="w-full pl-9 pr-3 py-2 rounded-md border border-slate-300 bg-white text-[14px] text-slate-900 focus:outline-none focus:border-[#0369a1]"
-                />
-              </div>
-
-              {FILTERS.map((f) => (
-                <button
-                  key={f.key}
-                  type="button"
-                  onClick={() => setFilter(f.key)}
-                  className={`px-3 py-1.5 rounded-md text-[13px] font-bold border cursor-pointer ${
-                    filter === f.key
-                      ? "bg-slate-800 text-white border-slate-800"
-                      : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50"
-                  }`}
-                >
-                  {f.label}
-                </button>
-              ))}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={openTournamentChat}
-                className="px-3 py-1.5 rounded-md bg-sky-50 hover:bg-sky-100 text-[#0369a1] border border-sky-200 text-[13px] font-bold flex items-center gap-1.5 cursor-pointer"
-              >
-                <Radio className="w-3.5 h-3.5" />
-                <span>Kênh Giải Đấu</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setView({ kind: "groups" })}
-                className="px-3 py-1.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-[13px] font-bold flex items-center gap-1.5 cursor-pointer"
-              >
-                <Users className="w-3.5 h-3.5" />
-                <span>Nhóm Chat</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => openDm()}
-                className="px-3 py-1.5 rounded-md bg-[#0369a1] hover:bg-[#075985] text-white text-[13px] font-bold flex items-center gap-1.5 cursor-pointer"
-              >
-                <UserPlus className="w-3.5 h-3.5" />
-                <span>Tin Nhắn Mới</span>
-              </button>
-            </div>
-          </div>
-        )}
       </section>
 
-      {/* 2. MAIN CONTENT */}
       {mode === "chat" ? (
-        <div className="space-y-4">
-          {/* CỤM CHỌN PHÒNG CHAT THEO TỪNG GIẢI ĐẤU CỤ THỂ (Chủ Sân / BTC / Thành Viên Giải) */}
-          {user && accessibleTournaments.length > 0 && (() => {
-            const q = search.trim().toLowerCase();
-            const matchedTournaments = q
-              ? accessibleTournaments.filter((t) => (t.title || "").toLowerCase().includes(q))
-              : accessibleTournaments;
-            if (matchedTournaments.length === 0) return null;
-            const visibleTournaments = (showAllTournaments || q.length > 0)
-              ? matchedTournaments
-              : matchedTournaments.slice(0, 3);
-            return (
-            <div className="rounded-lg bg-white border border-slate-300 p-4 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200">
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-lg bg-sky-50 text-[#0369a1] border border-sky-200 flex items-center justify-center shrink-0">
-                    <Trophy className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h3 className="text-[14px] font-bold text-slate-900">
-                      Phòng Chat Riêng Từng Giải Đấu ({matchedTournaments.length})
-                    </h3>
-                    <p className="text-[13px] text-slate-500">
-                      {user.role === "OWNER" || user.role === "ORGANIZER" || user.role === "ADMIN"
-                        ? "Chọn giải đấu bạn quản lý để vào trao đổi trực tiếp với các đội bóng tham gia"
-                        : "Các giải đấu mà đội bóng của bạn đang tham gia tranh tài"}
-                    </p>
-                  </div>
+        !user ? (
+          <div className="rounded-xl bg-white border border-slate-300 px-5 py-12 text-center space-y-3">
+            <Lock className="w-8 h-8 text-slate-500 mx-auto" />
+            <p className="text-[15px] font-bold text-slate-900">Đăng nhập để tham gia trò chuyện</p>
+            <p className="text-[14px] text-slate-600 max-w-sm mx-auto">
+              Nhắn tin trực tiếp với chủ sân, ban tổ chức giải đấu và các đội bóng khác.
+            </p>
+            <button
+              type="button"
+              onClick={() => onOpenAuth?.("login", "PLAYER")}
+              className="px-5 py-2 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-white text-[14px] font-bold cursor-pointer"
+            >
+              Đăng Nhập Ngay
+            </button>
+          </div>
+        ) : (
+          <div className="rounded-xl bg-white border border-slate-300 overflow-hidden flex flex-col lg:flex-row min-h-[580px] lg:h-[650px]">
+            {/* CỘT TRÁI: Danh sách kênh & hội thoại */}
+            <aside
+              className={`${
+                mobileRoomOpen ? "hidden lg:flex" : "flex"
+              } w-full lg:w-[340px] shrink-0 flex-col border-b lg:border-b-0 lg:border-r border-slate-200 bg-slate-50/70`}
+            >
+              <div className="p-3 border-b border-slate-200 bg-white space-y-2.5">
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                  <input
+                    type="text"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Tìm phòng chat, người liên hệ..."
+                    className="w-full pl-9 pr-3 py-1.5 rounded-lg border border-slate-300 bg-slate-50 focus:bg-white text-[13px] text-slate-900 focus:outline-none focus:border-[#0369a1]"
+                  />
                 </div>
-                {matchedTournaments.length > 3 && !q && (
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {FILTERS.map((f) => (
+                    <button
+                      key={f.key}
+                      type="button"
+                      onClick={() => setFilter(f.key)}
+                      className={`px-2.5 py-1 rounded-md text-[13px] font-bold border cursor-pointer transition-colors ${
+                        filter === f.key
+                          ? "bg-[#0369a1] text-white border-[#0369a1]"
+                          : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
+                      }`}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="grid grid-cols-2 gap-1.5 pt-0.5">
                   <button
                     type="button"
-                    onClick={() => setShowAllTournaments((v) => !v)}
-                    className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-sky-50 text-[#0369a1] border border-slate-200 text-[13px] font-bold cursor-pointer transition-colors"
+                    onClick={() => openDm()}
+                    className="px-2.5 py-1.5 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-white text-[13px] font-bold flex items-center justify-center gap-1.5 cursor-pointer"
                   >
-                    {showAllTournaments ? "Thu gọn" : `Xem tất cả (${matchedTournaments.length})`}
+                    <UserPlus className="w-3.5 h-3.5" />
+                    <span>Tin Nhắn Mới</span>
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedRoom({ kind: "groups" });
+                      setMobileRoomOpen(true);
+                    }}
+                    className={`px-2.5 py-1.5 rounded-lg border text-[13px] font-bold flex items-center justify-center gap-1.5 cursor-pointer ${
+                      selectedRoom.kind === "groups"
+                        ? "bg-sky-50 text-[#0369a1] border-[#0369a1]"
+                        : "bg-white text-slate-700 border-slate-200 hover:bg-slate-100"
+                    }`}
+                  >
+                    <Users className="w-3.5 h-3.5" />
+                    <span>Nhóm Chat</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex-1 overflow-y-auto divide-y divide-slate-100">
+                {loading && channels.length === 0 ? (
+                  <div className="p-6 text-center text-slate-500 text-[13px] flex items-center justify-center gap-2">
+                    <Loader2 className="w-4 h-4 animate-spin" /> Đang tải hội thoại...
+                  </div>
+                ) : (
+                  <>
+                    {accessibleTournaments.length > 0 && filter === "all" && (
+                      <div className="bg-sky-50/40">
+                        <div className="px-3.5 py-1.5 text-[13px] font-bold text-[#0369a1] flex items-center justify-between border-b border-sky-100">
+                          <span className="inline-flex items-center gap-1.5">
+                            <Trophy className="w-3.5 h-3.5" />
+                            <span>Phòng chat giải đấu ({accessibleTournaments.length})</span>
+                          </span>
+                        </div>
+                        {accessibleTournaments
+                          .filter((t) => !search.trim() || (t.title || "").toLowerCase().includes(search.trim().toLowerCase()))
+                          .slice(0, showAllTournaments ? 20 : 3)
+                          .map((t) => {
+                            const slug = `tournament_${t.id}`;
+                            const isActive = selectedRoom.kind === "public" && selectedRoom.slug === slug;
+                            return (
+                              <button
+                                key={t.id}
+                                type="button"
+                                onClick={() =>
+                                  openChannel({
+                                    slug,
+                                    name: `Giải: ${t.title}`,
+                                    desc: `Kênh thảo luận nội bộ giải đấu ${t.title}`,
+                                    lastMessage: "",
+                                    lastSender: "",
+                                    lastSenderEmail: "",
+                                    lastTime: null,
+                                    memberCount: (t.teams ?? []).length,
+                                    pinned: null,
+                                  })
+                                }
+                                className={`w-full px-3.5 py-2.5 text-left flex items-center gap-2.5 cursor-pointer transition-colors ${
+                                  isActive
+                                    ? "bg-sky-100/70 border-l-4 border-[#0369a1]"
+                                    : "hover:bg-white"
+                                }`}
+                              >
+                                <div className="w-9 h-9 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                                  <Trophy className="w-4 h-4" />
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                  <p className="text-[13px] font-bold text-slate-900 truncate">{t.title}</p>
+                                  <p className="text-[13px] text-slate-500 truncate">{(t.teams ?? []).length} đội tham gia</p>
+                                </div>
+                              </button>
+                            );
+                          })}
+                        {accessibleTournaments.length > 3 && !search.trim() && (
+                          <button
+                            type="button"
+                            onClick={() => setShowAllTournaments((v) => !v)}
+                            className="w-full py-1.5 text-[13px] font-bold text-[#0369a1] hover:bg-sky-50 cursor-pointer"
+                          >
+                            {showAllTournaments ? "Thu gọn" : `Xem thêm ${accessibleTournaments.length - 3} giải`}
+                          </button>
+                        )}
+                      </div>
+                    )}
+
+                    {filteredChannels.length === 0 ? (
+                      <div className="p-6 text-center text-[13px] text-slate-500">
+                        {filter === "unread"
+                          ? "Không có tin nhắn chưa đọc."
+                          : filter === "private" || filter === "friends"
+                          ? 'Chưa có tin nhắn riêng. Bấm "Tin Nhắn Mới".'
+                          : "Không tìm thấy phòng phù hợp."}
+                      </div>
+                    ) : (
+                      filteredChannels.map((ch) => {
+                        const Icon = ch.icon;
+                        const isActive =
+                          (ch.isDm &&
+                            selectedRoom.kind === "dm" &&
+                            "dm:" + (selectedRoom.partnerEmail || "") === ch.id) ||
+                          (!ch.isDm &&
+                            selectedRoom.kind === "public" &&
+                            "ch:" + selectedRoom.slug === ch.id);
+                        return (
+                          <button
+                            key={ch.id}
+                            type="button"
+                            onClick={ch.onClick}
+                            className={`w-full flex items-center gap-3 px-3.5 py-3 text-left transition-colors cursor-pointer ${
+                              isActive
+                                ? "bg-sky-50 border-l-4 border-[#0369a1]"
+                                : "bg-white hover:bg-slate-50"
+                            }`}
+                          >
+                            <div className="relative shrink-0">
+                              <div
+                                className={`w-10 h-10 rounded-full flex items-center justify-center ${
+                                  isActive
+                                    ? "bg-[#0369a1] text-white"
+                                    : ch.isDm
+                                    ? "bg-sky-100 text-[#0369a1]"
+                                    : "bg-slate-100 text-slate-700"
+                                }`}
+                              >
+                                <Icon className="w-4 h-4" />
+                              </div>
+                              {ch.unread > 0 && (
+                                <span className="absolute -top-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-500 border-2 border-white" />
+                              )}
+                            </div>
+
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center justify-between gap-2">
+                                <p
+                                  className={`text-[14px] truncate ${
+                                    ch.unread > 0 || isActive
+                                      ? "font-bold text-slate-900"
+                                      : "font-semibold text-slate-800"
+                                  }`}
+                                >
+                                  {ch.name}
+                                </p>
+                                {ch.time && (
+                                  <span className="text-[12px] text-slate-400 font-mono shrink-0">
+                                    {formatTime(ch.time)}
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-[13px] text-slate-500 truncate mt-0.5">
+                                {ch.preview}
+                              </p>
+                            </div>
+                          </button>
+                        );
+                      })
+                    )}
+                  </>
                 )}
               </div>
+            </aside>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                {visibleTournaments.map((t) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    onClick={() =>
-                      openChannel({
-                        slug: `tournament_${t.id}`,
-                        name: `Giải: ${t.title}`,
-                        desc: `Kênh thảo luận nội bộ giải đấu ${t.title}`,
-                        lastMessage: "",
-                        lastSender: "",
-                        lastSenderEmail: "",
-                        lastTime: null,
-                        memberCount: (t.teams ?? []).length,
-                        pinned: null,
-                      })
+            {/* CỘT PHẢI: Khung trò chuyện trực tiếp */}
+            <div
+              className={`${
+                mobileRoomOpen ? "flex" : "hidden lg:flex"
+              } flex-1 min-w-0 flex-col bg-white`}
+            >
+              <div className="flex items-center gap-3 px-4 py-3 border-b border-slate-200 bg-slate-50/70">
+                <button
+                  type="button"
+                  onClick={() => setMobileRoomOpen(false)}
+                  className="lg:hidden px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 text-[13px] font-bold flex items-center gap-1 shrink-0 cursor-pointer"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                  <span>Danh sách</span>
+                </button>
+                <div className="min-w-0 flex-1">
+                  <h2 className="text-[15px] font-bold text-slate-900 truncate">
+                    {selectedRoom.kind === "public"
+                      ? selectedRoom.name
+                      : selectedRoom.kind === "dm"
+                      ? selectedRoom.partnerName || "Tin nhắn riêng"
+                      : "Nhóm Chat"}
+                  </h2>
+                  <p className="text-[13px] text-slate-500 truncate">
+                    {selectedRoom.kind === "public"
+                      ? selectedRoom.desc
+                      : selectedRoom.kind === "dm"
+                      ? selectedRoom.partnerEmail || "Tìm hoặc chọn người để trò chuyện 1-1"
+                      : "Nhắn tin nhóm đội bóng & ban tổ chức"}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex-1 min-h-0 overflow-hidden">
+                {selectedRoom.kind === "public" && (
+                  <CommunityChat
+                    key={`pub-${selectedRoom.slug}`}
+                    user={user}
+                    initialMode="public"
+                    channel={selectedRoom.slug}
+                    channelName={selectedRoom.name}
+                    channelDesc={selectedRoom.desc}
+                  />
+                )}
+                {selectedRoom.kind === "dm" && (
+                  <CommunityChat
+                    key={`dm-${selectedRoom.partnerEmail || "new"}`}
+                    user={user}
+                    initialMode="dm"
+                    initialPartner={
+                      selectedRoom.partnerEmail
+                        ? {
+                            partnerEmail: selectedRoom.partnerEmail,
+                            partnerName: selectedRoom.partnerName || selectedRoom.partnerEmail,
+                          }
+                        : undefined
                     }
-                    className="text-left p-3 rounded-lg border border-slate-200 hover:border-[#0369a1] hover:bg-sky-50/40 transition-all flex items-center justify-between gap-2 group cursor-pointer"
-                  >
-                    <div className="min-w-0 space-y-0.5">
-                      <p className="text-[14px] font-bold text-slate-900 group-hover:text-[#0369a1] line-clamp-1">
-                        {t.title}
-                      </p>
-                      <p className="text-[13px] text-slate-500 flex items-center gap-1.5">
-                        <span>{(t.teams ?? []).length} đội</span>
-                        <span>•</span>
-                        <span className="text-[#0369a1] font-semibold">Vào phòng chat</span>
-                      </p>
-                    </div>
-                    <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#0369a1] shrink-0" />
-                  </button>
-                ))}
+                  />
+                )}
+                {selectedRoom.kind === "groups" && <GroupChatPanel user={user} />}
               </div>
             </div>
-            );
-          })()}
-
-          <div className="rounded-lg bg-white border border-slate-300 overflow-hidden">
-          {!user ? (
-            <div className="px-5 py-10 text-center space-y-3">
-              <Lock className="w-8 h-8 text-slate-500 mx-auto" />
-              <p className="text-[15px] font-bold text-slate-900">Đăng nhập để tham gia trò chuyện</p>
-              <p className="text-[14px] text-slate-600 max-w-sm mx-auto">
-                Nhắn tin trực tiếp với chủ sân, ban tổ chức giải đấu và các đội bóng khác.
-              </p>
-              <button
-                type="button"
-                onClick={() => onOpenAuth?.("login", "PLAYER")}
-                className="px-5 py-2 rounded-md bg-[#0369a1] hover:bg-[#075985] text-white text-[14px] font-bold"
-              >
-                Đăng Nhập Ngay
-              </button>
-            </div>
-          ) : loading && channels.length === 0 ? (
-            <div className="px-5 py-10 text-center text-slate-600 text-[14px] flex items-center justify-center gap-2">
-              <Loader2 className="w-4 h-4 animate-spin" /> Đang tải danh sách kênh...
-            </div>
-          ) : filteredChannels.length === 0 ? (
-            <div className="px-5 py-10 text-center space-y-2">
-              <MessageCircle className="w-8 h-8 text-slate-400 mx-auto" />
-              <p className="text-[14px] text-slate-600">
-                {filter === "unread"
-                  ? "Không có tin nhắn chưa đọc."
-                  : filter === "private" || filter === "friends"
-                  ? 'Chưa có cuộc trò chuyện riêng. Bấm "Tin Nhắn Mới" để bắt đầu.'
-                  : "Không tìm thấy kênh phù hợp."}
-              </p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:gap-px bg-slate-200">
-              {filteredChannels.map((ch) => {
-                const Icon = ch.icon;
-                return (
-                  <button
-                    key={ch.id}
-                    type="button"
-                    onClick={ch.onClick}
-                    className="w-full flex items-center gap-3 px-4 py-3.5 bg-white hover:bg-slate-50 transition-colors text-left group cursor-pointer"
-                  >
-                    <div className="relative shrink-0">
-                      <div className="w-10 h-10 rounded-md bg-slate-100 border border-slate-300 flex items-center justify-center">
-                        <Icon className="w-5 h-5 text-[#0369a1]" />
-                      </div>
-                      {ch.unread > 0 && (
-                        <span className="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-emerald-600 border-2 border-white" />
-                      )}
-                    </div>
-
-                    <div className="min-w-0 flex-1">
-                      <p
-                        className={`text-[14px] truncate ${
-                          ch.unread > 0 ? "font-bold text-slate-900" : "font-semibold text-slate-800"
-                        }`}
-                      >
-                        {ch.name}
-                      </p>
-                      <p className="text-[13px] text-slate-500 truncate mt-0.5">{ch.preview}</p>
-                    </div>
-
-                    <div className="flex flex-col items-end gap-1 shrink-0">
-                      {ch.time && (
-                        <span className="text-[12px] text-slate-500 font-mono">{formatTime(ch.time)}</span>
-                      )}
-                      {ch.unread > 0 ? (
-                        <span className="px-2 py-0.5 rounded bg-[#0369a1] text-white text-[12px] font-bold">
-                          Mới
-                        </span>
-                      ) : (
-                        <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#0369a1]" />
-                      )}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          )}
           </div>
-        </div>
+        )
       ) : mode === "discover" ? (
         <div className="bg-white rounded-lg border border-slate-300 p-4 sm:p-5 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
