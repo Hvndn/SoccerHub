@@ -374,12 +374,7 @@ export default function CommunityHub({
           if (!alive) return;
           setDiscoverClubs(Array.isArray(cList) ? cList : []);
           const cleanUsers = (Array.isArray(uList) ? uList : [])
-            .filter((u) => String(u?.role || "").toUpperCase() !== "ADMIN")
-            .sort((a, b) => {
-              const pA = String(a?.role || "").toUpperCase() === "PLAYER" ? 0 : 1;
-              const pB = String(b?.role || "").toUpperCase() === "PLAYER" ? 0 : 1;
-              return pA - pB;
-            });
+            .filter((u) => String(u?.role || "").toUpperCase() === "PLAYER");
           setDiscoverUsers(cleanUsers);
         })
         .finally(() => {
@@ -972,18 +967,92 @@ export default function CommunityHub({
                         <Building2 className="w-7 h-7 text-[#0369a1]" />
                       )}
                     </div>
-                    <div className="bg-white/95 px-3 py-1.5 rounded-xl border border-slate-200 shadow-xs">
+                    <div className="bg-white/95 px-3.5 py-2 rounded-xl border border-slate-200 shadow-xs">
                       <h3 className="text-base sm:text-lg font-bold text-slate-900">{selectedPublicClub.name}</h3>
                       <p className="text-[13px] text-slate-600">
                         {selectedPublicClub.area || "Đà Nẵng"} · {selectedPublicClub.memberCount} thành viên
+                        {selectedPublicClub.ownerName ? ` · Đội trưởng: ${selectedPublicClub.ownerName}` : ""}
                       </p>
                     </div>
                   </div>
                 </div>
 
-                {selectedPublicClub.description && (
-                  <p className="text-[14px] text-slate-700 italic">"{selectedPublicClub.description}"</p>
-                )}
+                {/* Thông tin tổng quan CLB */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  <div className="p-3 rounded-xl bg-white border border-slate-200">
+                    <p className="text-[13px] text-slate-500">Khu vực hoạt động</p>
+                    <p className="text-[14px] font-bold text-slate-900 mt-0.5">{selectedPublicClub.area || "Đà Nẵng"}</p>
+                  </div>
+                  <div className="p-3 rounded-xl bg-white border border-slate-200">
+                    <p className="text-[13px] text-slate-500">Đội trưởng</p>
+                    <p className="text-[14px] font-bold text-slate-900 mt-0.5">{selectedPublicClub.ownerName || "Đang cập nhật"}</p>
+                  </div>
+                  <div className="p-3 rounded-xl bg-white border border-slate-200">
+                    <p className="text-[13px] text-slate-500">Quy mô đội hình</p>
+                    <p className="text-[14px] font-bold text-[#0369a1] mt-0.5">
+                      {selectedPublicClub.memberCount}
+                      {selectedPublicClub.maxMembers ? ` / ${selectedPublicClub.maxMembers}` : ""} thành viên
+                    </p>
+                  </div>
+                  <div className="p-3 rounded-xl bg-white border border-slate-200">
+                    <p className="text-[13px] text-slate-500">Ngày thành lập</p>
+                    <p className="text-[14px] font-bold text-slate-900 mt-0.5">
+                      {selectedPublicClub.createdAt
+                        ? new Date(selectedPublicClub.createdAt).toLocaleDateString("vi-VN")
+                        : "Mới thành lập"}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="p-3.5 rounded-xl bg-white border border-slate-200">
+                  <p className="text-[13px] font-bold text-slate-700 mb-1">Giới thiệu &amp; Phương châm CLB</p>
+                  <p className="text-[14px] text-slate-700">
+                    {selectedPublicClub.description ? `"${selectedPublicClub.description}"` : "CLB bóng đá phong trào tại Đà Nẵng, giao lưu vui khỏe và văn minh."}
+                  </p>
+                </div>
+
+                {/* Danh sách thành viên công khai */}
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <h4 className="text-[14px] font-bold text-slate-900">
+                      Danh sách thành viên ({Array.isArray(selectedPublicClub.memberList) ? selectedPublicClub.memberList.length : selectedPublicClub.memberCount})
+                    </h4>
+                  </div>
+                  {Array.isArray(selectedPublicClub.memberList) && selectedPublicClub.memberList.length > 0 ? (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                      {selectedPublicClub.memberList.map((mb, idx) => (
+                        <div
+                          key={mb.id ?? idx}
+                          className="p-3 rounded-xl bg-white border border-slate-200 flex items-center gap-3"
+                        >
+                          <div className="w-10 h-10 rounded-full bg-sky-100 text-[#0369a1] font-bold text-[14px] flex items-center justify-center shrink-0">
+                            {(mb.name || "C").charAt(0).toUpperCase()}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="text-[14px] font-bold text-slate-900 truncate">
+                                {mb.name || "Thành viên"}
+                              </span>
+                              {mb.isRepresentative && (
+                                <span className="px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-[13px] font-semibold">
+                                  Đội trưởng
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-[13px] text-slate-600 mt-0.5">
+                              {mb.position || "Đa năng"}
+                              {mb.jerseyNumber ? ` · Số áo ${mb.jerseyNumber}` : ""}
+                            </p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="p-3.5 rounded-xl bg-white border border-slate-200 text-[13px] text-slate-500">
+                      CLB hiện chưa công khai chi tiết từng cầu thủ.
+                    </div>
+                  )}
+                </div>
 
                 {user && !selectedPublicClub.canManage && (
                   <div className="p-3 rounded-xl bg-white border border-slate-200 flex flex-wrap items-center gap-2">
@@ -1023,9 +1092,9 @@ export default function CommunityHub({
                   </div>
                 )}
 
-                {Array.isArray(selectedPublicClub.galleryItems) && selectedPublicClub.galleryItems.length > 0 && (
-                  <div className="space-y-2">
-                    <h4 className="text-[14px] font-bold text-slate-900">Ảnh &amp; Khoảnh khắc CLB</h4>
+                <div className="space-y-2">
+                  <h4 className="text-[14px] font-bold text-slate-900">Ảnh &amp; Khoảnh khắc CLB</h4>
+                  {Array.isArray(selectedPublicClub.galleryItems) && selectedPublicClub.galleryItems.length > 0 ? (
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                       {selectedPublicClub.galleryItems.map((gi, idx) => (
                         <div key={idx} className="rounded-xl overflow-hidden bg-white border border-slate-200">
@@ -1037,8 +1106,12 @@ export default function CommunityHub({
                         </div>
                       ))}
                     </div>
-                  </div>
-                )}
+                  ) : (
+                    <div className="p-3.5 rounded-xl bg-white border border-slate-200 text-[13px] text-slate-500">
+                      CLB chưa đăng tải ảnh hoạt động nào.
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           )}

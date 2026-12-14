@@ -1792,8 +1792,70 @@ export default function TeamClubManagement({
               </div>
             </div>
 
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                <p className="text-[13px] text-slate-500">Khu vực</p>
+                <p className="text-[14px] font-bold text-slate-900 mt-0.5">{previewJoinClub.area || "Đà Nẵng"}</p>
+              </div>
+              <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                <p className="text-[13px] text-slate-500">Đội trưởng</p>
+                <p className="text-[14px] font-bold text-slate-900 mt-0.5">{previewJoinClub.ownerName || "Đang cập nhật"}</p>
+              </div>
+              <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                <p className="text-[13px] text-slate-500">Quy mô</p>
+                <p className="text-[14px] font-bold text-[#0369a1] mt-0.5">
+                  {previewJoinClub.memberCount}
+                  {previewJoinClub.maxMembers ? ` / ${previewJoinClub.maxMembers}` : ""} thành viên
+                </p>
+              </div>
+              <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                <p className="text-[13px] text-slate-500">Thành lập</p>
+                <p className="text-[14px] font-bold text-slate-900 mt-0.5">
+                  {previewJoinClub.createdAt
+                    ? new Date(previewJoinClub.createdAt).toLocaleDateString("vi-VN")
+                    : "Mới thành lập"}
+                </p>
+              </div>
+            </div>
+
             {previewJoinClub.description && (
               <p className="text-[14px] text-slate-700 italic">"{previewJoinClub.description}"</p>
+            )}
+
+            {Array.isArray(previewJoinClub.memberList) && previewJoinClub.memberList.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-[13px] font-bold text-slate-800">
+                  Danh sách thành viên ({previewJoinClub.memberList.length})
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                  {previewJoinClub.memberList.map((mb, idx) => (
+                    <div
+                      key={mb.id ?? idx}
+                      className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 flex items-center gap-2.5"
+                    >
+                      <div className="w-8 h-8 rounded-full bg-sky-100 text-[#0369a1] font-bold text-[13px] flex items-center justify-center shrink-0">
+                        {(mb.name || "C").charAt(0).toUpperCase()}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="text-[13px] font-bold text-slate-900 truncate">
+                            {mb.name || "Thành viên"}
+                          </span>
+                          {mb.isRepresentative && (
+                            <span className="px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-[13px] font-semibold">
+                              Đội trưởng
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[13px] text-slate-600">
+                          {mb.position || "Đa năng"}
+                          {mb.jerseyNumber ? ` · Số ${mb.jerseyNumber}` : ""}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
             )}
 
             {Array.isArray(previewJoinClub.galleryItems) && previewJoinClub.galleryItems.length > 0 && (

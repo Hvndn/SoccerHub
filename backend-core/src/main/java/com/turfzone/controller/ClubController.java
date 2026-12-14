@@ -226,9 +226,18 @@ public class ClubController {
         }).toList() : java.util.Collections.emptyList());
         // Chỉ đại diện mới thấy danh sách đầy đủ; thành viên thường chỉ thấy tên CLB.
         m.put("canManage", rep);
-        // Khi không phải thành viên thì memberList = rỗng để không lộ SĐT + email người ngoài.
+        // Khi không phải thành viên thì chỉ trả danh sách công khai (ẩn email & SĐT).
         if (!(isMember || rep)) {
-            m.put("memberList", java.util.Collections.emptyList());
+            m.put("memberList", approvedMembers.stream().map(x -> {
+                Map<String, Object> mm = new LinkedHashMap<>();
+                mm.put("id", x.getId());
+                mm.put("name", x.getMemberName());
+                mm.put("position", x.getPosition());
+                mm.put("jerseyNumber", x.getJerseyNumber());
+                mm.put("isRepresentative", Boolean.TRUE.equals(x.getIsRepresentative()));
+                mm.put("joinedAt", x.getJoinedAt());
+                return mm;
+            }).toList());
         }
         return m;
     }

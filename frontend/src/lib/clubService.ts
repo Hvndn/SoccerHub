@@ -7,7 +7,7 @@ import { apiRequest } from "./api";
 
 export interface ClubMemberRow {
   id?: number;
-  email: string;
+  email?: string;
   name?: string | null;
   phone?: string | null;
   position?: string | null;

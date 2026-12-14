@@ -319,6 +319,8 @@ public class ChatController {
             String area = u.getArea() != null ? u.getArea() : "";
             String club = u.getCurrentClub() != null ? u.getCurrentClub() : "";
             String userRole = u.getRole() != null ? u.getRole().name() : "PLAYER";
+            // Trong tab Thành Viên (discover) chỉ hiển thị người dùng có role PLAYER (ẩn Chủ Sân, BTC, Admin).
+            if (discover && roleFilter.isEmpty() && !"PLAYER".equalsIgnoreCase(userRole)) continue;
             // Không hiển thị tài khoản ADMIN trong tìm kiếm cộng đồng trừ khi lọc rõ role ADMIN.
             if (roleFilter.isEmpty() && "ADMIN".equalsIgnoreCase(userRole)) continue;
             if (!roleFilter.isEmpty() && !roleFilter.equalsIgnoreCase(userRole)) continue;

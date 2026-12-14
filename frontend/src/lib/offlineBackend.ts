@@ -2063,6 +2063,7 @@ export async function handleOfflineApi(urlStr: string, options: RequestInit = {}
     const isDiscover = query.get('discover') === 'true';
     const filtered = store.users
       .filter((u) => {
+        if (isDiscover && !roleFilter && u.role !== 'PLAYER') return false;
         if (!roleFilter && u.role === 'ADMIN') return false;
         if (roleFilter && u.role !== roleFilter) return false;
         if (!q) return true;
