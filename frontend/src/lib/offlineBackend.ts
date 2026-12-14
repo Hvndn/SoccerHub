@@ -1867,17 +1867,60 @@ export async function handleOfflineApi(urlStr: string, options: RequestInit = {}
 
   if (path === '/api/v1/chat/channels') {
     return jsonResponse([
-      { slug: 'keo-nhanh', name: 'Kèo Nhanh Đà Nẵng', description: 'Bắt đối & tìm người thế chỗ SOS trong ngày', lastMessage: store.chatMessages[0]?.content, lastTime: store.chatMessages[0]?.createdAt, lastSenderEmail: store.chatMessages[0]?.senderEmail },
-      { slug: 'giai-dau', name: 'Bàn Luận Giải Đấu', description: 'Thông báo lịch thi đấu & kết quả giải phủi', lastMessage: store.chatMessages[2]?.content, lastTime: store.chatMessages[2]?.createdAt, lastSenderEmail: store.chatMessages[2]?.senderEmail },
-      { slug: 'tim-san', name: 'Hỏi Sân Trống Giờ Vàng', description: 'Chủ sân báo ca trống 17h30 - 20h30 tại Đà Nẵng', lastMessage: store.chatMessages[1]?.content, lastTime: store.chatMessages[1]?.createdAt, lastSenderEmail: store.chatMessages[1]?.senderEmail },
+      {
+        slug: 'keo-nhanh',
+        name: 'Kèo Nhanh Đà Nẵng',
+        desc: 'Bắt đối & tìm người thế chỗ SOS trong ngày',
+        lastMessage: store.chatMessages[0]?.content || '',
+        lastSender: store.chatMessages[0]?.senderName || '',
+        lastTime: store.chatMessages[0]?.createdAt || null,
+        lastSenderEmail: store.chatMessages[0]?.senderEmail || '',
+      },
+      {
+        slug: 'giai-dau',
+        name: 'Bàn Luận Giải Đấu',
+        desc: 'Thông báo lịch thi đấu & kết quả giải phủi',
+        lastMessage: store.chatMessages[2]?.content || '',
+        lastSender: store.chatMessages[2]?.senderName || '',
+        lastTime: store.chatMessages[2]?.createdAt || null,
+        lastSenderEmail: store.chatMessages[2]?.senderEmail || '',
+      },
+      {
+        slug: 'tim-san',
+        name: 'Hỏi Sân Trống Giờ Vàng',
+        desc: 'Chủ sân báo ca trống 17h30 - 20h30 tại Đà Nẵng',
+        lastMessage: store.chatMessages[1]?.content || '',
+        lastSender: store.chatMessages[1]?.senderName || '',
+        lastTime: store.chatMessages[1]?.createdAt || null,
+        lastSenderEmail: store.chatMessages[1]?.senderEmail || '',
+      },
     ]);
   }
 
   if (path === '/api/v1/chat/conversations') {
-    return jsonResponse([
-      { partnerEmail: 'owner@Turfzone.vn', partnerName: 'Trần Thị Chủ Sân (Sân Đại Nắng)', partnerRole: 'OWNER', lastMessage: 'Sân 7A ca 17h00 hôm nay đã bật đèn sẵn cho đội bạn nhé!', lastTime: new Date(Date.now() - 600000).toISOString(), unreadCount: 0 },
-      { partnerEmail: 'organizer@Turfzone.vn', partnerName: 'Lê Văn Ban Tổ Chức', partnerRole: 'ORGANIZER', lastMessage: 'Chào đội trưởng, lịch bốc thăm Cúp Sân 7 sẽ diễn ra lúc 19h tối thứ Sáu.', lastTime: new Date(Date.now() - 3600000).toISOString(), unreadCount: 0 },
-    ]);
+    const currentUser = getCurrentOfflineUser(store);
+    const myEmail = (currentUser?.email || '').toLowerCase();
+    if (!myEmail) return jsonResponse([]);
+    const byPartner = new Map<string, any>();
+    for (let i = store.chatMessages.length - 1; i >= 0; i--) {
+      const m = store.chatMessages[i];
+      if (!m?.recipientEmail) continue;
+      const sEmail = (m.senderEmail || '').toLowerCase();
+      const rEmail = (m.recipientEmail || '').toLowerCase();
+      if (sEmail !== myEmail && rEmail !== myEmail) continue;
+      const isMine = sEmail === myEmail;
+      const partnerEmail = isMine ? m.recipientEmail : m.senderEmail;
+      if (!partnerEmail || byPartner.has(partnerEmail.toLowerCase())) continue;
+      const partnerUser = store.users.find((u) => u.email.toLowerCase() === partnerEmail.toLowerCase());
+      byPartner.set(partnerEmail.toLowerCase(), {
+        partnerEmail,
+        partnerName: partnerUser?.fullName || (isMine ? partnerEmail : m.senderName || partnerEmail),
+        lastMessage: m.content || '',
+        lastTime: m.createdAt,
+        isMine,
+      });
+    }
+    return jsonResponse(Array.from(byPartner.values()));
   }
 
   if (path === '/api/v1/chat/unread-count') {

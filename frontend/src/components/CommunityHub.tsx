@@ -353,7 +353,11 @@ export default function CommunityHub({
       list.push({
         id: "ch:" + c.slug,
         name: c.name,
-        preview: c.lastMessage ? `${c.lastSender}: ${c.lastMessage}` : c.desc,
+        preview: c.lastMessage
+          ? c.lastSender
+            ? `${c.lastSender}: ${c.lastMessage}`
+            : c.lastMessage
+          : c.desc,
         time: c.lastTime,
         unread: channelUnread[c.slug] ?? 0,
         icon: CHANNEL_ICON[c.slug] || Hash,
