@@ -197,7 +197,7 @@ export default function AdminBookings({
           <p className="text-[12px] font-mono text-slate-500">{r.customerPhone}</p>
           {(r.isClubBooking || r.clubName || (r.via && r.via.includes("CLB"))) && (
             <span className="inline-flex items-center gap-1 mt-1 px-1.5 py-0.5 rounded text-[12px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
-              🛡️ CLB Bao Sân{r.clubName ? `: ${r.clubName}` : ""}
+              CLB Bao Sân{r.clubName ? `: ${r.clubName}` : ""}
             </span>
           )}
         </div>
@@ -239,7 +239,7 @@ export default function AdminBookings({
             {STATUS_LABEL[r.status ?? ""] ?? r.status}
           </StatusBadge>
           {r.cancelledBy === "ADMIN" && (
-            <p className="text-[11px] font-semibold text-rose-600">Admin đã huỷ & hoàn cọc</p>
+            <p className="text-[13px] font-semibold text-rose-600">Admin đã huỷ & hoàn cọc</p>
           )}
         </div>
       ),
@@ -268,7 +268,7 @@ export default function AdminBookings({
                   ?.scrollIntoView({ behavior: "smooth", block: "center" });
               }, 50);
             }}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[12px] font-bold transition-all active:scale-95 cursor-pointer shadow-2xs"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[12px] font-bold transition-colors active:scale-95 cursor-pointer shadow-2xs"
             title="Xử lý tranh chấp hoặc khiếu nại hoàn cọc"
           >
             <ShieldAlert className="w-3.5 h-3.5 text-slate-700" />
@@ -293,7 +293,7 @@ export default function AdminBookings({
                 <ShieldAlert className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-base font-black text-slate-900">
+                <h3 className="text-base font-bold text-slate-900">
                   Trung Tâm Trọng Tài & Hoàn Cọc Đơn #{disputeBooking.id}
                 </h3>
                 <p className="text-[13px] text-slate-500">
@@ -331,7 +331,7 @@ export default function AdminBookings({
             </div>
             <div>
               <span className="block text-slate-400 font-medium">Tiền cọc hoàn trả:</span>
-              <span className="font-mono font-black text-emerald-700 text-sm">
+              <span className="font-mono font-bold text-emerald-700 text-sm">
                 {(disputeBooking.depositPaid ?? 0).toLocaleString("vi-VN")}đ
               </span>
             </div>
@@ -351,7 +351,7 @@ export default function AdminBookings({
                     setDisputeReason(reason);
                     setCustomReason("");
                   }}
-                  className={`px-3 py-2 rounded-xl text-left text-[13px] border transition-all cursor-pointer ${
+                  className={`px-3 py-2 rounded-xl text-left text-[13px] border transition-colors cursor-pointer ${
                     disputeReason === reason && !customReason
                       ? "bg-slate-900 text-white border-slate-900 font-bold"
                       : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50 font-medium"
@@ -376,7 +376,7 @@ export default function AdminBookings({
             <button
               type="button"
               onClick={() => setDisputeBooking(null)}
-              className="px-4 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-[13px] font-bold transition-all cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-[13px] font-bold transition-colors cursor-pointer"
             >
               Hủy Bỏ
             </button>
@@ -384,7 +384,7 @@ export default function AdminBookings({
               type="button"
               onClick={handleConfirmDispute}
               disabled={cancelling}
-              className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[13px] font-bold transition-all active:scale-95 disabled:opacity-50 cursor-pointer shadow-2xs"
+              className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[13px] font-bold transition-colors active:scale-95 disabled:opacity-50 cursor-pointer shadow-2xs"
             >
               <RotateCcw className={`w-4 h-4 ${cancelling ? "animate-spin" : ""}`} />
               <span>
@@ -399,7 +399,7 @@ export default function AdminBookings({
       <SectionCard>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
           <div>
-            <h2 className="font-black text-slate-900 text-base">Đơn Đặt Sân & Đối Soát Cọc</h2>
+            <h2 className="font-bold text-slate-900 text-base">Đơn Đặt Sân & Đối Soát Cọc</h2>
             <p className="text-[13px] text-slate-500 mt-0.5">
               Tra cứu mã vé, kiểm tra trạng thái và xử lý trọng tài khi có khiếu nại giữa Chủ sân và
               Cầu thủ.
@@ -421,7 +421,7 @@ export default function AdminBookings({
             <button
               type="submit"
               disabled={searching}
-              className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[13px] font-bold transition-all active:scale-95 disabled:opacity-50 cursor-pointer shadow-2xs"
+              className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[13px] font-bold transition-colors active:scale-95 disabled:opacity-50 cursor-pointer shadow-2xs"
             >
               {searching ? "Đang tìm…" : "Tra Cứu"}
             </button>
@@ -441,7 +441,7 @@ export default function AdminBookings({
               key={tab.id}
               type="button"
               onClick={() => setStatusFilter(tab.id)}
-              className={`px-3 py-1.5 rounded-lg text-[12px] font-bold whitespace-nowrap transition-all cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg text-[12px] font-bold whitespace-nowrap transition-colors cursor-pointer ${
                 statusFilter === tab.id
                   ? "bg-slate-900 text-white shadow-2xs"
                   : "bg-slate-100 hover:bg-slate-200 text-slate-700"
@@ -497,7 +497,7 @@ export default function AdminBookings({
               type="button"
               onClick={runSimulate}
               disabled={simBusy !== null}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[12px] font-bold transition-all active:scale-95 disabled:opacity-50 cursor-pointer shadow-2xs"
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[12px] font-bold transition-colors active:scale-95 disabled:opacity-50 cursor-pointer shadow-2xs"
             >
               <Sparkles className="w-3.5 h-3.5" />
               {simBusy === "gen" ? "Đang tạo…" : "Tạo Đơn Test"}
@@ -506,7 +506,7 @@ export default function AdminBookings({
               type="button"
               onClick={runClearSim}
               disabled={simBusy !== null}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-[12px] font-semibold transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-[12px] font-semibold transition-colors active:scale-95 disabled:opacity-50 cursor-pointer"
             >
               <Eraser className="w-3.5 h-3.5" />
               {simBusy === "clear" ? "Đang xóa…" : "Xóa Đơn Test"}

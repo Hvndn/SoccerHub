@@ -167,7 +167,7 @@ export default function AdminAuditLogs({
             <ScrollText className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="font-black text-slate-900 text-base">Nhật Ký Kiểm Toán Thao Tác</h2>
+            <h2 className="font-bold text-slate-900 text-base">Nhật Ký Kiểm Toán Thao Tác</h2>
             <p className="text-[13px] text-slate-500 mt-0.5">
               Truy vết minh bạch mọi hành vi của Quản trị viên: ai đã làm gì, lên đối tượng nào, vào lúc nào.
             </p>
@@ -190,7 +190,7 @@ export default function AdminAuditLogs({
           <button
             type="button"
             onClick={load}
-            className="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-[13px] font-bold text-slate-700 transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer shadow-2xs active:scale-95"
+            className="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-[13px] font-bold text-slate-700 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer shadow-2xs active:scale-95"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             <span>Tải Lại</span>

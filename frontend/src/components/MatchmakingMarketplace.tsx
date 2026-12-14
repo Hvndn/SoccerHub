@@ -549,7 +549,7 @@ export default function MatchmakingMarketplace({
 
   const handleShareZalo = (post: any) => {
     const isSos = post.postType === "SOS_GUEST";
-    const typeText = isSos ? "🚨 TÌM CẦU THỦ ĐÁ KÉ / SOS VIỆN BINH" : "⚽ KÈO BÓNG ĐÁ PHONG TRÀO";
+    const typeText = isSos ? "🚨 TÌM CẦU THỦ ĐÁ KÉ / SOS VIỆN BINH" : "KÈO BÓNG ĐÁ PHONG TRÀO";
     const ruleText =
       post.paymentModel === "SPLIT_EQUAL"
         ? "Chia đôi tiền sân 50/50"
@@ -558,7 +558,7 @@ export default function MatchmakingMarketplace({
         : "Chủ kèo bao trọn tiền sân";
     const text = `${typeText}\n- Đội: ${post.teamName}\n- Sân: ${post.pitchName}${post.address ? ` (${post.address})` : ""}\n- Giờ: ${post.matchTime}\n- Tiền sân: ${ruleText}\n- Liên hệ: ${post.captainName} (${post.captainPhone})\n👉 Vào TurfZone để chốt kèo: ${typeof window !== "undefined" ? window.location.origin : ""}/?tab=matchmaking`;
     navigator.clipboard?.writeText(text);
-    toastOk("Đã sao chép nội dung rủ kèo để dán vào Zalo / Facebook!");
+    toastOk("Đã sao chép nội dung rủ kèo để dán vào Zalo / Facebook");
   };
 
   const myPhoneClean = (user?.phone || "").toString().replace(/\D/g, "");
@@ -680,7 +680,7 @@ export default function MatchmakingMarketplace({
       setIsDirectInvite(false);
       setDirectOpponentContact("");
       fetchPosts();
-      toastOk(createPostType === "SOS_GUEST" ? "Đã phát tin SOS mượn chân thành công!" : "Đã đăng kèo thành công!");
+      toastOk(createPostType === "SOS_GUEST" ? "Đã phát tin SOS mượn chân thành công" : "Đã đăng kèo thành công");
     } catch (err: any) {
       toastErr(err?.message || "Lỗi kết nối máy chủ khi tạo bài đăng.");
     } finally {
@@ -711,7 +711,7 @@ export default function MatchmakingMarketplace({
         }
       );
 
-      toastOk(data?.message || (acceptingPost.postType === "SOS_GUEST" ? "Nhận chân thành công!" : "Ghép kèo thành công!"));
+      toastOk(data?.message || (acceptingPost.postType === "SOS_GUEST" ? "Nhận chân thành công" : "Ghép kèo thành công"));
       if (acceptingPost.teamName && acceptingPost.captainPhone) {
         saveRecentOpponent(acceptingPost.teamName, acceptingPost.captainPhone);
       }
@@ -758,7 +758,7 @@ export default function MatchmakingMarketplace({
         saveRecentOpponent(scoringPost.teamName, scoringPost.captainPhone);
       }
 
-      toastOk(data?.message || "Đã lưu kết quả trận đấu và kết toán điểm ELO!");
+      toastOk(data?.message || "Đã lưu kết quả trận đấu và kết toán điểm ELO");
       setScoringPost(null);
       fetchPosts();
     } catch (err: any) {
@@ -799,8 +799,8 @@ export default function MatchmakingMarketplace({
               <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
               <span>
                 {lastAcceptedPost.postType === "SOS_GUEST"
-                  ? "Đã nhận chân viện binh thành công!"
-                  : "Đã bắt kèo giao hữu thành công!"}
+                  ? "Đã nhận chân viện binh thành công"
+                  : "Đã bắt kèo giao hữu thành công"}
               </span>
             </div>
             <p className="text-[13px] text-emerald-800">
@@ -906,7 +906,7 @@ export default function MatchmakingMarketplace({
         {showCreateForm && (
           <form
             onSubmit={handleCreatePost}
-            className={`mt-4 p-4 rounded-lg border space-y-3.5 text-[14px] transition-all ${
+            className={`mt-4 p-4 rounded-lg border space-y-3.5 text-[14px] transition-colors ${
               createPostType === "SOS_GUEST"
                 ? "bg-rose-50/40 border-rose-300"
                 : "bg-slate-50 border-slate-300"
@@ -995,11 +995,11 @@ export default function MatchmakingMarketplace({
                       onChange={(e) => setCreateNeededPosition(e.target.value)}
                       className="w-full bg-white px-3 py-2 rounded-md border border-slate-300 font-semibold text-[13px] focus:outline-none focus:border-[#0369a1]"
                     >
-                      <option value="BAT_KY">⭐ Bất kỳ vị trí</option>
+                      <option value="BAT_KY">Bất kỳ vị trí</option>
                       <option value="THU_MON">🧤 Thủ Môn (Gôn)</option>
-                      <option value="HAU_VE">🛡️ Hậu Vệ (Thòng/Biên)</option>
-                      <option value="TIEN_VE">⚡ Tiền Vệ (Giữa)</option>
-                      <option value="TIEN_DAO">🎯 Tiền Đạo (Tiền đạo cắm)</option>
+                      <option value="HAU_VE">Hậu Vệ (Thòng/Biên)</option>
+                      <option value="TIEN_VE">Tiền Vệ (Giữa)</option>
+                      <option value="TIEN_DAO">Tiền Đạo (Tiền đạo cắm)</option>
                     </CustomSelect>
                   </div>
                   <div>
@@ -1194,7 +1194,7 @@ export default function MatchmakingMarketplace({
                           className="w-full bg-white px-2.5 py-1.5 rounded border border-slate-300 font-semibold focus:outline-none focus:border-[#0369a1]"
                         >
                           <option value="DUONG_SINH">🧘 Văn phòng dưỡng sinh</option>
-                          <option value="NHIET_HUYET">🔥 Cọ xát nhiệt huyết</option>
+                          <option value="NHIET_HUYET">Cọ xát nhiệt huyết</option>
                         </CustomSelect>
                       </div>
 
@@ -1231,7 +1231,7 @@ export default function MatchmakingMarketplace({
                           onChange={(e) => setCreateRefereeOption(e.target.value as any)}
                           className="w-full bg-white px-2.5 py-1.5 rounded border border-slate-300 font-semibold focus:outline-none focus:border-[#0369a1]"
                         >
-                          <option value="TU_BAT">🤝 Hai bên tự bắt Fairplay</option>
+                          <option value="TU_BAT">Hai bên tự bắt Fairplay</option>
                           <option value="THUE_TRONG_TAI">⚖️ Thuê trọng tài (Cưa đôi)</option>
                         </CustomSelect>
                       </div>
@@ -1251,7 +1251,7 @@ export default function MatchmakingMarketplace({
                         onChange={(e) => setIsDirectInvite(e.target.checked)}
                         className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 w-4 h-4 cursor-pointer"
                       />
-                      <span>🎯 Mời đích danh đối thủ thi đấu (Nhập SĐT hoặc Email)</span>
+                      <span>Mời đích danh đối thủ thi đấu (Nhập SĐT hoặc Email)</span>
                     </label>
                     <span className="text-slate-500 text-[12px] font-medium">Kèo riêng tư / Chỉ định</span>
                   </div>
@@ -1271,7 +1271,7 @@ export default function MatchmakingMarketplace({
                       {/* Đối thủ gần đây - 1-Click chọn nhanh */}
                       <div>
                         <span className="text-[12px] font-bold text-slate-600 block mb-1.5">
-                          ⚡ Đối thủ đã giao lưu gần đây (Bấm để chọn nhanh):
+                          Đối thủ đã giao lưu gần đây (Bấm để chọn nhanh):
                         </span>
                         <div className="flex flex-wrap gap-2">
                           {recentOpponents.map((opp, idx) => (
@@ -1282,13 +1282,13 @@ export default function MatchmakingMarketplace({
                                 setDirectOpponentContact(opp.contact);
                                 toastOk(`Đã chọn đối thủ: ${opp.name} (${opp.contact})`);
                               }}
-                              className={`px-2.5 py-1 rounded-md text-[13px] font-semibold border transition-all cursor-pointer flex items-center gap-1.5 ${
+                              className={`px-2.5 py-1 rounded-md text-[13px] font-semibold border transition-colors cursor-pointer flex items-center gap-1.5 ${
                                 directOpponentContact === opp.contact
                                   ? "bg-indigo-600 text-white border-indigo-600 shadow-xs"
                                   : "bg-white text-slate-700 border-slate-300 hover:bg-indigo-50 hover:border-indigo-300"
                               }`}
                             >
-                              <span>⚽ {opp.name}</span>
+                              <span>{opp.name}</span>
                               <span className="text-[12px] opacity-75 font-mono">({opp.contact})</span>
                             </button>
                           ))}
@@ -1326,7 +1326,7 @@ export default function MatchmakingMarketplace({
               <button
                 type="submit"
                 disabled={creating || !isCreateValid}
-                className={`px-5 py-2 rounded-md text-white font-bold text-[14px] flex items-center gap-1.5 transition-all disabled:opacity-50 disabled:cursor-not-allowed ${
+                className={`px-5 py-2 rounded-md text-white font-bold text-[14px] flex items-center gap-1.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
                   createPostType === "SOS_GUEST"
                     ? "bg-rose-600 hover:bg-rose-700"
                     : "bg-[#0369a1] hover:bg-[#075985]"
@@ -1374,7 +1374,7 @@ export default function MatchmakingMarketplace({
                   : "bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100"
               }`}
             >
-              ⚽ Kèo Giao Hữu ({posts.filter((p) => p.postType !== "SOS_GUEST").length})
+              Kèo Giao Hữu ({posts.filter((p) => p.postType !== "SOS_GUEST").length})
             </button>
             <button
               type="button"
@@ -1467,9 +1467,9 @@ export default function MatchmakingMarketplace({
               >
                 <option value="ALL">Mọi vị trí cần</option>
                 <option value="THU_MON">🧤 Thủ Môn</option>
-                <option value="HAU_VE">🛡️ Hậu Vệ</option>
-                <option value="TIEN_VE">⚡ Tiền Vệ</option>
-                <option value="TIEN_DAO">🎯 Tiền Đạo</option>
+                <option value="HAU_VE">Hậu Vệ</option>
+                <option value="TIEN_VE">Tiền Vệ</option>
+                <option value="TIEN_DAO">Tiền Đạo</option>
               </CustomSelect>
             )}
 
@@ -1606,7 +1606,7 @@ export default function MatchmakingMarketplace({
                   <article
                     key={post.id}
                     id={`matchmaking-card-${post.id}`}
-                    className={`rounded-lg p-4 sm:p-5 border flex flex-col justify-between gap-3.5 transition-all ${
+                    className={`rounded-lg p-4 sm:p-5 border flex flex-col justify-between gap-3.5 transition-colors ${
                       isHighlighted
                         ? "ring-2 ring-indigo-500 border-indigo-400 bg-indigo-50/25 shadow-lg scale-[1.01]"
                         : isSos
@@ -1615,10 +1615,10 @@ export default function MatchmakingMarketplace({
                     }`}
                   >
                     {isHighlighted && (
-                      <div className="p-2.5 rounded-md bg-indigo-100/80 border border-indigo-300 text-indigo-950 text-[13px] font-bold flex items-center justify-between shadow-2xs animate-pulse">
+                      <div className="p-2.5 rounded-md bg-indigo-100/80 border border-indigo-300 text-indigo-950 text-[13px] font-bold flex items-center justify-between shadow-2xs">
                         <span className="flex items-center gap-1.5">
                           <span className="text-base">🎯</span>
-                          <span>Kèo thi đấu giao hữu gửi đích danh cho bạn!</span>
+                          <span>Kèo thi đấu giao hữu gửi đích danh cho bạn</span>
                         </span>
                         <button
                           type="button"
@@ -1635,7 +1635,7 @@ export default function MatchmakingMarketplace({
                         <div className="flex items-center gap-2 flex-wrap">
                           {isUrgent(post) && (
                             <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-300 font-bold text-[13px] flex items-center gap-1 shadow-2xs">
-                              <Flame className="w-3.5 h-3.5 text-amber-600 fill-amber-500 animate-pulse" />
+                              <Flame className="w-3.5 h-3.5 text-amber-600 fill-amber-500" />
                               <span>Kèo gấp</span>
                             </span>
                           )}
@@ -1668,7 +1668,7 @@ export default function MatchmakingMarketplace({
                               {/* Kèo mời đích danh (Mục 5) */}
                               {Boolean(post.isDirectInvite && post.invitedContact) && (
                                 <span className="px-2.5 py-0.5 rounded bg-indigo-50 text-indigo-800 border border-indigo-200 font-bold text-[13px] flex items-center gap-1">
-                                  <span>🎯 Mời riêng:</span>
+                                  <span>Mời riêng:</span>
                                   <span className="font-mono text-indigo-900">{post.invitedContact}</span>
                                 </span>
                               )}
@@ -1693,12 +1693,12 @@ export default function MatchmakingMarketplace({
 
                       {/* AI Match Compatibility Pill */}
                       {aiMatchDetails[String(post.id)] && (
-                        <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-lg bg-gradient-to-r from-amber-50 to-orange-50/50 border border-amber-300 text-[13px] shadow-2xs animate-fade-in">
+                        <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-lg bg-amber-50/70 border border-amber-300 text-[13px] shadow-2xs animate-fade-in">
                           <div className="flex items-center gap-1.5 font-bold text-amber-950 flex-wrap">
-                            <Sparkles className="w-4 h-4 text-amber-600 fill-amber-500 animate-pulse shrink-0" />
+                            <Sparkles className="w-4 h-4 text-amber-600 fill-amber-500 shrink-0" />
                             <span>
                               {aiMatchDetails[String(post.id)].winRateDiff <= 5 && (aiMatchDetails[String(post.id)].eloDiff ?? 0) <= 60
-                                ? "🔥 Kèo Đồng Banh • Rất Cân Sức"
+                                ? "Kèo Đồng Banh • Rất Cân Sức"
                                 : aiMatchDetails[String(post.id)].winRateDiff <= 15 && (aiMatchDetails[String(post.id)].eloDiff ?? 0) <= 150
                                 ? "⚖️ Kèo Cân Sức • Chênh Nhẹ"
                                 : "⚔️ Kèo Thử Thách"}
@@ -1782,7 +1782,7 @@ export default function MatchmakingMarketplace({
                                 : "bg-emerald-50 text-emerald-800 border-emerald-200"
                             }`}
                           >
-                            {post.matchStyle === "NHIET_HUYET" ? "🔥 Cọ xát nhiệt huyết" : "🧘 Dưỡng sinh văn phòng"}
+                            {post.matchStyle === "NHIET_HUYET" ? "Cọ xát nhiệt huyết" : "🧘 Dưỡng sinh văn phòng"}
                           </span>
 
                           <span className="px-2 py-0.5 rounded font-bold bg-slate-100 text-slate-800 border border-slate-200">
@@ -1799,7 +1799,7 @@ export default function MatchmakingMarketplace({
                           </span>
 
                           <span className="px-2 py-0.5 rounded font-bold bg-amber-50 text-amber-900 border border-amber-200">
-                            {post.refereeOption === "THUE_TRONG_TAI" ? "⚖️ Thuê trọng tài" : "🤝 Tự bắt Fairplay"}
+                            {post.refereeOption === "THUE_TRONG_TAI" ? "⚖️ Thuê trọng tài" : "Tự bắt Fairplay"}
                           </span>
                         </div>
                       )}
@@ -1886,7 +1886,7 @@ export default function MatchmakingMarketplace({
                               <div className="p-2.5 rounded bg-rose-50 border border-rose-300 text-rose-900 text-[13px] font-bold flex items-center gap-1.5 animate-fade-in">
                                 <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
                                 <span>
-                                  ⚠️ Trùng tông màu áo với chủ nhà ({post.homeKitColor || "Đỏ"})! Vui lòng chọn màu áo khác để phân biệt khi ra sân.
+                                  Trùng tông màu áo với chủ nhà ({post.homeKitColor || "Đỏ"})! Vui lòng chọn màu áo khác để phân biệt khi ra sân.
                                 </span>
                               </div>
                             )}
@@ -1909,7 +1909,7 @@ export default function MatchmakingMarketplace({
                           <button
                             type="submit"
                             disabled={accepting || !isAcceptValid}
-                            className={`px-4 py-1.5 rounded text-white font-bold flex items-center gap-1 transition-all disabled:opacity-50 disabled:cursor-not-allowed ${
+                            className={`px-4 py-1.5 rounded text-white font-bold flex items-center gap-1 transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
                               isSos ? "bg-rose-600 hover:bg-rose-700" : "bg-[#0369a1] hover:bg-[#075985]"
                             }`}
                           >
@@ -2147,8 +2147,8 @@ export default function MatchmakingMarketplace({
                     {Boolean(post.isCompleted || post.status === "COMPLETED") && (
                       <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 flex flex-wrap items-center justify-between gap-2 text-[13px]">
                         <div className="flex items-center gap-2">
-                          <span className="font-extrabold text-base text-emerald-950 font-mono">
-                            ⚽ Tỷ số: {post.scoreA ?? 0} - {post.scoreB ?? 0}
+                          <span className="font-semibold text-base text-emerald-950 font-mono">
+                            Tỷ số: {post.scoreA ?? 0} - {post.scoreB ?? 0}
                           </span>
                           <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-[12px]">
                             Đã kết toán ELO
@@ -2175,7 +2175,7 @@ export default function MatchmakingMarketplace({
                       >
                         <div className="flex items-center justify-between border-b border-sky-200 pb-2">
                           <span className="font-bold text-slate-900 text-sm flex items-center gap-1.5">
-                            <span>⚽ Xác Nhận Kết Quả & Nhập Tỷ Số Trận Đấu</span>
+                            <span>Xác Nhận Kết Quả & Nhập Tỷ Số Trận Đấu</span>
                           </span>
                           <button
                             type="button"
@@ -2198,7 +2198,7 @@ export default function MatchmakingMarketplace({
                                 max={99}
                                 value={scoreA}
                                 onChange={(e) => setScoreA(Math.max(0, parseInt(e.target.value) || 0))}
-                                className="w-20 px-3 py-1.5 rounded border border-slate-300 font-mono font-extrabold text-lg text-center focus:outline-none focus:border-[#0369a1]"
+                                className="w-20 px-3 py-1.5 rounded border border-slate-300 font-mono font-semibold text-lg text-center focus:outline-none focus:border-[#0369a1]"
                               />
                               <span className="text-slate-500 text-[12px]">Bàn thắng</span>
                             </div>
@@ -2215,7 +2215,7 @@ export default function MatchmakingMarketplace({
                                 max={99}
                                 value={scoreB}
                                 onChange={(e) => setScoreB(Math.max(0, parseInt(e.target.value) || 0))}
-                                className="w-20 px-3 py-1.5 rounded border border-slate-300 font-mono font-extrabold text-lg text-center focus:outline-none focus:border-[#0369a1]"
+                                className="w-20 px-3 py-1.5 rounded border border-slate-300 font-mono font-semibold text-lg text-center focus:outline-none focus:border-[#0369a1]"
                               />
                               <span className="text-slate-500 text-[12px]">Bàn thắng</span>
                             </div>
@@ -2374,7 +2374,7 @@ export default function MatchmakingMarketplace({
                                   sportsmanship: reviewSportsmanship,
                                   comment: reviewComment.trim() || undefined,
                                 });
-                                toastOk("Đã gửi đánh giá Fair-play!");
+                                toastOk("Đã gửi đánh giá Fair-play");
                                 setReviewPost(null);
                               } catch (err: any) {
                                 toastErr(err?.message || "Không gửi được đánh giá.");
@@ -2399,7 +2399,7 @@ export default function MatchmakingMarketplace({
                               setScoreA(post.scoreA ?? 0);
                               setScoreB(post.scoreB ?? 0);
                             }}
-                            className={`px-3 py-1.5 rounded-md text-[13px] font-bold flex items-center gap-1.5 border transition-all cursor-pointer ${
+                            className={`px-3 py-1.5 rounded-md text-[13px] font-bold flex items-center gap-1.5 border transition-colors cursor-pointer ${
                               post.isCompleted || post.status === "COMPLETED"
                                 ? "bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-300"
                                 : "bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-300 shadow-2xs"
@@ -2417,7 +2417,7 @@ export default function MatchmakingMarketplace({
                           <button
                             type="button"
                             onClick={() => setChatPostId(chatPostId === post.id ? null : post.id)}
-                            className={`px-3 py-1.5 rounded-md text-[13px] font-bold flex items-center gap-1.5 border transition-all cursor-pointer ${
+                            className={`px-3 py-1.5 rounded-md text-[13px] font-bold flex items-center gap-1.5 border transition-colors cursor-pointer ${
                               chatPostId === post.id
                                 ? "bg-[#0369a1] text-white border-[#0369a1]"
                                 : "bg-sky-50 hover:bg-sky-100 text-[#0369a1] border-sky-300"

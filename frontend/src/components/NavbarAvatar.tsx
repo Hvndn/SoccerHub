@@ -23,7 +23,7 @@ export default function NavbarAvatar({ user }: { user: { avatar?: string; fullNa
         alt={user?.fullName || "avatar"}
         className="w-full h-full object-cover"
         fallback={
-          <span className="w-full h-full flex items-center justify-center font-black bg-sky-100 text-sky-800">
+          <span className="w-full h-full flex items-center justify-center font-bold bg-sky-100 text-sky-800">
             {avatarInitials(user?.fullName)}
           </span>
         }

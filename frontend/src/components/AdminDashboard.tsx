@@ -215,10 +215,10 @@ export default function AdminDashboard({ onBackToHome, onNavigateTab, onStartDm 
   const saveCanteenItem = async () => {
   const name = canteenForm.name.trim();
   const price = Number(canteenForm.price);
-  if (!name) { showToast("❌ Vui lòng nhập tên món."); return; }
-  if (!price || price <= 0) { showToast("❌ Giá bán phải lớn hơn 0."); return; }
+  if (!name) { showToast("Vui lòng nhập tên món."); return; }
+  if (!price || price <= 0) { showToast("Giá bán phải lớn hơn 0."); return; }
   const pitchId = activePitch?.id;
-  if (!pitchId) { showToast("❌ Vui lòng chọn cụm sân trước."); return; }
+  if (!pitchId) { showToast("Vui lòng chọn cụm sân trước."); return; }
   setCanteenBusy(true);
   try {
   if (canteenEditingId) {
@@ -228,7 +228,7 @@ export default function AdminDashboard({ onBackToHome, onNavigateTab, onStartDm 
   stock: Number(canteenForm.stock) || 0,
   unit: canteenForm.unit.trim() || undefined,
   });
-  showToast("✅ Đã cập nhật món trong kho canteen!");
+  showToast("Đã cập nhật món trong kho canteen");
   } else {
   await createCanteenItem({
   pitchId,
@@ -237,13 +237,13 @@ export default function AdminDashboard({ onBackToHome, onNavigateTab, onStartDm 
   stock: Number(canteenForm.stock) || 0,
   unit: canteenForm.unit.trim() || undefined,
   });
-  showToast("🎉 Đã thêm món vào kho canteen!");
+  showToast("Đã thêm món vào kho canteen");
   }
   setCanteenForm({ name: "", price: "", stock: "", unit: "" });
   setCanteenEditingId(null);
   await loadCanteen(pitchId);
   } catch (e: any) {
-  showToast("❌ Lỗi: " + (e?.message || "không lưu được món."));
+  showToast("Lỗi: " + (e?.message || "không lưu được món."));
   } finally {
   setCanteenBusy(false);
   }
@@ -252,10 +252,10 @@ export default function AdminDashboard({ onBackToHome, onNavigateTab, onStartDm 
   const removeCanteenItem = async (id: number) => {
   try {
   await deleteCanteenItem(id);
-  showToast("🗑️ Đã xoá món khỏi kho.");
+  showToast("Đã xoá món khỏi kho.");
   await loadCanteen();
   } catch (e: any) {
-  showToast("❌ Lỗi: " + (e?.message || "không xoá được."));
+  showToast("Lỗi: " + (e?.message || "không xoá được."));
   }
   };
 
@@ -264,7 +264,7 @@ export default function AdminDashboard({ onBackToHome, onNavigateTab, onStartDm 
   await sellCanteenItem(id, 1);
   await loadCanteen();
   } catch (e: any) {
-  showToast("❌ Lỗi: " + (e?.message || "không bán được."));
+  showToast("Lỗi: " + (e?.message || "không bán được."));
   }
   };
 
@@ -314,7 +314,7 @@ export default function AdminDashboard({ onBackToHome, onNavigateTab, onStartDm 
       setRestockInlineId(null);
       await loadCanteen();
     } catch (e: any) {
-      showToast("❌ Lỗi nhập hàng: " + (e?.message || "không thể cộng kho."));
+      showToast("Lỗi nhập hàng: " + (e?.message || "không thể cộng kho."));
     } finally {
       setCanteenBusy(false);
     }
@@ -322,7 +322,7 @@ export default function AdminDashboard({ onBackToHome, onNavigateTab, onStartDm 
 
   const exportWarehouseReportCsv = () => {
     if (!canteenItems || canteenItems.length === 0) {
-      showToast("⚠️ Kho chưa có vật tư nào để xuất báo cáo.");
+      showToast("Kho chưa có vật tư nào để xuất báo cáo.");
       return;
     }
 
@@ -408,7 +408,7 @@ export default function AdminDashboard({ onBackToHome, onNavigateTab, onStartDm 
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
-    showToast("📥 Đã xuất báo cáo kiểm kê kho ra file Excel/CSV thành công!");
+    showToast("📥 Đã xuất báo cáo kiểm kê kho ra file Excel/CSV thành công");
   };
 
   const applyWarehousePreset = (
@@ -424,7 +424,7 @@ export default function AdminDashboard({ onBackToHome, onNavigateTab, onStartDm 
       unit,
     });
     setShowAddWarehouseForm(true);
-    showToast(`📝 Đã chọn mẫu [${name}]! Kiểm tra và bấm Thêm Vật Tư.`);
+    showToast(`Đã chọn mẫu [${name}]! Kiểm tra và bấm Thêm Vật Tư.`);
   };
 
  // Modals state
@@ -465,21 +465,21 @@ export default function AdminDashboard({ onBackToHome, onNavigateTab, onStartDm 
     const deposit = parseMoneyNumber(slot?.depositAmount);
     const courtFee = parseMoneyNumber(slot?.price || slot?.totalPrice) || 300000;
 
-    const billText = `⚽ PHIẾU THU & CHI TIẾT CA ĐÁ
-🏟️ Sân: ${pitchTitle} (${courtName})
-⏰ Khung giờ: ${timeStr} | Ngày: ${dateStr}
-👤 Đội/Đại diện: ${teamName} ${phoneStr ? `(${phoneStr})` : ""}
+    const billText = `PHIẾU THU & CHI TIẾT CA ĐÁ
+Sân: ${pitchTitle} (${courtName})
+Khung giờ: ${timeStr} | Ngày: ${dateStr}
+Đội/Đại diện: ${teamName} ${phoneStr ? `(${phoneStr})` : ""}
 ───────────────────
 💵 Tiền thuê sân: ${courtFee.toLocaleString("vi-VN")}đ
 ${receiptExtraCost > 0 ? `🥤 Phụ phí (${receiptExtraNote || "Nước / Thiết bị"}): ${receiptExtraCost.toLocaleString("vi-VN")}đ\n` : ""}${deposit > 0 ? `🎟️ Tiền cọc đã trừ: -${deposit.toLocaleString("vi-VN")}đ\n` : ""}👉 TỔNG CẦN THANH TOÁN: ${total.toLocaleString("vi-VN")}đ
 ───────────────────
-👥 Chia đều ${receiptSplitCount} người: ${perPerson.toLocaleString("vi-VN")}đ / người
+Chia đều ${receiptSplitCount} người: ${perPerson.toLocaleString("vi-VN")}đ / người
 ${activePitch?.bankAccount ? `📲 STK Sân: ${activePitch.bankAccount} (${activePitch.bankCode || "Vietinbank"} - ${activePitch.accountName || ""})\n` : ""}Cảm ơn anh em đã thi đấu hết mình!`;
 
     if (typeof navigator !== "undefined" && navigator.clipboard) {
       navigator.clipboard.writeText(billText);
       setCopiedZaloSuccess(true);
-      showToast("📋 Đã sao chép nội dung phiếu thu!");
+      showToast("Đã sao chép nội dung phiếu thu");
       setTimeout(() => setCopiedZaloSuccess(false), 2500);
     }
   };
@@ -735,11 +735,11 @@ const handleSaveCourtImages = async (courtName: string) => {
   const imgs = courtImagesMap[courtName] || [];
   try {
     await updateCourtImagesApi(currentId, courtName, imgs);
-    showToast(`🎉 Đã lưu album ${imgs.length} ảnh cho sân [${courtName}]!`);
+    showToast(`Đã lưu album ${imgs.length} ảnh cho sân [${courtName}]!`);
     setActiveEditingCourt(null);
     await loadMatrixAndStats(currentId);
   } catch (err: any) {
-    showToast(`❌ Lỗi lưu ảnh sân: ${err.message || 'Không thể lưu'}`);
+    showToast(`Lỗi lưu ảnh sân: ${err.message || 'Không thể lưu'}`);
   }
 };
 
@@ -763,7 +763,7 @@ const handleRemoveGalleryImage = (idxToRemove: number) => {
 
 const handleSetMainGalleryImage = (url: string) => {
   setInfoImageUrl(url);
-  showToast("⭐ Đã chọn ảnh này làm ảnh đại diện chính của cụm sân.");
+  showToast("Đã chọn ảnh này làm ảnh đại diện chính của cụm sân.");
 };
 
 const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
@@ -772,10 +772,10 @@ const courtFileInputRef = useRef<HTMLInputElement | null>(null);
 
 const handleFileUpload = async (file: File): Promise<string> => {
   if (!file.type.startsWith("image/")) {
-    throw new Error("Chỉ chấp nhận file hình ảnh (JPG, PNG, WebP)!");
+    throw new Error("Chỉ chấp nhận file hình ảnh (JPG, PNG, WebP)");
   }
   if (file.size > 10 * 1024 * 1024) {
-    throw new Error("Ảnh quá lớn, tối đa 10MB!");
+    throw new Error("Ảnh quá lớn, tối đa 10MB");
   }
   try {
     const res = await uploadChatFile(file);
@@ -800,9 +800,9 @@ const handlePickGalleryFile = async (e: React.ChangeEvent<HTMLInputElement>) => 
   try {
     const url = await handleFileUpload(file);
     handleAddGalleryImage(url);
-    showToast("🎉 Đã tải ảnh từ máy tính/điện thoại vào album cụm sân!");
+    showToast("Đã tải ảnh từ máy tính/điện thoại vào album cụm sân");
   } catch (err: any) {
-    showToast(`❌ ${err.message || 'Lỗi tải ảnh'}`);
+    showToast(`${err.message || 'Lỗi tải ảnh'}`);
   } finally {
     setIsUploadingPhoto(false);
   }
@@ -816,9 +816,9 @@ const handlePickCourtFile = async (e: React.ChangeEvent<HTMLInputElement>, court
   try {
     const url = await handleFileUpload(file);
     handleAddCourtImage(courtName, url);
-    showToast(`🎉 Đã tải ảnh từ máy tính/điện thoại vào sân [${courtName}]!`);
+    showToast(`Đã tải ảnh từ máy tính/điện thoại vào sân [${courtName}]!`);
   } catch (err: any) {
-    showToast(`❌ ${err.message || 'Lỗi tải ảnh'}`);
+    showToast(`${err.message || 'Lỗi tải ảnh'}`);
   } finally {
     setIsUploadingPhoto(false);
   }
@@ -827,7 +827,7 @@ const handlePickCourtFile = async (e: React.ChangeEvent<HTMLInputElement>, court
 const handleGeocodeInfoAddress = async () => {
   const qParts = [infoAddress.trim(), infoArea.trim(), "Việt Nam"].filter(Boolean);
   if (qParts.length < 2) {
-    showToast("⚠️ Vui lòng nhập địa chỉ cụm sân trước khi tìm tọa độ.");
+    showToast("Vui lòng nhập địa chỉ cụm sân trước khi tìm tọa độ.");
     return;
   }
   setGeocodingAddress(true);
@@ -838,12 +838,12 @@ const handleGeocodeInfoAddress = async () => {
     if (Array.isArray(data) && data.length > 0 && data[0]?.lat && data[0]?.lon) {
       setInfoLatitude(Number(data[0].lat).toFixed(6));
       setInfoLongitude(Number(data[0].lon).toFixed(6));
-      showToast("✅ Đã tìm thấy tọa độ GPS theo địa chỉ sân.");
+      showToast("Đã tìm thấy tọa độ GPS theo địa chỉ sân.");
     } else {
-      showToast("⚠️ Chưa tìm thấy địa chỉ chính xác trên bản đồ. Bạn có thể nhập tay Lat/Lng hoặc lấy GPS hiện tại.");
+      showToast("Chưa tìm thấy địa chỉ chính xác trên bản đồ. Bạn có thể nhập tay Lat/Lng hoặc lấy GPS hiện tại.");
     }
   } catch {
-    showToast("⚠️ Không thể kết nối dịch vụ định vị địa chỉ lúc này.");
+    showToast("Không thể kết nối dịch vụ định vị địa chỉ lúc này.");
   } finally {
     setGeocodingAddress(false);
   }
@@ -851,17 +851,17 @@ const handleGeocodeInfoAddress = async () => {
 
 const handleUseOwnerCurrentGps = () => {
   if (typeof window === "undefined" || !navigator.geolocation) {
-    showToast("❌ Trình duyệt không hỗ trợ định vị GPS.");
+    showToast("Trình duyệt không hỗ trợ định vị GPS.");
     return;
   }
   navigator.geolocation.getCurrentPosition(
     (pos) => {
       setInfoLatitude(pos.coords.latitude.toFixed(6));
       setInfoLongitude(pos.coords.longitude.toFixed(6));
-      showToast("✅ Đã lấy tọa độ GPS hiện tại của bạn.");
+      showToast("Đã lấy tọa độ GPS hiện tại của bạn.");
     },
     () => {
-      showToast("❌ Không lấy được vị trí GPS (vui lòng cấp quyền định vị).");
+      showToast("Không lấy được vị trí GPS (vui lòng cấp quyền định vị).");
     },
     { enableHighAccuracy: true, timeout: 8000 }
   );
@@ -871,30 +871,30 @@ const handleSavePitchInfo = async (e: React.FormEvent) => {
     e.preventDefault();
     const currentId = activePitch?.id;
     if (!currentId) {
-      showToast("❌ Chưa chọn cụm sân cần cập nhật.");
+      showToast("Chưa chọn cụm sân cần cập nhật.");
       return;
     }
     if (!infoName.trim() || infoName.trim().length < 5) {
-      showToast("❌ Tên cụm sân phải có ít nhất 5 ký tự (VD: Cụm Sân Đại Nắng)!");
+      showToast("Tên cụm sân phải có ít nhất 5 ký tự (VD: Cụm Sân Đại Nắng)");
       return;
     }
     if (!infoAddress.trim() || infoAddress.trim().length < 6) {
-      showToast("❌ Địa chỉ cụm sân phải rõ ràng, tối thiểu 6 ký tự!");
+      showToast("Địa chỉ cụm sân phải rõ ràng, tối thiểu 6 ký tự");
       return;
     }
     const phoneClean = infoPhone.trim();
     if (phoneClean && !/^(0[3|5|7|8|9])[0-9]{8}$/.test(phoneClean)) {
-      showToast("❌ Số điện thoại đường dây nóng phải gồm 10 chữ số hợp lệ (VD: 0908123456)!");
+      showToast("Số điện thoại đường dây nóng phải gồm 10 chữ số hợp lệ (VD: 0908123456)");
       return;
     }
     const bankAccClean = infoBankAccount.replace(/\s/g, "");
     if (bankAccClean) {
       if (!/^[0-9]{6,20}$/.test(bankAccClean)) {
-        showToast("❌ Số tài khoản ngân hàng chỉ được gồm 6 đến 20 chữ số!");
+        showToast("Số tài khoản ngân hàng chỉ được gồm 6 đến 20 chữ số");
         return;
       }
       if (!infoAccountName.trim()) {
-        showToast("❌ Vui lòng nhập tên chủ tài khoản ngân hàng!");
+        showToast("Vui lòng nhập tên chủ tài khoản ngân hàng");
         return;
       }
     }
@@ -924,9 +924,9 @@ gallery: infoGallery,
 });
 await fetchRealData();
 setShowEditInfoModal(false);
-showToast("✅ Đã cập nhật hồ sơ cụm sân.");
+showToast("Đã cập nhật hồ sơ cụm sân.");
 } catch (err: any) {
-showToast(`❌ ${err?.message || "Không lưu được hồ sơ cụm sân"}`);
+showToast(`${err?.message || "Không lưu được hồ sơ cụm sân"}`);
 } finally {
 setIsSavingInfo(false);
 }
@@ -1095,7 +1095,7 @@ setIsSavingInfo(false);
  const dateLabel = event.bookingDate 
  ? (event.bookingDate === matrixDateRef.current ? "Hôm nay" : event.bookingDate)
  : "Hôm nay";
- showToast(`⚡ CÓ ĐƠN ĐẶT SÂN MỚI! Khách ${event.customerName} (${event.customerPhone}) vừa cọc ca [${event.timeSlot}] ngày [${dateLabel}] của [${pitchTypeLabel(event.courtName) || event.courtName}]!`);
+ showToast(`CÓ ĐƠN ĐẶT SÂN MỚI! Khách ${event.customerName} (${event.customerPhone}) vừa cọc ca [${event.timeSlot}] ngày [${dateLabel}] của [${pitchTypeLabel(event.courtName) || event.courtName}]!`);
  
  // Cập nhật ma trận ca sân & doanh thu tức thời theo ngày đang xem
  const currentId = activePitch?.id || 1;
@@ -1114,7 +1114,7 @@ setIsSavingInfo(false);
  if (statsRes && typeof statsRes.bookedSlots === "number") {
  if (lastBookedSlotsRef.current > 0 && statsRes.bookedSlots > lastBookedSlotsRef.current) {
  playNotificationChime();
- showToast(`🔔 Cụm sân vừa nhận thêm đơn đặt cọc mới! Đã tự động cập nhật sơ đồ ca.`);
+ showToast(`Cụm sân vừa nhận thêm đơn đặt cọc mới! Đã tự động cập nhật sơ đồ ca.`);
  loadMatrixAndStats(currentId, MATRIX_DURATION, matrixDateRef.current);
  }
  lastBookedSlotsRef.current = statsRes.bookedSlots;
@@ -1137,11 +1137,11 @@ setIsSavingInfo(false);
     const openTotal = (openH || 0) * 60 + (openM || 0);
     const closeTotal = (closeH || 0) * 60 + (closeM || 0);
     if (closeTotal <= openTotal) {
-      showToast("❌ Giờ kết thúc đóng cửa phải sau giờ bắt đầu mở cửa!");
+      showToast("Giờ kết thúc đóng cửa phải sau giờ bắt đầu mở cửa");
       return;
     }
     if (closeTotal - openTotal < operatingSlotDuration) {
-      showToast(`❌ Khung giờ mở cửa phải lớn hơn hoặc bằng thời lượng 1 ca (${operatingSlotDuration} phút)!`);
+      showToast(`Khung giờ mở cửa phải lớn hơn hoặc bằng thời lượng 1 ca (${operatingSlotDuration} phút)!`);
       return;
     }
     const currentId = activePitch?.id || 1;
@@ -1157,9 +1157,9 @@ setIsSavingInfo(false);
  });
  await loadMatrixAndStats(currentId);
  setShowHoursModal(false);
- showToast(`⚡ Đã cập nhật giờ mở cửa (${operatingOpenTime} - ${operatingCloseTime}) và ca ${operatingSlotDuration} phút!`);
+ showToast(`Đã cập nhật giờ mở cửa (${operatingOpenTime} - ${operatingCloseTime}) và ca ${operatingSlotDuration} phút!`);
  } catch (err: any) {
- showToast(`❌ Lỗi cập nhật: ${err.message || 'Không thể lưu cài đặt'}`);
+ showToast(`Lỗi cập nhật: ${err.message || 'Không thể lưu cài đặt'}`);
  } finally {
  setIsUpdatingHours(false);
  }
@@ -1189,7 +1189,7 @@ setIsSavingInfo(false);
   if (activeSubTab === "canteen") loadCanteen(pitch.id);
  setActivePitch(pitch);
  await loadMatrixAndStats(pitch.id);
- showToast(`🏟️ Đã kết nối cụm sân: [${pitch.name}]`);
+ showToast(`Đã kết nối cụm sân: [${pitch.name}]`);
  };
 
  const filteredClusters = useMemo(() => {
@@ -1273,7 +1273,7 @@ setIsSavingInfo(false);
 
   const handleOwnerSendReminder = async (item: any) => {
     try {
-      const msg = `⚽ Lời nhắc từ quản lý cụm sân: Ca đá [${item.slot.time}] tại [${pitchTypeLabel(item.courtName) || item.courtName}] sắp kết thúc. Đề nghị quý khách thu dọn đồ đạc để bàn giao sân cho ca tiếp theo. Xin cảm ơn quý khách! 🤝`;
+      const msg = `Lời nhắc từ quản lý cụm sân: Ca đá [${item.slot.time}] tại [${pitchTypeLabel(item.courtName) || item.courtName}] sắp kết thúc. Đề nghị quý khách thu dọn đồ đạc để bàn giao sân cho ca tiếp theo. Xin cảm ơn quý khách! 🤝`;
       if (item.slot.id) {
         await apiRequest(`/api/v1/pitches/bookings/${item.slot.id}/remind-handover`, {
           method: "POST",
@@ -1294,21 +1294,21 @@ setIsSavingInfo(false);
     e.preventDefault();
     const courtName = newPitchName.trim();
     if (courtName.length < 3) {
-      showToast("❌ Tên sân con phải từ 3 ký tự trở lên (VD: Sân 7A, Sân 5B)!");
+      showToast("Tên sân con phải từ 3 ký tự trở lên (VD: Sân 7A, Sân 5B)");
       return;
     }
     const baseP = Number(newPitchBasePrice);
     if (!baseP || baseP < 50000) {
-      showToast("❌ Giá giờ thường phải từ 50.000đ trở lên!");
+      showToast("Giá giờ thường phải từ 50.000đ trở lên");
       return;
     }
     if (baseP > 50000000) {
-      showToast("❌ Giá giờ thường vượt quá giới hạn tối đa (50.000.000đ)!");
+      showToast("Giá giờ thường vượt quá giới hạn tối đa (50.000.000đ)");
       return;
     }
     const peakP = Number(newPitchPeakPrice);
     if (!peakP || peakP < baseP) {
-      showToast("❌ Giá giờ vàng phải lớn hơn hoặc bằng giá giờ thường!");
+      showToast("Giá giờ vàng phải lớn hơn hoặc bằng giá giờ thường");
       return;
     }
 
@@ -1326,9 +1326,9 @@ setIsSavingInfo(false);
  await loadMatrixAndStats(currentId);
  setShowAddPitchModal(false);
  setNewPitchName("");
- showToast(`🎉 Đã thêm sân [${newPitchName}] vào cụm sân!`);
+ showToast(`Đã thêm sân [${newPitchName}] vào cụm sân!`);
  } catch (err: any) {
- showToast(`❌ Lỗi thêm sân con: ${err.message || 'Không thể lưu vào hệ thống'}`);
+ showToast(`Lỗi thêm sân con: ${err.message || 'Không thể lưu vào hệ thống'}`);
  }
  };
 
@@ -1336,16 +1336,16 @@ setIsSavingInfo(false);
  const handleOfflineBookingSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!offlineCustomer.trim() || offlineCustomer.trim().length < 2) {
-      showToast("❌ Vui lòng nhập tên khách hàng hợp lệ (tối thiểu 2 ký tự)!");
+      showToast("Vui lòng nhập tên khách hàng hợp lệ (tối thiểu 2 ký tự)");
       return;
     }
     const cleanPhone = offlinePhone.trim();
     if (!/^(0[3|5|7|8|9])[0-9]{8}$/.test(cleanPhone)) {
-      showToast("❌ Số điện thoại khách phải gồm 10 chữ số hợp lệ (VD: 0912345678)!");
+      showToast("Số điện thoại khách phải gồm 10 chữ số hợp lệ (VD: 0912345678)");
       return;
     }
     if (!offlineTime) {
-      showToast("❌ Vui lòng chọn khung giờ thi đấu cho ca đặt!");
+      showToast("Vui lòng chọn khung giờ thi đấu cho ca đặt");
       return;
     }
 
@@ -1383,7 +1383,7 @@ setIsSavingInfo(false);
     setInlineOfflinePitch(null);
  setOfflineCustomer("");
  setOfflinePhone("");
- showToast(`✅ Đã đặt ca thành công ngày [${offlineDate}] cho khách [${offlineCustomer}] và lưu vào database!`);
+ showToast(`Đã đặt ca thành công ngày [${offlineDate}] cho khách [${offlineCustomer}] và lưu vào database!`);
 
  // Phát sự kiện Realtime cho các Tab khác (bao gồm Cầu Thủ và Navbar)
  broadcastBookingEvent({
@@ -1399,7 +1399,7 @@ setIsSavingInfo(false);
  via: offlineDepositType === "PAID_CASH" ? "Tạo Tại Quầy (Đã Cọc)" : "Tạo Tại Quầy (Giữ Ca)"
  });
  } catch (err: any) {
- showToast(`❌ Lỗi đặt ca: ${err.message || 'Khung giờ này đã có người đặt trước!'}`);
+ showToast(`Lỗi đặt ca: ${err.message || 'Khung giờ này đã có người đặt trước!'}`);
  }
  };
 
@@ -1414,11 +1414,11 @@ setIsSavingInfo(false);
       >
         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
           <div className="flex items-center space-x-2.5">
-            <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center font-black">
+            <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold">
               <Plus className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-black text-base sm:text-lg text-slate-900">
+              <h3 className="font-bold text-base sm:text-lg text-slate-900">
                 {isInsideCourt 
                   ? `Tạo Đơn Tại Quầy: ${pitchTypeLabel(matchedCourt?.pitchName) || matchedCourt?.pitchName || "Sân"}` 
                   : "Tạo Đơn Đặt Ca Tại Quầy"}
@@ -1441,7 +1441,7 @@ setIsSavingInfo(false);
         <form onSubmit={handleOfflineBookingSubmit} className="space-y-3 sm:space-y-4 text-sm">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <label className="font-extrabold text-slate-800 flex items-center justify-between">
+              <label className="font-semibold text-slate-800 flex items-center justify-between">
                 <span>Ngày Thi Đấu:</span>
               </label>
               <div className="flex items-center space-x-2">
@@ -1468,7 +1468,7 @@ setIsSavingInfo(false);
             </div>
 
             <div className="space-y-1.5">
-              <label className="font-extrabold text-slate-800">Sân Con:</label>
+              <label className="font-semibold text-slate-800">Sân Con:</label>
               {isInsideCourt ? (
                 <div className="p-2.5 rounded-xl border border-slate-200 bg-slate-100 font-bold text-slate-900 text-sm flex items-center justify-between">
                   <span>{pitchTypeLabel(matchedCourt?.pitchName) || matchedCourt?.pitchName || "Sân con"}</span>
@@ -1490,7 +1490,7 @@ setIsSavingInfo(false);
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <label className="font-extrabold text-slate-800">Khung Giờ Đặt:</label>
+              <label className="font-semibold text-slate-800">Khung Giờ Đặt:</label>
               {isInsideCourt && offlineTime ? (
                 <div className="p-2.5 rounded-xl border border-sky-300 bg-sky-50/70 font-mono font-bold text-[#0369a1] text-sm flex items-center justify-between">
                   <span className="flex items-center gap-1.5">
@@ -1524,7 +1524,7 @@ setIsSavingInfo(false);
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <label className="font-extrabold text-slate-800">Tên Khách Đặt *</label>
+              <label className="font-semibold text-slate-800">Tên Khách Đặt *</label>
               <input
                 type="text"
                 required
@@ -1541,7 +1541,7 @@ setIsSavingInfo(false);
             </div>
 
             <div className="space-y-1.5">
-              <label className="font-extrabold text-slate-800">Số Điện Thoại Khách *</label>
+              <label className="font-semibold text-slate-800">Số Điện Thoại Khách *</label>
               <input
                 type="text"
                 required
@@ -1559,12 +1559,12 @@ setIsSavingInfo(false);
           </div>
 
           <div className="space-y-1.5 pt-1">
-            <label className="font-extrabold text-slate-800">Hình Thức Đặt Cọc:</label>
+            <label className="font-semibold text-slate-800">Hình Thức Đặt Cọc:</label>
             <div className="grid grid-cols-2 gap-2.5">
               <button
                 type="button"
                 onClick={() => setOfflineDepositType("PAID_CASH")}
-                className={`p-3 rounded-xl font-bold border transition-all text-[13px] cursor-pointer ${
+                className={`p-3 rounded-xl font-bold border transition-colors text-[13px] cursor-pointer ${
                   offlineDepositType === "PAID_CASH"
                     ? "bg-[#0369a1] text-white border-[#0369a1] shadow-xs"
                     : "bg-slate-50 text-slate-600 border-slate-200 hover:border-slate-300"
@@ -1575,7 +1575,7 @@ setIsSavingInfo(false);
               <button
                 type="button"
                 onClick={() => setOfflineDepositType("TRUST")}
-                className={`p-3 rounded-xl font-bold border transition-all text-[13px] cursor-pointer ${
+                className={`p-3 rounded-xl font-bold border transition-colors text-[13px] cursor-pointer ${
                   offlineDepositType === "TRUST"
                     ? "bg-amber-500 text-white border-amber-500 shadow-xs"
                     : "bg-slate-50 text-slate-600 border-slate-200 hover:border-slate-300"
@@ -1597,7 +1597,7 @@ setIsSavingInfo(false);
             <button
               type="submit"
               disabled={!isOfflineValid}
-              className="flex-1 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-extrabold text-sm shadow-md transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex-1 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-semibold text-sm shadow-md transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Xác Nhận Giữ Ca
             </button>
@@ -1616,7 +1616,7 @@ setIsSavingInfo(false);
   await apiRequest(`/api/v1/pitches/bookings/${slot.bookingId}/confirm-payment`, { method: "PUT" });
   await loadMatrixAndStats(activePitch?.id || 1);
   setSelectedSlotForAction(null);
-  showToast("✅ Đã xác nhận cọc thành công! Sân đã được giữ chính thức cho khách.");
+  showToast("Đã xác nhận cọc thành công! Sân đã được giữ chính thức cho khách.");
 
   broadcastBookingEvent({
   type: "BOOKING_CONFIRMED",
@@ -1625,7 +1625,7 @@ setIsSavingInfo(false);
   customerName: slot.customer
   } as any);
   } catch (err: any) {
-  showToast(`❌ Lỗi xác nhận cọc: ${err.message}`);
+  showToast(`Lỗi xác nhận cọc: ${err.message}`);
   }
   };
 
@@ -1640,9 +1640,9 @@ setIsSavingInfo(false);
       });
       await loadMatrixAndStats(activePitch?.id || 1);
       setSelectedSlotForAction(null);
-      showToast("⚠️ Đã báo chưa nhận được tiền chuyển khoản cho khách.");
+      showToast("Đã báo chưa nhận được tiền chuyển khoản cho khách.");
     } catch (err: any) {
-      showToast(`❌ Lỗi từ chối đối soát: ${err.message}`);
+      showToast(`Lỗi từ chối đối soát: ${err.message}`);
     }
   };
 
@@ -1653,7 +1653,7 @@ const handleConfirmCheckin = async (slot: any) => {
  await apiRequest(`/api/v1/pitches/bookings/${slot.bookingId}/check-in`, { method: "PUT" });
  await loadMatrixAndStats(activePitch?.id || 1);
  setSelectedSlotForAction(null);
- showToast("⚽ Check-in thành công! Khách đã vào sân thi đấu.");
+ showToast("Check-in thành công! Khách đã vào sân thi đấu.");
 
  broadcastBookingEvent({
  type: "BOOKING_CHECKED_IN",
@@ -1663,11 +1663,11 @@ const handleConfirmCheckin = async (slot: any) => {
  });
  return;
  } catch (err: any) {
- showToast(`❌ Lỗi check-in: ${err.message}`);
+ showToast(`Lỗi check-in: ${err.message}`);
  }
  } else {
  setSelectedSlotForAction(null);
- showToast("⚽ Đã ghi nhận khách vào sân!");
+ showToast("Đã ghi nhận khách vào sân");
  }
  };
 
@@ -1689,11 +1689,11 @@ const handleConfirmCheckin = async (slot: any) => {
         });
         return;
       } catch (err: any) {
-        showToast(`❌ Lỗi hoàn tất ca: ${err.message}`);
+        showToast(`Lỗi hoàn tất ca: ${err.message}`);
       }
     } else {
       setSelectedSlotForAction(null);
-      showToast("🏁 Đã hoàn tất và trả ca sân!");
+      showToast("🏁 Đã hoàn tất và trả ca sân");
     }
   };
 
@@ -1715,7 +1715,7 @@ const handleConfirmCheckin = async (slot: any) => {
  const handleConfirmCancel = async () => {
  const slot = slotToCancel;
  if (!slot || !cancelReasonInput.trim()) {
- showToast("⚠️ Vui lòng nhập lý do hủy ca.");
+ showToast("Vui lòng nhập lý do hủy ca.");
  return;
  }
  try {
@@ -1742,7 +1742,7 @@ const handleConfirmCheckin = async (slot: any) => {
  setSlotToCancel(null);
  setCancelReasonInput("");
   const refundMsg = cancelRes?.refundDeposit ? ` Nhớ hoàn lại ${formatMoney(cancelRes.refundDeposit)} tiền cọc cho khách.` : "";
-  showToast(`🗑️ ${cancelRes?.message || "Đã hủy ca đặt."}${refundMsg}`);
+  showToast(`${cancelRes?.message || "Đã hủy ca đặt."}${refundMsg}`);
 
  // Broadcast event with reason so customer's Navbar gets notified
  broadcastBookingEvent({
@@ -1755,7 +1755,7 @@ const handleConfirmCheckin = async (slot: any) => {
  cancelledBy: "OWNER"
  } as any);
  } catch (err: any) {
- showToast(`❌ Lỗi hủy ca: ${err.message}`);
+ showToast(`Lỗi hủy ca: ${err.message}`);
  }
  };
 
@@ -1779,12 +1779,12 @@ const handleConfirmCheckin = async (slot: any) => {
  via: found.via || "Tạo Tại Quầy",
  code: found.code || "—"
  });
- showToast(`🔍 Tìm thấy đơn vé: [${found.code}] của khách ${found.customerName}`);
+ showToast(`Tìm thấy đơn vé: [${found.code}] của khách ${found.customerName}`);
  } else {
- showToast(`❌ Không tìm thấy đơn ca nào khớp với từ khóa "${searchCodeInput}"`);
+ showToast(`Không tìm thấy đơn ca nào khớp với từ khóa "${searchCodeInput}"`);
  }
  } catch (e: any) {
- showToast(`❌ Lỗi tra cứu: ${e.message}`);
+ showToast(`Lỗi tra cứu: ${e.message}`);
  }
  };
 
@@ -1969,8 +1969,8 @@ const handleConfirmCheckin = async (slot: any) => {
                     />
                   )}
                   <div className="flex justify-between items-center pt-2 border-t border-slate-300">
-                    <span className="font-extrabold text-slate-900 text-sm">TỔNG CÒN PHẢI THU:</span>
-                    <span className="font-mono font-black text-rose-600 text-base">{totalDue.toLocaleString("vi-VN")}đ</span>
+                    <span className="font-semibold text-slate-900 text-sm">TỔNG CÒN PHẢI THU:</span>
+                    <span className="font-mono font-bold text-rose-600 text-base">{totalDue.toLocaleString("vi-VN")}đ</span>
                   </div>
                 </div>
 
@@ -1986,7 +1986,7 @@ const handleConfirmCheckin = async (slot: any) => {
                       >
                         -
                       </button>
-                      <span className="font-mono font-black text-slate-900 px-2 text-[14px]">{receiptSplitCount}</span>
+                      <span className="font-mono font-bold text-slate-900 px-2 text-[14px]">{receiptSplitCount}</span>
                       <button
                         type="button"
                         onClick={() => setReceiptSplitCount(receiptSplitCount + 1)}
@@ -1998,11 +1998,11 @@ const handleConfirmCheckin = async (slot: any) => {
                   </div>
                   <div className="flex items-center justify-between p-2 rounded-lg bg-sky-100/70 border border-sky-200">
                     <span className="text-slate-700 font-bold">Mỗi người đóng:</span>
-                    <strong className="font-mono font-black text-[#0369a1] text-base">
+                    <strong className="font-mono font-bold text-[#0369a1] text-base">
                       {splitPerPerson.toLocaleString("vi-VN")}đ
                     </strong>
                   </div>
-                  <p className="text-[12px] text-slate-500 italic leading-snug">
+                  <p className="text-[12px] text-slate-500 leading-snug">
                     Tự động chia đều cho {receiptSplitCount} người để gửi vào nhóm đội bóng
                   </p>
                 </div>
@@ -2038,7 +2038,7 @@ const handleConfirmCheckin = async (slot: any) => {
                 <button
                   type="button"
                   onClick={() => setShowReceiptInline(false)}
-                  className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[13px] font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+                  className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[13px] font-bold transition-colors flex items-center gap-1.5 cursor-pointer"
                 >
                   <ArrowLeft className="w-4 h-4" />
                   <span>← Quay Lại Check-in</span>
@@ -2047,10 +2047,10 @@ const handleConfirmCheckin = async (slot: any) => {
                 <button
                   type="button"
                   onClick={() => handleCopyZaloBill(selectedSlotForAction, totalDue, splitPerPerson)}
-                  className="px-3.5 py-2 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-[13px] font-bold transition-all flex items-center gap-1.5 shadow-xs cursor-pointer"
+                  className="px-3.5 py-2 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-[13px] font-bold transition-colors flex items-center gap-1.5 shadow-xs cursor-pointer"
                 >
                   <Copy className="w-4 h-4" />
-                  <span>{copiedZaloSuccess ? "Đã Sao Chép!" : "Sao Chép Phiếu Thu"}</span>
+                  <span>{copiedZaloSuccess ? "Đã Sao Chép" : "Sao Chép Phiếu Thu"}</span>
                 </button>
 
                 <button
@@ -2058,7 +2058,7 @@ const handleConfirmCheckin = async (slot: any) => {
                   onClick={() => {
                     if (typeof window !== "undefined") window.print();
                   }}
-                  className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[13px] font-bold border border-slate-300 transition-all flex items-center gap-1.5 cursor-pointer"
+                  className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[13px] font-bold border border-slate-300 transition-colors flex items-center gap-1.5 cursor-pointer"
                 >
                   <Printer className="w-4 h-4" />
                   <span>In Bill POS</span>
@@ -2087,7 +2087,7 @@ const handleConfirmCheckin = async (slot: any) => {
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <h3 className="font-black text-base text-slate-900">Chi Tiết & Check-in Ca Đặt</h3>
+                    <h3 className="font-bold text-base text-slate-900">Chi Tiết & Check-in Ca Đặt</h3>
                     {selectedSlotForAction.status === "playing" && (
                       <span className="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[13px] font-bold flex items-center gap-1 border border-rose-200">
                         <span className="w-1.5 h-1.5 rounded-full bg-rose-600 animate-pulse" />
@@ -2128,7 +2128,7 @@ const handleConfirmCheckin = async (slot: any) => {
                   <span className="w-2.5 h-2.5 rounded-full bg-rose-600 animate-pulse" />
                   <span className="font-bold text-rose-800">Trận đấu đang thi đấu trực tiếp trên sân</span>
                 </div>
-                <span className="font-mono font-black text-rose-700 bg-white px-2.5 py-1 rounded-lg border border-rose-200 shadow-2xs">
+                <span className="font-mono font-bold text-rose-700 bg-white px-2.5 py-1 rounded-lg border border-rose-200 shadow-2xs">
                   ⏱️ Đang đá ca {selectedSlotForAction.time}
                 </span>
               </div>
@@ -2151,7 +2151,7 @@ const handleConfirmCheckin = async (slot: any) => {
                 </div>
                 <div className="flex justify-between items-center text-[13px]">
                   <span className="text-slate-500 font-medium">Khách đặt:</span>
-                  <strong className="text-slate-900 font-black">{selectedSlotForAction.customer || "Khách Vãng Lai"}</strong>
+                  <strong className="text-slate-900 font-bold">{selectedSlotForAction.customer || "Khách Vãng Lai"}</strong>
                 </div>
                 <div className="flex justify-between items-center text-[13px]">
                   <span className="text-slate-500 font-medium">Số điện thoại:</span>
@@ -2159,11 +2159,11 @@ const handleConfirmCheckin = async (slot: any) => {
                 </div>
                 <div className="flex justify-between items-center text-[13px]">
                   <span className="text-slate-500 font-medium">Khung giờ:</span>
-                  <span className="font-mono text-sky-800 font-black">{selectedSlotForAction.time}</span>
+                  <span className="font-mono text-sky-800 font-bold">{selectedSlotForAction.time}</span>
                 </div>
                 <div className="flex justify-between items-center text-[13px]">
                   <span className="text-slate-500 font-medium">Mã vé check-in:</span>
-                  <span className="font-mono text-[#0369a1] font-black bg-sky-100 px-2 py-0.5 rounded border border-sky-200">
+                  <span className="font-mono text-[#0369a1] font-bold bg-sky-100 px-2 py-0.5 rounded border border-sky-200">
                     {selectedSlotForAction.code || selectedSlotForAction.id}
                   </span>
                 </div>
@@ -2176,7 +2176,7 @@ const handleConfirmCheckin = async (slot: any) => {
                 </div>
                 <div className="flex justify-between items-center text-[13px] font-bold text-slate-900">
                   <span>Tiền còn lại thu tại quầy:</span>
-                  <span className="font-mono text-rose-600 text-base font-black">{selectedSlotForAction.cashDue}</span>
+                  <span className="font-mono text-rose-600 text-base font-bold">{selectedSlotForAction.cashDue}</span>
                 </div>
                 {(() => {
                   const currentSub = selectedSlotForAction.targetPitchName || selectedSlotForAction.pitchSubName || "";
@@ -2280,7 +2280,7 @@ const handleConfirmCheckin = async (slot: any) => {
                   <button
                     type="button"
                     onClick={() => handleConfirmBookingPayment(selectedSlotForAction)}
-                    className="py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-[13px] shadow-xs transition-all flex items-center justify-center space-x-2 active:scale-95 cursor-pointer"
+                    className="py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-[13px] shadow-xs transition-colors flex items-center justify-center space-x-2 active:scale-95 cursor-pointer"
                   >
                     <ShieldCheck className="w-4 h-4" />
                     <span>Xác Nhận Đã Thu Cọc &amp; Giữ Ca</span>
@@ -2288,7 +2288,7 @@ const handleConfirmCheckin = async (slot: any) => {
                   <button
                     type="button"
                     onClick={() => handleRejectBookingPayment(selectedSlotForAction)}
-                    className="py-2.5 px-4 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[13px] border border-rose-200 transition-all cursor-pointer"
+                    className="py-2.5 px-4 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[13px] border border-rose-200 transition-colors cursor-pointer"
                   >
                     <span>Từ Chối (Chưa Nhận Tiền)</span>
                   </button>
@@ -2299,7 +2299,7 @@ const handleConfirmCheckin = async (slot: any) => {
                 <button
                   type="button"
                   onClick={() => handleConfirmCheckin(selectedSlotForAction)}
-                  className="py-2.5 px-4 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[13px] shadow-xs transition-all flex items-center justify-center space-x-2 active:scale-95 cursor-pointer"
+                  className="py-2.5 px-4 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[13px] shadow-xs transition-colors flex items-center justify-center space-x-2 active:scale-95 cursor-pointer"
                 >
                   <UserCheck className="w-4 h-4" />
                   <span>Xác Nhận Check-in Vào Sân & Mở Đèn</span>
@@ -2310,7 +2310,7 @@ const handleConfirmCheckin = async (slot: any) => {
                 <button
                   type="button"
                   onClick={() => handleCompleteBooking(selectedSlotForAction)}
-                  className="py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[13px] shadow-xs transition-all flex items-center justify-center space-x-2 active:scale-95 cursor-pointer"
+                  className="py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[13px] shadow-xs transition-colors flex items-center justify-center space-x-2 active:scale-95 cursor-pointer"
                 >
                   <CheckCircle2 className="w-4 h-4" />
                   <span>Tất Toán Ca & Trả Sân ({selectedSlotForAction.cashDue && selectedSlotForAction.cashDue !== "0k" ? `Thu ${selectedSlotForAction.cashDue}` : "Hoàn Tất"})</span>
@@ -2320,7 +2320,7 @@ const handleConfirmCheckin = async (slot: any) => {
               <button
                 type="button"
                 onClick={() => setShowReceiptInline(true)}
-                className="py-2.5 px-4 rounded-xl font-bold text-[13px] border transition-all flex items-center justify-center space-x-1.5 active:scale-95 cursor-pointer bg-white hover:bg-slate-100 text-slate-800 border-slate-300 shadow-2xs"
+                className="py-2.5 px-4 rounded-xl font-bold text-[13px] border transition-colors flex items-center justify-center space-x-1.5 active:scale-95 cursor-pointer bg-white hover:bg-slate-100 text-slate-800 border-slate-300 shadow-2xs"
               >
                 <FileText className="w-4 h-4 text-[#0369a1]" />
                 <span>Xuất Phiếu Thu</span>
@@ -2329,7 +2329,7 @@ const handleConfirmCheckin = async (slot: any) => {
               <button
                 type="button"
                 onClick={() => handleCancelBooking(selectedSlotForAction)}
-                className="py-2.5 px-4 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-[13px] border border-rose-200 transition-all flex items-center justify-center space-x-1.5 active:scale-95 cursor-pointer"
+                className="py-2.5 px-4 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-[13px] border border-rose-200 transition-colors flex items-center justify-center space-x-1.5 active:scale-95 cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>Hủy Đơn Đặt (Trả Về Ca Trống)</span>
@@ -2395,22 +2395,22 @@ const handleConfirmCheckin = async (slot: any) => {
  </div>
  <div className="space-y-1">
  <div className="flex items-center space-x-2">
- <span className="px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 font-black text-[14px] tracking-wider shadow-xs">
- ⚡ Đơn đặt sân mới tức thời
+ <span className="px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 font-bold text-[14px] tracking-wider shadow-xs">
+ Đơn đặt sân mới tức thời
  </span>
  <span className="text-[14px] font-mono text-sky-800 font-bold">Vừa đặt cọc xong</span>
  </div>
- <h3 className="text-base sm:text-lg font-black text-slate-900 ">
- Khách hàng <span className="text-amber-600 underline underline-offset-2">{realtimeAlert.customerName}</span> ({realtimeAlert.customerPhone}) vừa cọc ca thi đấu!
+ <h3 className="text-base sm:text-lg font-bold text-slate-900 ">
+ Khách hàng <span className="text-amber-600 underline underline-offset-2">{realtimeAlert.customerName}</span> ({realtimeAlert.customerPhone}) vừa cọc ca thi đấu
  </h3>
  <p className="text-[14px] text-sky-800 font-medium flex flex-wrap items-center gap-x-2">
- <span>🏟️ {pitchTypeLabel(realtimeAlert.courtName) || realtimeAlert.courtName}</span>
+ <span>{pitchTypeLabel(realtimeAlert.courtName) || realtimeAlert.courtName}</span>
  <span>•</span>
- <span>⏰ Ca: <strong className="text-slate-900 font-mono">{realtimeAlert.timeSlot}</strong></span>
+ <span>Ca: <strong className="text-slate-900 font-mono">{realtimeAlert.timeSlot}</strong></span>
  <span>•</span>
- <span>💰 Đã cọc: <strong className="text-amber-600 font-mono font-bold">{(realtimeAlert.depositPaid || 0).toLocaleString('vi-VN')}đ</strong></span>
+ <span>Đã cọc: <strong className="text-amber-600 font-mono font-bold">{(realtimeAlert.depositPaid || 0).toLocaleString('vi-VN')}đ</strong></span>
  <span>•</span>
- <span>💳 Qua: <strong className="text-slate-900 ">{realtimeAlert.via || "Tại quầy"}</strong></span>
+ <span>Qua: <strong className="text-slate-900 ">{realtimeAlert.via || "Tại quầy"}</strong></span>
  </p>
  </div>
  </div>
@@ -2419,7 +2419,7 @@ const handleConfirmCheckin = async (slot: any) => {
  <button
  type="button"
  onClick={() => playNotificationChime()}
- className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[14px] flex items-center space-x-1 transition-all cursor-pointer"
+ className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[14px] flex items-center space-x-1 transition-colors cursor-pointer"
  title="Phát lại âm thanh chuông thông báo"
  >
  <Volume2 className="w-4 h-4" />
@@ -2431,7 +2431,7 @@ const handleConfirmCheckin = async (slot: any) => {
  setRealtimeAlert(null);
  showToast("✓ Đã xác nhận đơn! Ma trận ca sân đã cập nhật trạng thái mới nhất.");
  }}
- className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-black text-[14px] shadow-lg transition-all active:scale-95 cursor-pointer"
+ className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-[14px] shadow-lg transition-colors active:scale-95 cursor-pointer"
  >
  Đã Nhận Đơn ✓
  </button>
@@ -2544,7 +2544,7 @@ const handleConfirmCheckin = async (slot: any) => {
         
         {/* ==================== 1. MOBILE ULTRA-COMPACT APP BAR (< sm, cao ~80px) ==================== */}
         <div className="sm:hidden space-y-1.5">
-          {/* Hàng 1: Dropdown Cụm Sân + Nút Chi tiết ℹ️ + Nút Đồng bộ 🔄 */}
+          {/* Hàng 1: Dropdown Cụm Sân + Nút Chi tiết + Nút Đồng bộ 🔄 */}
           <div className="flex items-center gap-1.5">
             <div className="flex-1 min-w-0 flex items-center gap-1.5 px-2 py-1 rounded-xl border border-slate-200 bg-white shadow-xs focus-within:ring-2 focus-within:ring-[#0369a1]">
               <Building className="w-4 h-4 text-[#0369a1] shrink-0" />
@@ -2554,7 +2554,7 @@ const handleConfirmCheckin = async (slot: any) => {
                   const p = realPitches.find(x => x.id.toString() === e.target.value);
                   if (p) handleSelectPitch(p);
                 }}
-                className="w-full bg-transparent text-[14px] font-extrabold text-slate-900 cursor-pointer truncate focus:outline-none"
+                className="w-full bg-transparent text-[14px] font-semibold text-slate-900 cursor-pointer truncate focus:outline-none"
               >
                 {filteredClusters.length > 0 ? (
                   filteredClusters.map(p => (
@@ -2585,7 +2585,7 @@ const handleConfirmCheckin = async (slot: any) => {
               type="button"
               onClick={fetchRealData}
               title="Đồng bộ dữ liệu thật"
-              className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-all border border-slate-200 shrink-0 cursor-pointer"
+              className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors border border-slate-200 shrink-0 cursor-pointer"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isLoadingBackend ? 'animate-spin text-[#0369a1]' : ''}`} />
             </button>
@@ -2605,7 +2605,7 @@ const handleConfirmCheckin = async (slot: any) => {
                   setShowOfflineModal(true);
                 }, 220);
               }}
-              className="flex-1 py-1.5 px-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[13px] shadow-xs transition-all active:scale-95 flex items-center justify-center space-x-1.5 cursor-pointer truncate"
+              className="flex-1 py-1.5 px-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[13px] shadow-xs transition-colors active:scale-95 flex items-center justify-center space-x-1.5 cursor-pointer truncate"
             >
               <PhoneCall className="w-3.5 h-3.5 shrink-0" />
               <span>Đặt Ca Quầy</span>
@@ -2617,7 +2617,7 @@ const handleConfirmCheckin = async (slot: any) => {
                 triggerRouteLoading("Đang mở form thêm sân con…");
                 window.setTimeout(() => setShowAddPitchModal(true), 220);
               }}
-              className="py-1.5 px-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-[#0369a1] font-bold text-[13px] transition-all active:scale-95 flex items-center space-x-1 shrink-0 cursor-pointer"
+              className="py-1.5 px-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-[#0369a1] font-bold text-[13px] transition-colors active:scale-95 flex items-center space-x-1 shrink-0 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5 shrink-0" />
               <span>Sân Con</span>
@@ -2626,7 +2626,7 @@ const handleConfirmCheckin = async (slot: any) => {
             <button
               type="button"
               onClick={() => openAdminSubPage("Đang mở trang cấu hình giờ hoạt động…", () => setShowHoursModal(true))}
-              className="py-1.5 px-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 font-bold text-[13px] transition-all active:scale-95 flex items-center space-x-1 shrink-0 cursor-pointer"
+              className="py-1.5 px-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 font-bold text-[13px] transition-colors active:scale-95 flex items-center space-x-1 shrink-0 cursor-pointer"
               title="Cài đặt khung giờ mở cửa và đóng cửa"
             >
               <Clock className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
@@ -2672,7 +2672,7 @@ const handleConfirmCheckin = async (slot: any) => {
                 <span>Bảng Điều Hành Chủ Sân</span>
               </div>
               <div className="flex flex-wrap items-center gap-3">
-                <h1 className="text-2xl lg:text-3xl font-black text-slate-900 tracking-tight flex items-center gap-2.5">
+                <h1 className="text-2xl lg:text-3xl font-bold text-slate-900 tracking-tight flex items-center gap-2.5">
                   <span>{activePitch ? activePitch.name.replace(/đà nẵng/i, "Đà Nẵng") : "Chưa chọn cụm sân nào"}</span>
                   {isLoadingBackend && <RefreshCw className="w-5 h-5 text-[#0369a1] animate-spin" />}
                 </h1>
@@ -2691,7 +2691,7 @@ const handleConfirmCheckin = async (slot: any) => {
 
             {/* Cụm điều khiển chọn sân & tìm kiếm */}
             <div className="flex items-center gap-2 shrink-0">
-              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50/70 focus-within:bg-white focus-within:ring-2 focus-within:ring-[#0369a1] transition-all">
+              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50/70 focus-within:bg-white focus-within:ring-2 focus-within:ring-[#0369a1] transition-colors">
                 <Search className="w-4 h-4 text-slate-400 shrink-0" />
                 <input
                   type="text"
@@ -2726,7 +2726,7 @@ const handleConfirmCheckin = async (slot: any) => {
                 type="button"
                 onClick={fetchRealData}
                 title="Đồng bộ dữ liệu từ hệ thống"
-                className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-all active:scale-95 border border-slate-200 cursor-pointer"
+                className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors active:scale-95 border border-slate-200 cursor-pointer"
               >
                 <RefreshCw className={`w-4 h-4 ${isLoadingBackend ? 'animate-spin text-[#0369a1]' : ''}`} />
               </button>
@@ -2757,7 +2757,7 @@ const handleConfirmCheckin = async (slot: any) => {
                 <button
                   type="button"
                   onClick={() => onNavigateTab("owner-onboarding")}
-                  className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[13px] transition-all active:scale-95 flex items-center space-x-1.5 whitespace-nowrap cursor-pointer"
+                  className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[13px] transition-colors active:scale-95 flex items-center space-x-1.5 whitespace-nowrap cursor-pointer"
                   title="Khởi tạo hoặc thiết lập cụm sân mới qua Wizard 4 bước"
                 >
                   <Building className="w-4 h-4 shrink-0 text-slate-500" />
@@ -2768,7 +2768,7 @@ const handleConfirmCheckin = async (slot: any) => {
               <button
                 type="button"
                 onClick={() => openAdminSubPage("Đang mở trang thêm sân con…", () => setShowAddPitchModal(true))}
-                className="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 font-bold text-[13px] shadow-xs transition-all active:scale-95 flex items-center space-x-1.5 whitespace-nowrap cursor-pointer"
+                className="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 font-bold text-[13px] shadow-xs transition-colors active:scale-95 flex items-center space-x-1.5 whitespace-nowrap cursor-pointer"
               >
                 <Plus className="w-4 h-4 shrink-0 text-[#0369a1]" />
                 <span>+ Thêm Sân Con</span>
@@ -2786,7 +2786,7 @@ const handleConfirmCheckin = async (slot: any) => {
                   setShowOfflineModal(true);
                 }, 220);
               }}
-                className="px-4 py-2 rounded-xl bg-[#0369a1] hover:bg-[#0284c7] text-white font-bold text-[13px] shadow-xs transition-all active:scale-95 flex items-center space-x-1.5 whitespace-nowrap cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-[#0369a1] hover:bg-[#0284c7] text-white font-bold text-[13px] shadow-xs transition-colors active:scale-95 flex items-center space-x-1.5 whitespace-nowrap cursor-pointer"
               >
                 <PhoneCall className="w-4 h-4 shrink-0" />
                 <span>Đặt Ca Quầy</span>
@@ -2801,9 +2801,9 @@ const handleConfirmCheckin = async (slot: any) => {
           <button
             type="button"
             onClick={() => setActiveSubTab("matrix")}
-            className={`px-3.5 py-2 rounded-xl text-[13px] sm:text-sm font-bold transition-all flex items-center space-x-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`px-3.5 py-2 rounded-xl text-[13px] sm:text-sm font-bold transition-colors flex items-center space-x-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
               activeSubTab === "matrix"
-                ? "bg-white text-[#0369a1] shadow-xs font-black"
+                ? "bg-white text-[#0369a1] shadow-xs font-bold"
                 : "text-slate-600 hover:text-slate-900 hover:bg-white/60"
             }`}
           >
@@ -2816,15 +2816,15 @@ const handleConfirmCheckin = async (slot: any) => {
           <button
             type="button"
             onClick={() => setActiveSubTab("pitches")}
-            className={`px-3.5 py-2 rounded-xl text-[13px] sm:text-sm font-bold transition-all flex items-center space-x-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`px-3.5 py-2 rounded-xl text-[13px] sm:text-sm font-bold transition-colors flex items-center space-x-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
               activeSubTab === "pitches"
-                ? "bg-white text-[#0369a1] shadow-xs font-black"
+                ? "bg-white text-[#0369a1] shadow-xs font-bold"
                 : "text-slate-600 hover:text-slate-900 hover:bg-white/60"
             }`}
           >
             <Building className="w-4 h-4 text-indigo-600 shrink-0" />
             <span>Sân Con</span>
-            <span className={`px-1.5 py-0.5 rounded-full text-[11px] font-mono font-bold ${
+            <span className={`px-1.5 py-0.5 rounded-full text-[13px] font-mono font-bold ${
               activeSubTab === "pitches" ? "bg-indigo-50 text-indigo-700" : "bg-slate-200/70 text-slate-600"
             }`}>
               {pitchMatrix.length}
@@ -2836,9 +2836,9 @@ const handleConfirmCheckin = async (slot: any) => {
           <button
             type="button"
             onClick={() => setActiveSubTab("pricing")}
-            className={`px-3.5 py-2 rounded-xl text-[13px] sm:text-sm font-bold transition-all flex items-center space-x-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`px-3.5 py-2 rounded-xl text-[13px] sm:text-sm font-bold transition-colors flex items-center space-x-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
               activeSubTab === "pricing"
-                ? "bg-white text-[#0369a1] shadow-xs font-black"
+                ? "bg-white text-[#0369a1] shadow-xs font-bold"
                 : "text-slate-600 hover:text-slate-900 hover:bg-white/60"
             }`}
           >
@@ -2851,9 +2851,9 @@ const handleConfirmCheckin = async (slot: any) => {
           <button
             type="button"
             onClick={() => { setActiveSubTab("canteen"); loadCanteen(); }}
-            className={`px-3.5 py-2 rounded-xl text-[13px] sm:text-sm font-bold transition-all flex items-center space-x-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`px-3.5 py-2 rounded-xl text-[13px] sm:text-sm font-bold transition-colors flex items-center space-x-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
               activeSubTab === "canteen"
-                ? "bg-white text-[#0369a1] shadow-xs font-black"
+                ? "bg-white text-[#0369a1] shadow-xs font-bold"
                 : "text-slate-600 hover:text-slate-900 hover:bg-white/60"
             }`}
           >
@@ -2866,9 +2866,9 @@ const handleConfirmCheckin = async (slot: any) => {
           <button
             type="button"
             onClick={() => setActiveSubTab("reports")}
-            className={`px-3.5 py-2 rounded-xl text-[13px] sm:text-sm font-bold transition-all flex items-center space-x-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`px-3.5 py-2 rounded-xl text-[13px] sm:text-sm font-bold transition-colors flex items-center space-x-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
               activeSubTab === "reports"
-                ? "bg-white text-[#0369a1] shadow-xs font-black"
+                ? "bg-white text-[#0369a1] shadow-xs font-bold"
                 : "text-slate-600 hover:text-slate-900 hover:bg-white/60"
             }`}
           >
@@ -2880,15 +2880,15 @@ const handleConfirmCheckin = async (slot: any) => {
           <button
             type="button"
             onClick={() => setActiveSubTab("vip")}
-            className={`px-3.5 py-2 rounded-xl text-[13px] sm:text-sm font-bold transition-all flex items-center space-x-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`px-3.5 py-2 rounded-xl text-[13px] sm:text-sm font-bold transition-colors flex items-center space-x-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
               activeSubTab === "vip"
-                ? "bg-white text-[#0369a1] shadow-xs font-black"
+                ? "bg-white text-[#0369a1] shadow-xs font-bold"
                 : "text-slate-600 hover:text-slate-900 hover:bg-white/60"
             }`}
           >
             <Crown className="w-4 h-4 text-amber-500 shrink-0" />
             <span>Đội Ruột & VIP</span>
-            <span className={`px-1.5 py-0.5 rounded-full text-[11px] font-mono font-bold ${
+            <span className={`px-1.5 py-0.5 rounded-full text-[13px] font-mono font-bold ${
               activeSubTab === "vip" ? "bg-amber-50 text-amber-700" : "bg-slate-200/70 text-slate-600"
             }`}>
               {vipTeams.length}
@@ -2921,7 +2921,7 @@ const handleConfirmCheckin = async (slot: any) => {
                   <Plus className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="font-black text-base text-slate-900">Thêm Sân Con Mới Vào Cụm</h3>
+                  <h3 className="font-bold text-base text-slate-900">Thêm Sân Con Mới Vào Cụm</h3>
                   <p className="text-[13px] text-slate-500">Khởi tạo sân bóng con và thiết lập biểu giá ca sân</p>
                 </div>
               </div>
@@ -3059,7 +3059,7 @@ const handleConfirmCheckin = async (slot: any) => {
  <div className="flex items-center justify-between border-b border-slate-100 pb-3.5">
  <div className="flex items-center space-x-2.5">
  <Clock className="w-5.5 h-5.5 text-indigo-500" />
- <h3 className="font-black text-lg text-slate-900 ">Cấu Hình Giờ Hoạt Động Cụm Sân</h3>
+ <h3 className="font-bold text-lg text-slate-900 ">Cấu Hình Giờ Hoạt Động Cụm Sân</h3>
  </div>
  <button 
  type="button"
@@ -3077,7 +3077,7 @@ const handleConfirmCheckin = async (slot: any) => {
  <form onSubmit={handleUpdateOperatingHours} className="space-y-3 sm:space-y-4 text-sm">
  <div className="grid grid-cols-2 gap-3">
  <div className="space-y-1.5">
- <label className="font-extrabold text-slate-800 ">Giờ Bắt Đầu Mở Cửa:</label>
+ <label className="font-semibold text-slate-800 ">Giờ Bắt Đầu Mở Cửa:</label>
  <CustomSelect
  value={operatingOpenTime}
  onChange={(e) => setOperatingOpenTime(e.target.value)}
@@ -3090,7 +3090,7 @@ const handleConfirmCheckin = async (slot: any) => {
  </div>
 
  <div className="space-y-1.5">
- <label className="font-extrabold text-slate-800 ">Giờ Kết Thúc Đóng Cửa:</label>
+ <label className="font-semibold text-slate-800 ">Giờ Kết Thúc Đóng Cửa:</label>
  <CustomSelect
  value={operatingCloseTime}
  onChange={(e) => setOperatingCloseTime(e.target.value)}
@@ -3105,7 +3105,7 @@ const handleConfirmCheckin = async (slot: any) => {
 
  {/* Thông báo cơ chế đặt linh hoạt theo yêu cầu người dùng */}
  <div className="p-3.5 rounded-2xl bg-sky-50 border border-sky-200 space-y-1.5">
- <div className="flex items-center space-x-2 text-sky-800 font-extrabold text-[14px]">
+ <div className="flex items-center space-x-2 text-sky-800 font-semibold text-[14px]">
  <Sparkles className="w-4 h-4 text-emerald-500" />
  <span>Cơ Chế Đặt Sân Linh Hoạt</span>
  </div>
@@ -3125,7 +3125,7 @@ const handleConfirmCheckin = async (slot: any) => {
  <button
  type="submit"
  disabled={isUpdatingHours}
- className="flex-1 py-3 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-extrabold text-sm shadow-md transition-colors flex items-center justify-center space-x-1.5 disabled:opacity-50 cursor-pointer"
+ className="flex-1 py-3 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-semibold text-sm shadow-md transition-colors flex items-center justify-center space-x-1.5 disabled:opacity-50 cursor-pointer"
  >
  {isUpdatingHours && <RefreshCw className="w-4 h-4 animate-spin mr-1" />}
  <span>Lưu Giờ Hoạt Động Sân</span>
@@ -3168,7 +3168,7 @@ const handleConfirmCheckin = async (slot: any) => {
  {(pitchStats.bookedSlots ?? 0) === 0 && !isLoadingBackend && (
  <div className="flex flex-col sm:flex-row sm:items-center gap-3 rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-3.5">
  <div className="flex-1 min-w-0">
- <p className="text-[14px] font-black text-slate-700 flex items-center gap-1.5">
+ <p className="text-[14px] font-bold text-slate-700 flex items-center gap-1.5">
  <Sparkles className="w-3.5 h-3.5 text-[#0369a1] shrink-0" />
  Cụm sân chưa có đơn nào
  </p>
@@ -3198,7 +3198,7 @@ const handleConfirmCheckin = async (slot: any) => {
  setSimBusy(null);
  }
  }}
- className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-[14px] font-bold transition-all active:scale-95 disabled:opacity-50"
+ className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-[14px] font-bold transition-colors active:scale-95 disabled:opacity-50"
  >
  <Sparkles className="w-3.5 h-3.5" />
  {simBusy === "gen" ? "Đang tạo…" : "Tạo đơn giả lập"}
@@ -3212,7 +3212,7 @@ const handleConfirmCheckin = async (slot: any) => {
  <span className="text-sm font-bold text-slate-500 tracking-wider block">
  Doanh Thu {matrixDate === upcomingDays[0]?.iso ? "Hôm Nay" : `Ngày ${matrixDate.split("-").reverse().join("/")}`}
  </span>
- <div className="text-2xl sm:text-3xl font-black text-emerald-500 font-mono">
+ <div className="text-2xl sm:text-3xl font-bold text-emerald-500 font-mono">
  {siteConfig.roles.OWNER.showRevenueStats ? `${(pitchStats.totalRevenue || 0).toLocaleString("vi-VN")} VNĐ` : "Đã ẩn"}
  </div>
  <span className="text-[14px] font-bold text-sky-700 flex items-center">
@@ -3222,7 +3222,7 @@ const handleConfirmCheckin = async (slot: any) => {
 
  <div className="glass-panel p-3 sm:p-5 rounded-lg border border-slate-200 space-y-2">
  <span className="text-sm font-bold text-slate-500 tracking-wider block">Tỷ Lệ Lấp Đầy Ca Sân</span>
- <div className="text-2xl sm:text-3xl font-black text-slate-900 font-mono">
+ <div className="text-2xl sm:text-3xl font-bold text-slate-900 font-mono">
  {pitchStats.occupancyRate}%
  </div>
  <span className="text-[14px] font-bold text-emerald-500">
@@ -3232,7 +3232,7 @@ const handleConfirmCheckin = async (slot: any) => {
 
  <div className="glass-panel p-3 sm:p-5 rounded-lg border border-slate-200 space-y-2">
  <span className="text-sm font-bold text-slate-500 tracking-wider block">Đơn Cọc VietQR Online</span>
- <div className="text-2xl sm:text-3xl font-black text-[#0369a1] font-mono">
+ <div className="text-2xl sm:text-3xl font-bold text-[#0369a1] font-mono">
  {pitchStats.onlineBookings} Ca Online
  </div>
  <span className="text-[14px] font-bold text-slate-500"></span>
@@ -3240,7 +3240,7 @@ const handleConfirmCheckin = async (slot: any) => {
 
  <div className="glass-panel p-3 sm:p-5 rounded-lg border border-slate-200 space-y-2">
  <span className="text-sm font-bold text-slate-500 tracking-wider block">Khách Vàng Lai Tại Quầy</span>
- <div className="text-2xl sm:text-3xl font-black text-amber-700 font-mono">
+ <div className="text-2xl sm:text-3xl font-bold text-amber-700 font-mono">
  {pitchStats.counterBookings} Ca Trực Tiếp
  </div>
  <span className="text-[14px] font-bold text-amber-700"></span>
@@ -3261,7 +3261,7 @@ const handleConfirmCheckin = async (slot: any) => {
                   <QrCode className="w-5 h-5" />
                 </div>
                 <div>
-                  <span className="text-sm font-black text-slate-900 block">Tra Cứu Mã Vé & Check-in</span>
+                  <span className="text-sm font-bold text-slate-900 block">Tra Cứu Mã Vé & Check-in</span>
                   <span className="text-[13px] text-slate-500">Nhập mã vé hoặc số điện thoại khách để check-in tức thì</span>
                 </div>
               </div>
@@ -3281,7 +3281,7 @@ const handleConfirmCheckin = async (slot: any) => {
                 <button
                   type="button"
                   onClick={handleSearchBooking}
-                  className="px-6 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-sm font-bold shadow-xs shrink-0 active:scale-95 transition-all cursor-pointer"
+                  className="px-6 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-sm font-bold shadow-xs shrink-0 active:scale-95 transition-colors cursor-pointer"
                 >
                   Tra Cứu
                 </button>
@@ -3312,7 +3312,7 @@ const handleConfirmCheckin = async (slot: any) => {
  <Trash2 className="w-5 h-5 text-rose-600 " />
  </div>
  <div>
- <h3 className="font-extrabold text-base text-rose-700 ">Xác Nhận Hủy Ca Đặt Sân</h3>
+ <h3 className="font-semibold text-base text-rose-700 ">Xác Nhận Hủy Ca Đặt Sân</h3>
  <p className="text-[14px] text-rose-600 font-medium mt-0.5">
  Ca: <strong>{slotToCancel?.time || slotToCancel?.timeSlot || "Không rõ"}</strong> &bull; Khách: <strong>{slotToCancel?.customer || "Không rõ"}</strong>
  </p>
@@ -3334,7 +3334,7 @@ const handleConfirmCheckin = async (slot: any) => {
  {/* Body */}
  <div className="px-6 py-5 space-y-3 sm:space-y-4">
  <div>
- <label className="block text-[14px] font-extrabold text-slate-800 mb-2">
+ <label className="block text-[14px] font-semibold text-slate-800 mb-2">
  Lý Do Hủy Ca <span className="text-rose-600">*</span>
  </label>
 
@@ -3350,7 +3350,7 @@ const handleConfirmCheckin = async (slot: any) => {
  key={reason}
  type="button"
  onClick={() => setCancelReasonInput(reason)}
- className={`px-2.5 py-1 rounded-lg text-[14px] font-bold transition-all border ${
+ className={`px-2.5 py-1 rounded-lg text-[14px] font-bold transition-colors border ${
  cancelReasonInput === reason
  ? "bg-rose-600 text-white border-rose-600 shadow-sm"
  : "bg-slate-100 text-slate-600 border-slate-200 hover:border-rose-300 hover:text-rose-600"
@@ -3398,7 +3398,7 @@ const handleConfirmCheckin = async (slot: any) => {
  type="button"
  onClick={handleConfirmCancel}
  disabled={!cancelReasonInput.trim()}
- className="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-40 disabled:cursor-not-allowed text-white font-extrabold text-sm shadow-md transition-all flex items-center justify-center space-x-1.5"
+ className="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold text-sm shadow-md transition-colors flex items-center justify-center space-x-1.5"
  >
  <Trash2 className="w-4 h-4" />
  <span>Xác Nhận Hủy Ca</span>
@@ -3422,7 +3422,7 @@ const handleConfirmCheckin = async (slot: any) => {
  <BarChart2 className="w-5 h-5" />
  </div>
  <div>
- <h2 className="text-xl font-black text-slate-900">
+ <h2 className="text-xl font-bold text-slate-900">
  Sơ Đồ Ca Sân Thời Gian Thực
  </h2>
  <p className="text-[13px] text-slate-500 mt-0.5">
@@ -3440,7 +3440,7 @@ const handleConfirmCheckin = async (slot: any) => {
  setMatrixFilterTime("ALL");
  setMatrixFilterMethod("ALL");
  }}
- className="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-[13px] font-bold border border-rose-200 flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer self-start sm:self-center shadow-xs"
+ className="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-[13px] font-bold border border-rose-200 flex items-center gap-1.5 transition-colors active:scale-95 cursor-pointer self-start sm:self-center shadow-xs"
  title="Đặt lại tất cả các bộ lọc về mặc định"
  >
  <X className="w-4 h-4" />
@@ -3503,7 +3503,7 @@ const handleConfirmCheckin = async (slot: any) => {
  className="w-full bg-transparent text-sm font-bold text-slate-900 font-mono focus:outline-none cursor-pointer truncate"
  >
  <option value="ALL">Tất cả ca ({availableTimeSlots.length} ca)</option>
- <option value="PEAK">⭐ Khung Giờ Vàng (Cao Điểm)</option>
+ <option value="PEAK">Khung Giờ Vàng (Cao Điểm)</option>
  {availableTimeSlots.map((slot) => (
  <option key={slot} value={slot}>
  {slot}
@@ -3544,19 +3544,19 @@ const handleConfirmCheckin = async (slot: any) => {
  </div>
  <div>
  <div className="flex items-center space-x-2">
- <span className="text-[14px] font-black text-slate-700">
+ <span className="text-[14px] font-bold text-slate-700">
  Lịch Đặt Ca Ngày:
  </span>
- <span className="px-2.5 py-0.5 rounded-lg bg-[#0369a1] text-white font-black text-[14px] font-mono shadow-xs">
+ <span className="px-2.5 py-0.5 rounded-lg bg-[#0369a1] text-white font-bold text-[14px] font-mono shadow-xs">
  {upcomingDays.find(d => d.iso === matrixDate)?.display || `Ngày ${matrixDate.split("-").reverse().join("/")}`}
  </span>
  {matrixDate === upcomingDays[0]?.iso ? (
- <span className="text-[14px] px-2 py-0.5 rounded-md bg-sky-100 text-sky-800 font-extrabold">
+ <span className="text-[14px] px-2 py-0.5 rounded-md bg-sky-100 text-sky-800 font-semibold">
  🟢 Hôm Nay
  </span>
  ) : (
- <span className="text-[14px] px-2 py-0.5 rounded-md bg-amber-100 text-amber-700 font-extrabold">
- 📅 Ngày Tương Lai
+ <span className="text-[14px] px-2 py-0.5 rounded-md bg-amber-100 text-amber-700 font-semibold">
+ Ngày Tương Lai
  </span>
  )}
  </div>
@@ -3583,7 +3583,7 @@ const handleConfirmCheckin = async (slot: any) => {
  <button
  type="button"
  onClick={() => handleSelectDate(upcomingDays[0]?.iso || "")}
- className="px-3 py-1.5 rounded-xl bg-sky-100 hover:bg-sky-200 text-[#0b4f6c] font-extrabold text-[14px] transition-colors border border-sky-200 shrink-0 cursor-pointer"
+ className="px-3 py-1.5 rounded-xl bg-sky-100 hover:bg-sky-200 text-[#0b4f6c] font-semibold text-[14px] transition-colors border border-sky-200 shrink-0 cursor-pointer"
  >
  ↩ Về Hôm Nay
  </button>
@@ -3600,7 +3600,7 @@ const handleConfirmCheckin = async (slot: any) => {
  key={day.iso}
  type="button"
  onClick={() => handleSelectDate(day.iso)}
- className={`px-2.5 py-2 rounded-xl text-[13px] font-bold transition-all flex flex-col items-center justify-center cursor-pointer border text-center ${
+ className={`px-2.5 py-2 rounded-xl text-[13px] font-bold transition-colors flex flex-col items-center justify-center cursor-pointer border text-center ${
  isSelected
  ? "bg-[#0369a1] text-white border-[#0369a1] shadow-xs"
  : "bg-white text-slate-700 border-slate-200 hover:border-[#0369a1] hover:bg-sky-50/30"
@@ -3661,7 +3661,7 @@ const handleConfirmCheckin = async (slot: any) => {
                     : "bg-emerald-100 text-emerald-900"
                 }`}>
                   {item.isOverdue
-                    ? `⚠️ Đã lố ${item.remainingFormatted}`
+                    ? `Đã lố ${item.remainingFormatted}`
                     : `Còn ${item.remainingFormatted}`}
                 </span>
               </div>
@@ -3718,7 +3718,7 @@ const handleConfirmCheckin = async (slot: any) => {
     {pitch.courtCode || `P${filteredMatrix.indexOf(pitch) + 1}`}
   </span>
   <PitchHoverPreview pitchType={pitch.type} customTitle={pitch.pitchName}>
-    <span className="font-black text-slate-900 text-base cursor-pointer hover:text-[#0369a1] flex items-center gap-1.5 transition-colors">
+    <span className="font-bold text-slate-900 text-base cursor-pointer hover:text-[#0369a1] flex items-center gap-1.5 transition-colors">
       <span>{pitchTypeLabel(pitch.pitchName) || pitch.pitchName}</span>
       <Camera className="w-3.5 h-3.5 text-slate-400 hover:text-[#0369a1]" />
     </span>
@@ -3765,8 +3765,8 @@ const handleConfirmCheckin = async (slot: any) => {
     {/* Lưới ảnh hiện có của sân con */}
     <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2">
       {((courtImagesMap[pitch.pitchName] || pitch.images || []).length === 0) ? (
-        <p className="col-span-full text-[13px] text-slate-500 italic bg-white p-2.5 rounded-lg border border-slate-200">
-          Sân này chưa có ảnh riêng. Đang hiển thị ảnh mặc định theo loại sân. Hãy thêm ảnh bên dưới!
+        <p className="col-span-full text-[13px] text-slate-500 bg-white p-2.5 rounded-lg border border-slate-200">
+          Sân này chưa có ảnh riêng. Đang hiển thị ảnh mặc định theo loại sân. Hãy thêm ảnh bên dưới
         </p>
       ) : (
         (courtImagesMap[pitch.pitchName] || pitch.images || []).map((imgUrl, iIdx) => (
@@ -3888,7 +3888,7 @@ const handleConfirmCheckin = async (slot: any) => {
  });
  }
  }}
- className={`p-3 rounded-xl border space-y-1.5 transition-all cursor-pointer hover:scale-[1.01] shadow-2xs ${
+ className={`p-3 rounded-xl border space-y-1.5 transition-colors cursor-pointer shadow-2xs ${
  slot.status === "playing"
  ? "bg-white border-l-4 border-l-rose-500 border-slate-200 text-slate-900"
  : slot.status === "pending_payment"
@@ -3901,7 +3901,7 @@ const handleConfirmCheckin = async (slot: any) => {
  }`}
  >
  <div className="flex justify-between items-center text-[13px] font-mono">
- <span className="font-extrabold text-sm text-slate-900">{slot.time}</span>
+ <span className="font-semibold text-sm text-slate-900">{slot.time}</span>
  <div className="flex items-center gap-1.5">
    <span
      className={`w-2 h-2 rounded-full shrink-0 ${
@@ -3934,7 +3934,7 @@ const handleConfirmCheckin = async (slot: any) => {
  )}
  {slot.isGapSlot && (
  <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 text-[13px] font-medium border border-amber-200">
- ⚡ Khe trống {slot.durationMinutes}p
+ Khe trống {slot.durationMinutes}p
  </span>
  )}
  </div>
@@ -3942,7 +3942,7 @@ const handleConfirmCheckin = async (slot: any) => {
  {/* CHỈ HIỂN THỊ GIỜ THỰC NẾU LỆCH KHUNG GIỜ LẺ VÀ KHÔNG PHẢI CA BAO SÂN/NỐI DÀI */}
  {!slot.isFullDayBooking && !slot.isContinuation && slot.bookingTimeSlot && slot.bookingTimeSlot !== slot.time && (
  <div className="text-[13px] font-medium text-slate-600 bg-slate-50 px-2 py-0.5 rounded border border-slate-200">
- ⏰ Giờ thực: <span className="font-mono font-bold text-slate-800">{slot.bookingTimeSlot}</span>
+ Giờ thực: <span className="font-mono font-bold text-slate-800">{slot.bookingTimeSlot}</span>
  </div>
  )}
  
@@ -4003,7 +4003,7 @@ const handleConfirmCheckin = async (slot: any) => {
  <>
  <div className="flex items-center justify-between border-b border-slate-100 pb-4">
  <div>
- <h2 className="text-xl font-black text-slate-900 flex items-center space-x-2.5">
+ <h2 className="text-xl font-bold text-slate-900 flex items-center space-x-2.5">
  <Building className="w-5.5 h-5.5 text-[#0b4f6c] " />
  <span>Danh Sách Sân Con Trong Cụm ({pitchMatrix.length} Sân)</span>
  </h2>
@@ -4018,7 +4018,7 @@ const handleConfirmCheckin = async (slot: any) => {
    triggerRouteLoading("Đang mở form thêm sân con…");
    window.setTimeout(() => setShowAddPitchModal(true), 220);
  }}
- className="px-4 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-extrabold text-sm shadow-md transition-all flex items-center space-x-2 active:scale-95"
+ className="px-4 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-semibold text-sm shadow-md transition-colors flex items-center space-x-2 active:scale-95"
  >
  <Plus className="w-4 h-4" />
  <span>+ Thêm Sân Con Mới</span>
@@ -4032,7 +4032,7 @@ const handleConfirmCheckin = async (slot: any) => {
   onClick={openEditInfoModal}
   disabled={!activePitch?.name}
   title={activePitch?.name ? "Sửa hồ sơ cụm sân" : "Chờ tải xong dữ liệu cụm sân"}
- className="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 font-extrabold text-sm shadow-sm transition-all flex items-center space-x-2 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+ className="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 font-semibold text-sm shadow-sm transition-colors flex items-center space-x-2 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
  >
  <Pencil className="w-4 h-4 text-[#0b4f6c]" />
  <span>Sửa Hồ Sơ Cụm Sân</span>
@@ -4040,7 +4040,7 @@ const handleConfirmCheckin = async (slot: any) => {
  <button
  type="button"
  onClick={() => openAdminSubPage("Đang mở trang cấu hình giờ hoạt động…", () => setShowHoursModal(true))}
- className="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 font-extrabold text-sm shadow-sm transition-all flex items-center space-x-2 active:scale-95 cursor-pointer"
+ className="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 font-semibold text-sm shadow-sm transition-colors flex items-center space-x-2 active:scale-95 cursor-pointer"
  >
  <Clock className="w-4 h-4 text-[#0b4f6c]" />
  <span>Giờ Mở Cửa</span>
@@ -4067,7 +4067,7 @@ const handleConfirmCheckin = async (slot: any) => {
   <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-slate-100">
   <div className="flex items-center gap-2.5">
   <Pencil className="w-5 h-5 text-[#0369a1]" />
-  <h3 className="font-black text-lg text-slate-900">Sửa Hồ Sơ Cụm Sân</h3>
+  <h3 className="font-bold text-lg text-slate-900">Sửa Hồ Sơ Cụm Sân</h3>
   </div>
   <button
   type="button"
@@ -4089,7 +4089,7 @@ const handleConfirmCheckin = async (slot: any) => {
   <div className="flex items-center justify-between">
     <div className="flex items-center gap-2">
       <Images className="w-4 h-4 text-[#0369a1]" />
-      <label className="font-black text-slate-900 text-sm">Thư Viện Album Ảnh Cụm Sân ({infoGallery.length} ảnh)</label>
+      <label className="font-bold text-slate-900 text-sm">Thư Viện Album Ảnh Cụm Sân ({infoGallery.length} ảnh)</label>
     </div>
     <span className="text-[13px] text-slate-500">Ảnh đầu tiên hoặc có ngôi sao là ảnh đại diện</span>
   </div>
@@ -4124,7 +4124,7 @@ const handleConfirmCheckin = async (slot: any) => {
             </div>
             {isMain && (
               <span className="absolute top-1.5 left-1.5 px-2 py-0.5 rounded bg-emerald-600 text-white font-bold text-[13px] shadow-xs">
-                ⭐ Ảnh chính
+                Ảnh chính
               </span>
             )}
           </div>
@@ -4132,7 +4132,7 @@ const handleConfirmCheckin = async (slot: any) => {
       })}
     </div>
   ) : (
-    <p className="text-[13px] text-slate-500 italic bg-white p-2.5 rounded-lg border border-slate-200">
+    <p className="text-[13px] text-slate-500 bg-white p-2.5 rounded-lg border border-slate-200">
       Chưa có ảnh nào trong album cụm sân. Hãy dán link hoặc chọn từ các ảnh mẫu bên dưới.
     </p>
   )}
@@ -4203,7 +4203,7 @@ const handleConfirmCheckin = async (slot: any) => {
 
   {/* Bộ môn — chủ sân tự khai báo, không bịa sẵn */}
   <div className="space-y-2">
-  <label className="font-extrabold text-slate-800 text-sm">Bộ môn thể thao</label>
+  <label className="font-semibold text-slate-800 text-sm">Bộ môn thể thao</label>
   <div className="flex flex-wrap gap-2">
   {pitchTypeOptions.map((t) => (
   <button
@@ -4224,7 +4224,7 @@ const handleConfirmCheckin = async (slot: any) => {
 
   {/* Tiện ích */}
   <div className="space-y-2">
-  <label className="font-extrabold text-slate-800 text-sm">Tiện ích đi kèm</label>
+  <label className="font-semibold text-slate-800 text-sm">Tiện ích đi kèm</label>
   <div className="flex flex-wrap gap-2">
   {amenityOptions.map((a) => (
   <button
@@ -4246,7 +4246,7 @@ const handleConfirmCheckin = async (slot: any) => {
   <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div>
-        <label className="font-extrabold text-slate-800 text-sm block">Vị trí GPS thật của cụm sân</label>
+        <label className="font-semibold text-slate-800 text-sm block">Vị trí GPS thật của cụm sân</label>
         <span className="text-[13px] text-slate-500">
           Dùng để khách tìm sân gần nhất chính xác theo địa chỉ thực tế
         </span>
@@ -4294,7 +4294,7 @@ const handleConfirmCheckin = async (slot: any) => {
   </div>
 
   <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-    <label className="font-extrabold text-slate-800 text-sm block">Chính sách đặt cọc tối thiểu của cụm sân</label>
+    <label className="font-semibold text-slate-800 text-sm block">Chính sách đặt cọc tối thiểu của cụm sân</label>
     <div className="grid grid-cols-3 gap-2 text-[13px]">
       {[30, 50, 100].map((pct) => (
         <button
@@ -4314,7 +4314,7 @@ const handleConfirmCheckin = async (slot: any) => {
   </div>
 
   <div className="space-y-1.5">
-  <label className="font-extrabold text-slate-800 text-sm">Mô tả cụm sân</label>
+  <label className="font-semibold text-slate-800 text-sm">Mô tả cụm sân</label>
   <textarea
   value={infoDescription}
   onChange={(e) => setInfoDescription(e.target.value)}
@@ -4335,7 +4335,7 @@ const handleConfirmCheckin = async (slot: any) => {
   <button
   type="submit"
   disabled={isSavingInfo || !infoName.trim() || !infoAddress.trim()}
-  className="flex-1 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-extrabold text-sm shadow-md transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+  className="flex-1 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-semibold text-sm shadow-md transition-colors active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
   >
   {isSavingInfo ? "Đang lưu…" : "Lưu Hồ Sơ"}
   </button>
@@ -4355,7 +4355,7 @@ const handleConfirmCheckin = async (slot: any) => {
          key={fmt}
          type="button"
          onClick={() => setCourtFormatFilter(fmt)}
-         className={`px-3 py-1 rounded-lg text-[14px] font-bold transition-all ${
+         className={`px-3 py-1 rounded-lg text-[14px] font-bold transition-colors ${
            courtFormatFilter === fmt
              ? "bg-[#0369a1] text-white shadow-xs"
              : "bg-white text-slate-700 hover:bg-slate-100 border border-slate-200"
@@ -4388,7 +4388,7 @@ const handleConfirmCheckin = async (slot: any) => {
  <div className="flex items-start justify-between">
  <div>
  <div className="flex items-center space-x-2.5">
- <h3 className="font-black text-lg text-slate-900 ">{pitch.pitchName}</h3>
+ <h3 className="font-bold text-lg text-slate-900 ">{pitch.pitchName}</h3>
  <span className="px-2.5 py-0.5 rounded-lg bg-[#0369a1]/10 text-[#0b4f6c] text-[14px] font-mono font-bold">
  {pitchTypeLabel(pitch.type)}
  </span>
@@ -4404,11 +4404,11 @@ const handleConfirmCheckin = async (slot: any) => {
  <div className="grid grid-cols-2 gap-3 text-sm font-mono p-3.5 rounded-xl bg-white border border-slate-200 ">
  <div>
  <span className="text-slate-500 block text-[14px] font-semibold">Giá giờ thường</span>
- <strong className="text-slate-900 font-extrabold text-sm sm:text-base">{pitch.basePrice.toLocaleString("vi-VN")} đ/ca</strong>
+ <strong className="text-slate-900 font-semibold text-sm sm:text-base">{pitch.basePrice.toLocaleString("vi-VN")} đ/ca</strong>
  </div>
  <div>
  <span className="text-slate-500 block text-[14px] font-semibold">Giá giờ vàng</span>
- <strong className="text-amber-700 font-black text-sm sm:text-base">{pitch.peakPrice.toLocaleString("vi-VN")} đ/ca</strong>
+ <strong className="text-amber-700 font-bold text-sm sm:text-base">{pitch.peakPrice.toLocaleString("vi-VN")} đ/ca</strong>
  </div>
  </div>
 
@@ -4443,7 +4443,7 @@ const handleConfirmCheckin = async (slot: any) => {
  <div className="flex items-center justify-between border-b border-slate-100 pb-3">
  <div className="flex items-center space-x-2">
  <Sliders className="w-5 h-5 text-[#0b4f6c] " />
- <h3 className="font-extrabold text-base text-slate-900 ">Giá Thuê Sân Hiện Tại</h3>
+ <h3 className="font-semibold text-base text-slate-900 ">Giá Thuê Sân Hiện Tại</h3>
  </div>
  </div>
 
@@ -4467,7 +4467,7 @@ const handleConfirmCheckin = async (slot: any) => {
  className="p-3 sm:p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3"
  >
  <div className="flex items-center justify-between gap-3">
- <span className="font-extrabold text-sm text-slate-900 truncate">
+ <span className="font-semibold text-sm text-slate-900 truncate">
  {p.name}
  </span>
  <span className="text-[14px] font-mono text-slate-500 shrink-0">
@@ -4517,7 +4517,7 @@ const handleConfirmCheckin = async (slot: any) => {
  type="button"
  disabled={saving}
  onClick={() => savePitchPrice(p)}
- className="px-4 py-2 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-black text-[14px] shadow-md transition-all active:scale-95 disabled:opacity-60 flex items-center gap-1.5"
+ className="px-4 py-2 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[14px] shadow-md transition-colors active:scale-95 disabled:opacity-60 flex items-center gap-1.5"
  >
  {saving && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
  {saving ? "Đang lưu..." : "Lưu giá sân"}
@@ -4537,12 +4537,12 @@ const handleConfirmCheckin = async (slot: any) => {
  <div className="glass-panel p-4 sm:p-6 rounded-lg border border-slate-200 space-y-3 sm:space-y-5">
  <div className="flex items-center space-x-2 border-b border-slate-100 pb-3">
  <ShieldCheck className="w-5 h-5 text-emerald-500" />
- <h3 className="font-extrabold text-base text-slate-900 ">Tiền Cọc & Giữ Chỗ</h3>
+ <h3 className="font-semibold text-base text-slate-900 ">Tiền Cọc & Giữ Chỗ</h3>
  </div>
 
  <div className="space-y-3 sm:space-y-4 text-[14px]">
  <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
- <span className="font-extrabold text-slate-900 block">
+ <span className="font-semibold text-slate-900 block">
  Cọc khi đặt qua web / app: 50% giá ca
  </span>
  <p className="hidden sm:block text-[14px] text-slate-500">
@@ -4552,7 +4552,7 @@ const handleConfirmCheckin = async (slot: any) => {
  </div>
 
  <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
- <span className="font-extrabold text-slate-900 block">
+ <span className="font-semibold text-slate-900 block">
  Cọc đặt tại quầy: do chủ sân nhập
  </span>
  <p className="hidden sm:block text-[14px] text-slate-500">
@@ -4562,7 +4562,7 @@ const handleConfirmCheckin = async (slot: any) => {
  </div>
 
  <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-400/20 space-y-1.5">
- <span className="font-extrabold text-amber-700 block">
+ <span className="font-semibold text-amber-700 block">
  Khách không đến (no-show)
  </span>
  <p className="hidden sm:block text-[14px] text-slate-500">
@@ -4587,7 +4587,7 @@ const handleConfirmCheckin = async (slot: any) => {
                 <Package className="w-5 h-5 text-[#0369a1]" />
               </div>
               <div>
-                <h2 className="text-base sm:text-lg font-black text-slate-900 leading-snug">
+                <h2 className="text-base sm:text-lg font-bold text-slate-900 leading-snug">
                   Quản Lý Kho Vật Tư & Canteen Sân Bóng
                 </h2>
                 <p className="text-[13px] text-slate-500 font-medium">
@@ -4600,7 +4600,7 @@ const handleConfirmCheckin = async (slot: any) => {
               <button
                 type="button"
                 onClick={exportWarehouseReportCsv}
-                className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 hover:text-slate-900 hover:bg-slate-100 text-[13px] font-bold transition-all flex items-center gap-1.5 shadow-xs cursor-pointer"
+                className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 hover:text-slate-900 hover:bg-slate-100 text-[13px] font-bold transition-colors flex items-center gap-1.5 shadow-xs cursor-pointer"
                 title="Xuất bảng kiểm kê kho ra file Excel CSV tiếng Việt"
               >
                 <FileSpreadsheet className="w-4 h-4 text-slate-600" />
@@ -4618,7 +4618,7 @@ const handleConfirmCheckin = async (slot: any) => {
                     }
                   });
                 }}
-                className="px-3.5 py-2 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-[13px] font-bold transition-all flex items-center gap-1.5 shadow-xs cursor-pointer"
+                className="px-3.5 py-2 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-[13px] font-bold transition-colors flex items-center gap-1.5 shadow-xs cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 <span>+ Thêm Vật Tư Mới</span>
@@ -4627,7 +4627,7 @@ const handleConfirmCheckin = async (slot: any) => {
               <button
                 type="button"
                 onClick={() => loadCanteen()}
-                className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-[13px] font-bold hover:bg-slate-100 transition-all cursor-pointer"
+                className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-[13px] font-bold hover:bg-slate-100 transition-colors cursor-pointer"
               >
                 Tải lại
               </button>
@@ -4641,7 +4641,7 @@ const handleConfirmCheckin = async (slot: any) => {
                 <span>Tổng Mặt Hàng</span>
                 <Package className="w-4 h-4 text-slate-400" />
               </div>
-              <p className="text-xl sm:text-2xl font-black text-slate-900 font-mono">
+              <p className="text-xl sm:text-2xl font-bold text-slate-900 font-mono">
                 {canteenItems.length}
               </p>
               <p className="text-[13px] text-slate-500">Mặt hàng đang quản lý</p>
@@ -4652,7 +4652,7 @@ const handleConfirmCheckin = async (slot: any) => {
                 <span>Tổng Số Lượng Tồn</span>
                 <CheckCircle2 className="w-4 h-4 text-slate-400" />
               </div>
-              <p className="text-xl sm:text-2xl font-black text-slate-900 font-mono">
+              <p className="text-xl sm:text-2xl font-bold text-slate-900 font-mono">
                 {canteenItems.reduce((acc, it) => acc + (Number(it.stock) || 0), 0)}
               </p>
               <p className="text-[13px] text-slate-500">Tổng hiện vật trong kho</p>
@@ -4663,7 +4663,7 @@ const handleConfirmCheckin = async (slot: any) => {
                 <span>Giá Trị Tồn Kho</span>
                 <span className="text-[13px] font-bold text-slate-400">VNĐ</span>
               </div>
-              <p className="text-xl sm:text-2xl font-black text-[#0369a1] font-mono">
+              <p className="text-xl sm:text-2xl font-bold text-[#0369a1] font-mono">
                 {(
                   canteenItems.reduce(
                     (acc, it) => acc + (Number(it.price) || 0) * (Number(it.stock) || 0),
@@ -4680,7 +4680,7 @@ const handleConfirmCheckin = async (slot: any) => {
                 <span>Cần Nhập Thêm</span>
                 <AlertCircle className="w-4 h-4 text-slate-400" />
               </div>
-              <p className="text-xl sm:text-2xl font-black text-slate-900 font-mono">
+              <p className="text-xl sm:text-2xl font-bold text-slate-900 font-mono">
                 {canteenItems.filter((it) => (Number(it.stock) || 0) <= 5).length}
               </p>
               <p className="text-[13px] text-slate-500">Mặt hàng có tồn kho &le; 5</p>
@@ -4707,7 +4707,7 @@ const handleConfirmCheckin = async (slot: any) => {
               </div>
               <div className="p-5 sm:p-6 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-3.5">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                <span className="text-[14px] font-extrabold text-slate-900">
+                <span className="text-[14px] font-semibold text-slate-900">
                   {canteenEditingId ? "✏️ Cập Nhật Thông Tin Mặt Hàng" : "➕ Thêm Mặt Hàng / Vật Tư Mới Vào Kho"}
                 </span>
                 <div className="flex items-center gap-1.5 flex-wrap">
@@ -4724,7 +4724,7 @@ const handleConfirmCheckin = async (slot: any) => {
                     onClick={() => applyWarehousePreset("Quả bóng đá số 5 FIFA", "Quả", "350000", "8")}
                     className="px-2 py-0.5 rounded-lg bg-white border border-slate-200 text-[13px] font-medium text-slate-700 hover:bg-slate-100"
                   >
-                    ⚽ Bóng số 5
+                    Bóng số 5
                   </button>
                   <button
                     type="button"
@@ -4738,7 +4738,7 @@ const handleConfirmCheckin = async (slot: any) => {
                     onClick={() => applyWarehousePreset("Bao hạt cao su bảo trì sân (25kg)", "Bao", "220000", "15")}
                     className="px-2 py-0.5 rounded-lg bg-white border border-slate-200 text-[13px] font-medium text-slate-700 hover:bg-slate-100"
                   >
-                    🛠️ Hạt cao su
+                    Hạt cao su
                   </button>
                 </div>
               </div>
@@ -4795,7 +4795,7 @@ const handleConfirmCheckin = async (slot: any) => {
                     type="button"
                     onClick={saveCanteenItem}
                     disabled={canteenBusy || !isCanteenValid}
-                    className="px-5 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-[14px] font-black shadow-xs transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                    className="px-5 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-[14px] font-bold shadow-xs transition-colors active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                   >
                     {canteenBusy ? "Đang lưu..." : canteenEditingId ? "Cập Nhật Thông Tin" : "Lưu Vào Kho Hàng"}
                   </button>
@@ -4806,7 +4806,7 @@ const handleConfirmCheckin = async (slot: any) => {
                       setCanteenForm({ name: "", price: "", stock: "", unit: "" });
                       closeAllAdminSubPages();
                     }}
-                    className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-600 hover:text-slate-900 text-[14px] font-bold hover:bg-slate-100 transition-all cursor-pointer"
+                    className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-600 hover:text-slate-900 text-[14px] font-bold hover:bg-slate-100 transition-colors cursor-pointer"
                   >
                     Quay lại
                   </button>
@@ -4831,12 +4831,12 @@ const handleConfirmCheckin = async (slot: any) => {
                 },
                 {
                   id: "EQUIPMENT" as const,
-                  label: "⚽ Đồ Cho Mượn",
+                  label: "Đồ Cho Mượn",
                   count: canteenItems.filter((i) => detectCategory(i) === "EQUIPMENT").length,
                 },
                 {
                   id: "MAINTENANCE" as const,
-                  label: "🛠️ Vật Tư Sân",
+                  label: "Vật Tư Sân",
                   count: canteenItems.filter((i) => detectCategory(i) === "MAINTENANCE").length,
                 },
                 {
@@ -4851,7 +4851,7 @@ const handleConfirmCheckin = async (slot: any) => {
                     key={chip.id}
                     type="button"
                     onClick={() => setWarehouseCategoryFilter(chip.id)}
-                    className={`px-3 py-1.5 rounded-xl text-[13px] font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                    className={`px-3 py-1.5 rounded-xl text-[13px] font-bold transition-colors flex items-center gap-1.5 cursor-pointer ${
                       isActive
                         ? "bg-[#0369a1] text-white shadow-xs"
                         : "bg-white text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200"
@@ -4877,7 +4877,7 @@ const handleConfirmCheckin = async (slot: any) => {
               <input
                 value={searchWarehouseQuery}
                 onChange={(e) => setSearchWarehouseQuery(e.target.value)}
-                placeholder="🔍 Tìm vật tư theo tên..."
+                placeholder="Tìm vật tư theo tên..."
                 className="w-full px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-[13px] font-semibold text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0369a1]"
               />
             </div>
@@ -4941,7 +4941,7 @@ const handleConfirmCheckin = async (slot: any) => {
                     return (
                       <div
                         key={item.id}
-                        className="p-4 rounded-2xl bg-white border border-slate-200/90 hover:border-slate-300 shadow-xs transition-all space-y-3"
+                        className="p-4 rounded-2xl bg-white border border-slate-200/90 hover:border-slate-300 shadow-xs transition-colors space-y-3"
                       >
                         {/* Header của thẻ: Phân loại & Chỉ thị tình trạng tinh tế */}
                         <div className="flex items-start justify-between gap-2">
@@ -4950,9 +4950,9 @@ const handleConfirmCheckin = async (slot: any) => {
                               {/* Badge phân loại đồng bộ tone Slate */}
                               <span className="px-2 py-0.5 rounded-md text-[13px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
                                 {cat === "EQUIPMENT"
-                                  ? "⚽ Cho Mượn"
+                                  ? "Cho Mượn"
                                   : cat === "MAINTENANCE"
-                                  ? "🛠️ Vật Tư Sân"
+                                  ? "Vật Tư Sân"
                                   : "🥤 Canteen"}
                               </span>
 
@@ -4975,13 +4975,13 @@ const handleConfirmCheckin = async (slot: any) => {
                               )}
                             </div>
 
-                            <h3 className="font-extrabold text-[15px] text-slate-900 leading-snug line-clamp-2 pt-0.5">
+                            <h3 className="font-semibold text-[15px] text-slate-900 leading-snug line-clamp-2 pt-0.5">
                               {item.name}
                             </h3>
                           </div>
 
                           <div className="text-right shrink-0">
-                            <span className="font-mono font-black text-slate-900 text-[15px] block">
+                            <span className="font-mono font-bold text-slate-900 text-[15px] block">
                               {Number(item.price ?? 0).toLocaleString("vi-VN")}đ
                             </span>
                             <span className="text-[13px] text-slate-400 font-medium">/{item.unit || "Cái"}</span>
@@ -4993,7 +4993,7 @@ const handleConfirmCheckin = async (slot: any) => {
                           <div className="flex flex-col">
                             <span className="text-slate-500 text-[13px] font-sans">Tồn kho hiện tại:</span>
                             <span
-                              className={`text-base font-black ${
+                              className={`text-base font-bold ${
                                 isOut ? "text-rose-600" : isLow ? "text-amber-700" : "text-[#0369a1]"
                               }`}
                             >
@@ -5005,7 +5005,7 @@ const handleConfirmCheckin = async (slot: any) => {
                           </div>
                           <div className="flex flex-col items-end">
                             <span className="text-slate-500 text-[13px] font-sans">Đã xuất hôm nay:</span>
-                            <span className="text-base font-black text-slate-900">
+                            <span className="text-base font-bold text-slate-900">
                               {item.soldToday ?? 0}{" "}
                               <span className="text-[13px] font-normal text-slate-500 font-sans">
                                 {item.unit || "cái"}
@@ -5165,7 +5165,7 @@ const handleConfirmCheckin = async (slot: any) => {
                 <Crown className="w-5 h-5 text-[#0369a1]" />
               </div>
               <div>
-                <h2 className="text-base sm:text-lg font-black text-slate-900 leading-snug">
+                <h2 className="text-base sm:text-lg font-bold text-slate-900 leading-snug">
                   Đội Bóng Ruột & Hội Viên Thân Thiết
                 </h2>
                 <p className="text-[13px] text-slate-500 font-medium">
@@ -5182,7 +5182,7 @@ const handleConfirmCheckin = async (slot: any) => {
                 <span>Tổng Đội Ruột</span>
                 <Users className="w-4 h-4 text-slate-400" />
               </div>
-              <p className="text-xl sm:text-2xl font-black text-slate-900 font-mono">
+              <p className="text-xl sm:text-2xl font-bold text-slate-900 font-mono">
                 {vipTeams.length}
               </p>
               <p className="text-[13px] text-slate-500">Đội thân quen của sân</p>
@@ -5193,7 +5193,7 @@ const handleConfirmCheckin = async (slot: any) => {
                 <span>Hội Viên Kim Cương</span>
                 <Crown className="w-4 h-4 text-amber-500" />
               </div>
-              <p className="text-xl sm:text-2xl font-black text-slate-900 font-mono">
+              <p className="text-xl sm:text-2xl font-bold text-slate-900 font-mono">
                 {vipTeams.filter((t) => t.tier === "DIAMOND").length}
               </p>
               <p className="text-[13px] text-slate-500">Ưu đãi tối đa 15%</p>
@@ -5204,7 +5204,7 @@ const handleConfirmCheckin = async (slot: any) => {
                 <span>Tổng Số Trận Đã Đá</span>
                 <Award className="w-4 h-4 text-slate-400" />
               </div>
-              <p className="text-xl sm:text-2xl font-black text-[#0369a1] font-mono">
+              <p className="text-xl sm:text-2xl font-bold text-[#0369a1] font-mono">
                 {vipTeams.reduce((acc, t) => acc + (t.matchesPlayed || 0), 0)}
               </p>
               <p className="text-[13px] text-slate-500">Lượt trận khách quen</p>
@@ -5215,7 +5215,7 @@ const handleConfirmCheckin = async (slot: any) => {
                 <span>Tỉ Lệ Lấp Đầy Giờ Vàng</span>
                 <CheckCircle2 className="w-4 h-4 text-slate-400" />
               </div>
-              <p className="text-xl sm:text-2xl font-black text-slate-900 font-mono">
+              <p className="text-xl sm:text-2xl font-bold text-slate-900 font-mono">
                 {peakOccupancyPercent}%
               </p>
               <p className="text-[13px] text-slate-500">Tỉ lệ ca giờ vàng trên tổng đơn</p>
@@ -5229,9 +5229,9 @@ const handleConfirmCheckin = async (slot: any) => {
             <div className="flex items-center gap-1.5 flex-wrap">
               {[
                 { id: "ALL", label: "Tất cả", count: vipTeams.length },
-                { id: "DIAMOND", label: "💎 Kim Cương", count: vipTeams.filter((t) => t.tier === "DIAMOND").length },
-                { id: "GOLD", label: "🥇 Hạng Vàng", count: vipTeams.filter((t) => t.tier === "GOLD").length },
-                { id: "SILVER", label: "🥈 Hạng Bạc", count: vipTeams.filter((t) => t.tier === "SILVER").length },
+                { id: "DIAMOND", label: "Kim Cương", count: vipTeams.filter((t) => t.tier === "DIAMOND").length },
+                { id: "GOLD", label: "Hạng Vàng", count: vipTeams.filter((t) => t.tier === "GOLD").length },
+                { id: "SILVER", label: "Hạng Bạc", count: vipTeams.filter((t) => t.tier === "SILVER").length },
               ].map((chip) => {
                 const isActive = vipTierFilter === chip.id;
                 return (
@@ -5239,7 +5239,7 @@ const handleConfirmCheckin = async (slot: any) => {
                     key={chip.id}
                     type="button"
                     onClick={() => setVipTierFilter(chip.id)}
-                    className={`px-3 py-1.5 rounded-xl text-[13px] font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                    className={`px-3 py-1.5 rounded-xl text-[13px] font-bold transition-colors flex items-center gap-1.5 cursor-pointer ${
                       isActive
                         ? "bg-[#0369a1] text-white shadow-xs"
                         : "bg-white text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200"
@@ -5262,7 +5262,7 @@ const handleConfirmCheckin = async (slot: any) => {
               <input
                 value={searchVipQuery}
                 onChange={(e) => setSearchVipQuery(e.target.value)}
-                placeholder="🔍 Tìm theo tên đội hoặc SĐT..."
+                placeholder="Tìm theo tên đội hoặc SĐT..."
                 className="w-full px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-[13px] font-semibold text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0369a1]"
               />
             </div>
@@ -5296,7 +5296,7 @@ const handleConfirmCheckin = async (slot: any) => {
                   return (
                     <div
                       key={team.id}
-                      className="p-4 rounded-2xl bg-white border border-slate-200/90 hover:border-slate-300 shadow-xs transition-all space-y-3"
+                      className="p-4 rounded-2xl bg-white border border-slate-200/90 hover:border-slate-300 shadow-xs transition-colors space-y-3"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="space-y-1 flex-1 min-w-0">
@@ -5311,23 +5311,23 @@ const handleConfirmCheckin = async (slot: any) => {
                               }`}
                             >
                               {team.tier === "DIAMOND"
-                                ? "💎 Kim Cương"
+                                ? "Kim Cương"
                                 : team.tier === "GOLD"
-                                ? "🥇 Hạng Vàng"
-                                : "🥈 Hạng Bạc"}
+                                ? "Hạng Vàng"
+                                : "Hạng Bạc"}
                             </span>
                             <span className="text-[13px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
                               Giảm {team.discountPercent}%
                             </span>
                           </div>
 
-                          <h3 className="font-extrabold text-[15px] text-slate-900 leading-snug line-clamp-1 pt-0.5">
+                          <h3 className="font-semibold text-[15px] text-slate-900 leading-snug line-clamp-1 pt-0.5">
                             {team.teamName}
                           </h3>
                         </div>
 
                         <div className="text-right shrink-0">
-                          <span className="font-mono font-black text-slate-900 text-base block">
+                          <span className="font-mono font-bold text-slate-900 text-base block">
                             {team.matchesPlayed}
                           </span>
                           <span className="text-[13px] text-slate-400 font-medium">trận đã đá</span>
@@ -5351,8 +5351,8 @@ const handleConfirmCheckin = async (slot: any) => {
                           </div>
                         )}
                         {team.notes && (
-                          <p className="text-[13px] text-slate-500 italic pt-0.5 line-clamp-2">
-                            📝 {team.notes}
+                          <p className="text-[13px] text-slate-500 pt-0.5 line-clamp-2">
+                            {team.notes}
                           </p>
                         )}
                       </div>
@@ -5373,7 +5373,7 @@ const handleConfirmCheckin = async (slot: any) => {
                             onClick={() => {
                               if (typeof navigator !== "undefined" && navigator.clipboard) {
                                 navigator.clipboard.writeText(team.phone);
-                                showToast(`📋 Đã chép SĐT ${team.phone} của ${team.captainName}!`);
+                                showToast(`Đã chép SĐT ${team.phone} của ${team.captainName}!`);
                               }
                             }}
                             className="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-600 hover:text-slate-900 hover:bg-slate-100 text-[13px] font-semibold transition-colors flex items-center gap-1 cursor-pointer"

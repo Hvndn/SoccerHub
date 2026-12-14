@@ -88,9 +88,9 @@ export default function UefaChampionsBracket({
 
     return (
       <div
-        className={`flex items-center justify-between gap-2 px-3 py-2 transition-all ${
+        className={`flex items-center justify-between gap-2 px-3 py-2 transition-colors ${
           isWinner
-            ? "bg-sky-50/90 text-[#0369a1] font-black border-l-4 border-[#0369a1]"
+            ? "bg-sky-50/90 text-[#0369a1] font-bold border-l-4 border-[#0369a1]"
             : "text-slate-800 font-semibold hover:bg-slate-50"
         }`}
       >
@@ -129,9 +129,9 @@ export default function UefaChampionsBracket({
         {/* Tỷ số */}
         {isDone && typeof score === "number" && (
           <span
-            className={`font-mono text-[14px] font-black px-2 py-0.5 rounded ${
+            className={`font-mono text-[14px] font-bold px-2 py-0.5 rounded ${
               isWinner
-                ? "bg-[#0369a1] text-white font-extrabold"
+                ? "bg-[#0369a1] text-white font-semibold"
                 : "bg-slate-100 text-slate-700 border border-slate-200"
             }`}
           >
@@ -153,15 +153,15 @@ export default function UefaChampionsBracket({
       return (
         <div
           onClick={() => onSelectMatch(match, roundName)}
-          className="w-full min-w-[210px] max-w-[260px] p-3 rounded-2xl bg-amber-50/70 border border-amber-300 text-slate-800 shadow-xs cursor-pointer hover:border-amber-400 hover:shadow-sm transition-all select-none"
+          className="w-full min-w-[210px] max-w-[260px] p-3 rounded-2xl bg-amber-50/70 border border-amber-300 text-slate-800 shadow-xs cursor-pointer hover:border-amber-400 hover:shadow-sm transition-colors select-none"
         >
           <div className="flex items-center justify-between gap-1 mb-1.5 text-[13px]">
             <span className="font-mono text-amber-800 font-bold">{matchBadgeLabel || match.matchId}</span>
-            <span className="px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-950 text-[13px] font-black border border-amber-300">
+            <span className="px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-950 text-[13px] font-bold border border-amber-300">
               Miễn Vòng
             </span>
           </div>
-          <div className="flex items-center gap-2 font-black text-[14px] text-slate-900">
+          <div className="flex items-center gap-2 font-bold text-[14px] text-slate-900">
             <span className="text-amber-500">👑</span>
             <span className="truncate">{match.bye.name}</span>
           </div>
@@ -191,7 +191,7 @@ export default function UefaChampionsBracket({
         {/* Khung thẻ chính màu sáng trang nhã */}
         <div
           onClick={() => onSelectMatch(match, roundName)}
-          className={`cursor-pointer rounded-2xl border transition-all duration-200 overflow-hidden shadow-xs hover:shadow-md ${
+          className={`cursor-pointer rounded-2xl border transition-colors duration-200 overflow-hidden shadow-xs hover:shadow-md ${
             isDone
               ? "bg-white border-sky-300 ring-2 ring-sky-100 hover:border-[#0369a1]"
               : "bg-white border-slate-200 hover:border-sky-400"
@@ -278,7 +278,7 @@ export default function UefaChampionsBracket({
               type="button"
               disabled={savingMatch === match.matchId}
               onClick={() => handleSaveScore(match)}
-              className="flex-1 py-1 rounded bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[13px] flex items-center justify-center gap-1 cursor-pointer transition-all active:scale-95"
+              className="flex-1 py-1 rounded bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[13px] flex items-center justify-center gap-1 cursor-pointer transition-colors active:scale-95"
             >
               {savingMatch === match.matchId ? (
                 <RefreshCw className="w-3 h-3 animate-spin" />
@@ -296,15 +296,15 @@ export default function UefaChampionsBracket({
   return (
     <div className="relative rounded-3xl overflow-hidden border border-slate-200 bg-white text-slate-900 shadow-sm">
       {/* Nền thể thao trang nhã, sạch sẽ */}
-      <div className="absolute inset-0 bg-gradient-to-b from-sky-50/50 via-white to-slate-50/70 pointer-events-none" />
+      <div className="absolute inset-0 bg-slate-50/60 pointer-events-none" />
 
       {/* Header Gọn Gàng & Thanh Lịch */}
       <div className="relative z-10 pt-6 pb-4 text-center px-4 space-y-1 border-b border-slate-100">
-        <p className="text-[13px] font-bold tracking-widest text-[#0369a1] flex items-center justify-center gap-1.5">
+        <p className="text-[13px] font-bold text-[#0369a1] flex items-center justify-center gap-1.5">
           <Trophy className="w-4 h-4 text-[#0369a1]" />
           <span>SƠ ĐỒ NHÁNH ĐẤU ĐỐI XỨNG</span>
         </p>
-        <h2 className="text-xl sm:text-2xl font-black text-slate-900">
+        <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
           {tournament.title}
         </h2>
         <p className="text-[13px] font-medium text-slate-500">
@@ -497,13 +497,13 @@ export default function UefaChampionsBracket({
 
             {/* Banner Đội Vô Địch nếu trận Chung Kết đã xong */}
             {finalMatch?.status === "DONE" && finalMatch?.winner && (
-              <div className="mt-4 p-3.5 rounded-2xl bg-gradient-to-r from-amber-100 via-amber-50 to-amber-100 border border-amber-300 text-center space-y-1 shadow-sm">
-                <span className="text-[13px] font-extrabold text-amber-800 tracking-wider flex items-center justify-center gap-1">
+              <div className="mt-4 p-3.5 rounded-2xl bg-amber-50 border border-amber-300 text-center space-y-1 shadow-sm">
+                <span className="text-[13px] font-semibold text-amber-800 tracking-wider flex items-center justify-center gap-1">
                   <span>★</span>
                   <span>ĐỘI BÓNG VÔ ĐỊCH</span>
                   <span>★</span>
                 </span>
-                <h3 className="text-xl font-black text-slate-900">
+                <h3 className="text-xl font-bold text-slate-900">
                   👑 {finalMatch.winner}
                 </h3>
               </div>

@@ -57,7 +57,7 @@ export function BackendOfflineDot() {
 
   return (
     <span
-      className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1 text-[14px] font-black text-amber-800"
+      className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1 text-[14px] font-bold text-amber-800"
       title={status.message ?? "Mất kết nối máy chủ"}
     >
       <WifiOff className="h-3 w-3" />
@@ -87,7 +87,7 @@ export function BackendRestoredToast() {
 
   return (
     <div className="fixed bottom-24 left-1/2 z-[80] -translate-x-1/2 sm:bottom-8">
-      <div className="flex items-center gap-2 rounded-2xl border border-emerald-300 bg-emerald-50 px-4 py-2.5 text-[14px] font-extrabold text-emerald-800 shadow-xl animate-fade-in-up">
+      <div className="flex items-center gap-2 rounded-2xl border border-emerald-300 bg-emerald-50 px-4 py-2.5 text-[14px] font-semibold text-emerald-800 shadow-xl animate-fade-in-up">
         <CheckCircle2 className="h-4 w-4" />
         Đã kết nối lại máy chủ
       </div>

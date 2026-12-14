@@ -234,7 +234,7 @@ export default function GroupChatPanel({ user, myEmail }: { user?: any; myEmail?
     return (
       <div className="rounded-3xl bg-white border border-slate-200 shadow-xl overflow-hidden">
         <div className="flex items-center justify-between px-4 sm:px-5 py-3 border-b border-slate-100">
-          <h3 className="text-[14px] font-black text-slate-500 flex items-center gap-2">
+          <h3 className="text-[14px] font-bold text-slate-500 flex items-center gap-2">
             <Users className="w-3.5 h-3.5 text-[#0369a1]" />
             Nhóm chat của tôi
           </h3>
@@ -286,14 +286,14 @@ export default function GroupChatPanel({ user, myEmail }: { user?: any; myEmail?
                 type="button"
                 onClick={handleCreate}
                 disabled={creating || gName.trim().length < 3}
-                className="px-4 py-2 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-[14px] font-black transition-all active:scale-95 disabled:opacity-40"
+                className="px-4 py-2 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-[14px] font-bold transition-colors active:scale-95 disabled:opacity-40"
               >
                 {creating ? "Đang tạo…" : "Tạo nhóm"}
               </button>
               <button
                 type="button"
                 onClick={() => setShowCreate(false)}
-                className="px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-[14px] font-bold transition-all active:scale-95"
+                className="px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-[14px] font-bold transition-colors active:scale-95"
               >
                 Huỷ
               </button>
@@ -316,7 +316,7 @@ export default function GroupChatPanel({ user, myEmail }: { user?: any; myEmail?
             <button
               type="button"
               onClick={() => setShowCreate(true)}
-              className="mt-2 px-5 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-[14px] font-black transition-all active:scale-95"
+              className="mt-2 px-5 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-[14px] font-bold transition-colors active:scale-95"
             >
               Tạo nhóm đầu tiên
             </button>
@@ -331,11 +331,11 @@ export default function GroupChatPanel({ user, myEmail }: { user?: any; myEmail?
                   className="w-full flex items-center gap-3 px-4 sm:px-5 py-3.5 hover:bg-slate-50 transition-colors text-left group"
                 >
                   <div className="relative shrink-0">
-                    <div className="w-11 h-11 rounded-full bg-sky-50 ring-2 ring-[#0369a1]/25 group-hover:ring-[#0369a1]/60 transition-all flex items-center justify-center">
+                    <div className="w-11 h-11 rounded-full bg-sky-50 ring-2 ring-[#0369a1]/25 group-hover:ring-[#0369a1]/60 transition-colors flex items-center justify-center">
                       <Users className="w-5 h-5 text-[#0369a1]" />
                     </div>
                     {g.unread > 0 && (
-                      <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#0369a1] text-white text-[14px] font-black flex items-center justify-center border-2 border-white" />
+                      <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#0369a1] text-white text-[14px] font-bold flex items-center justify-center border-2 border-white" />
                     )}
                   </div>
                   <div className="min-w-0 flex-1">
@@ -367,7 +367,7 @@ export default function GroupChatPanel({ user, myEmail }: { user?: any; myEmail?
         <button
           type="button"
           onClick={() => { setActiveId(null); setDetail(null); setMessages([]); }}
-          className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#0369a1] flex items-center justify-center transition-all active:scale-95 shrink-0"
+          className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#0369a1] flex items-center justify-center transition-colors active:scale-95 shrink-0"
           aria-label="Quay lại danh sách nhóm"
         >
           <ArrowLeft className="w-4 h-4" />
@@ -376,7 +376,7 @@ export default function GroupChatPanel({ user, myEmail }: { user?: any; myEmail?
           <Users className="w-4 h-4 text-[#0369a1]" />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-black text-slate-900 truncate leading-tight">
+          <p className="text-sm font-bold text-slate-900 truncate leading-tight">
             {detail?.name || "Nhóm chat"}
           </p>
           <p className="text-[14px] text-slate-500 truncate">
@@ -387,7 +387,7 @@ export default function GroupChatPanel({ user, myEmail }: { user?: any; myEmail?
         <button
           type="button"
           onClick={() => setShowMembers((v) => !v)}
-          className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-all active:scale-95 shrink-0"
+          className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-colors active:scale-95 shrink-0"
           aria-label="Quản lý thành viên"
           title="Thành viên"
         >
@@ -398,12 +398,12 @@ export default function GroupChatPanel({ user, myEmail }: { user?: any; myEmail?
       {/* Panel thành viên */}
       {showMembers && detail && (
         <div className="px-4 sm:px-5 py-4 bg-slate-50 border-b border-slate-200 space-y-3">
-          <p className="text-[14px] font-black text-slate-500">Thành viên</p>
+          <p className="text-[14px] font-bold text-slate-500">Thành viên</p>
           <ul className="space-y-1.5">
             {(detail.members || []).map((m) => (
               <li key={m.email} className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-full bg-sky-50 ring-1 ring-[#0369a1]/20 flex items-center justify-center shrink-0">
-                  <span className="text-[14px] font-black text-[#0369a1]">
+                  <span className="text-[14px] font-bold text-[#0369a1]">
                     {(m.name || m.email).charAt(0).toUpperCase()}
                   </span>
                 </div>
@@ -444,7 +444,7 @@ export default function GroupChatPanel({ user, myEmail }: { user?: any; myEmail?
                   type="button"
                   onClick={handleAdd}
                   disabled={busyMember || !addEmail.includes("@")}
-                  className="px-3 py-2 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-[14px] font-black flex items-center gap-1.5 transition-all active:scale-95 disabled:opacity-40"
+                  className="px-3 py-2 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-[14px] font-bold flex items-center gap-1.5 transition-colors active:scale-95 disabled:opacity-40"
                 >
                   <UserPlus className="w-3.5 h-3.5" /> Thêm
                 </button>
@@ -453,7 +453,7 @@ export default function GroupChatPanel({ user, myEmail }: { user?: any; myEmail?
                 type="button"
                 onClick={handleDeleteGroup}
                 disabled={busyMember}
-                className="w-full px-3 py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-[14px] font-black transition-all active:scale-95 disabled:opacity-40"
+                className="w-full px-3 py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-[14px] font-bold transition-colors active:scale-95 disabled:opacity-40"
               >
                 Xóa nhóm này
               </button>
@@ -488,7 +488,7 @@ export default function GroupChatPanel({ user, myEmail }: { user?: any; myEmail?
                 <div className={`max-w-[82%] sm:max-w-[70%] ${mine ? "items-end" : "items-start"} flex flex-col`}>
                   {!mine && (
                     <div className="flex items-center gap-1.5 mb-0.5 px-1">
-                      <span className={`text-[14px] font-black ${ROLE_COLOR[m.senderRole] || "text-slate-600"}`}>
+                      <span className={`text-[14px] font-bold ${ROLE_COLOR[m.senderRole] || "text-slate-600"}`}>
                         {m.senderName}
                       </span>
                       <span className="text-[14px] font-bold text-slate-400">{ROLE_LABEL[m.senderRole] ?? m.senderRole}</span>
@@ -502,7 +502,7 @@ export default function GroupChatPanel({ user, myEmail }: { user?: any; myEmail?
                     }`}
                   >
                     {quoted && (
-                      <div className="mb-1.5 pl-2 border-l-2 border-slate-300 text-[14px] italic text-slate-500 line-clamp-2">
+                      <div className="mb-1.5 pl-2 border-l-2 border-slate-300 text-[14px] text-slate-500 line-clamp-2">
                         {quoted.senderName}: {quoted.content}
                       </div>
                     )}
@@ -559,7 +559,7 @@ export default function GroupChatPanel({ user, myEmail }: { user?: any; myEmail?
             onClick={requestPermission}
             title="Bật thông báo khi có tin mới"
             aria-label="Bật thông báo tin nhắn mới"
-            className="shrink-0 w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-all active:scale-95"
+            className="shrink-0 w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-colors active:scale-95"
           >
             <Bell className="w-4 h-4" />
           </button>
@@ -576,7 +576,7 @@ export default function GroupChatPanel({ user, myEmail }: { user?: any; myEmail?
         <button
           type="submit"
           disabled={!canChat || sending || !input.trim()}
-          className="shrink-0 w-10 h-10 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white flex items-center justify-center transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
+          className="shrink-0 w-10 h-10 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white flex items-center justify-center transition-colors active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
         </button>

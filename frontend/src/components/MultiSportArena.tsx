@@ -293,7 +293,7 @@ export default function MultiSportArena({
       }
       return c;
     }));
-    handleActionToast(`⚽ Check-in thành công! Sân ${courtId} bắt đầu tính giờ thi đấu.`);
+    handleActionToast(`Check-in thành công! Sân ${courtId} bắt đầu tính giờ thi đấu.`);
   };
 
   // Chuyển đổi trạng thái Bảo Trì sân
@@ -372,15 +372,15 @@ export default function MultiSportArena({
 
     const extraLine = invoiceCustomExtra > 0 ? `+ Phụ phí khác (${invoiceCustomNote || 'Phát sinh'}): ${invoiceCustomExtra.toLocaleString("vi-VN")}đ\n` : "";
 
-    const text = `📢 [TURFZONE] HÓA ĐƠN CA ĐÁ & CHIA TIỀN ĐỘI
-⚽ Sân: ${court.name} (${court.fieldLabel})
-👤 Khách: ${court.bookingData?.customerName || "Đội bóng"} • Khung giờ: ${court.bookingData?.timeSlot || "Trực tiếp"}
+    const text = `[TURFZONE] HÓA ĐƠN CA ĐÁ & CHIA TIỀN ĐỘI
+Sân: ${court.name} (${court.fieldLabel})
+Khách: ${court.bookingData?.customerName || "Đội bóng"} • Khung giờ: ${court.bookingData?.timeSlot || "Trực tiếp"}
 ⏱️ Thời gian thi đấu: ${timePlayed}
 ─────────────────────
-💰 Tiền thuê sân: ${courtFee.toLocaleString("vi-VN")}đ
-${canteenLines ? `🍹 Canteen & Dịch vụ:\n${canteenLines}\n` : ""}${extraLine}${deposit > 0 ? `💳 Tiền cọc đã trừ: -${deposit.toLocaleString("vi-VN")}đ\n` : ""}─────────────────────
+Tiền thuê sân: ${courtFee.toLocaleString("vi-VN")}đ
+${canteenLines ? `🍹 Canteen & Dịch vụ:\n${canteenLines}\n` : ""}${extraLine}${deposit > 0 ? `Tiền cọc đã trừ: -${deposit.toLocaleString("vi-VN")}đ\n` : ""}─────────────────────
 👉 TỔNG TIỀN CÒN PHẢI THU: ${totalDue.toLocaleString("vi-VN")}đ
-👥 Chia đều cho ${invoiceSplitCount} người: ${perPerson.toLocaleString("vi-VN")}đ / người
+Chia đều cho ${invoiceSplitCount} người: ${perPerson.toLocaleString("vi-VN")}đ / người
 🏦 STK chuyển khoản: 0905123456 - MB Bank (Chủ Sân Turfzone)
 Nội dung: ${code} - ${court.bookingData?.customerName || "Tien San"}`;
 
@@ -395,7 +395,7 @@ Nội dung: ${code} - ${court.bookingData?.customerName || "Tien San"}`;
     e.preventDefault();
     if (!bookingCourt) return;
     if (!directCustomer.trim() || !directPhone.trim()) {
-      handleActionToast("❌ Vui lòng nhập tên khách và số điện thoại!");
+      handleActionToast("Vui lòng nhập tên khách và số điện thoại");
       return;
     }
     setIsSubmittingDirect(true);
@@ -433,14 +433,14 @@ Nội dung: ${code} - ${court.bookingData?.customerName || "Tien San"}`;
           via: "Chủ sân đăng ký trực tiếp",
         });
       } catch {}
-      handleActionToast(`🎉 Đã đăng ký thành công ca [${directTimeSlot}] cho ${directCustomer.trim()} tại ${bookingCourt.name}!`);
+      handleActionToast(`Đã đăng ký thành công ca [${directTimeSlot}] cho ${directCustomer.trim()} tại ${bookingCourt.name}!`);
       setBookingCourt(null);
       setDirectCustomer("");
       setDirectPhone("");
       setDirectDeposit("");
       setDirectNote("");
     } catch (err: any) {
-      handleActionToast(`❌ Lỗi đăng ký ca: ${err.message || "Không thể lưu"}`);
+      handleActionToast(`Lỗi đăng ký ca: ${err.message || "Không thể lưu"}`);
     } finally {
       setIsSubmittingDirect(false);
     }
@@ -492,7 +492,7 @@ Nội dung: ${code} - ${court.bookingData?.customerName || "Tien San"}`;
  <div className="min-h-screen bg-slate-50 text-slate-900 transition-colors duration-200 p-3 sm:p-6 lg:p-8">
  {/* Toast Notification */}
  {successToast && (
- <div className="fixed top-4 inset-x-4 sm:inset-x-auto sm:top-6 sm:right-6 z-50 bg-[#0369a1] text-white px-6 py-4 rounded-xl shadow-2xl flex items-center space-x-3 border border-sky-400 animate-bounce">
+ <div className="fixed top-4 inset-x-4 sm:inset-x-auto sm:top-6 sm:right-6 z-50 bg-[#0369a1] text-white px-6 py-4 rounded-xl shadow-2xl flex items-center space-x-3 border border-sky-400">
  <CheckCircle2 className="w-6 h-6 flex-shrink-0" />
  <span className="font-semibold">{successToast}</span>
  </div>
@@ -500,8 +500,7 @@ Nội dung: ${code} - ${court.bookingData?.customerName || "Tien San"}`;
 
  {/* Top Header Banner */}
  <div className="w-full mb-8">
- <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-8 text-slate-900 shadow-xl relative overflow-hidden">
- <div className="absolute top-0 right-0 w-96 h-96 bg-[#0369a1]/10 rounded-full blur-3xl pointer-events-none"></div>
+ <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-8 text-slate-900 shadow-xs relative overflow-hidden">
 
  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-6 relative z-10">
  <div>
@@ -513,7 +512,7 @@ Nội dung: ${code} - ${court.bookingData?.customerName || "Tien San"}`;
  {courts[0]?.name || "Chưa có cụm sân nào"}
  </span>
  </div>
- <h1 className="text-xl sm:text-4xl font-extrabold tracking-tight text-slate-900 ">
+ <h1 className="text-xl sm:text-4xl font-semibold tracking-tight text-slate-900 ">
  Cụm Sân Bóng Đá
  </h1>
  <p className="mt-2 text-slate-600 text-sm sm:text-base max-w-2xl hidden sm:block">
@@ -525,15 +524,15 @@ Nội dung: ${code} - ${court.bookingData?.customerName || "Tien San"}`;
  <div className="bg-slate-100 p-1.5 rounded-xl border border-slate-200 flex flex-wrap items-center gap-2 self-start lg:self-auto">
  {[
  { id: 'all', label: 'Tất Cả Sân' },
- { id: 'san5', label: '⚽ Sân 5 Người' },
- { id: 'san7', label: '⚽ Sân 7 Người' },
- { id: 'san11', label: '🏟️ Sân 11 Người' },
+ { id: 'san5', label: 'Sân 5 Người' },
+ { id: 'san7', label: 'Sân 7 Người' },
+ { id: 'san11', label: 'Sân 11 Người' },
  { id: 'futsal', label: '👟 Futsal Trong Nhà' },
  ].map(tab => (
  <button
  key={tab.id}
  onClick={() => setActiveFilter(tab.id as any)}
- className={`px-3.5 py-2 rounded-lg text-[14px] font-extrabold transition-all ${
+ className={`px-3.5 py-2 rounded-lg text-[14px] font-semibold transition-colors ${
  activeFilter === tab.id
  ? 'bg-[#0369a1] text-white shadow-lg'
  : 'text-slate-500 hover:text-slate-900 hover:bg-slate-200 '
@@ -616,7 +615,7 @@ Nội dung: ${code} - ${court.bookingData?.customerName || "Tien San"}`;
  {filteredCourts.map((court) => (
             <div
               key={court.id}
-              className={`rounded-2xl border-2 p-3.5 sm:p-4.5 transition-all duration-200 flex flex-col justify-between relative ${
+              className={`rounded-2xl border-2 p-3.5 sm:p-4.5 transition-colors duration-200 flex flex-col justify-between relative ${
                 court.status === 'available'
                   ? 'border-sky-200 bg-white hover:border-[#0369a1] hover:shadow-md'
                   : court.status === 'booked'
@@ -631,7 +630,7 @@ Nội dung: ${code} - ${court.bookingData?.customerName || "Tien San"}`;
               {/* Court Top Badge & Status */}
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <span className="font-extrabold text-base text-slate-900">
+                  <span className="font-semibold text-base text-slate-900">
                     {court.id}
                   </span>
                   
@@ -646,7 +645,7 @@ Nội dung: ${code} - ${court.bookingData?.customerName || "Tien San"}`;
                     </span>
                   )}
                   {court.status === 'live' && (
-                    <span className="bg-rose-600 text-white text-[13px] font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1 shadow-2xs animate-pulse">
+                    <span className="bg-rose-600 text-white text-[13px] font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1 shadow-2xs">
                       <Flame className="w-3 h-3" /> Đang Đá (Live)
                     </span>
                   )}
@@ -669,7 +668,7 @@ Nội dung: ${code} - ${court.bookingData?.customerName || "Tien San"}`;
                       <Clock className="w-4 h-4 text-rose-600 animate-spin" style={{ animationDuration: '6s' }} />
                       <span>Thời gian đá:</span>
                     </div>
-                    <span className="font-mono font-black text-rose-700 bg-white px-2 py-0.5 rounded-md border border-rose-200 shadow-2xs">
+                    <span className="font-mono font-bold text-rose-700 bg-white px-2 py-0.5 rounded-md border border-rose-200 shadow-2xs">
                       ⏱️ {formatElapsedTime(court.bookingData?.startTime)}
                     </span>
                   </div>
@@ -692,7 +691,7 @@ Nội dung: ${code} - ${court.bookingData?.customerName || "Tien San"}`;
                 {/* Thông tin bảo trì */}
                 {court.status === 'maintenance' && (
                   <div className="mb-2.5 p-2 rounded-xl bg-amber-100/70 border border-amber-200 text-[12px] text-amber-900 font-medium">
-                    🛠️ {court.maintenanceReason || "Bảo dưỡng hạt cao su & dàn đèn"}
+                    {court.maintenanceReason || "Bảo dưỡng hạt cao su & dàn đèn"}
                   </div>
                 )}
 
@@ -705,7 +704,7 @@ Nội dung: ${code} - ${court.bookingData?.customerName || "Tien San"}`;
                       <SafeImage
                         src={visual.imageUrl}
                         alt={court.name}
-                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        className="w-full h-full object-cover transition-transform duration-300 group-"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-black/20" />
                       <div className="absolute top-2 left-2">
@@ -727,7 +726,7 @@ Nội dung: ${code} - ${court.bookingData?.customerName || "Tien San"}`;
 
                 <div className="text-[13px] text-slate-500 space-y-1.5 mb-3">
                   <div>
-                    ⚽ <span className="font-semibold text-slate-700">
+                    <span className="font-semibold text-slate-700">
                       {activeFilter === 'all' ? court.fieldLabel : FIELD_LABEL[activeFilter as Court['fieldType']]}
                     </span>
                   </div>
@@ -774,7 +773,7 @@ Nội dung: ${code} - ${court.bookingData?.customerName || "Tien San"}`;
               <div className="pt-3 border-t border-slate-200 space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-[13px] text-slate-500">Đơn giá:</span>
-                  <div className="text-sm font-extrabold text-[#0369a1]">
+                  <div className="text-sm font-semibold text-[#0369a1]">
                     {court.pricePerHour.toLocaleString()}đ<span className="text-[12px] font-normal text-slate-500">/giờ</span>
                   </div>
                 </div>
@@ -900,7 +899,7 @@ Nội dung: ${code} - ${court.bookingData?.customerName || "Tien San"}`;
 
  <button
  onClick={() => onNavigateToChokego?.()}
- className="bg-gradient-to-r from-[#0369a1] to-[#075985] hover:from-[#075985] hover:to-[#0369a1] text-white text-[14px] font-bold px-4 py-2.5 rounded-xl shadow-lg flex items-center space-x-2 transition"
+ className="bg-[#0369a1] hover:bg-[#075985] text-white text-[14px] font-bold px-4 py-2.5 rounded-xl shadow-lg flex items-center space-x-2 transition"
  >
  <Plus className="w-4 h-4" />
  <span>+ Tạo Kèo Mới</span>
@@ -921,11 +920,11 @@ Nội dung: ${code} - ${court.bookingData?.customerName || "Tien San"}`;
  {matchQueues.map((match) => (
  <div
  key={match.id}
- className="bg-slate-50 border border-slate-200 rounded-xl p-3 sm:p-5 hover:border-amber-400/50 transition-all duration-200"
+ className="bg-slate-50 border border-slate-200 rounded-xl p-3 sm:p-5 hover:border-amber-400/50 transition-colors duration-200"
  >
  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
  <div className="flex items-start space-x-4">
- <div className="w-12 h-12 rounded-full border-2 border-[#0369a1] bg-[#0369a1] text-white flex items-center justify-center font-black text-sm flex-shrink-0">
+ <div className="w-12 h-12 rounded-full border-2 border-[#0369a1] bg-[#0369a1] text-white flex items-center justify-center font-bold text-sm flex-shrink-0">
  {(match.hostName || "?").trim().charAt(0).toUpperCase()}
  </div>
  <div>
@@ -953,7 +952,7 @@ Nội dung: ${code} - ${court.bookingData?.customerName || "Tien San"}`;
  <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center border-t sm:border-t-0 pt-3 sm:pt-0 border-slate-200 ">
  <div className="text-left sm:text-right mb-2">
  <div className="text-[14px] text-slate-500">Chi phí / cầu thủ:</div>
- <div className="text-lg font-black text-sky-700 ">
+ <div className="text-lg font-bold text-sky-700 ">
  {match.costPerPerson.toLocaleString()}đ
  </div>
  </div>
@@ -1030,7 +1029,7 @@ Nội dung: ${code} - ${court.bookingData?.customerName || "Tien San"}`;
             <Plus className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="font-black text-base sm:text-lg text-slate-900">
+            <h3 className="font-bold text-base sm:text-lg text-slate-900">
               Đăng Ký Ca Trực Tiếp Tại Quầy: {bookingCourt.name} ({bookingCourt.id})
             </h3>
             <p className="text-[13px] text-slate-500">
@@ -1217,7 +1216,7 @@ Nội dung: ${code} - ${court.bookingData?.customerName || "Tien San"}`;
                     <FileText className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="font-black text-base sm:text-xl text-slate-900 leading-tight">
+                    <h3 className="font-bold text-base sm:text-xl text-slate-900 leading-tight">
                       Hóa Đơn Tất Toán & Phiếu Thu POS: {checkoutCourt.name}
                     </h3>
                     <p className="text-[13px] text-slate-500 mt-0.5">
@@ -1254,7 +1253,7 @@ Nội dung: ${code} - ${court.bookingData?.customerName || "Tien San"}`;
                 </div>
                 <div>
                   <span className="text-slate-500 block">Thời gian đã đá:</span>
-                  <strong className="text-rose-600 font-mono font-black block">⏱️ {formatElapsedTime(checkoutCourt.bookingData?.startTime)}</strong>
+                  <strong className="text-rose-600 font-mono font-bold block">⏱️ {formatElapsedTime(checkoutCourt.bookingData?.startTime)}</strong>
                 </div>
               </div>
 
@@ -1288,7 +1287,7 @@ Nội dung: ${code} - ${court.bookingData?.customerName || "Tien San"}`;
                               >
                                 -
                               </button>
-                              <span className="font-mono font-black text-slate-900 w-5 text-center">{qty}</span>
+                              <span className="font-mono font-bold text-slate-900 w-5 text-center">{qty}</span>
                               <button
                                 type="button"
                                 onClick={() => setInvoiceCanteen(prev => ({ ...prev, [item.id]: (prev[item.id] || 0) + 1 }))}
@@ -1342,8 +1341,8 @@ Nội dung: ${code} - ${court.bookingData?.customerName || "Tien San"}`;
                       </div>
                     )}
                     <div className="flex justify-between items-center pt-2 border-t border-slate-200">
-                      <span className="font-extrabold text-base text-slate-900">TỔNG CÒN PHẢI THU:</span>
-                      <span className="font-mono font-black text-xl text-[#0369a1]">{totalDue.toLocaleString("vi-VN")}đ</span>
+                      <span className="font-semibold text-base text-slate-900">TỔNG CÒN PHẢI THU:</span>
+                      <span className="font-mono font-bold text-xl text-[#0369a1]">{totalDue.toLocaleString("vi-VN")}đ</span>
                     </div>
                   </div>
 
@@ -1359,7 +1358,7 @@ Nội dung: ${code} - ${court.bookingData?.customerName || "Tien San"}`;
                         >
                           -
                         </button>
-                        <span className="font-mono font-black text-[#0369a1] px-1.5">{invoiceSplitCount} người</span>
+                        <span className="font-mono font-bold text-[#0369a1] px-1.5">{invoiceSplitCount} người</span>
                         <button
                           type="button"
                           onClick={() => setInvoiceSplitCount(invoiceSplitCount + 1)}
@@ -1371,7 +1370,7 @@ Nội dung: ${code} - ${court.bookingData?.customerName || "Tien San"}`;
                     </div>
                     <div className="flex items-center justify-between text-[13px]">
                       <span className="text-slate-600">Mỗi người đóng:</span>
-                      <strong className="font-mono font-black text-rose-600 text-sm">{splitPerPerson.toLocaleString("vi-VN")}đ</strong>
+                      <strong className="font-mono font-bold text-rose-600 text-sm">{splitPerPerson.toLocaleString("vi-VN")}đ</strong>
                     </div>
                   </div>
 
@@ -1390,7 +1389,7 @@ Nội dung: ${code} - ${court.bookingData?.customerName || "Tien San"}`;
                         <span>VietQR Quét Trả Nhanh</span>
                       </div>
                       <p className="text-slate-500">Khách quét mã chuyển chính xác số tiền còn lại.</p>
-                      <span className="inline-block text-[11px] font-mono text-slate-700 bg-white px-1.5 py-0.5 rounded border border-slate-200">MB: 0905123456 (Chủ Sân)</span>
+                      <span className="inline-block text-[13px] font-mono text-slate-700 bg-white px-1.5 py-0.5 rounded border border-slate-200">MB: 0905123456 (Chủ Sân)</span>
                     </div>
                   </div>
                 </div>
@@ -1406,7 +1405,7 @@ Nội dung: ${code} - ${court.bookingData?.customerName || "Tien San"}`;
                     className="px-3.5 py-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-[#0369a1] text-[13px] font-bold border border-sky-200 transition flex items-center gap-1.5 cursor-pointer"
                   >
                     <Copy className="w-4 h-4" />
-                    <span>{copiedZaloSuccess ? "Đã Sao Chép!" : "Sao Chép Phiếu Thu"}</span>
+                    <span>{copiedZaloSuccess ? "Đã Sao Chép" : "Sao Chép Phiếu Thu"}</span>
                   </button>
 
                   <button
@@ -1433,7 +1432,7 @@ Nội dung: ${code} - ${court.bookingData?.customerName || "Tien San"}`;
                   <button
                     type="button"
                     onClick={() => handleCompleteCheckout(checkoutCourt.id, totalDue)}
-                    className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[13px] font-extrabold shadow-md transition flex items-center gap-1.5 cursor-pointer active:scale-95"
+                    className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[13px] font-semibold shadow-md transition flex items-center gap-1.5 cursor-pointer active:scale-95"
                   >
                     <CheckCircle2 className="w-4 h-4" />
                     <span>Xác Nhận Tất Toán & Trả Sân</span>
@@ -1451,7 +1450,7 @@ Nội dung: ${code} - ${court.bookingData?.customerName || "Tien San"}`;
  <div id="inline-joiningmatch" className="w-full animate-fade-in">
  <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-4 sm:p-6 shadow-sm space-y-3 sm:space-y-5">
  <div className="flex items-center justify-between border-b border-slate-200 pb-3">
- <h3 className="font-extrabold text-lg text-slate-900 ">
+ <h3 className="font-semibold text-lg text-slate-900 ">
  Gia Nhập Kèo {joiningMatch.category}
  </h3>
  <button
@@ -1472,7 +1471,7 @@ Nội dung: ${code} - ${court.bookingData?.customerName || "Tien San"}`;
  <span>Phong độ đội chủ kèo:</span>
  <span className="font-bold">{joiningMatch.formInfo}</span>
  </div>
- <div className="flex justify-between border-t border-slate-200 pt-2 text-base font-extrabold text-slate-900 ">
+ <div className="flex justify-between border-t border-slate-200 pt-2 text-base font-semibold text-slate-900 ">
  <span>Mức chia tiền sân:</span>
  <span className="text-amber-700">{joiningMatch.costPerPerson.toLocaleString()}đ / cầu thủ</span>
  </div>

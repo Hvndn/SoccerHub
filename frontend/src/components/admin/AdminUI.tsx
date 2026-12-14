@@ -68,7 +68,7 @@ export function ConfirmModal({
  {danger ? <AlertTriangle className="w-5 h-5" /> : <CheckCircle2 className="w-5 h-5" />}
  </div>
  <div>
- <h3 className="font-black text-slate-900 ">{title}</h3>
+ <h3 className="font-bold text-slate-900 ">{title}</h3>
  <div className="mt-1 text-[14px] text-slate-500 leading-relaxed">{message}</div>
  </div>
  </div>
@@ -77,7 +77,7 @@ export function ConfirmModal({
  type="button"
  onClick={onCancel}
  disabled={busy}
- className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[14px] font-bold transition-all disabled:opacity-50"
+ className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[14px] font-bold transition-colors disabled:opacity-50"
  >
  Hủy bỏ
  </button>
@@ -85,7 +85,7 @@ export function ConfirmModal({
  type="button"
  onClick={onConfirm}
  disabled={busy || disabled}
- className={`px-4 py-2 rounded-xl text-white text-[14px] font-black transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed ${
+ className={`px-4 py-2 rounded-xl text-white text-[14px] font-bold transition-colors active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed ${
  danger ? "bg-rose-600 hover:bg-rose-700" : "bg-[#0369a1] hover:bg-[#075985]"
  }`}
  >

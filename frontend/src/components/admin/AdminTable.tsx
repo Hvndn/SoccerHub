@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Search } from "lucide-react";
@@ -185,7 +185,7 @@ export default function AdminTable<T>({
  aria-label="Trang trước"
  disabled={safePage === 0}
  onClick={() => setPage((p) => Math.max(0, p - 1))}
- className="p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-40 transition-all"
+ className="p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-40 transition-colors"
  >
  <ChevronLeft className="w-4 h-4" />
  </button>
@@ -194,7 +194,7 @@ export default function AdminTable<T>({
  aria-label="Trang sau"
  disabled={safePage >= totalPages - 1}
  onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
- className="p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-40 transition-all"
+ className="p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-40 transition-colors"
  >
  <ChevronRight className="w-4 h-4" />
  </button>

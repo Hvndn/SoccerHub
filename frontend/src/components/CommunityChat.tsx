@@ -409,7 +409,7 @@ export default function CommunityChat({
               <button
                 type="button"
                 onClick={() => openMemberProfile(m.senderEmail, { name: m.senderName, role: m.senderRole })}
-                className={`text-[14px] font-black hover:underline cursor-pointer ${ROLE_COLOR[m.senderRole] || "text-slate-600"}`}
+                className={`text-[14px] font-bold hover:underline cursor-pointer ${ROLE_COLOR[m.senderRole] || "text-slate-600"}`}
                 title="Xem hồ sơ thành viên"
               >
                 {m.senderName}
@@ -458,7 +458,7 @@ export default function CommunityChat({
               </div>
             )}
             {quoted && (
-              <div className="mb-1.5 pl-2 border-l-2 border-slate-300 text-[14px] italic text-slate-500 line-clamp-2">
+              <div className="mb-1.5 pl-2 border-l-2 border-slate-300 text-[14px] text-slate-500 line-clamp-2">
                 {quoted.senderName}: {quoted.content}
               </div>
             )}
@@ -516,7 +516,7 @@ export default function CommunityChat({
         <button
           type="button"
           onClick={() => setMode("public")}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[14px] font-bold transition-all ${
+          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[14px] font-bold transition-colors ${
             mode === "public" ? "bg-[#0369a1] text-white shadow-sm" : "text-slate-600 hover:bg-slate-200"
           }`}
         >
@@ -527,7 +527,7 @@ export default function CommunityChat({
         <button
           type="button"
           onClick={() => setMode("dm")}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[14px] font-bold transition-all ${
+          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[14px] font-bold transition-colors ${
             mode === "dm" ? "bg-[#0369a1] text-white shadow-sm" : "text-slate-600 hover:bg-slate-200"
           }`}
         >
@@ -535,7 +535,7 @@ export default function CommunityChat({
           <span className="hidden sm:inline">Tin nhắn riêng</span>
           <span className="sm:hidden">Riêng</span>
           {conversations.length > 0 && (
-            <span className="ml-1 px-1.5 py-0.2 rounded-full text-[14px] font-black bg-rose-500 text-white">
+            <span className="ml-1 px-1.5 py-0.2 rounded-full text-[14px] font-bold bg-rose-500 text-white">
               {conversations.length}
             </span>
           )}
@@ -563,7 +563,7 @@ export default function CommunityChat({
             <div className="px-4 py-3 border-b border-slate-200 bg-sky-50/70 space-y-2">
               <div className="flex items-start justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-                  <span className="text-[14px] font-black text-slate-900">
+                  <span className="text-[14px] font-bold text-slate-900">
                     {viewingProfile.fullName || viewingProfile.name}
                   </span>
                   <span className="px-2 py-0.5 rounded bg-white border border-slate-200 text-[13px] font-bold text-[#0369a1]">
@@ -723,7 +723,7 @@ export default function CommunityChat({
             aria-label="Gửi tin nhắn"
             title="Gửi tin nhắn"
               disabled={!user || !canChat || pubSending || !pubInput.trim()}
-              className="shrink-0 w-10 h-10 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white flex items-center justify-center transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
+              className="shrink-0 w-10 h-10 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white flex items-center justify-center transition-colors active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
             >
               {pubSending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
             </button>
@@ -752,7 +752,7 @@ export default function CommunityChat({
                 <button
                   type="button"
                   onClick={() => setShowNewChat(!showNewChat)}
-                  className="w-8 h-8 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-white flex items-center justify-center transition-all shrink-0"
+                  className="w-8 h-8 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-white flex items-center justify-center transition-colors shrink-0"
                   aria-label="Tìm người mới"
                 >
                   <UserPlus className="w-4 h-4" />
@@ -773,7 +773,7 @@ export default function CommunityChat({
                       onClick={() => startConversation(u)}
                       className="flex items-center gap-2.5 flex-1 min-w-0 text-left cursor-pointer"
                     >
-                      <div className="w-8 h-8 rounded-full bg-[#0369a1] text-white text-[14px] font-black flex items-center justify-center shrink-0">
+                      <div className="w-8 h-8 rounded-full bg-[#0369a1] text-white text-[14px] font-bold flex items-center justify-center shrink-0">
                         {u.name.charAt(0).toUpperCase()}
                       </div>
                       <div className="min-w-0 flex-1">
@@ -820,7 +820,7 @@ export default function CommunityChat({
                         : "hover:bg-white"
                     }`}
                   >
-                    <div className="w-9 h-9 rounded-full bg-slate-200 text-slate-700 text-[14px] font-black flex items-center justify-center shrink-0">
+                    <div className="w-9 h-9 rounded-full bg-slate-200 text-slate-700 text-[14px] font-bold flex items-center justify-center shrink-0">
                       {c.partnerName.charAt(0).toUpperCase()}
                     </div>
                     <div className="min-w-0 flex-1">
@@ -852,11 +852,11 @@ export default function CommunityChat({
                   >
                     <ArrowLeft className="w-4 h-4" />
                   </button>
-                  <div className="w-9 h-9 rounded-full bg-[#0369a1] text-white text-[14px] font-black flex items-center justify-center shrink-0">
+                  <div className="w-9 h-9 rounded-full bg-[#0369a1] text-white text-[14px] font-bold flex items-center justify-center shrink-0">
                     {activePartner.partnerName.charAt(0).toUpperCase()}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-black text-slate-900 truncate">{activePartner.partnerName}</p>
+                    <p className="text-sm font-bold text-slate-900 truncate">{activePartner.partnerName}</p>
                     <p className="text-[14px] text-slate-500 truncate">{activePartner.partnerEmail}</p>
                   </div>
                   <button
@@ -872,7 +872,7 @@ export default function CommunityChat({
                   <div className="px-4 py-3 border-b border-slate-200 bg-sky-50/70 space-y-2">
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-                        <span className="text-[14px] font-black text-slate-900">
+                        <span className="text-[14px] font-bold text-slate-900">
                           {viewingProfile.fullName || viewingProfile.name}
                         </span>
                         <span className="px-2 py-0.5 rounded bg-white border border-slate-200 text-[13px] font-bold text-[#0369a1]">
@@ -949,7 +949,7 @@ export default function CommunityChat({
                   aria-label="Gửi tin nhắn"
                   title="Gửi tin nhắn"
                     disabled={!canChat || dmSending || !dmInput.trim()}
-                    className="shrink-0 w-10 h-10 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white flex items-center justify-center transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="shrink-0 w-10 h-10 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white flex items-center justify-center transition-colors active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     {dmSending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                   </button>

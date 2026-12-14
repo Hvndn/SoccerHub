@@ -937,7 +937,7 @@ export default function CommunityHub({
                     className="w-full h-full object-cover"
                   />
                 ) : (
-                  <div className="w-full h-full bg-gradient-to-r from-[#0369a1] to-sky-500" />
+                  <div className="w-full h-full bg-[#0369a1]" />
                 )}
                 <button
                   type="button"
@@ -1072,7 +1072,7 @@ export default function CommunityHub({
                         setDiscoverJoinMsg(null);
                         try {
                           const res = await joinClubByCode({ inviteCode: discoverJoinCode.trim().toUpperCase() });
-                          setDiscoverJoinMsg({ ok: true, text: res.message || "Đã gửi yêu cầu gia nhập!" });
+                          setDiscoverJoinMsg({ ok: true, text: res.message || "Đã gửi yêu cầu gia nhập" });
                           setDiscoverJoinCode("");
                         } catch (err: any) {
                           setDiscoverJoinMsg({ ok: false, text: err?.message || "Mã không hợp lệ." });
@@ -1121,7 +1121,7 @@ export default function CommunityHub({
             <div className="rounded-xl border border-sky-200 bg-sky-50/50 p-4 space-y-3">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-full bg-[#0369a1] text-white text-base font-black flex items-center justify-center shrink-0">
+                  <div className="w-12 h-12 rounded-full bg-[#0369a1] text-white text-base font-bold flex items-center justify-center shrink-0">
                     {(selectedPublicUser.fullName || selectedPublicUser.name || "?").charAt(0).toUpperCase()}
                   </div>
                   <div>
@@ -1246,7 +1246,7 @@ export default function CommunityHub({
                         setDiscoverJoinMsg(null);
                       })
                     }
-                    className="p-3.5 rounded-xl border border-slate-200 hover:border-[#0369a1] bg-white hover:bg-sky-50/40 text-left flex items-center gap-3 cursor-pointer transition-all"
+                    className="p-3.5 rounded-xl border border-slate-200 hover:border-[#0369a1] bg-white hover:bg-sky-50/40 text-left flex items-center gap-3 cursor-pointer transition-colors"
                   >
                     <div className="w-12 h-12 rounded-xl bg-sky-50 border border-sky-200 overflow-hidden flex items-center justify-center shrink-0">
                       {c.logoUrl ? (
@@ -1292,9 +1292,9 @@ export default function CommunityHub({
                       }
                     )
                   }
-                  className="p-3.5 rounded-xl border border-slate-200 hover:border-[#0369a1] bg-white hover:bg-sky-50/40 text-left flex items-center gap-3 cursor-pointer transition-all"
+                  className="p-3.5 rounded-xl border border-slate-200 hover:border-[#0369a1] bg-white hover:bg-sky-50/40 text-left flex items-center gap-3 cursor-pointer transition-colors"
                 >
-                  <div className="w-11 h-11 rounded-full bg-[#0369a1] text-white text-[14px] font-black flex items-center justify-center shrink-0">
+                  <div className="w-11 h-11 rounded-full bg-[#0369a1] text-white text-[14px] font-bold flex items-center justify-center shrink-0">
                     {(u.fullName || u.name || "?").charAt(0).toUpperCase()}
                   </div>
                   <div className="min-w-0 flex-1">

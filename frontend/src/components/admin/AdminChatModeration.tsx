@@ -110,7 +110,7 @@ export default function AdminChatModeration({
         <div className="max-w-[200px]">
           <p className="font-bold text-slate-900 truncate">{r.senderName}</p>
           <p className="text-[12px] font-mono text-slate-500 truncate">{r.senderEmail}</p>
-          <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded text-[11px] font-bold bg-slate-100 text-slate-700">
+          <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded text-[13px] font-bold bg-slate-100 text-slate-700">
             {ROLE_LABEL[r.senderRole] ?? r.senderRole}
           </span>
         </div>
@@ -184,7 +184,7 @@ export default function AdminChatModeration({
                 ?.scrollIntoView({ behavior: "smooth", block: "center" });
             }, 50);
           }}
-          className="p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:text-rose-600 hover:bg-slate-50 transition-all disabled:opacity-50 cursor-pointer shadow-2xs"
+          className="p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:text-rose-600 hover:bg-slate-50 transition-colors disabled:opacity-50 cursor-pointer shadow-2xs"
         >
           <Trash2 className="w-3.5 h-3.5" />
         </button>
@@ -208,7 +208,7 @@ export default function AdminChatModeration({
               <h4 className="text-[14px] font-bold text-slate-900">
                 Xác nhận xóa tin nhắn vi phạm của “{confirmDelete.senderName}”?
               </h4>
-              <p className="text-[13px] text-slate-600 mt-1 italic bg-slate-50 p-2.5 rounded-lg border border-slate-200 break-words">
+              <p className="text-[13px] text-slate-600 mt-1 bg-slate-50 p-2.5 rounded-lg border border-slate-200 break-words">
                 “{confirmDelete.content}”
               </p>
               <p className="text-[12px] text-slate-400 mt-1">
@@ -230,7 +230,7 @@ export default function AdminChatModeration({
               type="button"
               onClick={doDelete}
               disabled={busyId !== null}
-              className="px-4 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[13px] font-bold transition-all disabled:opacity-50 cursor-pointer shadow-2xs"
+              className="px-4 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[13px] font-bold transition-colors disabled:opacity-50 cursor-pointer shadow-2xs"
             >
               {busyId !== null ? "Đang xóa..." : "Xác Nhận Xóa Tin Nhắn"}
             </button>
@@ -242,7 +242,7 @@ export default function AdminChatModeration({
       <SectionCard>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
           <div>
-            <h2 className="font-black text-slate-900 text-base">Kiểm Duyệt Phòng Chat Cộng Đồng</h2>
+            <h2 className="font-bold text-slate-900 text-base">Kiểm Duyệt Phòng Chat Cộng Đồng</h2>
             <p className="text-[13px] text-slate-500 mt-0.5">
               Giám sát tin nhắn các kênh công khai và nhóm chat giải đấu, xử lý phát ngôn tiêu cực.
             </p>
@@ -263,7 +263,7 @@ export default function AdminChatModeration({
             <button
               type="button"
               onClick={load}
-              className="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-[13px] font-bold text-slate-700 transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs active:scale-95"
+              className="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-[13px] font-bold text-slate-700 transition-colors flex items-center gap-1.5 cursor-pointer shadow-2xs active:scale-95"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               <span>Tải Lại</span>

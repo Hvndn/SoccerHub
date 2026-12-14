@@ -89,7 +89,7 @@ export const MemberCardPortal: React.FC<MemberCardPortalProps> = ({
               >
                 <QrCode className="w-16 h-16 text-slate-900" />
                 <span className="font-mono text-[13px] text-slate-800 font-bold mt-1">
-                  {copiedCode ? "Đã chép mã!" : "Sao chép mã"}
+                  {copiedCode ? "Đã chép mã" : "Sao chép mã"}
                 </span>
               </button>
             </div>

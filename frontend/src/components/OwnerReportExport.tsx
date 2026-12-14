@@ -171,7 +171,7 @@ export default function OwnerReportExport() {
  <FileSpreadsheet className="w-5 h-5" />
  </div>
  <div>
- <h3 className="font-black text-sm text-slate-900">Xuất báo cáo thống kê</h3>
+ <h3 className="font-bold text-sm text-slate-900">Xuất báo cáo thống kê</h3>
  <p className="text-[14px] text-slate-500 mt-0.5">
  Tải file CSV (mở bằng Excel). Chỉ gồm dữ liệu của các cụm sân bạn sở hữu.
  </p>
@@ -186,7 +186,7 @@ export default function OwnerReportExport() {
  type="button"
  onClick={() => run(r.key)}
  disabled={busy !== null}
- className="text-left rounded-2xl border border-slate-200 hover:border-[#0369a1]/50 hover:bg-slate-50 p-3.5 transition-all disabled:opacity-50 active:scale-[0.98] group"
+ className="text-left rounded-2xl border border-slate-200 hover:border-[#0369a1]/50 hover:bg-slate-50 p-3.5 transition-colors disabled:opacity-50 active:scale-[0.98] group"
  >
  <div className="flex items-center justify-between gap-2 mb-1.5">
  <span className="w-8 h-8 rounded-lg bg-[#0369a1]/10 text-[#0369a1] flex items-center justify-center shrink-0">
@@ -198,7 +198,7 @@ export default function OwnerReportExport() {
  <Download className="w-4 h-4 text-slate-400 group-hover:text-[#0369a1] transition-colors" />
  )}
  </div>
- <p className="font-black text-[14px] text-slate-900 leading-tight">{r.label}</p>
+ <p className="font-bold text-[14px] text-slate-900 leading-tight">{r.label}</p>
  <p className="text-[14px] text-slate-500 mt-1 leading-relaxed">{r.desc}</p>
  </button>
  ))}
@@ -273,13 +273,13 @@ export default function OwnerReportExport() {
  <Mail className="w-4 h-4" />
  </div>
  <div className="min-w-0 flex-1">
- <h4 className="font-black text-[14px] text-slate-900">Hoặc gửi báo cáo qua email</h4>
+ <h4 className="font-bold text-[14px] text-slate-900">Hoặc gửi báo cáo qua email</h4>
  <p className="text-[14px] text-slate-500 mt-0.5">
  File CSV được đính kèm trực tiếp trong email.
  </p>
  </div>
  {mailReady === false && (
- <span className="shrink-0 px-2 py-0.5 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 text-[14px] font-black">
+ <span className="shrink-0 px-2 py-0.5 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 text-[14px] font-bold">
  SMTP chưa bật
  </span>
  )}
@@ -316,7 +316,7 @@ export default function OwnerReportExport() {
  type="button"
  onClick={sendMail}
  disabled={mailBusy || !mailTo.trim()}
- className="px-5 py-2 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-[14px] font-black transition-all active:scale-95 disabled:opacity-40 flex items-center justify-center gap-1.5 whitespace-nowrap h-[38px]"
+ className="px-5 py-2 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-[14px] font-bold transition-colors active:scale-95 disabled:opacity-40 flex items-center justify-center gap-1.5 whitespace-nowrap h-[38px]"
  >
  {mailBusy ? (
  <Loader2 className="w-3.5 h-3.5 animate-spin" />

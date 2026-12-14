@@ -69,7 +69,7 @@ export default function BusinessContacts({ viewerRole, onStartDm }: BusinessCont
             <Handshake className="w-4 h-4 text-[#0b4f6c]" />
           </div>
           <div className="flex items-center gap-2 flex-wrap min-w-0">
-            <span className="text-sm font-black text-slate-900">
+            <span className="text-sm font-bold text-slate-900">
               Liên Hệ {cfg.label}
             </span>
             <span className="px-2 py-0.5 rounded-full bg-sky-50 text-sky-800 border border-sky-200 text-[14px] font-bold">
@@ -122,13 +122,13 @@ export default function BusinessContacts({ viewerRole, onStartDm }: BusinessCont
                   className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200"
                 >
                   <div className="min-w-0">
-                    <p className="text-[14px] font-black text-slate-900 truncate">{c.name}</p>
+                    <p className="text-[14px] font-bold text-slate-900 truncate">{c.name}</p>
                     <p className="text-[14px] text-slate-500 truncate">{c.email}</p>
                   </div>
                   <button
                     type="button"
                     onClick={() => onStartDm?.(c.email, c.name)}
-                    className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-[14px] font-black transition-all active:scale-95 cursor-pointer"
+                    className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-[14px] font-bold transition-colors active:scale-95 cursor-pointer"
                   >
                     <MessageSquare className="w-3.5 h-3.5" />
                     <span>Nhắn tin</span>

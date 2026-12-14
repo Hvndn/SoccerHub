@@ -39,7 +39,7 @@ export default function AdminMaintenance({ notify }: Props) {
   // Chế độ bảo trì toàn sàn
   const [maintenanceMode, setMaintenanceMode] = useState(false);
   const [maintenanceMessage, setMaintenanceMessage] = useState(
-    "Hệ thống TurfZone đang tiến hành bảo trì nâng cấp định kỳ máy chủ. Vui lòng quay lại sau ít phút!"
+    "Hệ thống TurfZone đang tiến hành bảo trì nâng cấp định kỳ máy chủ. Vui lòng quay lại sau ít phút"
   );
   const [isSavingMsg, setIsSavingMsg] = useState(false);
 
@@ -132,7 +132,7 @@ export default function AdminMaintenance({ notify }: Props) {
     try {
       if (type === "orphans") {
         const res = await cleanOrphanData();
-        notify("ok", res.message || "Đã dọn dẹp bản ghi mồ côi thành công.");
+        notify("ok", res.message || "Đã dọn dẹp bản ghi rác thành công.");
       } else if (type === "expired") {
         const res = await purgeExpiredPendingBookings();
         notify("ok", res.message || "Đã quét và giải phóng các ca cọc quá hạn.");
@@ -180,7 +180,7 @@ export default function AdminMaintenance({ notify }: Props) {
     <div className="space-y-6">
       {/* 1. CHẾ ĐỘ BẢO TRÌ SÀN - TỐI GIẢN THANH LỊCH */}
       <div
-        className={`rounded-2xl border transition-all p-5 ${
+        className={`rounded-2xl border transition-colors p-5 ${
           maintenanceMode
             ? "bg-slate-900 text-white border-slate-800 shadow-md"
             : "bg-white border-slate-200 shadow-xs"
@@ -200,7 +200,7 @@ export default function AdminMaintenance({ notify }: Props) {
             <div>
               <div className="flex items-center gap-2">
                 <h2
-                  className={`text-base font-black ${
+                  className={`text-base font-bold ${
                     maintenanceMode ? "text-white" : "text-slate-900"
                   }`}
                 >
@@ -235,7 +235,7 @@ export default function AdminMaintenance({ notify }: Props) {
           <button
             type="button"
             onClick={handleToggleMaintenance}
-            className={`shrink-0 px-4 py-2.5 rounded-xl font-bold text-[13px] transition-all active:scale-95 cursor-pointer shadow-2xs ${
+            className={`shrink-0 px-4 py-2.5 rounded-xl font-bold text-[13px] transition-colors active:scale-95 cursor-pointer shadow-2xs ${
               maintenanceMode
                 ? "bg-white hover:bg-slate-100 text-slate-900"
                 : "bg-slate-900 hover:bg-slate-800 text-white"
@@ -263,7 +263,7 @@ export default function AdminMaintenance({ notify }: Props) {
                 type="button"
                 onClick={handleSaveMessage}
                 disabled={isSavingMsg}
-                className="px-4 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-900 text-[13px] font-bold transition-all disabled:opacity-50 shrink-0 cursor-pointer shadow-2xs"
+                className="px-4 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-900 text-[13px] font-bold transition-colors disabled:opacity-50 shrink-0 cursor-pointer shadow-2xs"
               >
                 {isSavingMsg ? "Đang Lưu..." : "Cập Nhật Thông Điệp"}
               </button>
@@ -276,7 +276,7 @@ export default function AdminMaintenance({ notify }: Props) {
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <div>
-            <h3 className="text-base font-black text-slate-900">
+            <h3 className="text-base font-bold text-slate-900">
               Chỉ Số Sức Khỏe Hạ Tầng (Infrastructure Health)
             </h3>
             <p className="text-[13px] text-slate-500">
@@ -287,7 +287,7 @@ export default function AdminMaintenance({ notify }: Props) {
             type="button"
             onClick={handleRefresh}
             disabled={refreshing}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-[13px] font-bold text-slate-700 transition-all shadow-2xs active:scale-95 cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-[13px] font-bold text-slate-700 transition-colors shadow-2xs active:scale-95 cursor-pointer disabled:opacity-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin text-slate-900" : ""}`} />
             <span>Làm Mới</span>
@@ -396,7 +396,7 @@ export default function AdminMaintenance({ notify }: Props) {
               </div>
               <div className="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
                 <div
-                  className="bg-slate-800 h-1.5 rounded-full transition-all"
+                  className="bg-slate-800 h-1.5 rounded-full transition-colors"
                   style={{
                     width: `${Math.round(
                       ((health?.jvm?.heapUsedMb ?? 248) / (health?.jvm?.heapMaxMb ?? 1024)) * 100
@@ -452,7 +452,7 @@ export default function AdminMaintenance({ notify }: Props) {
       {/* 3. BỘ CÔNG CỤ DỌN DẸP & BẢO TRÌ CƠ SỞ DỮ LIỆU */}
       <div className="rounded-2xl bg-white border border-slate-200 p-5 shadow-xs space-y-4">
         <div>
-          <h3 className="text-base font-black text-slate-900">
+          <h3 className="text-base font-bold text-slate-900">
             Bộ Công Cụ Dọn Dẹp & Tinh Chỉnh Cơ Sở Dữ Liệu
           </h3>
           <p className="text-[13px] text-slate-500 mt-0.5">
@@ -469,7 +469,7 @@ export default function AdminMaintenance({ notify }: Props) {
               </div>
               <div>
                 <h4 className="text-[14px] font-bold text-slate-900">
-                  Dọn Dẹp Bản Ghi Mồ Côi
+                  Dọn Dẹp Bản Ghi Rác
                 </h4>
                 <p className="text-[13px] text-slate-500 leading-relaxed mt-0.5">
                   Quét và xóa kết quả trận đấu, thẻ phạt và bàn thắng không còn gắn với giải đấu hợp lệ.
@@ -487,7 +487,7 @@ export default function AdminMaintenance({ notify }: Props) {
                     type="button"
                     onClick={() => executeClean("orphans")}
                     disabled={busyAction === "orphans"}
-                    className="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[13px] font-bold transition-all disabled:opacity-50 cursor-pointer"
+                    className="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[13px] font-bold transition-colors disabled:opacity-50 cursor-pointer"
                   >
                     {busyAction === "orphans" ? "Đang dọn dẹp..." : "Xác Nhận Dọn Dẹp"}
                   </button>
@@ -504,7 +504,7 @@ export default function AdminMaintenance({ notify }: Props) {
               <button
                 type="button"
                 onClick={() => setConfirmInline("orphans")}
-                className="w-full sm:w-auto px-4 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 text-[13px] font-bold transition-all active:scale-95 cursor-pointer shadow-2xs"
+                className="w-full sm:w-auto px-4 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 text-[13px] font-bold transition-colors active:scale-95 cursor-pointer shadow-2xs"
               >
                 Quét & Dọn Dẹp Dữ Liệu Mồ Côi
               </button>
@@ -537,7 +537,7 @@ export default function AdminMaintenance({ notify }: Props) {
                     type="button"
                     onClick={() => executeClean("expired")}
                     disabled={busyAction === "expired"}
-                    className="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[13px] font-bold transition-all disabled:opacity-50 cursor-pointer"
+                    className="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[13px] font-bold transition-colors disabled:opacity-50 cursor-pointer"
                   >
                     {busyAction === "expired" ? "Đang xử lý..." : "Xác Nhận Giải Phóng"}
                   </button>
@@ -554,7 +554,7 @@ export default function AdminMaintenance({ notify }: Props) {
               <button
                 type="button"
                 onClick={() => setConfirmInline("expired")}
-                className="w-full sm:w-auto px-4 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 text-[13px] font-bold transition-all active:scale-95 cursor-pointer shadow-2xs"
+                className="w-full sm:w-auto px-4 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 text-[13px] font-bold transition-colors active:scale-95 cursor-pointer shadow-2xs"
               >
                 Quét & Giải Phóng Ca Chờ Cọc
               </button>
@@ -587,7 +587,7 @@ export default function AdminMaintenance({ notify }: Props) {
                     type="button"
                     onClick={() => executeClean("simulated")}
                     disabled={busyAction === "simulated"}
-                    className="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[13px] font-bold transition-all disabled:opacity-50 cursor-pointer"
+                    className="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[13px] font-bold transition-colors disabled:opacity-50 cursor-pointer"
                   >
                     {busyAction === "simulated" ? "Đang xoá..." : "Xác Nhận Xoá Đơn Test"}
                   </button>
@@ -604,7 +604,7 @@ export default function AdminMaintenance({ notify }: Props) {
               <button
                 type="button"
                 onClick={() => setConfirmInline("simulated")}
-                className="w-full sm:w-auto px-4 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 text-[13px] font-bold transition-all active:scale-95 cursor-pointer shadow-2xs"
+                className="w-full sm:w-auto px-4 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 text-[13px] font-bold transition-colors active:scale-95 cursor-pointer shadow-2xs"
               >
                 Dọn Dẹp Đơn Demo (SIM-*)
               </button>
@@ -637,7 +637,7 @@ export default function AdminMaintenance({ notify }: Props) {
                     type="button"
                     onClick={() => executeClean("notifications")}
                     disabled={busyAction === "notifications"}
-                    className="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[13px] font-bold transition-all disabled:opacity-50 cursor-pointer"
+                    className="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[13px] font-bold transition-colors disabled:opacity-50 cursor-pointer"
                   >
                     {busyAction === "notifications" ? "Đang xử lý..." : "Xác Nhận Lưu Trữ"}
                   </button>
@@ -654,7 +654,7 @@ export default function AdminMaintenance({ notify }: Props) {
               <button
                 type="button"
                 onClick={() => setConfirmInline("notifications")}
-                className="w-full sm:w-auto px-4 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 text-[13px] font-bold transition-all active:scale-95 cursor-pointer shadow-2xs"
+                className="w-full sm:w-auto px-4 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 text-[13px] font-bold transition-colors active:scale-95 cursor-pointer shadow-2xs"
               >
                 Dọn Dẹp Thông Báo &gt; 30 Ngày
               </button>
@@ -671,7 +671,7 @@ export default function AdminMaintenance({ notify }: Props) {
               <FileJson className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base font-black text-slate-900">
+              <h3 className="text-base font-bold text-slate-900">
                 Sao Lưu Toàn Bộ Dữ Liệu Sàn (System Snapshot)
               </h3>
               <p className="text-[13px] text-slate-500 mt-0.5 leading-relaxed">
@@ -685,7 +685,7 @@ export default function AdminMaintenance({ notify }: Props) {
             type="button"
             onClick={handleExportSnapshot}
             disabled={busyAction === "export"}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-[13px] transition-all active:scale-95 shadow-2xs shrink-0 cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-[13px] transition-colors active:scale-95 shadow-2xs shrink-0 cursor-pointer disabled:opacity-50"
           >
             <Download className="w-4 h-4" />
             <span>{busyAction === "export" ? "Đang Xuất Dữ Liệu..." : "Xuất Bản Sao Lưu (.JSON)"}</span>

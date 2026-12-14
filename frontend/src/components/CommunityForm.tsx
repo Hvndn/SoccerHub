@@ -67,7 +67,7 @@ const [subTab, setSubTab] = useState<"matchmaking" | "tournaments" | "organizer"
  <button
  type="button"
  onClick={() => setSubTab("tournaments")}
- className={`px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl text-[14px] sm:text-sm font-semibold transition-all flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 ${
+ className={`px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl text-[14px] sm:text-sm font-semibold transition-colors flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 ${
  subTab === "tournaments"
  ? "bg-[#0369a1] text-white shadow-sm"
  : "bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200/60"
@@ -76,7 +76,7 @@ const [subTab, setSubTab] = useState<"matchmaking" | "tournaments" | "organizer"
  <Trophy className={`w-4 h-4 ${subTab === "tournaments" ? "text-amber-200" : "text-amber-700"}`} />
  <span className="sm:hidden">Giải Đấu</span>
  <span className="hidden sm:inline">Danh Sách Giải Đấu &amp; Cây Nhánh Đấu</span>
- <span className="px-1.5 py-0.2 rounded-full text-[14px] bg-sky-100 text-sky-900 font-black border border-sky-200">
+ <span className="px-1.5 py-0.2 rounded-full text-[14px] bg-sky-100 text-sky-900 font-bold border border-sky-200">
  {tournamentCount === null ? "…" : `${tournamentCount} GIẢI`}
  </span>
  </button>
@@ -84,7 +84,7 @@ const [subTab, setSubTab] = useState<"matchmaking" | "tournaments" | "organizer"
  <button
  type="button"
  onClick={() => setSubTab("organizer")}
- className={`px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl text-[14px] sm:text-sm font-semibold transition-all flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 ${
+ className={`px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl text-[14px] sm:text-sm font-semibold transition-colors flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 ${
  subTab === "organizer"
  ? "bg-[#0369a1] text-white shadow-sm"
  : "bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200/60"
@@ -93,13 +93,13 @@ const [subTab, setSubTab] = useState<"matchmaking" | "tournaments" | "organizer"
  <Cpu className={`w-4 h-4 ${subTab === "organizer" ? "text-sky-100" : "text-[#0369a1]"}`} />
  <span className="sm:hidden">Điều Hành</span>
  <span className="hidden sm:inline">Điều Hành Giải Đấu</span>
- <span className="px-1.5 py-0.2 rounded-full text-[14px] bg-sky-100 text-sky-800 font-black border border-sky-200">BTC Pro</span>
+ <span className="px-1.5 py-0.2 rounded-full text-[14px] bg-sky-100 text-sky-800 font-bold border border-sky-200">BTC Pro</span>
  </button>
 
  <button
  type="button"
  onClick={() => setSubTab("formboard")}
- className={`px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl text-[14px] sm:text-sm font-semibold transition-all flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 ${
+ className={`px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl text-[14px] sm:text-sm font-semibold transition-colors flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 ${
  subTab === "formboard"
  ? "bg-[#0369a1] text-white shadow-sm"
  : "bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200/60"
@@ -140,7 +140,7 @@ const [subTab, setSubTab] = useState<"matchmaking" | "tournaments" | "organizer"
  {subTab === "formboard" && (
  <div className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200 shadow-md space-y-3">
  <div className="flex items-center justify-between">
- <h3 className="font-black text-sm text-slate-900 flex items-center gap-2">
+ <h3 className="font-bold text-sm text-slate-900 flex items-center gap-2">
  <Flame className="w-4 h-4 text-amber-700" />
  Bảng Phong Độ (lịch sử thật, không điểm số)
  </h3>
@@ -165,11 +165,11 @@ const [subTab, setSubTab] = useState<"matchmaking" | "tournaments" | "organizer"
  <tbody>
  {formBoard.map((r: any) => (
  <tr key={r.teamName ?? r.name ?? r.rank} className="border-b border-slate-100 last:border-0">
- <td className="py-2.5 pr-2 font-black text-slate-500">{r.rank}</td>
+ <td className="py-2.5 pr-2 font-bold text-slate-500">{r.rank}</td>
  <td className="py-2.5 pr-2 font-bold text-slate-900 truncate max-w-[160px]">{r.teamName ?? r.name ?? "—"}</td>
  <td className="py-2.5 pr-2"><FormDots form={r.form} size="sm" /></td>
  <td className="py-2.5 pr-2 text-center font-mono font-bold text-slate-600 ">{r.record ?? "0-0-0"}</td>
- <td className="py-2.5 text-right font-mono font-black text-emerald-700 ">{r.winRate ?? 0}%</td>
+ <td className="py-2.5 text-right font-mono font-bold text-emerald-700 ">{r.winRate ?? 0}%</td>
  </tr>
  ))}
  </tbody>

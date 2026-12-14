@@ -91,7 +91,7 @@ export default function AdminUsers({ notify }: { notify: (type: "ok" | "err", te
     try {
       setBusyId(ownerId);
       await setOwnerApprovalApi(ownerId, status);
-      notify("ok", status === "APPROVED" ? "Đã phê duyệt chủ sân thành công!" : "Đã từ chối tài khoản chủ sân.");
+      notify("ok", status === "APPROVED" ? "Đã phê duyệt chủ sân thành công" : "Đã từ chối tài khoản chủ sân.");
       await Promise.all([load(), loadPendingOwners()]);
     } catch (err: any) {
       notify("err", err?.message || "Không thể cập nhật trạng thái duyệt.");
@@ -269,7 +269,7 @@ export default function AdminUsers({ notify }: { notify: (type: "ok" | "err", te
      title="Phê duyệt nhanh chủ sân"
      disabled={busyId === r.id}
      onClick={() => handleApproveOwner(r.id, "APPROVED")}
-     className="px-2 py-1 rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-all text-[13px] font-bold shrink-0 cursor-pointer"
+     className="px-2 py-1 rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors text-[13px] font-bold shrink-0 cursor-pointer"
    >
      Duyệt
    </button>
@@ -279,7 +279,7 @@ export default function AdminUsers({ notify }: { notify: (type: "ok" | "err", te
   title="Xem chi tiết tài khoản"
   aria-label={`Xem chi tiết ${r.fullName}`}
   onClick={() => openDetail(r)}
-  className="p-1.5 rounded-lg border border-slate-200 text-[#0369a1] hover:bg-sky-50 transition-all shrink-0"
+  className="p-1.5 rounded-lg border border-slate-200 text-[#0369a1] hover:bg-sky-50 transition-colors shrink-0"
   >
   <Eye className="w-3.5 h-3.5" />
   </button>
@@ -288,7 +288,7 @@ export default function AdminUsers({ notify }: { notify: (type: "ok" | "err", te
   title={r.enabled ? "Khóa tài khoản" : "Mở khóa tài khoản"}
  disabled={busyId === r.id}
  onClick={() => setConfirm({ kind: "status", user: r })}
- className={`p-1.5 rounded-lg border transition-all disabled:opacity-50 shrink-0 ${
+ className={`p-1.5 rounded-lg border transition-colors disabled:opacity-50 shrink-0 ${
  r.enabled
  ? "border-rose-200 text-rose-600 hover:bg-rose-50 "
  : "border-sky-200 text-sky-700 hover:bg-sky-50 "
@@ -321,7 +321,7 @@ export default function AdminUsers({ notify }: { notify: (type: "ok" | "err", te
  title={`Xóa tài khoản ${r.fullName}`}
  disabled={busyId === r.id}
  onClick={() => setConfirm({ kind: "delete", user: r })}
- className="p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:text-rose-600 hover:border-rose-200 hover:bg-rose-50 transition-all disabled:opacity-50"
+ className="p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:text-rose-600 hover:border-rose-200 hover:bg-rose-50 transition-colors disabled:opacity-50"
  >
  <Trash2 className="w-3.5 h-3.5" />
  </button>
@@ -334,7 +334,7 @@ export default function AdminUsers({ notify }: { notify: (type: "ok" | "err", te
  <SectionCard>
 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
   <div>
-  <h2 className="font-black text-slate-900 text-sm">Quản lý người dùng</h2> <p className="hidden sm:block text-[14px] text-slate-500 mt-0.5">
+  <h2 className="font-bold text-slate-900 text-sm">Quản lý người dùng</h2> <p className="hidden sm:block text-[14px] text-slate-500 mt-0.5">
   Khóa/mở tài khoản và phân vai trò. Không thể tự khóa hoặc tự đổi vai trò của chính mình.
   </p>
   </div>
@@ -367,7 +367,7 @@ export default function AdminUsers({ notify }: { notify: (type: "ok" | "err", te
     <button
       type="button"
       onClick={() => setShowPendingPanel(!showPendingPanel)}
-      className={`px-3 py-1.5 rounded-xl border text-[13px] font-bold transition-all whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer ${
+      className={`px-3 py-1.5 rounded-xl border text-[13px] font-bold transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer ${
         showPendingPanel
           ? "bg-amber-600 text-white border-amber-600 shadow-sm"
           : "bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100"
@@ -380,7 +380,7 @@ export default function AdminUsers({ notify }: { notify: (type: "ok" | "err", te
   <button
   type="button"
   onClick={load}
-  className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-[14px] font-bold text-slate-700 transition-all whitespace-nowrap shrink-0"
+  className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-[14px] font-bold text-slate-700 transition-colors whitespace-nowrap shrink-0"
   >
   Tải lại
   </button>
@@ -402,7 +402,7 @@ export default function AdminUsers({ notify }: { notify: (type: "ok" | "err", te
       </div>
 
       {pendingOwners.filter((o: any) => o.approvalStatus === "PENDING_APPROVAL").length === 0 ? (
-        <div className="py-4 text-center text-[13px] text-slate-500 italic bg-white rounded-lg border border-slate-200">
+        <div className="py-4 text-center text-[13px] text-slate-500 bg-white rounded-lg border border-slate-200">
           Hiện không có tài khoản chủ sân nào đang chờ duyệt.
         </div>
       ) : (
@@ -426,13 +426,13 @@ export default function AdminUsers({ notify }: { notify: (type: "ok" | "err", te
                       <Building2 className="w-3.5 h-3.5" />
                       <span>{owner.pitchName}</span>
                     </p>
-                    <p className="text-slate-600 truncate">📍 {owner.pitchAddress || "Chưa có địa chỉ"}</p>
+                    <p className="text-slate-600 truncate">Địa chỉ: {owner.pitchAddress || "Chưa có địa chỉ"}</p>
                     <p className="text-slate-600">
-                      🏟️ Sân con: <strong>{owner.courtTypes?.length ? owner.courtTypes.join(", ") : "Chưa có sân con"}</strong>
+                      Sân con: <strong>{owner.courtTypes?.length ? owner.courtTypes.join(", ") : "Chưa có sân con"}</strong>
                     </p>
                   </>
                 ) : (
-                  <p className="text-amber-800 italic flex items-center gap-1.5">
+                  <p className="text-amber-800 flex items-center gap-1.5">
                     <AlertCircle className="w-3.5 h-3.5 text-amber-600" />
                     <span>Chưa khai báo cụm sân (nguy cơ clone/spam).</span>
                   </p>
@@ -444,7 +444,7 @@ export default function AdminUsers({ notify }: { notify: (type: "ok" | "err", te
                   type="button"
                   disabled={busyId === owner.id}
                   onClick={() => handleApproveOwner(owner.id, "REJECTED")}
-                  className="px-3 py-1.5 rounded-lg border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[13px] font-bold transition-all cursor-pointer disabled:opacity-50"
+                  className="px-3 py-1.5 rounded-lg border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[13px] font-bold transition-colors cursor-pointer disabled:opacity-50"
                 >
                   ✕ Từ chối
                 </button>
@@ -452,7 +452,7 @@ export default function AdminUsers({ notify }: { notify: (type: "ok" | "err", te
                   type="button"
                   disabled={busyId === owner.id}
                   onClick={() => handleApproveOwner(owner.id, "APPROVED")}
-                  className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[13px] font-bold shadow-xs transition-all cursor-pointer disabled:opacity-50 flex items-center gap-1"
+                  className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[13px] font-bold shadow-xs transition-colors cursor-pointer disabled:opacity-50 flex items-center gap-1"
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   <span>✓ Phê duyệt</span>
@@ -482,7 +482,7 @@ export default function AdminUsers({ notify }: { notify: (type: "ok" | "err", te
       >
         <div className="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-slate-200 bg-white">
           <div className="min-w-0">
-            <h3 className="font-black text-slate-900 text-base truncate">
+            <h3 className="font-bold text-slate-900 text-base truncate">
               {detail.user.fullName}
             </h3>
             <p className="text-[14px] text-slate-500 font-mono truncate">{detail.user.email}</p>
@@ -512,17 +512,17 @@ export default function AdminUsers({ notify }: { notify: (type: "ok" | "err", te
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="rounded-xl bg-slate-50 border border-slate-200 p-3">
                 <p className="text-[14px] font-bold text-slate-500">Số đơn đặt</p>
-                <p className="font-mono font-black text-lg text-slate-900">{detail.data.bookingCount ?? 0}</p>
+                <p className="font-mono font-bold text-lg text-slate-900">{detail.data.bookingCount ?? 0}</p>
               </div>
               <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3">
                 <p className="text-[14px] font-bold text-emerald-700">Tổng chi</p>
-                <p className="font-mono font-black text-lg text-emerald-700">
+                <p className="font-mono font-bold text-lg text-emerald-700">
                   {Number(detail.data.totalSpent ?? 0).toLocaleString("vi-VN")}đ
                 </p>
               </div>
               <div className="rounded-xl bg-rose-50 border border-rose-200 p-3">
                 <p className="text-[14px] font-bold text-rose-700">Kèo đã đăng</p>
-                <p className="font-mono font-black text-lg text-rose-700">
+                <p className="font-mono font-bold text-lg text-rose-700">
                   {(detail.data.matchmakingPosts || []).length}
                 </p>
               </div>
@@ -530,7 +530,7 @@ export default function AdminUsers({ notify }: { notify: (type: "ok" | "err", te
 
             {/* Hồ sơ */}
             <div>
-              <h4 className="font-black text-slate-900 text-[14px] mb-2 pb-1.5 border-b border-slate-100">
+              <h4 className="font-bold text-slate-900 text-[14px] mb-2 pb-1.5 border-b border-slate-100">
                 Hồ sơ cá nhân
               </h4>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-2">
@@ -559,7 +559,7 @@ export default function AdminUsers({ notify }: { notify: (type: "ok" | "err", te
             {/* Kèo đã đăng */}
             {(detail.data.matchmakingPosts || []).length > 0 && (
               <div>
-                <h4 className="font-black text-slate-900 text-[14px] mb-2 pb-1.5 border-b border-slate-100">
+                <h4 className="font-bold text-slate-900 text-[14px] mb-2 pb-1.5 border-b border-slate-100">
                   Kèo giao hữu đã đăng
                 </h4>
                 <div className="space-y-1.5">
@@ -602,7 +602,7 @@ export default function AdminUsers({ notify }: { notify: (type: "ok" | "err", te
   type="button"
   disabled={page === 0 || loading}
   onClick={() => setPage((p) => Math.max(0, p - 1))}
-  className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-[14px] font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center gap-1"
+  className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-[14px] font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex items-center gap-1"
   >
   <ChevronLeft className="w-3.5 h-3.5" /> Trước
   </button>
@@ -613,7 +613,7 @@ export default function AdminUsers({ notify }: { notify: (type: "ok" | "err", te
   type="button"
   disabled={page + 1 >= totalPages || loading}
   onClick={() => setPage((p) => p + 1)}
-  className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-[14px] font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center gap-1"
+  className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-[14px] font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex items-center gap-1"
   >
   Sau <ChevronRight className="w-3.5 h-3.5" />
   </button>

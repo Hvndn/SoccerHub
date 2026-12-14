@@ -162,7 +162,7 @@ const [addCount, setAddCount] = useState("4");
      const fullList = await fetchTournaments(true);
      if (fullList.length) setTournaments(fullList);
    } catch (err: any) {
-     triggerToast("❌ " + (err?.message || "Không thể hủy đăng ký giải."));
+     triggerToast("" + (err?.message || "Không thể hủy đăng ký giải."));
    } finally {
      setCancellingMyTeam(false);
    }
@@ -739,10 +739,10 @@ const [addCount, setAddCount] = useState("4");
 
  if (finalMatch?.status === "DONE" && finalMatch.winner) {
  if (finalMatch.winner === teamName) {
- return { label: "Vô Địch 🏆", tone: "bg-amber-100 text-amber-900 border-amber-300 font-black shadow-xs" };
+ return { label: "Vô Địch", tone: "bg-amber-100 text-amber-900 border-amber-300 font-bold shadow-xs" };
  }
  if ((finalMatch.teamA?.name === teamName || finalMatch.teamB?.name === teamName) && finalMatch.winner !== teamName) {
- return { label: "Á Quân 🥈", tone: "bg-slate-100 text-slate-800 border-slate-300 font-bold" };
+ return { label: "Á Quân", tone: "bg-slate-100 text-slate-800 border-slate-300 font-bold" };
  }
  }
 
@@ -761,7 +761,7 @@ const [addCount, setAddCount] = useState("4");
  } else {
  const isFinal = ri === totalRounds - 1;
  return {
- label: isFinal ? "Tranh Chung Kết 🔥" : `Đang đấu ${round.name}`,
+ label: isFinal ? "Tranh Chung Kết" : `Đang đấu ${round.name}`,
  tone: isFinal ? "bg-amber-50 text-amber-800 border-amber-200 font-bold" : "bg-sky-50 text-sky-800 border-sky-200 font-bold"
  };
  }
@@ -910,7 +910,7 @@ const [addCount, setAddCount] = useState("4");
  <div key={match.matchId} style={{ animationDelay: `${Math.min(idx, 6) * 60}ms` }} className="animate-fade-in-up bg-amber-50 rounded-2xl border border-amber-300 overflow-hidden text-[14px]">
  <div className="p-3 flex justify-between items-center gap-2">
  <span className="font-bold text-amber-900 truncate">{match.bye.name}</span>
- <span className="px-2 py-0.5 rounded bg-amber-500 text-white text-[14px] font-black shrink-0">Miễn vòng</span>
+ <span className="px-2 py-0.5 rounded bg-amber-500 text-white text-[14px] font-bold shrink-0">Miễn vòng</span>
  </div>
  {match.bye.record && (
  <div className="px-3 pb-2 text-[14px] font-mono text-amber-700 ">Thành tích {match.bye.record} • Hạt giống #{match.bye.seed ?? "—"}</div>
@@ -927,7 +927,7 @@ const [addCount, setAddCount] = useState("4");
  setScores((s) => ({ ...s, [match.matchId]: { a: side === "a" ? v : (s[match.matchId]?.a ?? String(match.scoreA ?? 0)), b: side === "b" ? v : (s[match.matchId]?.b ?? String(match.scoreB ?? 0)) } }));
  return (
  <div key={match.matchId} style={{ animationDelay: `${Math.min(idx, 6) * 60}ms` }} className={`animate-fade-in-up rounded-2xl border overflow-hidden text-[14px] shadow-xs ${isMyMatch ? "ring-2 ring-[#0369a1] border-sky-400 bg-sky-50/70" : done ? "bg-sky-50 border-sky-300 " : "bg-slate-50 border-slate-200 "}`}>
- <div className="px-2.5 pt-2 font-mono text-[14px] font-black text-slate-500 flex items-center justify-between gap-1">
+ <div className="px-2.5 pt-2 font-mono text-[14px] font-bold text-slate-500 flex items-center justify-between gap-1">
  <span>{match.matchId} {isMyMatch && <span className="ml-1 px-1.5 py-0.5 rounded bg-[#0369a1] text-white text-[13px] font-bold">Trận của bạn</span>}</span>
  <div className="flex items-center gap-1">
  {done && <span className="text-sky-700 ">{match.winner ? "✓ ĐÃ ĐÁ" : "= HÒA"}</span>}
@@ -938,7 +938,7 @@ const [addCount, setAddCount] = useState("4");
  aria-label={`Huỷ kết quả trận ${match.matchId}`}
  disabled={savingMatch === match.matchId}
  onClick={() => setConfirmUndo(match)}
- className="px-1.5 py-0.5 rounded-md border border-rose-300 text-rose-600 hover:bg-rose-600 hover:text-white hover:border-rose-600 transition-all text-[14px] font-black disabled:opacity-40 active:scale-95"
+ className="px-1.5 py-0.5 rounded-md border border-rose-300 text-rose-600 hover:bg-rose-600 hover:text-white hover:border-rose-600 transition-colors text-[14px] font-bold disabled:opacity-40 active:scale-95"
  >
  {savingMatch === match.matchId ? "…" : "Huỷ KQ"}
  </button>
@@ -948,7 +948,7 @@ const [addCount, setAddCount] = useState("4");
  {/* Lịch thi đấu thật do BTC sinh (POST /schedule) */}
  {match.matchDate && (
  <div className="px-2.5 pt-1.5 flex flex-wrap items-center gap-1">
- <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-sky-100 text-sky-700 text-[14px] font-black">
+ <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-sky-100 text-sky-700 text-[14px] font-bold">
  <Calendar className="w-2.5 h-2.5" />
  {prettyDate(match.matchDate)}
  </span>
@@ -970,8 +970,8 @@ const [addCount, setAddCount] = useState("4");
  return (
  <div key={i}>
  {i === 1 && <div className="border-t border-slate-200 " />}
- <div className={`p-3 flex justify-between items-center gap-2 ${t?.tbd ? "text-slate-500 font-semibold" : isWinner ? "text-sky-900 font-black" : "text-slate-700 font-bold"}`}>
- <span className="truncate flex items-center gap-1">{t?.name ?? "?"}{isWinner ? " 👑" : ""}{myTeam && t?.name === myTeam.teamName && <span className="px-1.5 py-0.2 rounded bg-sky-200 text-sky-900 font-black text-[13px]">Đội bạn</span>}</span>
+ <div className={`p-3 flex justify-between items-center gap-2 ${t?.tbd ? "text-slate-500 font-semibold" : isWinner ? "text-sky-900 font-bold" : "text-slate-700 font-bold"}`}>
+ <span className="truncate flex items-center gap-1">{t?.name ?? "?"}{isWinner ? " 👑" : ""}{myTeam && t?.name === myTeam.teamName && <span className="px-1.5 py-0.2 rounded bg-sky-200 text-sky-900 font-bold text-[13px]">Đội bạn</span>}</span>
  {t && !t.tbd && (t.record || t.form) && (
  <span className="font-mono text-[14px] text-slate-500 shrink-0">{t.record ?? t.form}</span>
  )}
@@ -988,22 +988,22 @@ const [addCount, setAddCount] = useState("4");
  aria-label={`Bàn thắng ${match.teamA?.name}`}
  value={cur.a}
  onChange={(e) => setScore("a", e.target.value)}
- className="w-14 px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-center font-mono font-black text-sm focus:outline-none focus:ring-2 focus:ring-[#0369a1]"
+ className="w-14 px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-center font-mono font-bold text-sm focus:outline-none focus:ring-2 focus:ring-[#0369a1]"
  />
- <span className="font-mono font-black text-slate-500">–</span>
+ <span className="font-mono font-bold text-slate-500">–</span>
  <input
  type="number"
  min={0}
  aria-label={`Bàn thắng ${match.teamB?.name}`}
  value={cur.b}
  onChange={(e) => setScore("b", e.target.value)}
- className="w-14 px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-center font-mono font-black text-sm focus:outline-none focus:ring-2 focus:ring-[#0369a1]"
+ className="w-14 px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-center font-mono font-bold text-sm focus:outline-none focus:ring-2 focus:ring-[#0369a1]"
  />
  <button
  type="button"
  onClick={() => handleSaveScore(match)}
  disabled={savingMatch === match.matchId}
- className="flex-1 py-1.5 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-white text-[14px] font-black transition-all active:scale-95 disabled:opacity-50 flex items-center justify-center gap-1"
+ className="flex-1 py-1.5 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-white text-[14px] font-bold transition-colors active:scale-95 disabled:opacity-50 flex items-center justify-center gap-1"
  >
  {savingMatch === match.matchId ? (
  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -1059,7 +1059,7 @@ const [addCount, setAddCount] = useState("4");
  type="button"
  aria-label="Xóa dòng"
  onClick={() => removeScorerRow(match.matchId, ri)}
- className="text-rose-600 hover:text-rose-700 font-black"
+ className="text-rose-600 hover:text-rose-700 font-bold"
  >
  ×
  </button>
@@ -1070,7 +1070,7 @@ const [addCount, setAddCount] = useState("4");
  <button
  type="button"
  onClick={() => addScorerRow(match)}
- className="text-[14px] font-black text-sky-700 hover:underline"
+ className="text-[14px] font-bold text-sky-700 hover:underline"
  >
  + Thêm cầu thủ
  </button>
@@ -1081,7 +1081,7 @@ const [addCount, setAddCount] = useState("4");
  </div>
  )}
  {done && (
- <div className="px-2.5 pb-2.5 font-mono text-center text-sm font-black text-sky-800 ">
+ <div className="px-2.5 pb-2.5 font-mono text-center text-sm font-bold text-sky-800 ">
  {match.scoreA} – {match.scoreB}
  </div>
  )}
@@ -1096,7 +1096,7 @@ const [addCount, setAddCount] = useState("4");
      <ChevronRight className="w-3.5 h-3.5" />
    </button>
    {done ? (
-     <span className="font-mono text-[13px] font-black text-sky-800 px-1.5 py-0.5 rounded bg-sky-100">
+     <span className="font-mono text-[13px] font-bold text-sky-800 px-1.5 py-0.5 rounded bg-sky-100">
        {match.scoreA} – {match.scoreB}
      </span>
    ) : (
@@ -1147,15 +1147,15 @@ const [addCount, setAddCount] = useState("4");
               <Trophy className="w-5 h-5 text-amber-600" />
             </div>
             <div>
-              <h4 className="text-sm font-black text-amber-950 flex items-center gap-2">
-                🏆 Giải Đấu Đã Kết Thúc (Chế Độ Lưu Trữ / Chỉ Xem)
+              <h4 className="text-sm font-bold text-amber-950 flex items-center gap-2">
+                Giải Đấu Đã Kết Thúc (Chế Độ Lưu Trữ / Chỉ Xem)
               </h4>
               <p className="text-[14px] text-amber-800 mt-0.5">
                 Toàn bộ kết quả, tỷ số các vòng và nhánh đấu đã được đóng băng. Bạn chỉ có thể tra cứu và xem lại dữ liệu lịch sử.
               </p>
             </div>
           </div>
-          <span className="px-3 py-1 rounded-full bg-amber-500 text-slate-950 font-black text-[14px] self-start sm:self-auto shrink-0 shadow-xs">
+          <span className="px-3 py-1 rounded-full bg-amber-500 text-slate-950 font-bold text-[14px] self-start sm:self-auto shrink-0 shadow-xs">
             Đã Hoàn Tất
           </span>
         </div>
@@ -1190,17 +1190,17 @@ const [addCount, setAddCount] = useState("4");
              {selected?.status === "ONGOING" ? "Đang diễn ra" : selected?.status === "COMPLETED" ? "Đã kết thúc" : "Đang mở"}
            </span>
          </div>
-         <h2 className="text-xl sm:text-2xl font-black text-white leading-tight drop-shadow-sm">
+         <h2 className="text-xl sm:text-2xl font-bold text-white leading-tight drop-shadow-sm">
            {selected?.title}
          </h2>
          <p className="text-[13px] text-slate-300 font-medium mt-1">
-           📍 {selected?.pitchName || selected?.location || "Đà Nẵng"} • 🏆 Thưởng: {formatMoney(selected?.prizePool)}
+           📍 {selected?.pitchName || selected?.location || "Đà Nẵng"} • Thưởng: {formatMoney(selected?.prizePool)}
          </p>
        </div>
 
        <div className="text-right shrink-0">
          <span className="px-3 py-1.5 rounded-xl bg-black/60 backdrop-blur-md text-amber-300 font-bold text-[13px] border border-amber-300/30">
-           👥 {teamCount}/{teamCap || "—"} Đội Thi Đấu
+           {teamCount}/{teamCap || "—"} Đội Thi Đấu
          </span>
        </div>
      </div>
@@ -1219,7 +1219,7 @@ const [addCount, setAddCount] = useState("4");
      : (selected ? `${selected?.title} • Bảng Đấu & Lịch Thi Đấu` : "Theo dõi giải đấu & Lịch thi đấu")}
  </span>
  </div>
- <h1 className="text-lg sm:text-3xl font-extrabold tracking-tight text-slate-900 ">
+ <h1 className="text-lg sm:text-3xl font-semibold tracking-tight text-slate-900 ">
    {canManage ? "Quản Trị Nhánh Đấu & Lịch Trình" : "Bảng Đấu & Lịch Thi Đấu"}
  </h1>
  <p className="text-slate-600 text-[14px] sm:text-sm mt-1 max-w-2xl">
@@ -1242,7 +1242,7 @@ const [addCount, setAddCount] = useState("4");
        id="bracket-tournament"
        value={selectedId}
        onChange={(e) => setSelectedId(e.target.value)}
-       className="bg-slate-50 border border-slate-200 text-[14px] font-extrabold text-slate-900 rounded-xl px-3.5 py-2.5 shadow-sm focus:outline-none focus:ring-2 focus:ring-[#0369a1] max-w-full"
+       className="bg-slate-50 border border-slate-200 text-[14px] font-semibold text-slate-900 rounded-xl px-3.5 py-2.5 shadow-sm focus:outline-none focus:ring-2 focus:ring-[#0369a1] max-w-full"
      >
        {tournaments.length === 0 && <option value="">Chưa có giải đấu</option>}
        {[...tournaments].sort((a, b) => Number(b.id) - Number(a.id)).map((t) => (
@@ -1258,7 +1258,7 @@ const [addCount, setAddCount] = useState("4");
            type="button"
            onClick={() => setShowInviteModal(true)}
            title="Giải có ràng buộc mời qua email — Mở popup gửi thư mời"
-           className="px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-bold text-[14px] transition-all flex items-center space-x-1.5 shadow-xs active:scale-95 cursor-pointer"
+           className="px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-bold text-[14px] transition-colors flex items-center space-x-1.5 shadow-xs active:scale-95 cursor-pointer"
          >
            <Mail className="w-4 h-4 text-[#0369a1]" />
            <span>Mời Email</span>
@@ -1268,7 +1268,7 @@ const [addCount, setAddCount] = useState("4");
          onClick={() => handleFill()}
          disabled={!canAct || !selected || full || fillBusy}
          title="Tự động thêm đúng số đội ngẫu nhiên còn thiếu cho đủ quy mô giải, giữ nguyên 100% các đội thủ công bạn đã tạo"
-         className="px-3.5 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[14px] transition-all flex items-center space-x-1.5 shadow-xs active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
+         className="px-3.5 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[14px] transition-colors flex items-center space-x-1.5 shadow-xs active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
        >
          {fillBusy ? (
            <RefreshCw className="w-4 h-4 animate-spin" />
@@ -1289,14 +1289,14 @@ const [addCount, setAddCount] = useState("4");
              onChange={(e) => setAddCount(e.target.value.replace(/[^0-9]/g, ""))}
              aria-label="Số đội Test muốn thêm vào giải"
              title="Nhập số đội muốn thêm (tối đa sức chứa còn trống)"
-             className="w-12 bg-white border border-slate-200 rounded-lg px-2 py-1 text-[14px] font-black text-slate-900 text-center focus:outline-none focus:ring-2 focus:ring-[#0369a1]"
+             className="w-12 bg-white border border-slate-200 rounded-lg px-2 py-1 text-[14px] font-bold text-slate-900 text-center focus:outline-none focus:ring-2 focus:ring-[#0369a1]"
            />
            <span className="text-[14px] font-bold text-slate-500 shrink-0">đội</span>
            <button
              onClick={() => handleFill(Number(addCount))}
              disabled={fillBusy || !canManage || !Number(addCount)}
              title="Thêm đúng số đội Test đã nhập vào giải đang chọn"
-             className="px-2.5 py-1.5 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-white text-[14px] font-black transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
+             className="px-2.5 py-1.5 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-white text-[14px] font-bold transition-colors active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
            >
              {fillBusy ? "..." : "Thêm đội"}
            </button>
@@ -1308,7 +1308,7 @@ const [addCount, setAddCount] = useState("4");
            onClick={handleClearSimulated}
            disabled={!canAct || !selected || clearBusy}
            title="Xóa đội ngẫu nhiên đã giả lập, giữ nguyên 100% các đội thủ công bạn đã tạo"
-           className="px-3.5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-[14px] transition-all flex items-center space-x-1.5 shadow-xs active:scale-95 disabled:opacity-40"
+           className="px-3.5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-[14px] transition-colors flex items-center space-x-1.5 shadow-xs active:scale-95 disabled:opacity-40"
          >
            {clearBusy ? (
              <RefreshCw className="w-4 h-4 animate-spin" />
@@ -1323,7 +1323,7 @@ const [addCount, setAddCount] = useState("4");
          onClick={() => (bracket ? setConfirmDraw(true) : startDraw())}
          disabled={!canAct || !selected || teamCount < 2 || drawBusy}
          title="Bốc thăm hạt giống theo thứ tự đăng ký, lưu nhánh đấu vào hệ thống"
-         className="px-3.5 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[14px] transition-all flex items-center space-x-1.5 shadow-xs active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
+         className="px-3.5 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[14px] transition-colors flex items-center space-x-1.5 shadow-xs active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
        >
          {drawBusy ? (
            <RefreshCw className="w-4 h-4 animate-spin" />
@@ -1340,7 +1340,7 @@ const [addCount, setAddCount] = useState("4");
              onClick={() => setConfirmStageSimulate(true)}
              disabled={!canAct || !selected || simulateBusy || !nextPlayableStage}
              title={nextPlayableStage ? `Giả lập kết quả vòng ${nextPlayableStage}` : "Đã hoàn thành toàn bộ các vòng đấu"}
-             className="px-3.5 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[14px] transition-all flex items-center space-x-1.5 shadow-xs active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
+             className="px-3.5 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[14px] transition-colors flex items-center space-x-1.5 shadow-xs active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
            >
              {simulateBusy ? (
                <RefreshCw className="w-4 h-4 animate-spin" />
@@ -1356,7 +1356,7 @@ const [addCount, setAddCount] = useState("4");
                onClick={() => setConfirmSimulate(true)}
                disabled={!canAct || !selected || simulateBusy}
                title="Tự random tỷ số tất cả các vòng còn lại một lèo"
-               className="px-3 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 font-bold text-[14px] transition-all flex items-center space-x-1.5 shadow-xs border border-slate-300 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
+               className="px-3 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 font-bold text-[14px] transition-colors flex items-center space-x-1.5 shadow-xs border border-slate-300 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
              >
                <Dices className="w-4 h-4 text-slate-500" />
                <span className="hidden sm:inline">Giả lập cả giải</span>
@@ -1370,7 +1370,7 @@ const [addCount, setAddCount] = useState("4");
            onClick={() => setShowScheduleForm((v) => !v)}
            disabled={!canAct || !selected || scheduleBusy}
            title="Sinh ngày + khung giờ + sân cho từng trận, lưu vào hệ thống"
-           className={`px-3.5 py-2.5 rounded-xl font-extrabold text-[14px] transition-all flex items-center space-x-1.5 active:scale-95 disabled:opacity-40 ${
+           className={`px-3.5 py-2.5 rounded-xl font-semibold text-[14px] transition-colors flex items-center space-x-1.5 active:scale-95 disabled:opacity-40 ${
              showScheduleForm ? "bg-[#0369a1] text-white shadow-xs" : "bg-white text-slate-700 hover:bg-slate-50 border border-slate-300"
            }`}
          >
@@ -1386,7 +1386,7 @@ const [addCount, setAddCount] = useState("4");
      {!full && !myTeam && !isClosed && (
        <a
          href={`/tournaments/register?tournamentId=${selected?.id}`}
-         className="px-4 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[14px] shadow-sm flex items-center justify-center gap-1.5 transition-all shrink-0 cursor-pointer"
+         className="px-4 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[14px] shadow-sm flex items-center justify-center gap-1.5 transition-colors shrink-0 cursor-pointer"
        >
          <UserPlus className="w-4 h-4" />
          <span>Đăng Ký Đội</span>
@@ -1434,7 +1434,7 @@ const [addCount, setAddCount] = useState("4");
  </p>
 
  <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-[13px] space-y-2">
- <div className="font-extrabold text-slate-900 flex items-center justify-between pb-1.5 border-b border-slate-200">
+ <div className="font-semibold text-slate-900 flex items-center justify-between pb-1.5 border-b border-slate-200">
  <span>Tiêu chuẩn thi đấu ({nextPlayableStage})</span>
  <span
  className={`px-2.5 py-0.5 rounded-lg text-[13px] font-bold ${
@@ -1541,7 +1541,7 @@ const [addCount, setAddCount] = useState("4");
  </p>
 
  <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-[13px] space-y-2">
- <div className="font-extrabold text-slate-900 flex items-center justify-between pb-1.5 border-b border-slate-200">
+ <div className="font-semibold text-slate-900 flex items-center justify-between pb-1.5 border-b border-slate-200">
  <span>Tiêu chuẩn thi đấu toàn giải</span>
  <span
  className={`px-2.5 py-0.5 rounded-lg text-[13px] font-bold ${
@@ -1651,7 +1651,7 @@ const [addCount, setAddCount] = useState("4");
  {/* Form tham số xếp lịch */}
  {showScheduleForm && bracket && (
  <div className="rounded-xl bg-[#0369a1]/10 border border-[#0369a1]/30 p-3 space-y-3">
- <p className="text-[14px] font-black text-[#0b4f6c] tracking-wider">
+ <p className="text-[14px] font-bold text-[#0b4f6c] tracking-wider">
  Tham số xếp lịch
  </p>
  <div className="grid grid-cols-2 gap-2">
@@ -1745,7 +1745,7 @@ const [addCount, setAddCount] = useState("4");
  type="button"
  onClick={handleSchedule}
  disabled={scheduleBusy || !isScheduleValid}
- className="w-full px-3.5 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-extrabold text-[14px] transition-all flex items-center justify-center space-x-1.5 shadow-md active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+ className="w-full px-3.5 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-semibold text-[14px] transition-colors flex items-center justify-center space-x-1.5 shadow-md active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
  >
  {scheduleBusy ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Calendar className="w-4 h-4" />}
  <span>{scheduleBusy ? "Đang xếp lịch…" : "Sinh lịch & lưu vào hệ thống"}</span>
@@ -1760,7 +1760,7 @@ const [addCount, setAddCount] = useState("4");
   {canManage && pendingTeams.length > 0 && (
   <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 p-3 space-y-2">
   <div className="flex items-center justify-between">
-    <p className="text-[14px] font-black text-amber-800 tracking-wider">
+    <p className="text-[14px] font-bold text-amber-800 tracking-wider">
       Chờ xác nhận lệ phí ({pendingTeams.length})
     </p>
     {!canManage && (
@@ -1782,7 +1782,7 @@ const [addCount, setAddCount] = useState("4");
         onClick={() => handleConfirmPayment(t.teamName)}
         disabled={confirmingTeam === t.teamName || (teamCap > 0 && teamCount >= teamCap)}
         title={teamCap > 0 && teamCount >= teamCap ? "Giải đã đủ " + teamCap + " đội — hãy tăng sức chứa trước khi duyệt thêm" : "Xác nhận đã thu lệ phí của đội này"}
-        className="shrink-0 px-2.5 py-1 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-white text-[14px] font-black transition-all active:scale-95 disabled:opacity-50"
+        className="shrink-0 px-2.5 py-1 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-white text-[14px] font-bold transition-colors active:scale-95 disabled:opacity-50"
       >
         {confirmingTeam === t.teamName ? "Đang duyệt…" : "Đã thu phí"}
       </button>
@@ -1796,7 +1796,7 @@ const [addCount, setAddCount] = useState("4");
   </div>
   {canManage && teamCap > 0 && teamCount >= teamCap && (
     <p className="text-[14px] text-rose-600 font-semibold pt-1">
-      ⚠️ Giải đã đủ {teamCap} đội. Hãy tăng sức chứa trước khi duyệt thêm.
+      Giải đã đủ {teamCap} đội. Hãy tăng sức chứa trước khi duyệt thêm.
     </p>
   )}
   </div>
@@ -1813,7 +1813,7 @@ const [addCount, setAddCount] = useState("4");
         <button
           type="button"
           onClick={() => { setSelectedMatchDetail(null); setActiveTab("bracket"); }}
-          className={`px-3.5 py-2 rounded-xl text-[13px] font-bold transition-all flex items-center gap-1.5 cursor-pointer shrink-0 ${
+          className={`px-3.5 py-2 rounded-xl text-[13px] font-bold transition-colors flex items-center gap-1.5 cursor-pointer shrink-0 ${
             activeTab === "bracket"
               ? "bg-[#0369a1] text-white shadow-xs"
               : "bg-slate-50 text-slate-700 hover:bg-slate-100 border border-slate-200"
@@ -1829,7 +1829,7 @@ const [addCount, setAddCount] = useState("4");
         <button
           type="button"
           onClick={() => { setSelectedMatchDetail(null); setActiveTab("rounds"); }}
-          className={`px-3.5 py-2 rounded-xl text-[13px] font-bold transition-all flex items-center gap-1.5 cursor-pointer shrink-0 ${
+          className={`px-3.5 py-2 rounded-xl text-[13px] font-bold transition-colors flex items-center gap-1.5 cursor-pointer shrink-0 ${
             activeTab === "rounds"
               ? "bg-[#0369a1] text-white shadow-xs"
               : "bg-slate-50 text-slate-700 hover:bg-slate-100 border border-slate-200"
@@ -1844,7 +1844,7 @@ const [addCount, setAddCount] = useState("4");
       <button
         type="button"
         onClick={() => { setSelectedMatchDetail(null); setActiveTab("schedule"); }}
-        className={`px-3.5 py-2 rounded-xl text-[13px] font-bold transition-all flex items-center gap-1.5 cursor-pointer shrink-0 ${
+        className={`px-3.5 py-2 rounded-xl text-[13px] font-bold transition-colors flex items-center gap-1.5 cursor-pointer shrink-0 ${
           activeTab === "schedule"
             ? "bg-[#0369a1] text-white shadow-xs"
             : "bg-slate-50 text-slate-700 hover:bg-slate-100 border border-slate-200"
@@ -1858,7 +1858,7 @@ const [addCount, setAddCount] = useState("4");
       <button
         type="button"
         onClick={() => { setSelectedMatchDetail(null); setActiveTab("standings"); }}
-        className={`px-3.5 py-2 rounded-xl text-[13px] font-bold transition-all flex items-center gap-1.5 cursor-pointer shrink-0 ${
+        className={`px-3.5 py-2 rounded-xl text-[13px] font-bold transition-colors flex items-center gap-1.5 cursor-pointer shrink-0 ${
           activeTab === "standings"
             ? "bg-[#0369a1] text-white shadow-xs"
             : "bg-slate-50 text-slate-700 hover:bg-slate-100 border border-slate-200"
@@ -1873,7 +1873,7 @@ const [addCount, setAddCount] = useState("4");
       <button
         type="button"
         onClick={() => { setSelectedMatchDetail(null); setActiveTab("my_team"); }}
-        className={`px-3.5 py-2 rounded-xl text-[13px] font-bold transition-all flex items-center gap-1.5 cursor-pointer shrink-0 ${
+        className={`px-3.5 py-2 rounded-xl text-[13px] font-bold transition-colors flex items-center gap-1.5 cursor-pointer shrink-0 ${
           activeTab === "my_team"
             ? "bg-[#0369a1] text-white shadow-xs"
             : "bg-slate-50 text-slate-700 hover:bg-slate-100 border border-slate-200"
@@ -1898,7 +1898,7 @@ const [addCount, setAddCount] = useState("4");
         <button
           type="button"
           onClick={() => { setSelectedMatchDetail(null); setActiveTab("chat"); }}
-          className={`px-3.5 py-2 rounded-xl text-[13px] font-bold transition-all flex items-center gap-1.5 cursor-pointer shrink-0 ${
+          className={`px-3.5 py-2 rounded-xl text-[13px] font-bold transition-colors flex items-center gap-1.5 cursor-pointer shrink-0 ${
             activeTab === "chat"
               ? "bg-[#0369a1] text-white shadow-xs"
               : "bg-slate-50 text-slate-700 hover:bg-slate-100 border border-slate-200"
@@ -1907,7 +1907,7 @@ const [addCount, setAddCount] = useState("4");
           <MessageSquare className="w-4 h-4" />
           <span>Trao Đổi Giải Đấu</span>
           {myTeam && (
-            <span className="text-[11px] px-1.5 py-0.2 bg-sky-100 text-sky-800 rounded font-semibold ml-0.5">
+            <span className="text-[13px] px-1.5 py-0.2 bg-sky-100 text-sky-800 rounded font-semibold ml-0.5">
               Đội của bạn
             </span>
           )}
@@ -1918,7 +1918,7 @@ const [addCount, setAddCount] = useState("4");
       <button
         type="button"
         onClick={() => { setSelectedMatchDetail(null); setActiveTab("info"); }}
-        className={`px-3.5 py-2 rounded-xl text-[13px] font-bold transition-all flex items-center gap-1.5 cursor-pointer shrink-0 ${
+        className={`px-3.5 py-2 rounded-xl text-[13px] font-bold transition-colors flex items-center gap-1.5 cursor-pointer shrink-0 ${
           activeTab === "info"
             ? "bg-[#0369a1] text-white shadow-xs"
             : "bg-slate-50 text-slate-700 hover:bg-slate-100 border border-slate-200"
@@ -1933,7 +1933,7 @@ const [addCount, setAddCount] = useState("4");
         <button
           type="button"
           onClick={() => { setSelectedMatchDetail(null); setActiveTab("esheet"); }}
-          className={`px-3.5 py-2 rounded-xl text-[13px] font-bold transition-all flex items-center gap-1.5 cursor-pointer shrink-0 ${
+          className={`px-3.5 py-2 rounded-xl text-[13px] font-bold transition-colors flex items-center gap-1.5 cursor-pointer shrink-0 ${
             activeTab === "esheet"
               ? "bg-[#0369a1] text-white shadow-xs"
               : "bg-slate-50 text-slate-700 hover:bg-slate-100 border border-slate-200"
@@ -1983,7 +1983,7 @@ const [addCount, setAddCount] = useState("4");
               const fullList = await fetchTournaments(true);
               setTournaments(fullList);
             }
-            triggerToast("Nhánh đấu chính thức đã được lưu vào hệ thống!");
+            triggerToast("Nhánh đấu chính thức đã được lưu vào hệ thống");
           }}
         />
       )}
@@ -2028,7 +2028,7 @@ const [addCount, setAddCount] = useState("4");
          </div>
          <a
            href={`/tournaments/register?tournamentId=${selected?.id}`}
-           className="px-5 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[14px] shadow-sm flex items-center justify-center gap-2 shrink-0 transition-all cursor-pointer"
+           className="px-5 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[14px] shadow-sm flex items-center justify-center gap-2 shrink-0 transition-colors cursor-pointer"
          >
            <UserPlus className="w-4 h-4" />
            <span>Đăng Ký Đội Tham Gia</span>
@@ -2103,7 +2103,7 @@ const [addCount, setAddCount] = useState("4");
                  </span>
                </div>
                <h3 className="text-base sm:text-lg font-bold text-slate-900">
-                 Đội bóng “{myTeam.teamName}” đã sẵn sàng thi đấu tại giải!
+                 Đội bóng “{myTeam.teamName}” đã sẵn sàng thi đấu tại giải
                </h3>
              </div>
            </div>
@@ -2112,7 +2112,7 @@ const [addCount, setAddCount] = useState("4");
              <button
                type="button"
                onClick={() => { setSelectedMatchDetail(null); setActiveTab("schedule"); }}
-               className="px-3.5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[13px] font-bold transition-all shadow-xs cursor-pointer"
+               className="px-3.5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[13px] font-bold transition-colors shadow-xs cursor-pointer"
              >
                Xem Lịch Trận Của Đội
              </button>
@@ -2209,7 +2209,7 @@ const [addCount, setAddCount] = useState("4");
        <div className="space-y-3">
          {/* A. Giải đang mở đăng ký công khai -> Hiển thị Thẻ Kêu Gọi Nộp Đơn */}
          {!isClosed && teamCount < (selected?.totalTeams || teamCap || 16) && (
-           <div className="rounded-2xl border border-sky-300 bg-gradient-to-r from-sky-50 via-white to-sky-50/70 p-4 sm:p-5 shadow-xs space-y-3">
+           <div className="rounded-2xl border border-sky-300 bg-sky-50/60 p-4 sm:p-5 shadow-xs space-y-3">
              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                <div className="flex items-start gap-3.5">
                  <div className="w-11 h-11 rounded-xl bg-[#0369a1] text-white flex items-center justify-center shrink-0 shadow-xs">
@@ -2224,8 +2224,8 @@ const [addCount, setAddCount] = useState("4");
                        Thể thức: <strong className="text-slate-900">{selected?.format === "ROUND_ROBIN" ? "Vòng Tròn Tính Điểm" : selected?.format === "GROUP_STAGE" ? "Chia Bảng & Loại Trực Tiếp" : "Cúp Loại Trực Tiếp (Knockout)"}</strong>
                      </span>
                    </div>
-                   <h3 className="text-base sm:text-lg font-black text-slate-900">
-                     Giải Đấu “{selected?.title}” Đang Mở Đăng Ký Đội Thi Đấu!
+                   <h3 className="text-base sm:text-lg font-bold text-slate-900">
+                     Giải Đấu “{selected?.title}” Đang Mở Đăng Ký Đội Thi Đấu
                    </h3>
                    <p className="text-[14px] text-slate-600 leading-relaxed">
                      Quy mô giải: <strong className="text-slate-900">{selected?.totalTeams || teamCap || "—"} đội</strong> • Quỹ giải thưởng: <strong className="text-amber-800 font-bold">{formatMoney(selected?.prizePool || 0)}</strong> • Lệ phí tham gia: <strong className="text-slate-900 font-bold">{formatMoney(selected?.entryFee || 0)}</strong>
@@ -2235,7 +2235,7 @@ const [addCount, setAddCount] = useState("4");
 
                <a
                  href={`/tournaments/register?tournamentId=${selected?.id}`}
-                 className="px-5 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-extrabold text-[14px] shadow-sm flex items-center justify-center gap-2 shrink-0 transition-all cursor-pointer"
+                 className="px-5 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-semibold text-[14px] shadow-sm flex items-center justify-center gap-2 shrink-0 transition-colors cursor-pointer"
                >
                  <UserPlus className="w-4 h-4" />
                  <span>Nộp Hồ Sơ Đăng Ký Đội</span>
@@ -2250,7 +2250,7 @@ const [addCount, setAddCount] = useState("4");
                  </span>
                  <div className="flex-1 h-2 rounded-full bg-slate-200 overflow-hidden">
                    <div
-                     className="h-full bg-[#0369a1] rounded-full transition-all"
+                     className="h-full bg-[#0369a1] rounded-full transition-colors"
                      style={{ width: `${Math.min(100, (teamCount / (selected?.totalTeams || teamCap || 1)) * 100)}%` }}
                    />
                  </div>
@@ -2264,17 +2264,17 @@ const [addCount, setAddCount] = useState("4");
 
          {/* B. Giải đã bế mạc và có đội Quán Quân -> Vinh Danh Nhà Vô Địch */}
          {isClosed && tournamentChampion && (
-           <div className="rounded-2xl border border-amber-300 bg-gradient-to-r from-amber-50 via-amber-100/40 to-amber-50 p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+           <div className="rounded-2xl border border-amber-300 bg-amber-50/70 p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
              <div className="flex items-center gap-3.5">
                <div className="w-12 h-12 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-md">
                  <Trophy className="w-6 h-6 text-amber-100" />
                </div>
                <div>
-                 <span className="px-2.5 py-0.5 rounded-full bg-amber-200 text-amber-900 font-extrabold text-[13px] border border-amber-300">
+                 <span className="px-2.5 py-0.5 rounded-full bg-amber-200 text-amber-900 font-semibold text-[13px] border border-amber-300">
                    Giải Đấu Đã Bế Mạc
                  </span>
-                 <h3 className="text-lg font-black text-amber-950 mt-0.5">
-                   🏆 Đội Vô Địch: {tournamentChampion}
+                 <h3 className="text-lg font-bold text-amber-950 mt-0.5">
+                   Đội Vô Địch: {tournamentChampion}
                  </h3>
                  <p className="text-[13px] text-amber-900 font-medium">
                    Chúc mừng tân vương của giải đấu “{selected?.title}”!
@@ -2283,7 +2283,7 @@ const [addCount, setAddCount] = useState("4");
              </div>
              <div className="text-right sm:text-left">
                <span className="text-[13px] text-slate-600 block">Tổng quỹ thưởng giải</span>
-               <span className="text-lg font-mono font-black text-amber-800">{formatMoney(selected?.prizePool || 0)}</span>
+               <span className="text-lg font-mono font-bold text-amber-800">{formatMoney(selected?.prizePool || 0)}</span>
              </div>
            </div>
          )}
@@ -2292,8 +2292,8 @@ const [addCount, setAddCount] = useState("4");
          {guestSpotlightMatch && (!tournamentChampion || !isClosed) && (
            <div className="rounded-2xl border border-sky-200 bg-sky-50/70 p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
              <div className="flex items-center gap-2.5 flex-wrap">
-               <span className="px-2.5 py-1 rounded-lg bg-[#0369a1] text-white font-extrabold text-[13px] shrink-0">
-                 ⚽ Trận Cầu Đáng Chú Ý
+               <span className="px-2.5 py-1 rounded-lg bg-[#0369a1] text-white font-semibold text-[13px] shrink-0">
+                 Trận Cầu Đáng Chú Ý
                </span>
                <div className="text-sm font-bold text-slate-900">
                  {guestSpotlightMatch.match.teamA?.name || "Chờ bốc"} <span className="text-slate-400">vs</span> {guestSpotlightMatch.match.teamB?.name || "Chờ bốc"}
@@ -2347,7 +2347,7 @@ const [addCount, setAddCount] = useState("4");
                         {selected.status === "COMPLETED" ? "Đã kết thúc" : selected.status === "ONGOING" ? "Đang diễn ra" : ((selected?.teams ?? []).length >= (teamCap || 16)) ? "Đã đủ đội" : "Đang mở đăng ký"}
                       </span>
                     </div>
-                    <h3 className="text-xl font-black text-slate-900">
+                    <h3 className="text-xl font-bold text-slate-900">
                       {selected.title}
                     </h3>
                     {selected.description && (
@@ -2364,7 +2364,7 @@ const [addCount, setAddCount] = useState("4");
                     onClick={() => {
                       if (typeof window !== "undefined") {
                         navigator.clipboard.writeText(`${window.location.origin}/giai-dau?tournamentId=${selected.id}`);
-                        triggerToast("✅ Đã sao chép liên kết chia sẻ giải đấu!");
+                        triggerToast("Đã sao chép liên kết chia sẻ giải đấu");
                       }
                     }}
                     className="px-3.5 py-2 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-white text-[13px] font-bold transition-colors flex items-center gap-1.5 shadow-xs cursor-pointer"
@@ -2433,7 +2433,7 @@ const [addCount, setAddCount] = useState("4");
               {/* Cơ Cấu Giải Thưởng & Điều Lệ Thi Đấu */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <div className="p-4 sm:p-5 rounded-2xl bg-slate-50/80 border border-slate-200 space-y-3">
-                  <h4 className="text-[14px] font-black text-slate-900 flex items-center gap-2">
+                  <h4 className="text-[14px] font-bold text-slate-900 flex items-center gap-2">
                     <Trophy className="w-4 h-4 text-[#0369a1]" />
                     <span>Cơ Cấu Giải Thưởng</span>
                   </h4>
@@ -2453,7 +2453,7 @@ const [addCount, setAddCount] = useState("4");
                       <div className="space-y-2 text-[13px]">
                         <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-white border border-amber-200">
                           <span className="font-bold text-slate-800">Hạng Nhất (Vô địch)</span>
-                          <span className="font-mono font-black text-amber-700">{formatMoney(firstPrize)} + Cúp &amp; HCV</span>
+                          <span className="font-mono font-bold text-amber-700">{formatMoney(firstPrize)} + Cúp &amp; HCV</span>
                         </div>
                         <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-white border border-slate-200">
                           <span className="font-bold text-slate-800">Hạng Nhì (Á quân)</span>
@@ -2469,7 +2469,7 @@ const [addCount, setAddCount] = useState("4");
                 </div>
 
                 <div className="p-4 sm:p-5 rounded-2xl bg-slate-50/80 border border-slate-200 space-y-3">
-                  <h4 className="text-[14px] font-black text-slate-900 flex items-center gap-2">
+                  <h4 className="text-[14px] font-bold text-slate-900 flex items-center gap-2">
                     <FileText className="w-4 h-4 text-[#0369a1]" />
                     <span>Điều Lệ Thi Đấu Cốt Lõi</span>
                   </h4>
@@ -2582,7 +2582,7 @@ const [addCount, setAddCount] = useState("4");
                     <button
                       type="button"
                       onClick={() => setSelectedRoundFilter("ALL")}
-                      className={`px-3 py-1.5 rounded-xl text-[13px] font-bold transition-all cursor-pointer ${
+                      className={`px-3 py-1.5 rounded-xl text-[13px] font-bold transition-colors cursor-pointer ${
                         selectedRoundFilter === "ALL"
                           ? "bg-[#0369a1] text-white shadow-xs"
                           : "bg-slate-100 text-slate-700 hover:bg-slate-200"
@@ -2595,7 +2595,7 @@ const [addCount, setAddCount] = useState("4");
                         key={rIdx}
                         type="button"
                         onClick={() => setSelectedRoundFilter(r.name || `Vòng ${rIdx + 1}`)}
-                        className={`px-3 py-1.5 rounded-xl text-[13px] font-bold transition-all cursor-pointer ${
+                        className={`px-3 py-1.5 rounded-xl text-[13px] font-bold transition-colors cursor-pointer ${
                           selectedRoundFilter === (r.name || `Vòng ${rIdx + 1}`)
                             ? "bg-[#0369a1] text-white shadow-xs"
                             : "bg-slate-100 text-slate-700 hover:bg-slate-200"
@@ -2621,7 +2621,7 @@ const [addCount, setAddCount] = useState("4");
                       <div key={rIdx} className="space-y-3">
                         <div className="flex items-center gap-2">
                           <span className="w-2.5 h-2.5 rounded-full bg-[#0369a1]" />
-                          <h3 className="font-extrabold text-slate-900 text-base">
+                          <h3 className="font-semibold text-slate-900 text-base">
                             {round.name || `Vòng ${rIdx + 1}`} ({round.matches?.length || 0} cặp đấu)
                           </h3>
                         </div>
@@ -2634,12 +2634,12 @@ const [addCount, setAddCount] = useState("4");
                               <div
                                 key={m.matchId || mIdx}
                                 onClick={() => setSelectedMatchDetail({ match: m, roundName: round.name })}
-                                className="p-4 rounded-2xl bg-slate-50 hover:bg-white border border-slate-200 hover:border-sky-300 transition-all shadow-2xs space-y-2.5 cursor-pointer"
+                                className="p-4 rounded-2xl bg-slate-50 hover:bg-white border border-slate-200 hover:border-sky-300 transition-colors shadow-2xs space-y-2.5 cursor-pointer"
                               >
                                 <div className="flex items-center justify-between text-[13px] text-slate-500 font-mono">
                                   <span>Trận #{m.matchId || (mIdx + 1)} • {m.timeSlot || "Chưa xếp giờ"}</span>
-                                  <span className={`px-2 py-0.5 rounded-full text-[12px] font-bold ${
-                                    isDone ? "bg-emerald-100 text-emerald-800" : isLive ? "bg-rose-100 text-rose-700 animate-pulse" : "bg-slate-200 text-slate-700"
+                                  <span className={`px-2 py-0.5 rounded-full text-[13px] font-bold ${
+                                    isDone ? "bg-emerald-100 text-emerald-800" : isLive ? "bg-rose-100 text-rose-700" : "bg-slate-200 text-slate-700"
                                   }`}>
                                     {isDone ? "Đã kết thúc" : isLive ? "Đang diễn ra" : "Chưa đấu"}
                                   </span>
@@ -2647,7 +2647,7 @@ const [addCount, setAddCount] = useState("4");
 
                                 <div className="flex items-center justify-between gap-3 py-1">
                                   <div className="flex items-center gap-2 flex-1 min-w-0">
-                                    <span className="w-6 h-6 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-xs font-bold shrink-0">
+                                    <span className="w-6 h-6 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-[13px] font-bold shrink-0">
                                       A
                                     </span>
                                     <span className="font-bold text-slate-900 text-sm truncate">
@@ -2655,7 +2655,7 @@ const [addCount, setAddCount] = useState("4");
                                     </span>
                                   </div>
 
-                                  <div className="px-3 py-1 rounded-xl bg-white border border-slate-300 font-mono font-extrabold text-base text-slate-900 shadow-2xs shrink-0">
+                                  <div className="px-3 py-1 rounded-xl bg-white border border-slate-300 font-mono font-semibold text-base text-slate-900 shadow-2xs shrink-0">
                                     {isDone || isLive ? `${m.scoreA ?? 0} - ${m.scoreB ?? 0}` : "VS"}
                                   </div>
 
@@ -2663,7 +2663,7 @@ const [addCount, setAddCount] = useState("4");
                                     <span className="font-bold text-slate-900 text-sm truncate text-right">
                                       {m.teamB?.name || "Đang chờ"}
                                     </span>
-                                    <span className="w-6 h-6 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-xs font-bold shrink-0">
+                                    <span className="w-6 h-6 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-[13px] font-bold shrink-0">
                                       B
                                     </span>
                                   </div>
@@ -2766,7 +2766,7 @@ const [addCount, setAddCount] = useState("4");
  <button
  type="button"
  onClick={() => setSelectedRoundFilter("ALL")}
- className={`px-3.5 py-1.5 rounded-xl text-[13px] font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+ className={`px-3.5 py-1.5 rounded-xl text-[13px] font-bold transition-colors flex items-center gap-1.5 cursor-pointer ${
  selectedRoundFilter === "ALL"
  ? "bg-[#0369a1] text-white shadow-xs" : "bg-white text-slate-700 hover:bg-slate-50 border border-slate-200"
  }`}
@@ -2788,7 +2788,7 @@ const [addCount, setAddCount] = useState("4");
  key={rIndex}
  type="button"
  onClick={() => setSelectedRoundFilter(String(rIndex))}
- className={`px-3.5 py-1.5 rounded-xl text-[13px] font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+ className={`px-3.5 py-1.5 rounded-xl text-[13px] font-bold transition-colors flex items-center gap-1.5 cursor-pointer ${
  isSelected ? "bg-[#0369a1] text-white shadow-xs" : "bg-white text-slate-700 hover:bg-slate-50 border border-slate-200"
  }`}
  >
@@ -2809,7 +2809,7 @@ const [addCount, setAddCount] = useState("4");
      <button
        type="button"
        onClick={() => setBracketViewMode("uefa")}
-       className={`px-3 py-1.5 rounded-lg text-[13px] font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+       className={`px-3 py-1.5 rounded-lg text-[13px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
          bracketViewMode === "uefa"
            ? "bg-[#0369a1] text-white shadow-xs"
            : "text-slate-600 hover:text-slate-900"
@@ -2822,7 +2822,7 @@ const [addCount, setAddCount] = useState("4");
      <button
        type="button"
        onClick={() => setBracketViewMode("tree")}
-       className={`px-3 py-1.5 rounded-lg text-[13px] font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+       className={`px-3 py-1.5 rounded-lg text-[13px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
          bracketViewMode === "tree" ? "bg-[#0369a1] text-white shadow-xs" : "text-slate-600 hover:text-slate-900"
        }`}
        title="Sơ đồ trải ngang từ trái qua phải truyền thống"
@@ -2850,7 +2850,7 @@ const [addCount, setAddCount] = useState("4");
           <span className="px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[13px] font-bold">
             Giải Đấu Đã Kết Thúc
           </span>
-          <h3 className="text-lg font-black text-slate-900 mt-2">
+          <h3 className="text-lg font-bold text-slate-900 mt-2">
             {selected?.title}
           </h3>
           <p className="text-sm text-slate-500 max-w-lg mx-auto">
@@ -2882,14 +2882,14 @@ const [addCount, setAddCount] = useState("4");
     <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-300 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
       <div className="space-y-1">
         <div className="flex items-center gap-2">
-          <span className="px-2.5 py-0.5 rounded-full bg-[#0369a1] text-white text-[14px] font-black tracking-wide">
+          <span className="px-2.5 py-0.5 rounded-full bg-[#0369a1] text-white text-[14px] font-bold tracking-wide">
             Sơ Đồ Hạt Giống Dự Kiến
           </span>
           <span className="text-[14px] font-bold text-slate-500">
             {teamCount}/{teamCap || "—"} Đội Đã Ghi Danh
           </span>
         </div>
-        <h3 className="text-base sm:text-lg font-black text-slate-900">
+        <h3 className="text-base sm:text-lg font-bold text-slate-900">
           Cây Nhánh Đấu Giải “{selected?.title}”
         </h3>
 
@@ -2900,7 +2900,7 @@ const [addCount, setAddCount] = useState("4");
           <button
             type="button"
             onClick={() => setShowInviteModal(true)}
-            className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-amber-50 text-amber-900 border border-amber-300 hover:bg-amber-100 font-black text-[14px] shadow-sm transition-all active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer"
+            className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-amber-50 text-amber-900 border border-amber-300 hover:bg-amber-100 font-bold text-[14px] shadow-sm transition-colors active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer"
             title="Giải có ràng buộc mời qua email — Gửi thư mời tham gia"
           >
             <Mail className="w-4 h-4 text-amber-700" />
@@ -2912,7 +2912,7 @@ const [addCount, setAddCount] = useState("4");
             type="button"
             onClick={() => setConfirmDraw(true)}
             disabled={teamCount < 2 || drawBusy}
-            className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-[14px] shadow-md transition-all active:scale-95 disabled:opacity-40 flex items-center justify-center gap-1.5 cursor-pointer"
+            className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-[14px] shadow-md transition-colors active:scale-95 disabled:opacity-40 flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <Shuffle className="w-4 h-4" />
             <span>Bốc Thăm</span>
@@ -2921,7 +2921,7 @@ const [addCount, setAddCount] = useState("4");
         {!full && !myTeam && !isClosed && (
           <a
             href={`/tournaments/register?tournamentId=${selected?.id}`}
-            className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[14px] shadow-md transition-all active:scale-95 flex items-center justify-center gap-1.5"
+            className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[14px] shadow-md transition-colors active:scale-95 flex items-center justify-center gap-1.5"
           >
             <UserPlus className="w-4 h-4" />
             <span>+ Đăng Ký</span>
@@ -2939,7 +2939,7 @@ const [addCount, setAddCount] = useState("4");
     {/* Cây Sơ Đồ Nhánh Đấu Dự Kiến (Preview Bracket Tree) */}
     <div className="bg-slate-50/80 p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200 overflow-x-auto">
       <div className="flex items-center justify-between mb-4">
-        <span className="text-[14px] font-black text-slate-500 tracking-wider">
+        <span className="text-[14px] font-bold text-slate-500 tracking-wider">
           Sơ Đồ Hạt Giống ({teamCap || Math.max(4, teamCount * 2)} Đội)
         </span>
         <span className="text-[14px] font-bold text-sky-700 bg-sky-100 px-2.5 py-1 rounded-md">
@@ -2974,7 +2974,7 @@ const [addCount, setAddCount] = useState("4");
           <div className="flex gap-4 sm:gap-8 items-start min-w-[650px] pb-2">
             {/* Vòng 1 */}
             <div className="flex-1 space-y-3">
-              <div className="text-center text-[14px] font-extrabold py-2 rounded-xl bg-slate-200/80 text-slate-700 border border-slate-300">
+              <div className="text-center text-[14px] font-semibold py-2 rounded-xl bg-slate-200/80 text-slate-700 border border-slate-300">
                 Vòng Khởi Tranh ({round1MatchesCount} trận)
               </div>
               {round1Matches.map((m, mi) => (
@@ -2984,13 +2984,13 @@ const [addCount, setAddCount] = useState("4");
                     <span className="text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">Dự kiến</span>
                   </div>
                   <div className="space-y-1">
-                    <div className={`p-2 rounded-lg flex items-center justify-between ${m.hasRealA ? "bg-sky-50 font-black text-sky-900 border border-sky-200" : "bg-slate-50 text-slate-500 font-semibold"}`}>
-                      <span className="truncate">⚽ {m.teamA}</span>
+                    <div className={`p-2 rounded-lg flex items-center justify-between ${m.hasRealA ? "bg-sky-50 font-bold text-sky-900 border border-sky-200" : "bg-slate-50 text-slate-500 font-semibold"}`}>
+                      <span className="truncate">{m.teamA}</span>
                       {m.hasRealA && <span className="text-[14px] bg-sky-200 text-sky-800 px-1.5 py-0.2 rounded font-bold">Đã nộp</span>}
                     </div>
                     <div className="text-center font-mono font-bold text-slate-300 text-[14px]">VS</div>
-                    <div className={`p-2 rounded-lg flex items-center justify-between ${m.hasRealB ? "bg-sky-50 font-black text-sky-900 border border-sky-200" : "bg-slate-50 text-slate-500 font-semibold"}`}>
-                      <span className="truncate">⚽ {m.teamB}</span>
+                    <div className={`p-2 rounded-lg flex items-center justify-between ${m.hasRealB ? "bg-sky-50 font-bold text-sky-900 border border-sky-200" : "bg-slate-50 text-slate-500 font-semibold"}`}>
+                      <span className="truncate">{m.teamB}</span>
                       {m.hasRealB && <span className="text-[14px] bg-sky-200 text-sky-800 px-1.5 py-0.2 rounded font-bold">Đã nộp</span>}
                     </div>
                   </div>
@@ -3000,7 +3000,7 @@ const [addCount, setAddCount] = useState("4");
 
             {/* Vòng 2 / Bán kết */}
             <div className="flex-1 space-y-3 self-center">
-              <div className="text-center text-[14px] font-extrabold py-2 rounded-xl bg-sky-50 text-sky-950 border border-sky-200">
+              <div className="text-center text-[14px] font-semibold py-2 rounded-xl bg-sky-50 text-sky-950 border border-sky-200">
                 {round2Count === 1 ? "Trận Chung Kết" : "Vòng Bán Kết"}
               </div>
               {round2Matches.map((m, mi) => (
@@ -3019,13 +3019,13 @@ const [addCount, setAddCount] = useState("4");
             </div>
 
             {/* Cúp Vô Địch */}
-            <div className="w-48 text-center self-center space-y-3 p-4 rounded-2xl bg-gradient-to-b from-amber-50 to-white border border-amber-300 shadow-sm">
+            <div className="w-48 text-center self-center space-y-3 p-4 rounded-2xl bg-amber-50/60 border border-amber-300 shadow-sm">
               <div className="w-12 h-12 rounded-2xl bg-amber-500 text-slate-950 flex items-center justify-center mx-auto shadow-md">
                 <Trophy className="w-6 h-6" />
               </div>
               <div>
-                <span className="text-[14px] font-black text-amber-900 tracking-wider">NGÔI VƯƠNG</span>
-                <p className="text-base font-black text-amber-700">Cup Vô Địch</p>
+                <span className="text-[14px] font-bold text-amber-900 tracking-wider">NGÔI VƯƠNG</span>
+                <p className="text-base font-bold text-amber-700">Cup Vô Địch</p>
                 <p className="text-[14px] font-bold text-slate-500 mt-1 font-mono">
                   {selected?.prizePool ? `Thưởng ${(selected?.prizePool).toLocaleString("vi-VN")}đ` : "Huy Chương Vàng"}
                 </p>
@@ -3040,7 +3040,7 @@ const [addCount, setAddCount] = useState("4");
     {(selected?.teams ?? []).length > 0 && (
       <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 space-y-3">
         <div className="flex items-center justify-between">
-          <h4 className="text-sm font-black text-slate-900 flex items-center gap-2">
+          <h4 className="text-sm font-bold text-slate-900 flex items-center gap-2">
             <Users className="w-4 h-4 text-sky-700" />
             Danh Sách Đội Đã Ghi Danh ({selected?.teams?.length} đội)
           </h4>
@@ -3052,14 +3052,14 @@ const [addCount, setAddCount] = useState("4");
           {selected?.teams?.map((tm, idx) => (
             <div key={idx} className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-[14px]">
               <div className="min-w-0">
-                <span className="font-extrabold text-slate-900 truncate block">
+                <span className="font-semibold text-slate-900 truncate block">
                   #{idx + 1} · {tm.teamName}
                 </span>
                 <span className="text-slate-500 text-[14px]">
                   HLV/Đội trưởng: {tm.captainName || "—"}
                 </span>
               </div>
-              <span className={`shrink-0 px-2 py-0.5 rounded-full text-[14px] font-black ${
+              <span className={`shrink-0 px-2 py-0.5 rounded-full text-[14px] font-bold ${
                 tm.registrationStatus === "PENDING_PAYMENT"
                   ? "bg-amber-100 text-amber-800"
                   : "bg-emerald-100 text-emerald-800"
@@ -3083,7 +3083,7 @@ const [addCount, setAddCount] = useState("4");
 
       return (
         <div key={`filtered-${roundIdx}`} className="space-y-4">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-4 rounded-2xl bg-gradient-to-r from-sky-50/70 via-white to-slate-50 border border-sky-200">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-4 rounded-2xl bg-sky-50/50 border border-sky-200">
             <div className="space-y-1">
               <div className="flex items-center gap-2">
                 <span className={`px-2.5 py-0.5 rounded-full text-white text-[13px] font-bold ${
@@ -3091,7 +3091,7 @@ const [addCount, setAddCount] = useState("4");
                 }`}>
                   {isFinalRound ? "Trận Chung Kết" : `Vòng Đấu #${roundIdx + 1}`}
                 </span>
-                <h3 className="text-base sm:text-lg font-black text-slate-900">
+                <h3 className="text-base sm:text-lg font-bold text-slate-900">
                   {curRound.name}
                 </h3>
               </div>
@@ -3105,7 +3105,7 @@ const [addCount, setAddCount] = useState("4");
                 <button
                   type="button"
                   onClick={() => setSelectedRoundFilter(String(roundIdx - 1))}
-                  className="px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 text-[13px] font-bold transition-all cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 text-[13px] font-bold transition-colors cursor-pointer"
                 >
                   ← {bracket.rounds[roundIdx - 1].name}
                 </button>
@@ -3114,7 +3114,7 @@ const [addCount, setAddCount] = useState("4");
                 <button
                   type="button"
                   onClick={() => setSelectedRoundFilter(String(roundIdx + 1))}
-                  className="px-3 py-1.5 rounded-xl bg-[#0369a1] text-white hover:bg-[#075985] text-[13px] font-bold transition-all shadow-xs cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl bg-[#0369a1] text-white hover:bg-[#075985] text-[13px] font-bold transition-colors shadow-xs cursor-pointer"
                 >
                   {bracket.rounds[roundIdx + 1].name} →
                 </button>
@@ -3122,7 +3122,7 @@ const [addCount, setAddCount] = useState("4");
               <button
                 type="button"
                 onClick={() => setSelectedRoundFilter("ALL")}
-                className="px-3 py-1.5 rounded-xl bg-white border border-sky-300 text-sky-800 hover:bg-sky-50 text-[13px] font-bold transition-all cursor-pointer"
+                className="px-3 py-1.5 rounded-xl bg-white border border-sky-300 text-sky-800 hover:bg-sky-50 text-[13px] font-bold transition-colors cursor-pointer"
               >
                 Xem Cây Nhánh Đầy Đủ
               </button>
@@ -3188,7 +3188,7 @@ const [addCount, setAddCount] = useState("4");
                           : "text-sky-800 bg-sky-50/70 border-sky-200"
                       }`}
                     >
-                      <div className="flex items-center justify-center gap-1.5 text-[13px] font-extrabold">
+                      <div className="flex items-center justify-center gap-1.5 text-[13px] font-semibold">
                         {isFinal && <Trophy className="w-4 h-4 text-amber-600" />}
                         <span>{round.name}</span>
                       </div>
@@ -3356,16 +3356,16 @@ const [addCount, setAddCount] = useState("4");
               <div className="h-[52px] mb-3 shrink-0" />
               <div className="flex-1 flex items-center justify-center">
                 <div
-                  className={`w-full p-4 sm:p-5 rounded-2xl border-2 text-center space-y-3 transition-all ${
+                  className={`w-full p-4 sm:p-5 rounded-2xl border-2 text-center space-y-3 transition-colors ${
                     championName
-                      ? "bg-gradient-to-b from-amber-50 via-white to-amber-100/50 border-amber-400 shadow-md ring-4 ring-amber-100"
-                      : "bg-gradient-to-b from-slate-50 to-white border-slate-200 shadow-xs"
+                      ? "bg-amber-50/70 border-amber-400 shadow-md ring-4 ring-amber-100"
+                      : "bg-white border-slate-200 shadow-xs"
                   }`}
                 >
                   <div
                     className={`w-14 h-14 rounded-2xl flex items-center justify-center mx-auto shadow-md ${
                       championName
-                        ? "bg-gradient-to-tr from-amber-500 to-amber-400 text-slate-950 ring-4 ring-amber-200"
+                        ? "bg-amber-500 text-slate-950 ring-4 ring-amber-200"
                         : "bg-slate-200 text-slate-500"
                     }`}
                   >
@@ -3373,15 +3373,15 @@ const [addCount, setAddCount] = useState("4");
                   </div>
 
                   <div>
-                    <span className="text-[13px] font-black text-amber-800 tracking-wider">
+                    <span className="text-[13px] font-bold text-amber-800 tracking-wider">
                       NGÔI VƯƠNG
                     </span>
-                    <h4 className="text-base sm:text-lg font-black text-slate-900 mt-0.5 truncate">
+                    <h4 className="text-base sm:text-lg font-bold text-slate-900 mt-0.5 truncate">
                       {championName ? championName : "Cúp Vô Địch"}
                     </h4>
 
                     {championName ? (
-                      <span className="inline-flex items-center gap-1 mt-1.5 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[13px] font-black">
+                      <span className="inline-flex items-center gap-1 mt-1.5 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[13px] font-bold">
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         Nhà Vô Địch
                       </span>
@@ -3440,17 +3440,17 @@ const [addCount, setAddCount] = useState("4");
  {m.matchId} • {roundName}
  </span>
  <div className="flex items-center gap-2 truncate">
- <span className={`font-bold ${m.winner === m.teamA?.name ? "text-sky-900 font-black" : "text-slate-800"}`}>
+ <span className={`font-bold ${m.winner === m.teamA?.name ? "text-sky-900 font-bold" : "text-slate-800"}`}>
  {m.teamA?.name}
  </span>
  {isDone ? (
- <span className="font-mono font-black text-sky-800 px-2 py-0.5 rounded bg-sky-100 shrink-0">
+ <span className="font-mono font-bold text-sky-800 px-2 py-0.5 rounded bg-sky-100 shrink-0">
  {m.scoreA} - {m.scoreB}
  </span>
  ) : (
  <span className="font-bold text-slate-400 shrink-0">vs</span>
  )}
- <span className={`font-bold ${m.winner === m.teamB?.name ? "text-sky-900 font-black" : "text-slate-800"}`}>
+ <span className={`font-bold ${m.winner === m.teamB?.name ? "text-sky-900 font-bold" : "text-slate-800"}`}>
  {m.teamB?.name}
  </span>
  </div>
@@ -3509,7 +3509,7 @@ const [addCount, setAddCount] = useState("4");
      : "bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100"
    }`}
   >
-   📊 Bảng Xếp Hạng Đội Bóng
+   Bảng Xếp Hạng Đội Bóng
   </button>
   <button
    type="button"
@@ -3565,7 +3565,7 @@ const [addCount, setAddCount] = useState("4");
  <td className="py-3.5 px-2 sm:px-4 text-center font-mono text-rose-600">{row.lost}</td>
  <td className="py-3.5 px-2 sm:px-4 text-center font-mono text-slate-600">{row.gf} - {row.ga}</td>
  <td className="py-3.5 px-2 sm:px-4 text-center font-mono font-semibold">{row.diff > 0 ? `+${row.diff}` : row.diff}</td>
- <td className="py-3.5 px-2 sm:px-4 text-center font-mono font-black text-[#0369a1] text-base">{row.points}</td>
+ <td className="py-3.5 px-2 sm:px-4 text-center font-mono font-bold text-[#0369a1] text-base">{row.points}</td>
  <td className="py-3.5 px-2 sm:px-4 text-right">
  <span className={`inline-block px-2.5 py-0.5 rounded-full border text-[13px] ${row.stageStatus.tone}`}>
  {row.stageStatus.label}
@@ -3597,7 +3597,7 @@ const [addCount, setAddCount] = useState("4");
         <th className="py-2.5 px-3">Hạng</th>
         <th className="py-2.5 px-3">Cầu Thủ</th>
         <th className="py-2.5 px-3">Đội Bóng / CLB</th>
-        <th className="py-2.5 px-3 text-center">Bàn Thắng ⚽</th>
+        <th className="py-2.5 px-3 text-center">Bàn Thắng</th>
         <th className="py-2.5 px-3 text-center">Kiến Tạo 👟</th>
         <th className="py-2.5 px-3 text-center">Tổng G+A</th>
        </tr>
@@ -3606,19 +3606,19 @@ const [addCount, setAddCount] = useState("4");
        {topScorers.map((s, idx) => (
         <tr key={idx} className={idx === 0 ? "bg-amber-50/60 font-bold" : "hover:bg-slate-50"}>
          <td className="py-3 px-3 font-bold font-mono">
-          {idx === 0 ? "🥇 #1" : idx === 1 ? "🥈 #2" : idx === 2 ? "🥉 #3" : `#${idx + 1}`}
+          {idx === 0 ? "#1" : idx === 1 ? "#2" : idx === 2 ? "#3" : `#${idx + 1}`}
          </td>
          <td className="py-3 px-3 font-bold text-slate-900">
           {idx === 0 && "👑 "}{s.playerName}
          </td>
          <td className="py-3 px-3 text-slate-700 font-semibold">{s.teamName}</td>
-         <td className="py-3 px-3 text-center font-mono font-black text-rose-600 text-base">
+         <td className="py-3 px-3 text-center font-mono font-bold text-rose-600 text-base">
           {s.goals || 0}
          </td>
          <td className="py-3 px-3 text-center font-mono font-bold text-sky-700">
           {s.assists || 0}
          </td>
-         <td className="py-3 px-3 text-center font-mono font-extrabold text-slate-900">
+         <td className="py-3 px-3 text-center font-mono font-semibold text-slate-900">
           {(s.goals || 0) + (s.assists || 0)}
          </td>
         </tr>
@@ -3680,9 +3680,9 @@ const [addCount, setAddCount] = useState("4");
  <div className="esheet-print bg-slate-50 p-4 sm:p-6 rounded-2xl border border-slate-200 space-y-3 sm:space-y-5 text-[14px] print:bg-white print:border-0 print:p-0">
  {/* Header */}
  <div className="text-center space-y-1 pb-4 border-b border-slate-200 print:border-slate-400">
- <p className="text-[14px] font-black tracking-widest text-slate-500">Cộng Hòa Xã Hội Chủ Nghĩa Việt Nam</p>
+ <p className="text-[14px] font-bold text-slate-500">Cộng Hòa Xã Hội Chủ Nghĩa Việt Nam</p>
  <p className="text-[14px] font-bold text-slate-500">Độc lập – Tự do – Hạnh phúc</p>
- <h3 className="text-base font-black text-slate-900">
+ <h3 className="text-base font-bold text-slate-900">
  Biên Bản Trận Đấu — {selected ? sportLabel(selected?.sportType) : "Bóng Đá Sân 7 Phủi"}
  </h3>
  <p className="text-[14px] font-mono text-slate-500">
@@ -3733,11 +3733,11 @@ const [addCount, setAddCount] = useState("4");
  <table className="w-full border border-slate-300 text-left">
  <thead>
  <tr className="bg-slate-100 text-[14px] text-slate-600 ">
- <th className="py-2 px-3 font-black">Đội</th>
- <th className="py-2 px-3 font-black">Trọng tài</th>
- <th className="py-2 px-3 font-black text-center">Phong độ (T-H-B)</th>
- <th className="py-2 px-3 font-black text-center">Bàn thắng</th>
- <th className="py-2 px-3 font-black text-center">Kết quả</th>
+ <th className="py-2 px-3 font-bold">Đội</th>
+ <th className="py-2 px-3 font-bold">Trọng tài</th>
+ <th className="py-2 px-3 font-bold text-center">Phong độ (T-H-B)</th>
+ <th className="py-2 px-3 font-bold text-center">Bàn thắng</th>
+ <th className="py-2 px-3 font-bold text-center">Kết quả</th>
  </tr>
  </thead>
  <tbody className="font-mono">
@@ -3748,7 +3748,7 @@ const [addCount, setAddCount] = useState("4");
  </td>
  <td className="py-2.5 px-3 text-slate-500">—</td>
  <td className="py-2.5 px-3 text-center">{team?.record ?? team?.form ?? "—"}</td>
- <td className="py-2.5 px-3 text-center font-black text-base">
+ <td className="py-2.5 px-3 text-center font-bold text-base">
  {i === 0 ? (sheetMatch.scoreA ?? 0) : (sheetMatch.scoreB ?? 0)}
  </td>
  <td className="py-2.5 px-3 text-center font-bold text-[14px]">
@@ -3791,15 +3791,15 @@ const [addCount, setAddCount] = useState("4");
  <div className="grid grid-cols-3 gap-4 pt-6 text-center text-[13px] text-slate-700">
   <div className="space-y-8">
    <div className="font-bold">ĐẠI DIỆN ĐỘI A</div>
-   <div className="not-italic text-slate-400 font-mono text-[13px]">(Ký & ghi rõ họ tên)</div>
+   <div className="not-text-slate-400 font-mono text-[13px]">(Ký & ghi rõ họ tên)</div>
   </div>
   <div className="space-y-8">
    <div className="font-bold">ĐẠI DIỆN ĐỘI B</div>
-   <div className="not-italic text-slate-400 font-mono text-[13px]">(Ký & ghi rõ họ tên)</div>
+   <div className="not-text-slate-400 font-mono text-[13px]">(Ký & ghi rõ họ tên)</div>
   </div>
   <div className="space-y-8">
    <div className="font-bold">TRỌNG TÀI CHÍNH</div>
-   <div className="not-italic text-slate-400 font-mono text-[13px]">(Ký & ghi rõ họ tên)</div>
+   <div className="not-text-slate-400 font-mono text-[13px]">(Ký & ghi rõ họ tên)</div>
   </div>
  </div>
 

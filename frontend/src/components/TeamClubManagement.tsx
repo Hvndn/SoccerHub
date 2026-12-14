@@ -886,7 +886,7 @@ export default function TeamClubManagement({
     if (
       matchOpponentTrimmed.toLowerCase() === currentClub.name.trim().toLowerCase()
     ) {
-      return "Tên đối thủ không được trùng với tên CLB của bạn!";
+      return "Tên đối thủ không được trùng với tên CLB của bạn";
     }
     return "";
   }, [newMatchOpponent, matchOpponentTrimmed, currentClub.name]);
@@ -1265,7 +1265,7 @@ export default function TeamClubManagement({
         }
         return s;
       });
-      setSponsorToast("Đã cập nhật thông tin nhà tài trợ thành công!");
+      setSponsorToast("Đã cập nhật thông tin nhà tài trợ thành công");
     } else {
       const newSponsor: ClubSponsor = {
         id: `sp-${Date.now()}`,
@@ -1282,7 +1282,7 @@ export default function TeamClubManagement({
         createdAt: new Date().toLocaleDateString("vi-VN"),
       };
       updatedSponsors = [newSponsor, ...currentSponsors];
-      setSponsorToast("Đã thêm nhà tài trợ mới vào danh mục CLB!");
+      setSponsorToast("Đã thêm nhà tài trợ mới vào danh mục CLB");
     }
 
     const updatedClubs = clubs.map((c) => {
@@ -1357,16 +1357,16 @@ export default function TeamClubManagement({
     const disbursedVal = sponsorsList.filter((s) => s.disbursedToFund).reduce((acc, s) => acc + (s.amount || 0), 0);
 
     const lines = [
-      `🤝 BÁO CÁO NHÀ TÀI TRỢ & QUYỀN LỢI THƯƠNG HIỆU`,
-      `⚽ Câu Lạc Bộ: ${currentClub.name}`,
-      `📅 Ngày Lập Báo Cáo: ${new Date().toLocaleDateString("vi-VN")}`,
-      `🏟️ Sân Nhà Hoạt Động: ${currentClub.homePitch}`,
+      `BÁO CÁO NHÀ TÀI TRỢ & QUYỀN LỢI THƯƠNG HIỆU`,
+      `Câu Lạc Bộ: ${currentClub.name}`,
+      `Ngày Lập Báo Cáo: ${new Date().toLocaleDateString("vi-VN")}`,
+      `Sân Nhà Hoạt Động: ${currentClub.homePitch}`,
       `----------------------------------------`,
-      `💎 TỔNG GIÁ TRỊ TÀI TRỢ: ${totalVal.toLocaleString("vi-VN")} đ`,
+      `TỔNG GIÁ TRỊ TÀI TRỢ: ${totalVal.toLocaleString("vi-VN")} đ`,
       `🏢 Đối Tác Đang Đồng Hành: ${sponsorsList.length} thương hiệu`,
-      `💰 Đã Nhập Vào Quỹ Đội: ${disbursedVal.toLocaleString("vi-VN")} đ`,
+      `Đã Nhập Vào Quỹ Đội: ${disbursedVal.toLocaleString("vi-VN")} đ`,
       ``,
-      `📋 DANH SÁCH ĐỐI TÁC & VỊ TRÍ QUẢNG BÁ:`,
+      `DANH SÁCH ĐỐI TÁC & VỊ TRÍ QUẢNG BÁ:`,
     ];
 
     sponsorsList.forEach((s, idx) => {
@@ -1389,7 +1389,7 @@ export default function TeamClubManagement({
 
     const reportText = lines.filter((l) => l !== "").join("\n");
     navigator.clipboard.writeText(reportText);
-    setSponsorToast("Đã sao chép báo cáo Zalo nhà tài trợ vào bộ nhớ tạm!");
+    setSponsorToast("Đã sao chép báo cáo Zalo nhà tài trợ vào bộ nhớ tạm");
     setTimeout(() => setSponsorToast(""), 3500);
   };
 
@@ -1480,7 +1480,7 @@ export default function TeamClubManagement({
         jerseyNumber: joinJersey ? Number(joinJersey) : undefined,
         note: joinNote.trim() || undefined,
       });
-      setJoinFeedback({ ok: true, msg: res.message || "Đã gửi yêu cầu gia nhập CLB!" });
+      setJoinFeedback({ ok: true, msg: res.message || "Đã gửi yêu cầu gia nhập CLB" });
       setJoinJersey("");
       setJoinNote("");
     } catch (err: any) {
@@ -1643,35 +1643,35 @@ export default function TeamClubManagement({
       : [{ url, uploadedBy: uploader, uploadedAt: nowIso }, ...prevItems].slice(0, 24);
     const nextGallery = nextItems.map((x) => x.url);
     setMediaUrlInput("");
-    await persistClubMedia({ galleryUrls: nextGallery, galleryItems: nextItems }, "Đã đăng ảnh mới lên CLB!");
+    await persistClubMedia({ galleryUrls: nextGallery, galleryItems: nextItems }, "Đã đăng ảnh mới lên CLB");
   };
 
   // Sub-tabs list
   const subTabs = [
     {
       key: "roster",
-      label: `👥 Đội Hình (${currentClub.roster.length})`,
-      shortLabel: `👥 Đội Hình (${currentClub.roster.length})`,
+      label: `Đội Hình (${currentClub.roster.length})`,
+      shortLabel: `Đội Hình (${currentClub.roster.length})`,
     },
     {
       key: "treasury",
-      label: "💰 Quỹ Đội & Tiền Sân",
-      shortLabel: "💰 Quỹ Đội",
+      label: "Quỹ Đội & Tiền Sân",
+      shortLabel: "Quỹ Đội",
     },
     {
       key: "rsvp",
-      label: `📅 Lịch Đá & Điểm Danh (${currentClub.matches.length})`,
-      shortLabel: `📅 Lịch Đá (${currentClub.matches.length})`,
+      label: `Lịch Đá & Điểm Danh (${currentClub.matches.length})`,
+      shortLabel: `Lịch Đá (${currentClub.matches.length})`,
     },
     {
       key: "sponsors",
-      label: `🤝 Nhà Tài Trợ (${(currentClub.sponsors || []).length})`,
-      shortLabel: `🤝 Tài Trợ (${(currentClub.sponsors || []).length})`,
+      label: `Nhà Tài Trợ (${(currentClub.sponsors || []).length})`,
+      shortLabel: `Tài Trợ (${(currentClub.sponsors || []).length})`,
     },
     {
       key: "tournament",
-      label: `🏆 Giải Đấu & Thành Tích (${myTeams.length})`,
-      shortLabel: `🏆 Giải Đấu (${myTeams.length})`,
+      label: `Giải Đấu & Thành Tích (${myTeams.length})`,
+      shortLabel: `Giải Đấu (${myTeams.length})`,
     },
     {
       key: "chat",
@@ -1756,7 +1756,7 @@ export default function TeamClubManagement({
                 className="w-full h-full object-cover"
               />
             ) : (
-              <div className="w-full h-full bg-gradient-to-r from-[#0369a1] to-sky-500" />
+              <div className="w-full h-full bg-[#0369a1]" />
             )}
             <button
               type="button"
@@ -1819,7 +1819,7 @@ export default function TeamClubManagement({
             </div>
 
             {previewJoinClub.description && (
-              <p className="text-[14px] text-slate-700 italic">"{previewJoinClub.description}"</p>
+              <p className="text-[14px] text-slate-700">"{previewJoinClub.description}"</p>
             )}
 
             {Array.isArray(previewJoinClub.memberList) && previewJoinClub.memberList.length > 0 && (
@@ -1950,7 +1950,7 @@ export default function TeamClubManagement({
                   setJoinFeedback(null);
                 })
               }
-              className="p-3 rounded-xl bg-white border border-slate-200 hover:border-[#0369a1] hover:bg-sky-50/40 text-left flex items-center gap-3 cursor-pointer transition-all"
+              className="p-3 rounded-xl bg-white border border-slate-200 hover:border-[#0369a1] hover:bg-sky-50/40 text-left flex items-center gap-3 cursor-pointer transition-colors"
             >
               <div className="w-11 h-11 rounded-xl bg-sky-50 border border-sky-200 overflow-hidden flex items-center justify-center shrink-0">
                 {c.logoUrl ? (
@@ -2254,7 +2254,7 @@ export default function TeamClubManagement({
                 return (
                   <div
                     key={idx}
-                    className={`rounded-xl overflow-hidden bg-slate-50 border flex flex-col transition-all ${
+                    className={`rounded-xl overflow-hidden bg-slate-50 border flex flex-col transition-colors ${
                       isAvatar
                         ? "border-[#0369a1] ring-2 ring-[#0369a1]/20"
                         : isCover
@@ -2298,7 +2298,7 @@ export default function TeamClubManagement({
                         <button
                           type="button"
                           disabled={mediaSaving || isAvatar}
-                          onClick={() => persistClubMedia({ logoUrl: imgUrl }, "Đã đặt làm Ảnh đại diện CLB!")}
+                          onClick={() => persistClubMedia({ logoUrl: imgUrl }, "Đã đặt làm Ảnh đại diện CLB")}
                           className="flex-1 px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-[#0369a1] border border-sky-200 text-[13px] font-bold disabled:opacity-45 cursor-pointer"
                         >
                           Đặt Avatar
@@ -2306,7 +2306,7 @@ export default function TeamClubManagement({
                         <button
                           type="button"
                           disabled={mediaSaving || isCover}
-                          onClick={() => persistClubMedia({ coverUrl: imgUrl }, "Đã đặt làm Ảnh bìa CLB!")}
+                          onClick={() => persistClubMedia({ coverUrl: imgUrl }, "Đã đặt làm Ảnh bìa CLB")}
                           className="flex-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[13px] font-bold disabled:opacity-45 cursor-pointer"
                         >
                           Đặt Ảnh bìa
@@ -2365,7 +2365,7 @@ export default function TeamClubManagement({
       {/* Top Banner / Club Profile Selector */}
       <div className="bg-white rounded-lg border border-slate-300 overflow-hidden">
         {/* Ảnh bìa CLB */}
-        <div className="relative h-32 sm:h-44 w-full bg-gradient-to-r from-[#0369a1] via-[#0284c7] to-[#059669]">
+        <div className="relative h-32 sm:h-44 w-full bg-[#0369a1]">
           {currentClub.coverUrl && (
             <img
               src={currentClub.coverUrl}
@@ -2426,7 +2426,7 @@ export default function TeamClubManagement({
                   Sân nhà: <strong>{currentClub.homePitch}</strong>
                 </span>
                 <span>•</span>
-                <span className="italic text-slate-500">"{currentClub.slogan}"</span>
+                <span className="text-slate-500">"{currentClub.slogan}"</span>
                 {(currentClub.ownerName || currentClub.roster[0]?.name) && (
                   <>
                     <span>•</span>
@@ -2444,7 +2444,7 @@ export default function TeamClubManagement({
                   <span className="text-slate-500 font-semibold">Mã CLB:</span>
                   {currentClub.inviteCode ? (
                     <>
-                      <span className="px-2.5 py-0.5 rounded-md bg-sky-50 border border-sky-200 font-mono font-black text-[#0369a1]">
+                      <span className="px-2.5 py-0.5 rounded-md bg-sky-50 border border-sky-200 font-mono font-bold text-[#0369a1]">
                         {currentClub.inviteCode}
                       </span>
                       <button
@@ -3051,7 +3051,7 @@ export default function TeamClubManagement({
                             </span>
                           ) : p.role === "Đội Phó" ? (
                             <span className="px-1.5 py-0.5 rounded bg-sky-50 border border-sky-300 text-[#0369a1] font-bold text-[13px] leading-tight">
-                              ⭐ Phó
+                              Phó
                             </span>
                           ) : null}
                         </div>
@@ -3153,7 +3153,7 @@ export default function TeamClubManagement({
                             </span>
                           ) : p.role === "Đội Phó" ? (
                             <span className="px-2.5 py-0.5 rounded bg-sky-50 border border-sky-300 text-[#0369a1] font-bold text-[13px]">
-                              ⭐ Đội Phó
+                              Đội Phó
                             </span>
                           ) : (
                             <span className="text-slate-600 text-[13px] font-medium">
@@ -3960,7 +3960,7 @@ export default function TeamClubManagement({
                         <button
                           type="button"
                           onClick={() => {
-                            const shareText = `⚽ KÈO ĐẤU CLB ${currentClub.name} vs ${m.opponent}\n📅 Thời gian: ${formatVietnameseMatchDate(m.date)} (${m.timeSlot})\n📍 Địa điểm: ${m.pitchName}\n📝 Ghi chú: ${m.note}\nAnh em vào Turfzone điểm danh nhé!`;
+                            const shareText = `KÈO ĐẤU CLB ${currentClub.name} vs ${m.opponent}\nThời gian: ${formatVietnameseMatchDate(m.date)} (${m.timeSlot})\n📍 Địa điểm: ${m.pitchName}\nGhi chú: ${m.note}\nAnh em vào Turfzone điểm danh nhé!`;
                             handleCopy(shareText, "thông báo rủ Zalo");
                           }}
                           className="px-3 py-1.5 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold text-[13px] inline-flex items-center gap-1 cursor-pointer"
@@ -3989,8 +3989,8 @@ export default function TeamClubManagement({
                       </div>
                       <p className="text-[13px] font-semibold text-slate-600">
                         {attending >= (m.format === "Sân 5" ? 6 : 9)
-                          ? "✓ Đã đủ quân số ra sân!"
-                          : "⚠️ Chưa đủ quân số, cần thêm anh em!"}
+                          ? "✓ Đã đủ quân số ra sân"
+                          : "Chưa đủ quân số, cần thêm anh em"}
                       </p>
                     </div>
 
@@ -4272,10 +4272,10 @@ export default function TeamClubManagement({
                     onChange={(e: any) => setSponsorTier(e.target.value)}
                     className="w-full px-3 py-1.5 rounded-md border border-slate-300 bg-white text-[14px] focus:outline-none focus:border-[#0369a1] cursor-pointer"
                   >
-                    <option value="Kim Cương">💎 Kim Cương (Tài trợ chính độc quyền)</option>
-                    <option value="Vàng">🥇 Vàng (Tài trợ lớn mùa giải)</option>
-                    <option value="Bạc">🥈 Bạc (Tài trợ đồng hành)</option>
-                    <option value="Đồng Hành">🤝 Đồng Hành (Tài trợ sự kiện/trận)</option>
+                    <option value="Kim Cương">Kim Cương (Tài trợ chính độc quyền)</option>
+                    <option value="Vàng">Vàng (Tài trợ lớn mùa giải)</option>
+                    <option value="Bạc">Bạc (Tài trợ đồng hành)</option>
+                    <option value="Đồng Hành">Đồng Hành (Tài trợ sự kiện/trận)</option>
                     <option value="Hiện Vật">🎁 Hiện Vật (Áo đấu, bóng, nước uống)</option>
                   </CustomSelect>
                 </div>
@@ -4414,7 +4414,7 @@ export default function TeamClubManagement({
                       {/* Header with Badges */}
                       <div className="flex items-start justify-between gap-2">
                         <span className={`px-2 py-0.5 rounded text-[13px] font-bold border ${tierClass}`}>
-                          {sp.tier === "Kim Cương" ? "💎 Kim Cương" : sp.tier === "Vàng" ? "🥇 Vàng" : sp.tier === "Bạc" ? "🥈 Bạc" : sp.tier === "Hiện Vật" ? "🎁 Hiện Vật" : "🤝 Đồng Hành"}
+                          {sp.tier === "Kim Cương" ? "Kim Cương" : sp.tier === "Vàng" ? "Vàng" : sp.tier === "Bạc" ? "Bạc" : sp.tier === "Hiện Vật" ? "🎁 Hiện Vật" : "Đồng Hành"}
                         </span>
                         <span className="px-2 py-0.5 rounded text-[13px] font-semibold bg-sky-50 text-[#0369a1] border border-sky-200">
                           {sp.logoPlacement}

@@ -390,15 +390,15 @@ export default function AuthModal({
  />
  <div className="absolute inset-0 bg-gradient-to-t from-[#0369a1] via-[#0369a1]/70 to-[#0369a1]/25" />
  <div className="relative">
- <p className="text-xl font-black tracking-tight">
+ <p className="text-xl font-bold tracking-tight">
  <span className="text-emerald-400">Turf</span>Zone
  </p>
- <p className="mt-1 text-[14px] font-bold tracking-widest text-emerald-200/80">
+ <p className="mt-1 text-[14px] font-bold text-emerald-200/80">
  Sân phủi • Giải đấu • Phong độ
  </p>
  </div>
  <div className="relative space-y-4">
- <p className="text-2xl font-black leading-snug tracking-tight">
+ <p className="text-2xl font-bold leading-snug tracking-tight">
  Sân có sẵn.
  <br />
  Kèo có sẵn.
@@ -412,7 +412,7 @@ export default function AuthModal({
  ["12K+", "Cầu thủ"],
  ].map(([num, label]) => (
  <div key={label} className="rounded-xl bg-white/10 backdrop-blur px-2 py-2.5 text-center border border-white/15">
- <p className="font-mono font-black text-emerald-300">{num}</p>
+ <p className="font-mono font-bold text-emerald-300">{num}</p>
  <p className="text-[14px] font-bold text-white/80 mt-0.5">{label}</p>
  </div>
  ))}
@@ -422,7 +422,7 @@ export default function AuthModal({
 
  {/* Panel phải: form */}
  <div className="p-4 sm:p-6 max-h-[92dvh] overflow-y-auto">
- <h2 id="auth-title" className="text-xl sm:text-2xl font-black tracking-tight text-slate-900">
+ <h2 id="auth-title" className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
  {mode === "login" ? "Đăng nhập" : "Tạo tài khoản mới"}
  </h2>
  <p className="mt-1 text-[14px] sm:text-sm text-slate-500">
@@ -440,7 +440,7 @@ export default function AuthModal({
  role="tab"
  aria-selected={mode === m}
  onClick={() => switchMode(m)}
- className={`py-2 rounded-lg text-[14px] font-black transition-all ${
+ className={`py-2 rounded-lg text-[14px] font-bold transition-colors ${
  mode === m
  ? "bg-white shadow text-[#0b4f6c]"
  : "auth-tab-btn-inactive"
@@ -649,7 +649,7 @@ export default function AuthModal({
  <button
  type="submit"
  disabled={isSubmitting}
- className="btn-shimmer w-full py-3 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-black text-sm shadow-md transition-all active:scale-[0.99] disabled:opacity-60 flex items-center justify-center gap-2"
+ className="btn-shimmer w-full py-3 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-sm shadow-md transition-colors active:scale-[0.99] disabled:opacity-60 flex items-center justify-center gap-2"
  >
  {isSubmitting ? (
  <>
@@ -757,12 +757,12 @@ export default function AuthModal({
  role="radio"
  aria-checked={role === r.id}
  onClick={() => setRole(r.id)}
- className={`auth-role-card rounded-lg py-1.5 px-2 flex flex-col items-center gap-0.5 text-center transition-all cursor-pointer ${
+ className={`auth-role-card rounded-lg py-1.5 px-2 flex flex-col items-center gap-0.5 text-center transition-colors cursor-pointer ${
  role === r.id ? "auth-role-card-active" : ""
  }`}
  >
  {r.icon}
- <span className="text-[14px] font-black leading-tight">{r.label}</span>
+ <span className="text-[14px] font-bold leading-tight">{r.label}</span>
  </button>
  ))}
  </div>
@@ -797,7 +797,7 @@ export default function AuthModal({
        key={p.id}
        type="button"
        onClick={() => setPosition(p.id)}
-       className={`px-2.5 py-2 rounded-xl text-[13px] font-bold border transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+       className={`px-2.5 py-2 rounded-xl text-[13px] font-bold border transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
          isSel
            ? "bg-[#0369a1] text-white border-[#0369a1] shadow-xs"
            : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
@@ -823,7 +823,7 @@ export default function AuthModal({
        key={l.id}
        type="button"
        onClick={() => setLevel(l.id)}
-       className={`px-2.5 py-2 rounded-xl text-[13px] font-bold border transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+       className={`px-2.5 py-2 rounded-xl text-[13px] font-bold border transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
          isSel
            ? "bg-emerald-600 text-white border-emerald-600 shadow-xs"
            : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
@@ -880,7 +880,7 @@ export default function AuthModal({
  setRegStep(1);
  setErrorMsg(null);
  }}
- className="inline-flex items-center gap-1 px-4 py-2.5 rounded-xl border border-slate-300 text-[14px] font-bold text-slate-700 hover:bg-slate-100 transition-all"
+ className="inline-flex items-center gap-1 px-4 py-2.5 rounded-xl border border-slate-300 text-[14px] font-bold text-slate-700 hover:bg-slate-100 transition-colors"
  >
  <ChevronLeft className="w-4 h-4" />
  <span>Quay lại</span>
@@ -889,7 +889,7 @@ export default function AuthModal({
  <button
  type="submit"
  disabled={isSubmitting}
- className="btn-shimmer flex-1 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-black text-sm shadow-md transition-all active:scale-[0.99] disabled:opacity-60 flex items-center justify-center gap-2"
+ className="btn-shimmer flex-1 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-sm shadow-md transition-colors active:scale-[0.99] disabled:opacity-60 flex items-center justify-center gap-2"
  >
  {isSubmitting ? (
  <>

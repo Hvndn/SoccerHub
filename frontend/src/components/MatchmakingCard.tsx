@@ -48,25 +48,25 @@ export default function MatchmakingCard({
   const skill = SKILL_LABEL[post.skillLevel] || SKILL_LABEL.PHONG_TRAO;
 
   return (
-    <article className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200 shadow-md hover:shadow-xl transition-all space-y-4">
+    <article className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200 shadow-md hover:shadow-xl transition-colors space-y-4">
       {/* Header: status + skill level + AI badge */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 flex-wrap">
           <span
-            className={`flex items-center gap-1 px-3 py-1 rounded-lg font-extrabold text-[14px] border ${
+            className={`flex items-center gap-1 px-3 py-1 rounded-lg font-semibold text-[14px] border ${
               isMatched
                 ? "bg-slate-100 text-slate-500 border-slate-200"
                 : "bg-rose-500/10 text-rose-700 border-rose-500/30"
             }`}
           >
-            <Flame className="w-4 h-4 text-rose-600 animate-pulse" />
+            <Flame className="w-4 h-4 text-rose-600" />
             <span>{isMatched ? "Đã có đối thủ" : "Kèo đang mở"}</span>
           </span>
           <span className={`px-2.5 py-1 rounded-lg font-bold text-[14px] border ${skill.tone}`}>
             {skill.label}
           </span>
           {isAiTop && (
-            <span className="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 font-black text-[14px] flex items-center gap-1">
+            <span className="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 font-bold text-[14px] flex items-center gap-1">
               <Sparkles className="w-3.5 h-3.5" />
               <span>{aiOffline ? "Hợp phong độ nhất" : "Đề xuất"}</span>
             </span>
@@ -88,7 +88,7 @@ export default function MatchmakingCard({
       {/* Team name + captain */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="space-y-1">
-          <h3 className="text-xl font-black text-slate-900 flex items-center gap-2">
+          <h3 className="text-xl font-bold text-slate-900 flex items-center gap-2">
             <span>{post.teamName}</span>
             <span className="text-[14px] px-2 py-0.5 rounded bg-sky-100 text-sky-900 font-bold">
               Cap: {post.captainName}
@@ -109,7 +109,7 @@ export default function MatchmakingCard({
         </div>
 
         <div className="flex flex-col md:items-end bg-slate-50 md:bg-transparent p-3 md:p-0 rounded-xl">
-          <div className="text-xl font-black text-slate-900 font-mono">
+          <div className="text-xl font-bold text-slate-900 font-mono">
             {(post.estimatedFee || 50000).toLocaleString("vi-VN")}đ{" "}
             <span className="text-[14px] font-normal text-slate-500">/người</span>
           </div>
@@ -158,7 +158,7 @@ export default function MatchmakingCard({
                 <button
                   type="button"
                   onClick={() => onReview(post)}
-                  className="px-3 py-2 rounded-xl bg-[#0369a1]/10 hover:bg-[#0369a1]/20 text-[#0369a1] text-[14px] font-bold transition-all flex items-center gap-1.5 border border-[#0369a1]/30"
+                  className="px-3 py-2 rounded-xl bg-[#0369a1]/10 hover:bg-[#0369a1]/20 text-[#0369a1] text-[14px] font-bold transition-colors flex items-center gap-1.5 border border-[#0369a1]/30"
                 >
                   <Star className="w-3.5 h-3.5" />
                   <span>Đánh giá</span>
@@ -168,7 +168,7 @@ export default function MatchmakingCard({
           ) : (
             <button
               onClick={() => onAccept?.(post)}
-              className="px-5 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-extrabold text-[14px] shadow-md transition-all flex items-center space-x-1.5 active:scale-95"
+              className="px-5 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-semibold text-[14px] shadow-md transition-colors flex items-center space-x-1.5 active:scale-95"
             >
               <Zap className="w-4 h-4 text-white" />
               <span>Nhận Kèo Giao Lưu Ngay</span>

@@ -36,7 +36,7 @@ export default function WizardStepper({ steps, current, maxReached, onGo }: Wiza
  aria-valuenow={current + 1}
  >
  <div
- className="h-full rounded-full bg-[#0369a1] transition-all duration-300"
+ className="h-full rounded-full bg-[#0369a1] transition-colors duration-300"
  style={{ width: `${progress}%` }}
  />
  </div>
@@ -55,7 +55,7 @@ export default function WizardStepper({ steps, current, maxReached, onGo }: Wiza
  disabled={!clickable}
  onClick={() => clickable && onGo?.(i)}
  aria-current={active ? "step" : undefined}
- className={`flex min-w-0 flex-1 items-center gap-2 rounded-xl border px-2 py-2 text-left transition-all sm:px-3 ${
+ className={`flex min-w-0 flex-1 items-center gap-2 rounded-xl border px-2 py-2 text-left transition-colors sm:px-3 ${
  active
  ? "border-emerald-600 bg-sky-50 shadow-xs"
  : done
@@ -64,7 +64,7 @@ export default function WizardStepper({ steps, current, maxReached, onGo }: Wiza
  } ${clickable ? "cursor-pointer" : "cursor-default"}`}
  >
  <span
- className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[14px] font-black ${
+ className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[14px] font-bold ${
  active
  ? "bg-[#0369a1] text-white"
  : done
@@ -76,7 +76,7 @@ export default function WizardStepper({ steps, current, maxReached, onGo }: Wiza
  </span>
  <span className="min-w-0">
  <span
- className={`block line-clamp-2 text-[14px] font-black ${
+ className={`block line-clamp-2 text-[14px] font-bold ${
  active
  ? "text-sky-900 "
  : "text-slate-700 "
@@ -96,7 +96,7 @@ export default function WizardStepper({ steps, current, maxReached, onGo }: Wiza
  {i < steps.length - 1 && (
  <span
  aria-hidden
- className="flex items-center px-0.5 text-lg font-black text-slate-300 sm:px-1"
+ className="flex items-center px-0.5 text-lg font-bold text-slate-300 sm:px-1"
  >
  ›
  </span>

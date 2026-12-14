@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 import CustomSelect from "@/components/CustomSelect";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
@@ -757,7 +757,7 @@ export const TournamentLeaderboard: React.FC<TournamentLeaderboardProps> = ({
                       <SafeImage
                         src={(t as any).imageUrl || (t as any).bannerUrl || "/images/copa-action.png"}
                         alt={t.title}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 brightness-90"
+                        className="w-full h-full object-cover group- transition-transform duration-500 brightness-90"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/30 to-transparent" />
 

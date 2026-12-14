@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -215,7 +215,7 @@ export default function CustomSelect({
         onClick={() => {
           if (!disabled) setOpen((prev) => !prev);
         }}
-        className={`flex items-center justify-between gap-2 text-left transition-all duration-200 active:scale-[0.985] disabled:opacity-60 disabled:cursor-not-allowed ${
+        className={`flex items-center justify-between gap-2 text-left transition-colors duration-200 active:scale-[0.985] disabled:opacity-60 disabled:cursor-not-allowed ${
           className || "w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-[13px] font-semibold text-slate-800"
         }`}
       >

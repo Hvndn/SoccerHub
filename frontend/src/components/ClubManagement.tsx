@@ -204,7 +204,7 @@ export default function ClubManagement({ user, onBack }: ClubManagementProps) {
             <Building2 className="w-5 h-5" />
           </div>
           <div className="min-w-0">
-            <h2 className="text-base sm:text-lg font-black text-slate-900 leading-tight">
+            <h2 className="text-base sm:text-lg font-bold text-slate-900 leading-tight">
               CLB của tôi
             </h2>
             <p className="text-[14px] text-slate-500">
@@ -215,7 +215,7 @@ export default function ClubManagement({ user, onBack }: ClubManagementProps) {
         <button
           type="button"
           onClick={() => setShowCreate((v) => !v)}
-          className="px-3.5 py-2 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-[14px] font-extrabold transition-all active:scale-95 flex items-center gap-1.5 shrink-0"
+          className="px-3.5 py-2 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-[14px] font-semibold transition-colors active:scale-95 flex items-center gap-1.5 shrink-0"
         >
           {showCreate ? <X className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
           {showCreate ? "Đóng" : "Tạo CLB"}
@@ -230,7 +230,7 @@ export default function ClubManagement({ user, onBack }: ClubManagementProps) {
         >
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-[#0b4f6c]" />
-            <span className="text-[14px] font-black text-slate-900">
+            <span className="text-[14px] font-bold text-slate-900">
               Tạo CLB mới — bạn sẽ là đại diện
             </span>
           </div>
@@ -309,7 +309,7 @@ export default function ClubManagement({ user, onBack }: ClubManagementProps) {
           <button
             type="submit"
             disabled={creating || !isFormValid}
-            className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-[14px] font-extrabold transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5 cursor-pointer"
+            className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-[14px] font-semibold transition-colors active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5 cursor-pointer"
           >
             {creating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
             {creating ? "Đang tạo…" : "Tạo CLB"}
@@ -338,7 +338,7 @@ export default function ClubManagement({ user, onBack }: ClubManagementProps) {
           <button
             type="button"
             onClick={() => setShowCreate(true)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-[14px] font-extrabold transition-all active:scale-95"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-[14px] font-semibold transition-colors active:scale-95"
           >
             <Plus className="w-3.5 h-3.5" /> Tạo CLB ngay
           </button>
@@ -352,7 +352,7 @@ export default function ClubManagement({ user, onBack }: ClubManagementProps) {
                 key={c.id}
                 type="button"
                 onClick={() => setActiveClubId(c.id)}
-                className={`px-3.5 py-2 rounded-xl text-[14px] font-extrabold transition-all border ${
+                className={`px-3.5 py-2 rounded-xl text-[14px] font-semibold transition-colors border ${
                   c.id === activeClubId
                     ? "bg-[#0369a1] text-white border-[#0369a1] shadow-xs"
                     : "bg-white text-slate-700 border-slate-200 hover:border-slate-300"
@@ -369,7 +369,7 @@ export default function ClubManagement({ user, onBack }: ClubManagementProps) {
               {/* Thông tin CLB */}
               <div className="flex items-start justify-between gap-3 flex-wrap">
                 <div className="min-w-0">
-                  <h3 className="text-base sm:text-lg font-black text-slate-900 leading-tight">
+                  <h3 className="text-base sm:text-lg font-bold text-slate-900 leading-tight">
                     {activeClub.name}
                   </h3>
                   {activeClub.description && (
@@ -381,7 +381,7 @@ export default function ClubManagement({ user, onBack }: ClubManagementProps) {
                     {activeClub.area && <span>📍 {activeClub.area}</span>}
                     {activeClub.phone && <span>☎ {activeClub.phone}</span>}
                     <span>
-                      👥 {activeClub.memberCount ?? 0} thành viên
+                      {activeClub.memberCount ?? 0} thành viên
                     </span>
                   </div>
                 </div>
@@ -389,7 +389,7 @@ export default function ClubManagement({ user, onBack }: ClubManagementProps) {
                   <button
                     type="button"
                     onClick={() => handleDeleteClub(activeClub)}
-                    className="shrink-0 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-[14px] font-extrabold border border-rose-200 transition-all active:scale-95 flex items-center gap-1.5"
+                    className="shrink-0 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-[14px] font-semibold border border-rose-200 transition-colors active:scale-95 flex items-center gap-1.5"
                   >
                     <Trash2 className="w-3.5 h-3.5" /> Xóa CLB
                   </button>
@@ -415,7 +415,7 @@ export default function ClubManagement({ user, onBack }: ClubManagementProps) {
                   <button
                     type="submit"
                     disabled={memberBusy || !memberEmail.trim()}
-                    className="px-4 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-[14px] font-extrabold transition-all active:scale-95 disabled:opacity-40 flex items-center justify-center gap-1.5 shrink-0"
+                    className="px-4 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-[14px] font-semibold transition-colors active:scale-95 disabled:opacity-40 flex items-center justify-center gap-1.5 shrink-0"
                   >
                     {memberBusy ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -429,7 +429,7 @@ export default function ClubManagement({ user, onBack }: ClubManagementProps) {
 
               {/* Danh sách thành viên */}
               <div className="space-y-2">
-                <span className="text-[14px] font-black tracking-wider text-slate-500">
+                <span className="text-[14px] font-bold tracking-wider text-slate-500">
                   Thành viên ({activeClub.memberCount ?? 0})
                 </span>
                 <div className="space-y-1.5">
@@ -439,7 +439,7 @@ export default function ClubManagement({ user, onBack }: ClubManagementProps) {
                       className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-slate-200 bg-white"
                     >
                       <div
-                        className={`w-8 h-8 rounded-full flex items-center justify-center font-black text-[14px] shrink-0 ${
+                        className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-[14px] shrink-0 ${
                           m.isRepresentative
                             ? "bg-amber-100 text-amber-800"
                             : "bg-slate-100 text-slate-600"
@@ -453,16 +453,16 @@ export default function ClubManagement({ user, onBack }: ClubManagementProps) {
                       </div>
                       <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-1.5 min-w-0">
-                            <span className="text-[14px] font-black text-slate-900 truncate">
+                            <span className="text-[14px] font-bold text-slate-900 truncate">
                               {m.name || m.email}
                             </span>
                             {m.isRepresentative && (
-                              <span className="shrink-0 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[14px] font-black">
+                              <span className="shrink-0 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[14px] font-bold">
                                 Đại diện
                               </span>
                             )}
                             {m.email === myEmail && (
-                              <span className="shrink-0 px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 text-[14px] font-black">
+                              <span className="shrink-0 px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 text-[14px] font-bold">
                                 Bạn
                               </span>
                             )}

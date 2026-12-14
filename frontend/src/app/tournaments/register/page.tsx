@@ -221,10 +221,10 @@ function RegisterTeamWizard() {
       const open = list.filter((t) => (t.status ?? "OPEN") === "OPEN");
       setTournaments(open);
       setCancelConfirm(false);
-      setCancelNotice("✅ Đã hủy đăng ký thành công! Bạn có thể nhập thông tin để nộp đơn mới.");
+      setCancelNotice("Đã hủy đăng ký thành công! Bạn có thể nhập thông tin để nộp đơn mới.");
       setTeamName("");
     } catch (err: any) {
-      setCancelNotice("❌ " + (err?.message || "Không thể hủy đăng ký."));
+      setCancelNotice("" + (err?.message || "Không thể hủy đăng ký."));
     } finally {
       setCancelling(false);
     }
@@ -468,7 +468,7 @@ function RegisterTeamWizard() {
                     <div className="space-y-1 flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="px-2.5 py-0.5 rounded-full bg-amber-200 text-amber-900 font-bold text-[13px]">
-                          {myRegisteredTeam.registrationStatus === "CONFIRMED" ? "✅ Đã Được Xác Nhận" : "⏳ Đang Chờ Duyệt"}
+                          {myRegisteredTeam.registrationStatus === "CONFIRMED" ? "Đã Được Xác Nhận" : "Đang Chờ Duyệt"}
                         </span>
                         <span className="text-[13px] text-slate-600">
                           Đội bóng: <strong className="text-slate-900">{myRegisteredTeam.teamName}</strong>
@@ -626,12 +626,12 @@ function RegisterTeamWizard() {
                             </span>
                             {isFull && (
                               <span className="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-100 border border-rose-300 text-rose-800 text-[12px] font-bold">
-                                🔒 Đã đủ đội
+                                Đã đủ đội
                               </span>
                             )}
                             {!isFull && t.joinMode === "INVITE_ONLY" && (
                               <span className="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 border border-amber-300 text-amber-900 text-[12px] font-bold">
-                                🔒 Chỉ mời qua email
+                                Chỉ mời qua email
                               </span>
                             )}
                           </span>
@@ -653,7 +653,7 @@ function RegisterTeamWizard() {
                 {myClubs.length > 0 && (
                   <div className="p-3.5 rounded-xl bg-sky-50/70 border border-sky-200 space-y-2">
                     <p className="text-[13px] font-bold text-slate-900">
-                      🛡️ CLB hiện có của bạn (chọn nhanh để điền thông tin & danh sách cầu thủ):
+                      CLB hiện có của bạn (chọn nhanh để điền thông tin & danh sách cầu thủ):
                     </p>
                     <div className="flex flex-wrap gap-2">
                       {myClubs.map((club) => (
@@ -662,7 +662,7 @@ function RegisterTeamWizard() {
                           type="button"
                           disabled={isBlockedByInvite || isSelectedFull}
                           onClick={() => handleSelectMyClub(club)}
-                          className={`px-3 py-1.5 rounded-lg text-[13px] font-bold border transition-all cursor-pointer ${
+                          className={`px-3 py-1.5 rounded-lg text-[13px] font-bold border transition-colors cursor-pointer ${
                             selectedClubId === club.id
                               ? "bg-[#0369a1] text-white border-[#0369a1] shadow-xs"
                               : "bg-white text-slate-800 border-slate-300 hover:border-[#0369a1]"
@@ -945,7 +945,7 @@ function PaymentSuccess({
   return (
     <div className="p-4 sm:p-6 rounded-lg bg-white border border-slate-300 text-center space-y-4 shadow-xs">
       <CheckCircle2 className="w-12 h-12 text-emerald-600 mx-auto" />
-      <h2 className="text-lg font-bold text-slate-900">Nộp Đơn Thành Công!</h2>
+      <h2 className="text-lg font-bold text-slate-900">Nộp Đơn Thành Công</h2>
       <p className="text-[13px] text-slate-600">
         Đội bóng <strong className="text-slate-900">“{teamName}”</strong> đã được ghi danh vào giải đấu{" "}
         <strong className="text-slate-900">“{selected.title}”</strong> ở trạng thái{" "}

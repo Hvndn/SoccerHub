@@ -55,7 +55,7 @@ export default function TournamentProgressChart({ tournament }: { tournament: an
           <Trophy className="w-4 h-4" />
         </div>
         <div className="min-w-0">
-          <h3 className="font-black text-sm text-slate-900">Tiến độ giải đấu — số trận thắng theo đội</h3>
+          <h3 className="font-bold text-sm text-slate-900">Tiến độ giải đấu — số trận thắng theo đội</h3>
           <p className="text-[14px] text-slate-500 mt-0.5">
             Tính từ nhánh đấu (bracket) · {tournament.title ?? "Giải đấu"}
           </p>

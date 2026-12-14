@@ -398,7 +398,7 @@ export default function PitchSearch({ user, onOpenAuth, initialQuickFilter }: Pi
       (pos) => {
         setAiUserGps({ lat: pos.coords.latitude, lng: pos.coords.longitude });
         setAiGpsStatus(`Đã nhận GPS: ${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)}`);
-        toastOk("Đã xác định vị trí GPS của bạn thành công!");
+        toastOk("Đã xác định vị trí GPS của bạn thành công");
       },
       (err) => {
         console.warn("GPS error:", err);
@@ -567,7 +567,7 @@ export default function PitchSearch({ user, onOpenAuth, initialQuickFilter }: Pi
       }
     } catch (err) {
       console.error("AI recommend error:", err);
-      toastErr("Không thể kết nối dịch vụ AI. Vui lòng kiểm tra lại!");
+      toastErr("Không thể kết nối dịch vụ AI. Vui lòng kiểm tra lại");
     } finally {
       setIsAiLoading(false);
     }
@@ -591,7 +591,7 @@ export default function PitchSearch({ user, onOpenAuth, initialQuickFilter }: Pi
         setAiUserGps(coords);
         setSortMode("NEAR_AND_RATED");
         setLocatingGps(false);
-        toastOk("Đã định vị GPS hiện tại và sắp xếp sân gần & đánh giá tốt!");
+        toastOk("Đã định vị GPS hiện tại và sắp xếp sân gần & đánh giá tốt");
       },
       () => {
         setLocatingGps(false);
@@ -753,7 +753,7 @@ export default function PitchSearch({ user, onOpenAuth, initialQuickFilter }: Pi
               <button
                 type="button"
                 onClick={() => setViewMode("list")}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-bold transition-all cursor-pointer ${
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-bold transition-colors cursor-pointer ${
                   viewMode === "list"
                     ? "bg-white text-slate-900 shadow-sm"
                     : "text-slate-600 hover:text-slate-900"
@@ -766,9 +766,9 @@ export default function PitchSearch({ user, onOpenAuth, initialQuickFilter }: Pi
               <button
                 type="button"
                 onClick={() => setViewMode("map")}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-bold transition-all cursor-pointer ${
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-bold transition-colors cursor-pointer ${
                   viewMode === "map"
-                    ? "bg-[#0369a1] text-white shadow-sm font-extrabold"
+                    ? "bg-[#0369a1] text-white shadow-sm font-semibold"
                     : "text-slate-600 hover:text-slate-900"
                 }`}
               >
@@ -779,9 +779,9 @@ export default function PitchSearch({ user, onOpenAuth, initialQuickFilter }: Pi
               <button
                 type="button"
                 onClick={() => setViewMode("split")}
-                className={`hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-bold transition-all cursor-pointer ${
+                className={`hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-bold transition-colors cursor-pointer ${
                   viewMode === "split"
-                    ? "bg-[#0369a1] text-white shadow-sm font-extrabold"
+                    ? "bg-[#0369a1] text-white shadow-sm font-semibold"
                     : "text-slate-600 hover:text-slate-900"
                 }`}
               >
@@ -810,16 +810,16 @@ export default function PitchSearch({ user, onOpenAuth, initialQuickFilter }: Pi
             <button
               type="button"
               onClick={() => setShowAiPanel((v) => !v)}
-              className={`sm:min-w-[260px] lg:min-w-[300px] px-4 py-2.5 rounded-lg text-[14px] font-bold border transition-all flex items-center justify-center gap-2 cursor-pointer shrink-0 ${
+              className={`sm:min-w-[260px] lg:min-w-[300px] px-4 py-2.5 rounded-lg text-[14px] font-bold border transition-colors flex items-center justify-center gap-2 cursor-pointer shrink-0 ${
                 Object.keys(aiResultsMap).length > 0
                   ? "bg-amber-50 text-amber-900 border-amber-300 ring-1 ring-amber-200 shadow-xs"
                   : showAiPanel
                   ? "bg-sky-50 text-[#0369a1] border-sky-300 shadow-xs"
-                  : "bg-gradient-to-r from-amber-50 to-sky-50 text-slate-800 border-amber-300 hover:border-[#0369a1] shadow-2xs"
+                  : "bg-amber-50/80 text-slate-800 border-amber-300 hover:border-[#0369a1] shadow-2xs"
               }`}
               title="AI Gợi ý cụm sân tối ưu theo nhiều tiêu chí"
             >
-              <Sparkles className={`w-4 h-4 ${Object.keys(aiResultsMap).length > 0 ? "text-amber-600 fill-amber-500 animate-pulse" : "text-amber-600"}`} />
+              <Sparkles className={`w-4 h-4 ${Object.keys(aiResultsMap).length > 0 ? "text-amber-600 fill-amber-500" : "text-amber-600"}`} />
               <span>AI Gợi Ý Sân {Object.keys(aiResultsMap).length > 0 ? `(${Object.keys(aiResultsMap).length})` : ""}</span>
               <ChevronDown className={`w-4 h-4 transition-transform ${showAiPanel ? "rotate-180" : ""}`} />
             </button>
@@ -943,14 +943,14 @@ export default function PitchSearch({ user, onOpenAuth, initialQuickFilter }: Pi
 
         {/* BẢNG ĐIỀU KHIỂN AI GỢI Ý CỤM SÂN TỐI ƯU (INLINE ZERO-MODAL) */}
         {showAiPanel && (
-          <div className="bg-gradient-to-br from-amber-50/60 via-white to-sky-50/60 p-5 sm:p-6 rounded-xl border border-amber-300 space-y-5 animate-fade-in shadow-xs">
+          <div className="bg-amber-50/40 p-5 sm:p-6 rounded-xl border border-amber-300 space-y-5 animate-fade-in shadow-xs">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-amber-200">
               <div className="flex items-center gap-3">
                 <span className="p-2 rounded-lg bg-amber-100 text-amber-800 shrink-0">
                   <Sparkles className="w-5 h-5 text-amber-600" />
                 </span>
                 <div>
-                  <h3 className="text-[16px] font-extrabold text-slate-900">
+                  <h3 className="text-[16px] font-semibold text-slate-900">
                     AI Gợi Ý Cụm Sân Tối Ưu
                   </h3>
                   <p className="text-[13px] text-slate-600">
@@ -1210,7 +1210,7 @@ export default function PitchSearch({ user, onOpenAuth, initialQuickFilter }: Pi
                   type="button"
                   onClick={handleRunAiRecommendation}
                   disabled={isAiLoading}
-                  className="px-6 py-2.5 rounded-lg bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white font-bold text-[14px] flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer disabled:opacity-50"
+                  className="px-6 py-2.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-[14px] flex items-center justify-center gap-2 shadow-sm transition-colors cursor-pointer disabled:opacity-50"
                 >
                   {isAiLoading ? (
                     <>
@@ -1378,7 +1378,7 @@ export default function PitchSearch({ user, onOpenAuth, initialQuickFilter }: Pi
               return (
               <article
                 key={pitch.id}
-                className={`bg-white rounded-xl overflow-hidden border transition-all p-3.5 space-y-2.5 shadow-xs ${
+                className={`bg-white rounded-xl overflow-hidden border transition-colors p-3.5 space-y-2.5 shadow-xs ${
                   isFav ? "border-rose-300 ring-1 ring-rose-200" : "border-slate-300 hover:border-[#0369a1]"
                 }`}
               >
@@ -1525,7 +1525,7 @@ export default function PitchSearch({ user, onOpenAuth, initialQuickFilter }: Pi
                   <SafeImage
                     src={pitch.imageUrl}
                     alt={pitch.name}
-                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    className="w-full h-full object-cover transition-transform duration-300 group-"
                   />
                   <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1">
                     <span className="px-2.5 py-0.5 rounded bg-slate-900/90 text-white font-bold text-[13px] flex items-center gap-1.5 shadow-xs">
@@ -1552,7 +1552,7 @@ export default function PitchSearch({ user, onOpenAuth, initialQuickFilter }: Pi
                         toastInfo(`Đã bỏ "${pitch.name}" khỏi sân yêu thích.`);
                       }
                     }}
-                    className={`absolute top-2.5 right-2.5 z-10 p-1.5 rounded-lg backdrop-blur-md shadow-xs transition-transform active:scale-90 hover:scale-110 cursor-pointer ${
+                    className={`absolute top-2.5 right-2.5 z-10 p-1.5 rounded-lg backdrop-blur-md shadow-xs transition-transform active:scale-90 cursor-pointer ${
                       isFav
                         ? "bg-rose-50 text-rose-600 border border-rose-200"
                         : "bg-slate-900/80 text-white/80 hover:text-rose-400 border border-white/20"
@@ -1603,9 +1603,9 @@ export default function PitchSearch({ user, onOpenAuth, initialQuickFilter }: Pi
                   </div>
 
                   {showAiTag && aiResultsMap[String(pitch.id)] && (
-                    <div className="inline-flex items-center gap-1.5 bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-300 text-amber-900 px-2.5 py-0.5 rounded-full text-[13px] font-bold shadow-2xs self-start">
-                      <Sparkles className="w-3.5 h-3.5 text-amber-600 fill-amber-500 animate-pulse" />
-                      <span>⭐ AI Khuyên Chọn • {aiResultsMap[String(pitch.id)].score}% phù hợp ({aiResultsMap[String(pitch.id)].distance} km)</span>
+                    <div className="inline-flex items-center gap-1.5 bg-amber-50 border border-amber-300 text-amber-900 px-2.5 py-0.5 rounded-full text-[13px] font-bold shadow-2xs self-start">
+                      <Sparkles className="w-3.5 h-3.5 text-amber-600 fill-amber-500" />
+                      <span>AI Khuyên Chọn • {aiResultsMap[String(pitch.id)].score}% phù hợp ({aiResultsMap[String(pitch.id)].distance} km)</span>
                     </div>
                   )}
 

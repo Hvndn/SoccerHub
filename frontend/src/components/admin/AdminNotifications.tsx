@@ -34,7 +34,7 @@ const NOTIFICATION_TEMPLATES = [
     name: "Bảo Trì Máy Chủ",
     title: "Thông báo bảo trì hệ thống máy chủ định kỳ",
     message:
-      "Hệ thống TurfZone sẽ tiến hành nâng cấp hạ tầng vào lúc 01:00 - 02:00. Các giao dịch cọc VietQR tạm thời bảo lưu an toàn. Kính mong quý khách hàng thông cảm!",
+      "Hệ thống TurfZone sẽ tiến hành nâng cấp hạ tầng vào lúc 01:00 - 02:00. Các giao dịch cọc VietQR tạm thời bảo lưu an toàn. Kính mong quý khách hàng thông cảm",
     targetRole: "ALL",
     link: "/admin",
   },
@@ -50,7 +50,7 @@ const NOTIFICATION_TEMPLATES = [
     name: "Khởi Tranh Giải Mới",
     title: "Chính thức mở đăng ký Giải Bóng Đá Cúp Mùa Đông",
     message:
-      "Giải đấu quy tụ 16 đội bóng phong trào hàng đầu Đà Nẵng với tổng quỹ giải thưởng 15.000.000đ. Nhấp để xem sơ đồ nhánh đấu và ghi danh ngay!",
+      "Giải đấu quy tụ 16 đội bóng phong trào hàng đầu Đà Nẵng với tổng quỹ giải thưởng 15.000.000đ. Nhấp để xem sơ đồ nhánh đấu và ghi danh ngay",
     targetRole: "PLAYER",
     link: "/?tab=tournaments",
   },
@@ -91,7 +91,7 @@ export default function AdminNotifications({
   const [tickerBadge, setTickerBadge] = useState("Thông Báo Sàn");
   const [tickerBadgeColor, setTickerBadgeColor] = useState<"emerald" | "amber" | "blue" | "rose">("emerald");
   const [tickerMessage, setTickerMessage] = useState(
-    "TurfZone mở cổng đặt sân trực tuyến 24/7 • Giữ chỗ tức thì qua VietQR • Chính sách hỗ trợ dời lịch & hoàn cọc 100% khi thời tiết mưa bão • Khởi tranh Cúp Mùa Đông với tổng giải thưởng 15 triệu VNĐ!"
+    "TurfZone mở cổng đặt sân trực tuyến 24/7 • Giữ chỗ tức thì qua VietQR • Chính sách hỗ trợ dời lịch & hoàn cọc 100% khi thời tiết mưa bão • Khởi tranh Cúp Mùa Đông với tổng giải thưởng 15 triệu VNĐ"
   );
   const [tickerLinkText, setTickerLinkText] = useState("Xem Thể Lệ");
   const [tickerLinkUrl, setTickerLinkUrl] = useState("/?tab=tournaments");
@@ -131,7 +131,7 @@ export default function AdminNotifications({
       };
       const saved = await saveAdminSiteConfig(nextConfig);
       applyLocalSiteConfig(saved.config);
-      notify("ok", "Đã lưu và phát Băng Rôn Chạy Chữ Toàn Sàn xuống MySQL thành công!");
+      notify("ok", "Đã lưu và phát Băng Rôn Chạy Chữ Toàn Sàn xuống MySQL thành công");
     } catch (e: unknown) {
       notify("err", e instanceof Error ? e.message : "Lưu băng rôn thất bại.");
     }
@@ -251,7 +251,7 @@ export default function AdminNotifications({
             <Megaphone className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="font-black text-slate-900 text-base">
+            <h2 className="font-bold text-slate-900 text-base">
               Soạn Thảo & Phát Thông Báo Hệ Thống
             </h2>
             <p className="text-[13px] text-slate-500 mt-0.5">
@@ -272,7 +272,7 @@ export default function AdminNotifications({
                 key={tmpl.name}
                 type="button"
                 onClick={() => applyTemplate(tmpl)}
-                className="px-3 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 text-[12px] font-bold text-left transition-all active:scale-95 cursor-pointer shadow-2xs"
+                className="px-3 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 text-[12px] font-bold text-left transition-colors active:scale-95 cursor-pointer shadow-2xs"
               >
                 {tmpl.name}
               </button>
@@ -346,7 +346,7 @@ export default function AdminNotifications({
             <button
               type="submit"
               disabled={sending}
-              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-[13px] transition-all active:scale-95 disabled:opacity-50 cursor-pointer shadow-2xs"
+              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-[13px] transition-colors active:scale-95 disabled:opacity-50 cursor-pointer shadow-2xs"
             >
               {sending ? (
                 <>
@@ -373,10 +373,10 @@ export default function AdminNotifications({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="font-black text-slate-900 text-base">
+                <h2 className="font-bold text-slate-900 text-base">
                   Băng Rôn Chạy Chữ Trực Tiếp (Live Smart Ticker)
                 </h2>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[13px] font-bold bg-slate-100 text-slate-700">
                   <span className={`w-1.5 h-1.5 rounded-full ${tickerEnabled ? "bg-emerald-500 animate-pulse" : "bg-slate-400"}`} />
                   {tickerEnabled ? "Đang Phát Trực Tiếp" : "Đã Tạm Dừng"}
                 </span>
@@ -416,18 +416,18 @@ export default function AdminNotifications({
                   badge: "Thông Báo Sàn",
                   badgeColor: "emerald",
                   message:
-                    "TurfZone mở cổng đặt sân trực tuyến 24/7 • Giữ chỗ tức thì qua VietQR • Chính sách hỗ trợ dời lịch & hoàn cọc 100% khi thời tiết xấu!",
+                    "TurfZone mở cổng đặt sân trực tuyến 24/7 • Giữ chỗ tức thì qua VietQR • Chính sách hỗ trợ dời lịch & hoàn cọc 100% khi thời tiết xấu",
                   linkText: "Đặt Sân Ngay",
                   linkUrl: "/?tab=home",
                 })
               }
-              className="p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-left transition-all active:scale-95 cursor-pointer shadow-2xs"
+              className="p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-left transition-colors active:scale-95 cursor-pointer shadow-2xs"
             >
               <div className="flex items-center gap-1.5 mb-1">
                 <span className="w-2 h-2 rounded-full bg-emerald-500" />
                 <span className="text-[12px] font-bold text-slate-900">Đặt Sân & VietQR</span>
               </div>
-              <p className="text-[11px] text-slate-500 line-clamp-1">Giữ chỗ 24/7 & hoàn cọc tự động</p>
+              <p className="text-[13px] text-slate-500 line-clamp-1">Giữ chỗ 24/7 & hoàn cọc tự động</p>
             </button>
 
             <button
@@ -437,18 +437,18 @@ export default function AdminNotifications({
                   badge: "Cảnh Báo Thời Tiết",
                   badgeColor: "amber",
                   message:
-                    "Cảnh báo giông lốc diện rộng tại Đà Nẵng: Tất cả các trận đấu bị hủy vì sân ngập nước sẽ được Ban quản trị can thiệp hoàn cọc 100% an toàn cho các đội bóng!",
+                    "Cảnh báo giông lốc diện rộng tại Đà Nẵng: Tất cả các trận đấu bị hủy vì sân ngập nước sẽ được Ban quản trị can thiệp hoàn cọc 100% an toàn cho các đội bóng",
                   linkText: "Xem Lịch Đặt",
                   linkUrl: "/?tab=booking",
                 })
               }
-              className="p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-left transition-all active:scale-95 cursor-pointer shadow-2xs"
+              className="p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-left transition-colors active:scale-95 cursor-pointer shadow-2xs"
             >
               <div className="flex items-center gap-1.5 mb-1">
                 <span className="w-2 h-2 rounded-full bg-amber-500" />
                 <span className="text-[12px] font-bold text-slate-900">Mưa Bão & Hoàn Cọc</span>
               </div>
-              <p className="text-[11px] text-slate-500 line-clamp-1">Hỗ trợ khẩn cấp khi ngập sân</p>
+              <p className="text-[13px] text-slate-500 line-clamp-1">Hỗ trợ khẩn cấp khi ngập sân</p>
             </button>
 
             <button
@@ -458,18 +458,18 @@ export default function AdminNotifications({
                   badge: "Giải Đấu Cúp",
                   badgeColor: "blue",
                   message:
-                    "Chính thức mở đăng ký giải đấu Turfzone Championship Cup 2026: Tranh cúp bóng đá phủi sân 7 tại Cụm Sân Đại Nẵng!",
+                    "Chính thức mở đăng ký giải đấu Turfzone Championship Cup 2026: Tranh cúp bóng đá phủi sân 7 tại Cụm Sân Đại Nẵng",
                   linkText: "Xem Giải Đấu",
                   linkUrl: "/?tab=tournaments",
                 })
               }
-              className="p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-left transition-all active:scale-95 cursor-pointer shadow-2xs"
+              className="p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-left transition-colors active:scale-95 cursor-pointer shadow-2xs"
             >
               <div className="flex items-center gap-1.5 mb-1">
                 <span className="w-2 h-2 rounded-full bg-sky-500" />
                 <span className="text-[12px] font-bold text-slate-900">Turfzone Championship Cup</span>
               </div>
-              <p className="text-[11px] text-slate-500 line-clamp-1">Giải đấu phủi uy tín Đà Nẵng</p>
+              <p className="text-[13px] text-slate-500 line-clamp-1">Giải đấu phủi uy tín Đà Nẵng</p>
             </button>
 
             <button
@@ -479,18 +479,18 @@ export default function AdminNotifications({
                   badge: "Bảo Trì Máy Chủ",
                   badgeColor: "rose",
                   message:
-                    "Hệ thống TurfZone sẽ bảo trì nâng cấp máy chủ từ 01:00 đến 02:00. Mọi thông tin đặt sân và số dư cọc VietQR đều được bảo toàn an toàn tuyệt đối!",
+                    "Hệ thống TurfZone sẽ bảo trì nâng cấp máy chủ từ 01:00 đến 02:00. Mọi thông tin đặt sân và số dư cọc VietQR đều được bảo toàn an toàn tuyệt đối",
                   linkText: "Chi Tiết",
                   linkUrl: "/admin",
                 })
               }
-              className="p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-left transition-all active:scale-95 cursor-pointer shadow-2xs"
+              className="p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-left transition-colors active:scale-95 cursor-pointer shadow-2xs"
             >
               <div className="flex items-center gap-1.5 mb-1">
                 <span className="w-2 h-2 rounded-full bg-rose-500" />
                 <span className="text-[12px] font-bold text-slate-900">Bảo Trì Hệ Thống</span>
               </div>
-              <p className="text-[11px] text-slate-500 line-clamp-1">Nâng cấp hạ tầng định kỳ</p>
+              <p className="text-[13px] text-slate-500 line-clamp-1">Nâng cấp hạ tầng định kỳ</p>
             </button>
           </div>
         </div>
@@ -564,7 +564,7 @@ export default function AdminNotifications({
               <span>Xem trước hiển thị thực tế (Live Preview):</span>
             </div>
             <div className="overflow-hidden rounded-xl bg-white p-2.5 flex items-center gap-3 border border-sky-200 shadow-2xs">
-              <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md border text-[11px] font-bold ${
+              <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md border text-[13px] font-bold ${
                 tickerBadgeColor === "amber"
                   ? "bg-amber-100 text-amber-900 border-amber-300"
                   : tickerBadgeColor === "blue"
@@ -580,7 +580,7 @@ export default function AdminNotifications({
                 {tickerMessage || "Chưa có nội dung"}
               </p>
               {tickerLinkUrl && (
-                <span className="px-2.5 py-1 rounded-lg bg-[#0369a1] text-white text-[11px] font-bold shadow-2xs">
+                <span className="px-2.5 py-1 rounded-lg bg-[#0369a1] text-white text-[13px] font-bold shadow-2xs">
                   {tickerLinkText || "Chi tiết"}
                 </span>
               )}
@@ -591,7 +591,7 @@ export default function AdminNotifications({
             <button
               type="button"
               onClick={handleSaveTicker}
-              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-[13px] transition-all active:scale-95 cursor-pointer shadow-2xs"
+              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-[13px] transition-colors active:scale-95 cursor-pointer shadow-2xs"
             >
               <Save className="w-4 h-4 text-emerald-400" />
               <span>Lưu & Phát Băng Rôn Toàn Sàn</span>
@@ -604,7 +604,7 @@ export default function AdminNotifications({
       <SectionCard>
         <div className="flex items-center gap-2 mb-4">
           <History className="w-4 h-4 text-slate-700" />
-          <h3 className="font-black text-slate-900 text-base">Lịch Sử Thông Báo Đã Phát</h3>
+          <h3 className="font-bold text-slate-900 text-base">Lịch Sử Thông Báo Đã Phát</h3>
         </div>
 
         <div className="space-y-3">
@@ -618,7 +618,7 @@ export default function AdminNotifications({
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-2">
-                    <span className="inline-flex px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 text-slate-700">
+                    <span className="inline-flex px-2 py-0.5 rounded-md text-[13px] font-bold bg-slate-100 text-slate-700">
                       {item.targetRole === "ALL"
                         ? "Toàn Sàn"
                         : item.targetRole === "PLAYER"

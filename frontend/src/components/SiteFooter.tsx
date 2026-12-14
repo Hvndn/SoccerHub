@@ -37,7 +37,7 @@ export default function SiteFooter({
                   className="h-8 w-auto object-contain"
                 />
               )}
-              <span className="text-xl font-black text-slate-900">
+              <span className="text-xl font-bold text-slate-900">
                 {config.theme.brandName || "Turfzone"}
               </span>
             </div>
@@ -80,7 +80,7 @@ export default function SiteFooter({
 
           {/* Cột Điều hướng nhanh */}
           <div className="md:col-span-3 space-y-2.5">
-            <h4 className="text-[14px] font-black text-slate-900">Khám Phá Nhanh</h4>
+            <h4 className="text-[14px] font-bold text-slate-900">Khám Phá Nhanh</h4>
             <div className="flex flex-col items-start gap-1.5 text-[14px] text-slate-600">
               <button
                 type="button"
@@ -121,7 +121,7 @@ export default function SiteFooter({
 
           {/* Cột Liên hệ & Chính sách */}
           <div className="md:col-span-4 space-y-2.5">
-            <h4 className="text-[14px] font-black text-slate-900">Liên Hệ & Chính Sách</h4>
+            <h4 className="text-[14px] font-bold text-slate-900">Liên Hệ & Chính Sách</h4>
             <div className="space-y-1.5 text-[14px] text-slate-600">
               {config.footer.address && (
                 <p className="flex items-center gap-2">
@@ -167,7 +167,7 @@ export default function SiteFooter({
         {openPolicy && (
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2 animate-fade-in">
             <div className="flex items-center justify-between gap-2">
-              <h5 className="text-[14px] font-black text-slate-900">
+              <h5 className="text-[14px] font-bold text-slate-900">
                 {openPolicy === "terms" ? "Điều khoản sử dụng sàn" : "Chính sách hoàn cọc & bảo lưu"}
               </h5>
               <button

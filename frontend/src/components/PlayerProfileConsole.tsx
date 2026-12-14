@@ -183,7 +183,7 @@ export default function PlayerProfileConsole({
       if (onOpenAuth) {
         onOpenAuth("login");
       } else {
-        toastInfo("Vui lòng đăng nhập để cập nhật hồ sơ cầu thủ!");
+        toastInfo("Vui lòng đăng nhập để cập nhật hồ sơ cầu thủ");
       }
       return;
     }
@@ -200,8 +200,8 @@ export default function PlayerProfileConsole({
     setSaveErrorMsg("");
     try {
       await updateProfile(editForm);
-      setSaveSuccessMsg("Đã lưu hồ sơ cầu thủ thành công!");
-      toastOk("Đã cập nhật hồ sơ cầu thủ!");
+      setSaveSuccessMsg("Đã lưu hồ sơ cầu thủ thành công");
+      toastOk("Đã cập nhật hồ sơ cầu thủ");
       setTimeout(() => {
         setIsEditingInline(false);
         setSaveSuccessMsg("");
@@ -217,7 +217,7 @@ export default function PlayerProfileConsole({
     try {
       await updateProfile({ avatar: url });
       setEditForm((prev) => ({ ...prev, avatar: url }));
-      toastOk("Đã đổi ảnh đại diện thành công!");
+      toastOk("Đã đổi ảnh đại diện thành công");
     } catch (err: any) {
       toastErr(err?.message || "Không thể cập nhật ảnh đại diện.");
     }
@@ -551,11 +551,11 @@ export default function PlayerProfileConsole({
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-[13px]">
           <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
             <span className="text-slate-500 font-semibold block text-[13px]">🧤 Vị trí sở trường</span>
-            <p className="font-extrabold text-slate-900 mt-1 truncate">{displayPosition}</p>
+            <p className="font-semibold text-slate-900 mt-1 truncate">{displayPosition}</p>
           </div>
           <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-            <span className="text-slate-500 font-semibold block text-[13px]">⭐ Trình độ & Bậc Rank</span>
-            <p className="font-extrabold text-slate-900 mt-1 truncate flex items-center gap-1.5">
+            <span className="text-slate-500 font-semibold block text-[13px]">Trình độ & Bậc Rank</span>
+            <p className="font-semibold text-slate-900 mt-1 truncate flex items-center gap-1.5">
               <span>{rankInfo.badge}</span>
               <span>{rankInfo.name}</span>
               <span className="text-[#0369a1] text-[13px] font-mono">({userElo})</span>
@@ -563,26 +563,26 @@ export default function PlayerProfileConsole({
           </div>
           <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
             <span className="text-slate-500 font-semibold block text-[13px]">👟 Chân & Số áo</span>
-            <p className="font-extrabold text-slate-900 mt-1 truncate">
+            <p className="font-semibold text-slate-900 mt-1 truncate">
               {editForm.dominantFoot || "Chưa khai báo"}
               {editForm.jerseyNumber ? ` • #${editForm.jerseyNumber}` : ""}
             </p>
           </div>
           <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
             <span className="text-slate-500 font-semibold block text-[13px]">📏 Chiều cao / Cân nặng</span>
-            <p className="font-extrabold text-slate-900 mt-1 truncate">
+            <p className="font-semibold text-slate-900 mt-1 truncate">
               {editForm.height || "—"} / {editForm.weight || "—"}
             </p>
           </div>
           <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-            <span className="text-slate-500 font-semibold block text-[13px]">⏰ Giờ thường đá</span>
-            <p className="font-extrabold text-slate-900 mt-1 truncate">
+            <span className="text-slate-500 font-semibold block text-[13px]">Giờ thường đá</span>
+            <p className="font-semibold text-slate-900 mt-1 truncate">
               {editForm.preferredTime || "Chưa khai báo"}
             </p>
           </div>
           <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-            <span className="text-slate-500 font-semibold block text-[13px]">🛡️ Câu lạc bộ</span>
-            <p className="font-extrabold text-slate-900 mt-1 truncate">
+            <span className="text-slate-500 font-semibold block text-[13px]">Câu lạc bộ</span>
+            <p className="font-semibold text-slate-900 mt-1 truncate">
               {editForm.currentClub || perf.myTeamName || "Chưa khai báo"}
             </p>
           </div>
@@ -890,10 +890,10 @@ export default function PlayerProfileConsole({
             <span className="text-[13px] font-bold text-slate-600 mr-1">Hình thức:</span>
             {[
               { id: "all", label: "Tất Cả Loại Hình" },
-              { id: "FRIENDLY", label: "🤝 Giao Hữu" },
-              { id: "CASUAL", label: "⚽ Vãng Lai" },
-              { id: "MATCHMAKING", label: "⚡ Cáp Kèo" },
-              { id: "TOURNAMENT", label: "🏆 Giải Đấu" },
+              { id: "FRIENDLY", label: "Giao Hữu" },
+              { id: "CASUAL", label: "Vãng Lai" },
+              { id: "MATCHMAKING", label: "Cáp Kèo" },
+              { id: "TOURNAMENT", label: "Giải Đấu" },
             ].map((t) => (
               <button
                 key={t.id}
@@ -938,7 +938,7 @@ export default function PlayerProfileConsole({
                   </span>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className={`px-2 py-0.5 rounded text-[11px] font-bold border ${
+                      <span className={`px-2 py-0.5 rounded text-[13px] font-bold border ${
                         m.matchType === "FRIENDLY"
                           ? "bg-sky-50 text-sky-800 border-sky-200"
                           : m.matchType === "MATCHMAKING"
@@ -947,13 +947,13 @@ export default function PlayerProfileConsole({
                           ? "bg-emerald-50 text-emerald-800 border-emerald-200"
                           : "bg-purple-50 text-purple-800 border-purple-200"
                       }`}>
-                        {m.matchType === "FRIENDLY" ? "🤝 Giao Hữu" : m.matchType === "MATCHMAKING" ? "⚡ Cáp Kèo" : m.matchType === "CASUAL" ? "⚽ Vãng Lai" : "🏆 Giải Đấu"}
+                        {m.matchType === "FRIENDLY" ? "Giao Hữu" : m.matchType === "MATCHMAKING" ? "Cáp Kèo" : m.matchType === "CASUAL" ? "Vãng Lai" : "Giải Đấu"}
                       </span>
                       <span className="text-[12px] text-slate-500 font-mono">{m.date || "Gần đây"} • {m.time || "Ca thi đấu"}</span>
                     </div>
                     <div className="flex items-center gap-2 text-[14px] font-bold text-slate-900 truncate mt-0.5">
                       <span className="truncate">{m.myTeam}</span>
-                      <span className="px-2 py-0.5 rounded bg-white border border-slate-300 font-mono text-[13px] font-black shrink-0">
+                      <span className="px-2 py-0.5 rounded bg-white border border-slate-300 font-mono text-[13px] font-bold shrink-0">
                         {m.score}
                       </span>
                       <span className="truncate">{m.opponent}</span>
@@ -1022,14 +1022,14 @@ export default function PlayerProfileConsole({
             {myFavoriteList.map((pitch) => (
               <div
                 key={pitch.id}
-                className="group bg-white rounded-xl border border-slate-200 hover:border-rose-300 hover:ring-1 hover:ring-rose-200 overflow-hidden flex flex-col justify-between shadow-xs transition-all"
+                className="group bg-white rounded-xl border border-slate-200 hover:border-rose-300 hover:ring-1 hover:ring-rose-200 overflow-hidden flex flex-col justify-between shadow-xs transition-colors"
               >
                 <div>
                   <div className="relative h-36 bg-slate-100 overflow-hidden">
                     <SafeImage
                       src={pitch.imageUrl || "/images/copa-action.png"}
                       alt={pitch.name || "Sân bóng"}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      className="w-full h-full object-cover group- transition-transform duration-300"
                     />
                     <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
                       <span className="px-2 py-0.5 rounded bg-rose-600 text-white font-bold text-[13px] flex items-center gap-1 shadow-xs">
@@ -1047,7 +1047,7 @@ export default function PlayerProfileConsole({
                           toastInfo(`Đã bỏ "${pitch.name}" khỏi danh sách yêu thích.`);
                         }
                       }}
-                      className="absolute top-2.5 right-2.5 p-1.5 rounded-lg bg-white/90 hover:bg-white text-rose-600 border border-rose-200 shadow-xs cursor-pointer transition-transform hover:scale-110"
+                      className="absolute top-2.5 right-2.5 p-1.5 rounded-lg bg-white/90 hover:bg-white text-rose-600 border border-rose-200 shadow-xs cursor-pointer transition-transform"
                       title="Bỏ yêu thích sân này"
                     >
                       <Heart className="w-3.5 h-3.5 fill-rose-500 text-rose-500" />

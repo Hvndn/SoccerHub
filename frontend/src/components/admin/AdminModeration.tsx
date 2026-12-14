@@ -109,7 +109,7 @@ export default function AdminModeration({
             {r.pitchName} • {r.matchTime}
           </p>
           {r.note && (
-            <p className="text-[12px] text-slate-600 truncate italic mt-0.5">
+            <p className="text-[12px] text-slate-600 truncate mt-0.5">
               “{r.note}”
             </p>
           )}
@@ -127,7 +127,7 @@ export default function AdminModeration({
             <Flame className="w-3 h-3 text-slate-700" />
             {r.eloRating ?? 1200} ELO
           </span>
-          <p className="text-[11px] text-slate-400">
+          <p className="text-[13px] text-slate-400">
             {r.form ? `Form: ${r.form}` : "Chưa có chuỗi"}
           </p>
         </div>
@@ -140,7 +140,7 @@ export default function AdminModeration({
         <div>
           <p className="font-bold text-slate-800 text-[13px]">{r.captainName || "—"}</p>
           <p className="text-[12px] font-mono text-slate-500">{r.captainPhone || "—"}</p>
-          <p className="text-[11px] font-medium text-slate-400">
+          <p className="text-[13px] font-medium text-slate-400">
             {r.record && r.record !== "0-0-0" ? `${r.record} (${r.winRate ?? 0}% W)` : "Tân binh"}
           </p>
         </div>
@@ -178,7 +178,7 @@ export default function AdminModeration({
                 ?.scrollIntoView({ behavior: "smooth", block: "center" });
             }, 50);
           }}
-          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:text-rose-600 hover:bg-slate-50 text-[12px] font-bold transition-all disabled:opacity-50 cursor-pointer shadow-2xs"
+          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:text-rose-600 hover:bg-slate-50 text-[12px] font-bold transition-colors disabled:opacity-50 cursor-pointer shadow-2xs"
         >
           <Trash2 className="w-3.5 h-3.5" />
           <span>Gỡ Bài</span>
@@ -201,7 +201,7 @@ export default function AdminModeration({
                 <ShieldAlert className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-base font-black text-slate-900">
+                <h3 className="text-base font-bold text-slate-900">
                   Gỡ Bài Đăng Chợ Kèo Vi Phạm: {confirmDelete.teamName}
                 </h3>
                 <p className="text-[13px] text-slate-500 mt-0.5">
@@ -253,7 +253,7 @@ export default function AdminModeration({
                     setSelectedReason(preset);
                     setCustomReason("");
                   }}
-                  className={`px-3 py-2 rounded-xl text-left text-[13px] border transition-all cursor-pointer ${
+                  className={`px-3 py-2 rounded-xl text-left text-[13px] border transition-colors cursor-pointer ${
                     selectedReason === preset && !customReason
                       ? "bg-slate-900 text-white border-slate-900 font-bold"
                       : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50 font-medium"
@@ -278,7 +278,7 @@ export default function AdminModeration({
             <button
               type="button"
               onClick={() => setConfirmDelete(null)}
-              className="px-4 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-[13px] font-bold transition-all cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-[13px] font-bold transition-colors cursor-pointer"
             >
               Hủy Bỏ
             </button>
@@ -286,7 +286,7 @@ export default function AdminModeration({
               type="button"
               onClick={doDelete}
               disabled={busyId !== null}
-              className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[13px] font-bold transition-all active:scale-95 disabled:opacity-50 cursor-pointer shadow-2xs"
+              className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[13px] font-bold transition-colors active:scale-95 disabled:opacity-50 cursor-pointer shadow-2xs"
             >
               <Trash2 className="w-4 h-4" />
               <span>{busyId !== null ? "Đang gỡ bài..." : "Xác Nhận Gỡ Bài Khỏi Chợ Kèo"}</span>
@@ -299,7 +299,7 @@ export default function AdminModeration({
       <SectionCard>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
           <div>
-            <h2 className="font-black text-slate-900 text-base">Kiểm Duyệt Bài Đăng Chợ Kèo</h2>
+            <h2 className="font-bold text-slate-900 text-base">Kiểm Duyệt Bài Đăng Chợ Kèo</h2>
             <p className="text-[13px] text-slate-500 mt-0.5">
               Rà soát tin đăng giao hữu, phát hiện gian lận cày điểm ELO và bảo vệ môi trường bóng đá lành mạnh.
             </p>
@@ -308,7 +308,7 @@ export default function AdminModeration({
           <button
             type="button"
             onClick={load}
-            className="self-start sm:self-auto px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-[13px] font-bold text-slate-700 transition-all cursor-pointer shadow-2xs active:scale-95"
+            className="self-start sm:self-auto px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-[13px] font-bold text-slate-700 transition-colors cursor-pointer shadow-2xs active:scale-95"
           >
             Tải Lại
           </button>
@@ -326,7 +326,7 @@ export default function AdminModeration({
               key={tab.id}
               type="button"
               onClick={() => setStatusFilter(tab.id)}
-              className={`px-3 py-1.5 rounded-lg text-[12px] font-bold whitespace-nowrap transition-all cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg text-[12px] font-bold whitespace-nowrap transition-colors cursor-pointer ${
                 statusFilter === tab.id
                   ? "bg-slate-900 text-white shadow-2xs"
                   : "bg-slate-100 hover:bg-slate-200 text-slate-700"

@@ -222,7 +222,7 @@ export default function StadiumOwnerOnboarding({
      <span className="text-[13px] font-semibold text-slate-500">Bước 2: Cấu hình sân con</span>
     </div>
     <div className="bg-white p-5 sm:p-6 rounded-2xl sm:rounded-3xl w-full border border-slate-200 space-y-4 shadow-sm">
-     <h3 className="font-extrabold text-lg text-slate-900">Thêm Sân Mới Vào Cụm</h3>
+     <h3 className="font-semibold text-lg text-slate-900">Thêm Sân Mới Vào Cụm</h3>
      <div className="space-y-3 text-[14px]">
       <div className="space-y-1">
        <label className="font-bold text-slate-700">Tên Sân Con:</label>
@@ -280,7 +280,7 @@ export default function StadiumOwnerOnboarding({
        type="button"
        disabled={submittingPitch}
        onClick={handleAddPitch}
-       className="flex-1 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-extrabold text-[14px] shadow-md disabled:opacity-50 flex items-center justify-center space-x-1 cursor-pointer"
+       className="flex-1 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-semibold text-[14px] shadow-md disabled:opacity-50 flex items-center justify-center space-x-1 cursor-pointer"
       >
        {submittingPitch && <Loader2 className="w-4 h-4 animate-spin" />}
        <span>{submittingPitch ? "Đang Lưu..." : "Xác Nhận Thêm"}</span>
@@ -300,7 +300,7 @@ export default function StadiumOwnerOnboarding({
  <ShieldCheck className="w-4 h-4" />
  <span>Turfzone • Quy Trình Onboarding Chủ Sân</span>
  </div>
- <h1 className="text-lg sm:text-3xl font-black text-slate-900 tracking-tight">
+ <h1 className="text-lg sm:text-3xl font-bold text-slate-900 tracking-tight">
  Khởi Tạo & Cấu Hình Cụm Sân (Stadium Setup Wizard)
  </h1>
  <p className="text-[14px] sm:text-sm text-slate-500 font-medium mt-0.5">
@@ -310,7 +310,7 @@ export default function StadiumOwnerOnboarding({
 
  <div className="flex items-center space-x-3 shrink-0">
  <div className="text-right hidden sm:block text-[14px]">
- <span className="font-extrabold text-slate-900 block">Hỗ trợ chủ sân</span>
+ <span className="font-semibold text-slate-900 block">Hỗ trợ chủ sân</span>
  <span className="text-slate-500 font-medium">Xem tab "Quản Lý Cụm Sân & Doanh Thu"</span>
  </div>
  <button
@@ -333,7 +333,7 @@ export default function StadiumOwnerOnboarding({
  {/* Progress Bar Track */}
  <div className="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden border border-slate-200 ">
  <div
- className="bg-[#0369a1] h-full rounded-full transition-all duration-500"
+ className="bg-[#0369a1] h-full rounded-full transition-colors duration-500"
  style={{ width: `${currentStep * 25}%` }}
  />
  </div>
@@ -343,7 +343,7 @@ export default function StadiumOwnerOnboarding({
  <button
  type="button"
  onClick={() => setCurrentStep(1)}
- className={`p-3.5 rounded-2xl border text-left transition-all flex items-center space-x-3 ${
+ className={`p-3.5 rounded-2xl border text-left transition-colors flex items-center space-x-3 ${
  currentStep === 1
  ? "bg-[#0369a1] text-white border-[#0369a1] shadow-md"
  : currentStep > 1
@@ -351,21 +351,21 @@ export default function StadiumOwnerOnboarding({
  : "bg-slate-50 border-slate-200 text-slate-500"
  }`}
  >
- <div className={`w-8 h-8 rounded-xl flex items-center justify-center font-black text-[14px] shrink-0 ${
+ <div className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold text-[14px] shrink-0 ${
  currentStep > 1 ? "bg-[#0369a1] text-white" : "bg-slate-200 "
  }`}>
  {currentStep > 1 ? <Check className="w-4 h-4 stroke-[3]" /> : "1"}
  </div>
  <div>
  <span className="text-[14px] font-bold block opacity-80">Bước 1</span>
- <span className="text-[14px] font-extrabold block leading-tight">Hồ Sơ &amp; Địa Chỉ</span>
+ <span className="text-[14px] font-semibold block leading-tight">Hồ Sơ &amp; Địa Chỉ</span>
  </div>
  </button>
 
  <button
  type="button"
  onClick={() => setCurrentStep(2)}
- className={`p-3.5 rounded-2xl border text-left transition-all flex items-center space-x-3 ${
+ className={`p-3.5 rounded-2xl border text-left transition-colors flex items-center space-x-3 ${
  currentStep === 2
  ? "bg-[#0369a1] text-white border-[#0369a1] shadow-md"
  : currentStep > 2
@@ -373,21 +373,21 @@ export default function StadiumOwnerOnboarding({
  : "bg-slate-50 border-slate-200 text-slate-500"
  }`}
  >
- <div className={`w-8 h-8 rounded-xl flex items-center justify-center font-black text-[14px] shrink-0 ${
+ <div className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold text-[14px] shrink-0 ${
  currentStep > 2 ? "bg-[#0369a1] text-white" : currentStep === 2 ? "bg-white text-slate-900" : "bg-slate-200 "
  }`}>
  {currentStep > 2 ? <Check className="w-4 h-4 stroke-[3]" /> : "2"}
  </div>
  <div>
  <span className="text-[14px] font-bold block opacity-80">Bước 2</span>
- <span className="text-[14px] font-extrabold block leading-tight">Khai Báo Sân & Biểu Giá</span>
+ <span className="text-[14px] font-semibold block leading-tight">Khai Báo Sân & Biểu Giá</span>
  </div>
  </button>
 
  <button
  type="button"
  onClick={() => setCurrentStep(3)}
- className={`p-3.5 rounded-2xl border text-left transition-all flex items-center space-x-3 ${
+ className={`p-3.5 rounded-2xl border text-left transition-colors flex items-center space-x-3 ${
  currentStep === 3
  ? "bg-[#0369a1] text-white border-[#0369a1] shadow-md"
  : currentStep > 3
@@ -395,32 +395,32 @@ export default function StadiumOwnerOnboarding({
  : "bg-slate-50 border-slate-200 text-slate-500"
  }`}
  >
- <div className={`w-8 h-8 rounded-xl flex items-center justify-center font-black text-[14px] shrink-0 ${
+ <div className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold text-[14px] shrink-0 ${
  currentStep > 3 ? "bg-[#0369a1] text-white" : currentStep === 3 ? "bg-white text-slate-900" : "bg-slate-200 "
  }`}>
  {currentStep > 3 ? <Check className="w-4 h-4 stroke-[3]" /> : "3"}
  </div>
  <div>
  <span className="text-[14px] font-bold block opacity-80">Bước 3</span>
- <span className="text-[14px] font-extrabold block leading-tight">Chính Sách Thanh Toán</span>
+ <span className="text-[14px] font-semibold block leading-tight">Chính Sách Thanh Toán</span>
  </div>
  </button>
 
  <button
  type="button"
  onClick={() => setCurrentStep(4)}
- className={`p-3.5 rounded-2xl border text-left transition-all flex items-center space-x-3 ${
+ className={`p-3.5 rounded-2xl border text-left transition-colors flex items-center space-x-3 ${
  currentStep === 4
  ? "bg-[#0369a1] text-white border-[#0369a1] shadow-md"
  : "bg-slate-50 border-slate-200 text-slate-500"
  }`}
  >
- <div className="w-8 h-8 rounded-xl bg-slate-200 flex items-center justify-center font-black text-[14px] shrink-0">
+ <div className="w-8 h-8 rounded-xl bg-slate-200 flex items-center justify-center font-bold text-[14px] shrink-0">
  4
  </div>
  <div>
  <span className="text-[14px] font-bold block opacity-80">Bước 4</span>
- <span className="text-[14px] font-extrabold block leading-tight">Kiểm Tra &amp; Mở Cửa</span>
+ <span className="text-[14px] font-semibold block leading-tight">Kiểm Tra &amp; Mở Cửa</span>
  </div>
  </button>
  </div>
@@ -431,12 +431,12 @@ export default function StadiumOwnerOnboarding({
  <div className="glass-panel p-4 sm:p-8 rounded-2xl sm:rounded-3xl border border-slate-200 space-y-3 sm:space-y-6">
  <div className="flex items-center space-x-2 border-b border-slate-100 pb-3">
  <Building className="w-5 h-5 text-[#0b4f6c] " />
- <h2 className="font-extrabold text-lg text-slate-900 ">Bước 1/4: Hồ Sơ Cụm Sân &amp; Tọa Độ GPS</h2>
+ <h2 className="font-semibold text-lg text-slate-900 ">Bước 1/4: Hồ Sơ Cụm Sân &amp; Tọa Độ GPS</h2>
  </div>
 
  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-6 text-[14px]">
  <div className="space-y-1.5">
- <label className="font-extrabold text-slate-700 ">Tên Cụm Sân Thể Thao:</label>
+ <label className="font-semibold text-slate-700 ">Tên Cụm Sân Thể Thao:</label>
  <input
  type="text"
  value={stadiumProfile.name}
@@ -446,7 +446,7 @@ export default function StadiumOwnerOnboarding({
  </div>
 
  <div className="space-y-1.5">
- <label className="font-extrabold text-slate-700 ">Số Điện Thoại Quản Lý / Hotline:</label>
+ <label className="font-semibold text-slate-700 ">Số Điện Thoại Quản Lý / Hotline:</label>
  <input
  type="text"
  value={stadiumProfile.phone}
@@ -456,7 +456,7 @@ export default function StadiumOwnerOnboarding({
  </div>
 
  <div className="md:col-span-2 space-y-1.5">
- <label className="font-extrabold text-slate-700 ">Địa Chỉ Địa Lý Chi Tiết:</label>
+ <label className="font-semibold text-slate-700 ">Địa Chỉ Địa Lý Chi Tiết:</label>
  <input
  type="text"
  value={stadiumProfile.address}
@@ -466,7 +466,7 @@ export default function StadiumOwnerOnboarding({
  </div>
 
  <div className="space-y-1.5">
- <label className="font-extrabold text-slate-700 flex items-center justify-between">
+ <label className="font-semibold text-slate-700 flex items-center justify-between">
  <span>Tọa Độ GPS (Vĩ Độ - Lat):</span>
  <span className="text-[14px] text-slate-500 font-bold">Tùy chọn</span>
  </label>
@@ -479,7 +479,7 @@ export default function StadiumOwnerOnboarding({
  </div>
 
  <div className="space-y-1.5">
- <label className="font-extrabold text-slate-700 ">Tọa Độ GPS (Kinh Độ - Lng):</label>
+ <label className="font-semibold text-slate-700 ">Tọa Độ GPS (Kinh Độ - Lng):</label>
  <input
  type="text"
  value={stadiumProfile.lng}
@@ -496,7 +496,7 @@ export default function StadiumOwnerOnboarding({
  <div className="glass-panel p-4 sm:p-8 rounded-2xl sm:rounded-3xl border border-slate-200 space-y-3 sm:space-y-6">
  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
  <div>
- <h2 className="font-extrabold text-lg text-slate-900 ">Bước 2/4: Khai Báo Danh Mục Sân & Cấu Hình Biểu Giá Ca</h2>
+ <h2 className="font-semibold text-lg text-slate-900 ">Bước 2/4: Khai Báo Danh Mục Sân & Cấu Hình Biểu Giá Ca</h2>
  <p className="text-[14px] text-slate-500">
  {stadiumProfile.lat && stadiumProfile.lng
  ? `Tọa độ đã khai báo: ${stadiumProfile.lat}, ${stadiumProfile.lng}`
@@ -507,7 +507,7 @@ export default function StadiumOwnerOnboarding({
  <button
  type="button"
  onClick={() => openAddPitchSubPage(true)}
- className="px-4 py-2 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-extrabold text-[14px] shadow-md flex items-center space-x-1.5 transition-all shrink-0 cursor-pointer"
+ className="px-4 py-2 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-semibold text-[14px] shadow-md flex items-center space-x-1.5 transition-colors shrink-0 cursor-pointer"
  >
  <Plus className="w-4 h-4" />
  <span>+ Thêm Sân Mới</span>
@@ -518,7 +518,7 @@ export default function StadiumOwnerOnboarding({
  <div className="overflow-x-auto">
  <table className="w-full text-left text-[14px] divide-y divide-slate-100 ">
  <thead>
- <tr className="bg-slate-50 font-extrabold text-slate-700 ">
+ <tr className="bg-slate-50 font-semibold text-slate-700 ">
  <th className="p-3">Tên Sân Con</th>
  <th className="p-3">Bộ Môn</th>
  <th className="p-3">Mặt Sân / Thảm</th>
@@ -547,11 +547,11 @@ export default function StadiumOwnerOnboarding({
  ) : (
  pitches.map((p) => (
  <tr key={p.id} className="hover:bg-slate-50 font-medium">
- <td className="p-3 font-extrabold text-slate-900 ">{p.name}</td>
+ <td className="p-3 font-semibold text-slate-900 ">{p.name}</td>
  <td className="p-3 text-slate-600 ">{p.sport}</td>
  <td className="p-3 text-slate-500">{p.surface}</td>
  <td className="p-3 font-mono font-bold text-slate-900 ">{p.normalPrice.toLocaleString()}đ</td>
- <td className="p-3 font-mono font-extrabold text-emerald-500">{p.peakPrice.toLocaleString()}đ</td>
+ <td className="p-3 font-mono font-semibold text-emerald-500">{p.peakPrice.toLocaleString()}đ</td>
  <td className="p-3">
  <span className="px-2 py-0.5 rounded-full text-[14px] font-bold bg-[#0369a1]/10 text-emerald-500 border border-sky-400/20">
  Sẵn Sàng
@@ -581,7 +581,7 @@ export default function StadiumOwnerOnboarding({
  <div className="glass-panel p-4 sm:p-8 rounded-2xl sm:rounded-3xl border border-slate-200 space-y-3 sm:space-y-6">
  <div className="flex items-center space-x-2 border-b border-slate-100 pb-3">
  <QrCode className="w-5 h-5 text-[#0b4f6c] " />
- <h2 className="font-extrabold text-lg text-slate-900 ">Bước 3/4: Chính Sách Thanh Toán &amp; Tiền Cọc</h2>
+ <h2 className="font-semibold text-lg text-slate-900 ">Bước 3/4: Chính Sách Thanh Toán &amp; Tiền Cọc</h2>
  </div>
 
  <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-6 text-[14px]">
@@ -596,7 +596,7 @@ export default function StadiumOwnerOnboarding({
  { t: "4. Hủy ca", d: "Nếu khách không tới, chủ sân hủy đơn để ca trở lại trạng thái trống cho người khác đặt." }
  ].map((s) => (
  <div key={s.t} className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 ">
- <p className="font-extrabold text-slate-900 ">{s.t}</p>
+ <p className="font-semibold text-slate-900 ">{s.t}</p>
  <p className="text-[14px] text-slate-500 mt-1">{s.d}</p>
  </div>
  ))}
@@ -621,10 +621,9 @@ export default function StadiumOwnerOnboarding({
  {currentStep === 4 && (
  <div className="glass-panel p-4 sm:p-8 rounded-2xl sm:rounded-3xl border border-slate-200 space-y-3 sm:space-y-6 text-center">
  <div className="w-16 h-16 rounded-2xl sm:rounded-3xl bg-[#0369a1]/10 text-emerald-500 flex items-center justify-center mx-auto text-3xl border border-sky-400/30">
- 🏟️
  </div>
  <div className="space-y-2 max-w-xl mx-auto">
- <h2 className="text-lg sm:text-2xl font-black text-slate-900 ">Sẵn Sàng Mở Cửa Nhận Khách</h2>
+ <h2 className="text-lg sm:text-2xl font-bold text-slate-900 ">Sẵn Sàng Mở Cửa Nhận Khách</h2>
  <p className="text-[14px] text-slate-500 font-medium">
  Bấm nút bên dưới để lưu cụm sân vào hệ thống. Sau đó thêm sân con và biểu giá ở tab
  "Quản Lý Cụm Sân &amp; Doanh Thu".
@@ -640,7 +639,7 @@ export default function StadiumOwnerOnboarding({
  ["Sân đã khai báo", `${pitches.length} sân`]
  ].map(([k, v]) => (
  <div key={k} className="flex items-center justify-between gap-3">
- <span className="font-extrabold text-slate-900 ">{k}:</span>
+ <span className="font-semibold text-slate-900 ">{k}:</span>
  <span className="text-slate-500 truncate">{v}</span>
  </div>
  ))}
@@ -650,7 +649,7 @@ export default function StadiumOwnerOnboarding({
  type="button"
  onClick={handleFinalSubmit}
  disabled={isFinalSubmitting}
- className="px-5 py-3 sm:px-8 sm:py-3.5 rounded-2xl bg-[#0369a1] hover:bg-[#075985] text-white font-black text-sm transition-all shadow-xl active:scale-95 flex items-center justify-center space-x-2 mx-auto disabled:opacity-50"
+ className="px-5 py-3 sm:px-8 sm:py-3.5 rounded-2xl bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-sm transition-colors shadow-xl active:scale-95 flex items-center justify-center space-x-2 mx-auto disabled:opacity-50"
  >
  {isFinalSubmitting ? (
  <>
@@ -684,7 +683,7 @@ export default function StadiumOwnerOnboarding({
  else handleFinalSubmit();
  }}
  disabled={isFinalSubmitting}
- className="px-4 py-2.5 sm:px-6 sm:py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-black text-[14px] transition-all shadow-md active:scale-95 flex items-center space-x-1.5 disabled:opacity-50"
+ className="px-4 py-2.5 sm:px-6 sm:py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[14px] transition-colors shadow-md active:scale-95 flex items-center space-x-1.5 disabled:opacity-50"
  >
  {isFinalSubmitting ? (
  <>

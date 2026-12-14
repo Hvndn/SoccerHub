@@ -304,9 +304,9 @@ const mobileNav = rawMobileNav.filter((item) => {
  <SafeImage 
  src={config.theme.logoUrl || "/turfzone-logo.png"} 
  alt={config.theme.brandName || "TurfZone"} 
- className="h-8 sm:h-9 w-auto object-contain transition-transform group-hover:scale-105" 
+ className="h-8 sm:h-9 w-auto object-contain transition-transform group-" 
  fallback={
-   <span className={`text-xl font-black tracking-tight ${config.theme.navbarStyle === "dark" ? "text-white" : "text-slate-900"}`}>
+   <span className={`text-xl font-bold tracking-tight ${config.theme.navbarStyle === "dark" ? "text-white" : "text-slate-900"}`}>
      {config.theme.brandName || "Turfzone"}
    </span>
  }
@@ -315,7 +315,7 @@ const mobileNav = rawMobileNav.filter((item) => {
  <SafeImage 
  src="/turfzone-logo-dark.png" 
  alt="Turfzone Logo" 
- className="h-8 sm:h-9 w-auto object-contain hidden transition-transform group-hover:scale-105" 
+ className="h-8 sm:h-9 w-auto object-contain hidden transition-transform group-" 
  />
  </div>
 
@@ -327,7 +327,7 @@ const mobileNav = rawMobileNav.filter((item) => {
  <button
  type="button"
  onClick={() => handleSelectSubTab("admin")}
- className={`flex items-center space-x-2 px-4 py-2 rounded-xl text-sm font-bold transition-all ${
+ className={`flex items-center space-x-2 px-4 py-2 rounded-xl text-sm font-bold transition-colors ${
  activeTab === "admin"
  ? "bg-[#0369a1] text-white shadow-md"
  : "text-slate-700 hover:bg-slate-100 "
@@ -341,7 +341,7 @@ const mobileNav = rawMobileNav.filter((item) => {
  <button
  type="button"
  onClick={() => handleSelectSubTab("multi-sport")}
- className={`flex items-center space-x-2 px-4 py-2 rounded-xl text-sm font-bold transition-all ${
+ className={`flex items-center space-x-2 px-4 py-2 rounded-xl text-sm font-bold transition-colors ${
  activeTab === "multi-sport"
  ? "bg-[#0369a1] text-white shadow-md"
  : "text-slate-700 hover:bg-slate-100 "
@@ -358,7 +358,7 @@ const mobileNav = rawMobileNav.filter((item) => {
   <button
   type="button"
   onClick={() => handleSelectSubTab("organizer")}
-  className={`flex items-center space-x-2 px-4 py-2 rounded-xl text-sm font-bold transition-all ${
+  className={`flex items-center space-x-2 px-4 py-2 rounded-xl text-sm font-bold transition-colors ${
   activeTab === "organizer"
   ? "bg-[#0369a1] text-white shadow-md"
   : "text-slate-700 hover:bg-slate-100 "
@@ -373,7 +373,7 @@ const mobileNav = rawMobileNav.filter((item) => {
   <button
   type="button"
   onClick={() => handleSelectSubTab("community")}
-  className={`relative flex items-center space-x-2 px-4 py-2 rounded-xl text-sm font-bold transition-all ${
+  className={`relative flex items-center space-x-2 px-4 py-2 rounded-xl text-sm font-bold transition-colors ${
   activeTab === "community"
   ? "bg-[#0369a1] text-white shadow-md"
   : "text-slate-700 hover:bg-slate-100 "
@@ -382,7 +382,7 @@ const mobileNav = rawMobileNav.filter((item) => {
   <MessageCircle className="w-[18px] h-[18px] text-emerald-400 shrink-0" />
   <span>Cộng Đồng</span>
   {config.microUi.showChatBadge && chatUnread > 0 && (
-  <span className="min-w-[16px] h-4 px-1 rounded-full bg-[#0369a1] text-white text-[14px] font-black flex items-center justify-center">
+  <span className="min-w-[16px] h-4 px-1 rounded-full bg-[#0369a1] text-white text-[14px] font-bold flex items-center justify-center">
   {chatUnread > 9 ? "9+" : chatUnread}
   </span>
   )}
@@ -395,15 +395,15 @@ const mobileNav = rawMobileNav.filter((item) => {
  <button
  type="button"
  onClick={() => handleSelectSubTab("organizer")}
- className={`flex items-center space-x-1.5 xl:space-x-2 px-3 xl:px-4 py-2 rounded-xl text-[14px] xl:text-sm font-bold transition-all ${
+ className={`flex items-center space-x-1.5 xl:space-x-2 px-3 xl:px-4 py-2 rounded-xl text-[14px] xl:text-sm font-bold transition-colors ${
  activeTab === "organizer"
- ? "bg-[#0369a1] text-white shadow-sm font-black"
+ ? "bg-[#0369a1] text-white shadow-sm font-bold"
  : "text-slate-700 hover:bg-slate-100"
  }`}
  >
  <Trophy className="w-4 h-4 xl:w-[18px] xl:h-[18px] text-sky-700 shrink-0" />
  <span>Điều Hành Giải Đấu</span>
- <span className="px-1.5 py-0.5 rounded text-[14px] font-black bg-[#0369a1] text-white leading-none shadow-xs">
+ <span className="px-1.5 py-0.5 rounded text-[14px] font-bold bg-[#0369a1] text-white leading-none shadow-xs">
  BTC
  </span>
  </button>
@@ -411,9 +411,9 @@ const mobileNav = rawMobileNav.filter((item) => {
  <button
  type="button"
  onClick={() => handleSelectSubTab("tournaments")}
- className={`flex items-center space-x-1.5 xl:space-x-2 px-3 xl:px-4 py-2 rounded-xl text-[14px] xl:text-sm font-bold transition-all ${
+ className={`flex items-center space-x-1.5 xl:space-x-2 px-3 xl:px-4 py-2 rounded-xl text-[14px] xl:text-sm font-bold transition-colors ${
  activeTab === "tournaments"
- ? "bg-[#0369a1] text-white shadow-sm font-black"
+ ? "bg-[#0369a1] text-white shadow-sm font-bold"
  : "text-slate-700 hover:bg-slate-100"
  }`}
  >
@@ -426,9 +426,9 @@ const mobileNav = rawMobileNav.filter((item) => {
   <button
   type="button"
   onClick={() => handleSelectSubTab("community")}
-  className={`flex items-center space-x-1.5 xl:space-x-2 px-3 xl:px-4 py-2 rounded-xl text-[14px] xl:text-sm font-bold transition-all ${
+  className={`flex items-center space-x-1.5 xl:space-x-2 px-3 xl:px-4 py-2 rounded-xl text-[14px] xl:text-sm font-bold transition-colors ${
   activeTab === "community"
-  ? "bg-[#0369a1] text-white shadow-sm font-black"
+  ? "bg-[#0369a1] text-white shadow-sm font-bold"
   : "text-slate-700 hover:bg-slate-100"
   }`}
   >
@@ -443,9 +443,9 @@ const mobileNav = rawMobileNav.filter((item) => {
   <button
   type="button"
   onClick={() => handleSelectSubTab("home")}
-  className={`flex items-center space-x-1.5 xl:space-x-2 px-3 xl:px-4 py-2 rounded-xl text-[14px] font-bold transition-all ${
+  className={`flex items-center space-x-1.5 xl:space-x-2 px-3 xl:px-4 py-2 rounded-xl text-[14px] font-bold transition-colors ${
   activeTab === "home" || activeTab === "landing"
-  ? "bg-[#0369a1] text-white shadow-xs font-black"
+  ? "bg-[#0369a1] text-white shadow-xs font-bold"
   : "text-slate-700 hover:bg-slate-100"
   }`}
   >
@@ -457,9 +457,9 @@ const mobileNav = rawMobileNav.filter((item) => {
  <button
  type="button"
  onClick={() => handleSelectSubTab("booking")}
- className={`flex items-center space-x-1.5 xl:space-x-2 px-3 xl:px-4 py-2 rounded-xl text-[14px] font-bold transition-all ${
+ className={`flex items-center space-x-1.5 xl:space-x-2 px-3 xl:px-4 py-2 rounded-xl text-[14px] font-bold transition-colors ${
  activeTab === "booking"
- ? "bg-[#0369a1] text-white shadow-xs font-black"
+ ? "bg-[#0369a1] text-white shadow-xs font-bold"
  : "text-slate-700 hover:bg-slate-100"
  }`}
  >
@@ -472,9 +472,9 @@ const mobileNav = rawMobileNav.filter((item) => {
 <button
   type="button"
   onClick={() => handleSelectSubTab("matchmaking")}
-  className={`flex items-center space-x-1.5 xl:space-x-2 px-3 xl:px-4 py-2 rounded-xl text-[14px] font-bold transition-all ${
+  className={`flex items-center space-x-1.5 xl:space-x-2 px-3 xl:px-4 py-2 rounded-xl text-[14px] font-bold transition-colors ${
   activeTab === "matchmaking"
-  ? "bg-[#0369a1] text-white shadow-xs font-black"
+  ? "bg-[#0369a1] text-white shadow-xs font-bold"
   : "text-slate-700 hover:bg-slate-100"
   }`}
   >
@@ -487,9 +487,9 @@ const mobileNav = rawMobileNav.filter((item) => {
   <button
   type="button"
   onClick={() => handleSelectSubTab("community")}
-  className={`flex items-center space-x-1.5 xl:space-x-2 px-3 xl:px-4 py-2 rounded-xl text-[14px] font-bold transition-all ${
+  className={`flex items-center space-x-1.5 xl:space-x-2 px-3 xl:px-4 py-2 rounded-xl text-[14px] font-bold transition-colors ${
   activeTab === "community"
-  ? "bg-[#0369a1] text-white shadow-xs font-black"
+  ? "bg-[#0369a1] text-white shadow-xs font-bold"
   : "text-slate-700 hover:bg-slate-100"
   }`}
   >
@@ -502,9 +502,9 @@ const mobileNav = rawMobileNav.filter((item) => {
  <button
  type="button"
  onClick={() => handleSelectSubTab("tournaments")}
- className={`flex items-center space-x-1.5 xl:space-x-2 px-3 xl:px-4 py-2 rounded-xl text-[14px] font-bold transition-all ${
+ className={`flex items-center space-x-1.5 xl:space-x-2 px-3 xl:px-4 py-2 rounded-xl text-[14px] font-bold transition-colors ${
  activeTab === "tournaments"
- ? "bg-[#0369a1] text-white shadow-xs font-black"
+ ? "bg-[#0369a1] text-white shadow-xs font-bold"
  : "text-slate-700 hover:bg-slate-100"
  }`}
  >
@@ -516,9 +516,9 @@ const mobileNav = rawMobileNav.filter((item) => {
  <button
  type="button"
  onClick={() => handleSelectSubTab("team-management")}
- className={`flex items-center space-x-1.5 xl:space-x-2 px-3 xl:px-4 py-2 rounded-xl text-[14px] font-bold transition-all ${
+ className={`flex items-center space-x-1.5 xl:space-x-2 px-3 xl:px-4 py-2 rounded-xl text-[14px] font-bold transition-colors ${
  activeTab === "team-management" || activeTab === "club"
- ? "bg-[#0369a1] text-white shadow-xs font-black"
+ ? "bg-[#0369a1] text-white shadow-xs font-bold"
  : "text-slate-700 hover:bg-slate-100"
  }`}
  >
@@ -533,9 +533,9 @@ const mobileNav = rawMobileNav.filter((item) => {
   <button
   type="button"
   onClick={() => handleSelectSubTab("home")}
-  className={`flex items-center space-x-1.5 xl:space-x-2 px-3.5 py-2 rounded-xl text-[14px] font-bold transition-all ${
+  className={`flex items-center space-x-1.5 xl:space-x-2 px-3.5 py-2 rounded-xl text-[14px] font-bold transition-colors ${
   activeTab === "home" || activeTab === "landing"
-  ? "bg-[#0369a1] text-white shadow-xs font-black"
+  ? "bg-[#0369a1] text-white shadow-xs font-bold"
   : "text-slate-700 hover:bg-slate-100"
   }`}
   >
@@ -547,9 +547,9 @@ const mobileNav = rawMobileNav.filter((item) => {
  <button
  type="button"
  onClick={() => handleSelectSubTab("booking")}
- className={`flex items-center space-x-1.5 xl:space-x-2 px-3.5 py-2 rounded-xl text-[14px] font-bold transition-all ${
+ className={`flex items-center space-x-1.5 xl:space-x-2 px-3.5 py-2 rounded-xl text-[14px] font-bold transition-colors ${
  activeTab === "booking"
- ? "bg-[#0369a1] text-white shadow-xs font-black"
+ ? "bg-[#0369a1] text-white shadow-xs font-bold"
  : "text-slate-700 hover:bg-slate-100"
  }`}
  >
@@ -562,9 +562,9 @@ const mobileNav = rawMobileNav.filter((item) => {
 <button
   type="button"
   onClick={() => handleSelectSubTab("matchmaking")}
-  className={`flex items-center space-x-1.5 xl:space-x-2 px-3.5 py-2 rounded-xl text-[14px] font-bold transition-all ${
+  className={`flex items-center space-x-1.5 xl:space-x-2 px-3.5 py-2 rounded-xl text-[14px] font-bold transition-colors ${
   activeTab === "matchmaking"
-  ? "bg-[#0369a1] text-white shadow-xs font-black"
+  ? "bg-[#0369a1] text-white shadow-xs font-bold"
   : "text-slate-700 hover:bg-slate-100"
   }`}
   >
@@ -577,9 +577,9 @@ const mobileNav = rawMobileNav.filter((item) => {
   <button
   type="button"
   onClick={() => handleSelectSubTab("community")}
-  className={`flex items-center space-x-1.5 xl:space-x-2 px-3.5 py-2 rounded-xl text-[14px] font-bold transition-all ${
+  className={`flex items-center space-x-1.5 xl:space-x-2 px-3.5 py-2 rounded-xl text-[14px] font-bold transition-colors ${
   activeTab === "community"
-  ? "bg-[#0369a1] text-white shadow-xs font-black"
+  ? "bg-[#0369a1] text-white shadow-xs font-bold"
   : "text-slate-700 hover:bg-slate-100"
   }`}
   >
@@ -592,9 +592,9 @@ const mobileNav = rawMobileNav.filter((item) => {
  <button
  type="button"
  onClick={() => handleSelectSubTab("tournaments")}
- className={`flex items-center space-x-1.5 xl:space-x-2 px-3.5 py-2 rounded-xl text-[14px] font-bold transition-all ${
+ className={`flex items-center space-x-1.5 xl:space-x-2 px-3.5 py-2 rounded-xl text-[14px] font-bold transition-colors ${
  activeTab === "tournaments"
- ? "bg-[#0369a1] text-white shadow-xs font-black"
+ ? "bg-[#0369a1] text-white shadow-xs font-bold"
  : "text-slate-700 hover:bg-slate-100"
  }`}
  >
@@ -606,9 +606,9 @@ const mobileNav = rawMobileNav.filter((item) => {
  <button
  type="button"
  onClick={() => handleSelectSubTab("team-management")}
- className={`flex items-center space-x-1.5 xl:space-x-2 px-3.5 py-2 rounded-xl text-[14px] font-bold transition-all ${
+ className={`flex items-center space-x-1.5 xl:space-x-2 px-3.5 py-2 rounded-xl text-[14px] font-bold transition-colors ${
  activeTab === "team-management" || activeTab === "club"
- ? "bg-[#0369a1] text-white shadow-xs font-black"
+ ? "bg-[#0369a1] text-white shadow-xs font-bold"
  : "text-slate-700 hover:bg-slate-100"
  }`}
  >
@@ -626,7 +626,7 @@ const mobileNav = rawMobileNav.filter((item) => {
   {user?.role === "ADMIN" && (
     <a
       href="/admin"
-      className="hidden sm:inline-flex items-center space-x-1.5 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-[13px] sm:text-[14px] font-extrabold bg-rose-600 hover:bg-rose-700 text-white shadow-xs active:scale-95 transition-all"
+      className="hidden sm:inline-flex items-center space-x-1.5 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-[13px] sm:text-[14px] font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-xs active:scale-95 transition-colors"
       title="Truy cập Bảng Quản Trị Hệ Thống Turfzone"
     >
       <ShieldCheck className="w-4 h-4 shrink-0" />
@@ -647,7 +647,7 @@ const mobileNav = rawMobileNav.filter((item) => {
  setShowUserDropdown(false);
  if (!showNotifications) markAllRead();
  }}
- className="relative w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center border border-slate-200 transition-all shadow-xs"
+ className="relative w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center border border-slate-200 transition-colors shadow-xs"
  title="Thông báo hệ thống"
  >
  <Bell className="w-4 h-4 sm:w-5 sm:h-5 text-[#0b4f6c] " />
@@ -659,7 +659,7 @@ const mobileNav = rawMobileNav.filter((item) => {
  aria-hidden
  />
  {/* Từ sm trở lên đủ chỗ cho pill số đếm */}
- <span className="hidden sm:flex absolute -top-1 -right-1 min-w-[18px] h-[18px] rounded-full bg-rose-500 text-white text-[14px] font-black items-center justify-center px-1 ring-2 ring-white animate-pulse">
+ <span className="hidden sm:flex absolute -top-1 -right-1 min-w-[18px] h-[18px] rounded-full bg-rose-500 text-white text-[14px] font-bold items-center justify-center px-1 ring-2 ring-white">
  {unreadCount > 9 ? "9+" : unreadCount}
  </span>
  </>
@@ -682,12 +682,12 @@ const mobileNav = rawMobileNav.filter((item) => {
                     <div className="w-8 h-8 rounded-xl bg-sky-50 flex items-center justify-center text-sky-700">
                       <Bell className="w-[18px] h-[18px] text-[#0b4f6c]" />
                     </div>
-                    <span className="font-extrabold text-[15px] sm:text-base text-slate-900">Trung Tâm Thông Báo</span>
+                    <span className="font-semibold text-[15px] sm:text-base text-slate-900">Trung Tâm Thông Báo</span>
                     <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[13px] font-bold border border-slate-200">
                       {getRoleLabelVietnamese(user?.role)}
                     </span>
                     {unreadCount > 0 && (
-                      <span className="px-2 py-0.5 rounded-full bg-rose-500 text-white text-[13px] font-black">
+                      <span className="px-2 py-0.5 rounded-full bg-rose-500 text-white text-[13px] font-bold">
                         {unreadCount} mới
                       </span>
                     )}
@@ -719,7 +719,7 @@ const mobileNav = rawMobileNav.filter((item) => {
                         key={chip.id}
                         type="button"
                         onClick={() => setNotifFilter(chip.id)}
-                        className={`px-3 py-1 rounded-xl text-[13px] font-bold transition-all whitespace-nowrap cursor-pointer flex items-center gap-1.5 shrink-0 ${
+                        className={`px-3 py-1 rounded-xl text-[13px] font-bold transition-colors whitespace-nowrap cursor-pointer flex items-center gap-1.5 shrink-0 ${
                           isActive
                             ? "bg-[#0369a1] text-white shadow-xs"
                             : "bg-white text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200/80"
@@ -810,7 +810,7 @@ const mobileNav = rawMobileNav.filter((item) => {
 
                           <div className="flex-1 min-w-0 space-y-1">
                             <div className="flex items-start justify-between gap-2">
-                              <p className="text-sm font-extrabold text-slate-900 leading-snug">{notif.title}</p>
+                              <p className="text-sm font-semibold text-slate-900 leading-snug">{notif.title}</p>
                               {!notif.read && (
                                 <span className="w-2.5 h-2.5 rounded-full bg-[#0369a1] mt-1 shrink-0" />
                               )}
@@ -823,7 +823,7 @@ const mobileNav = rawMobileNav.filter((item) => {
                             {notif.type === "BOOKING_CANCELLED" && notif.cancelReason && (
                               <div className="mt-2 px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200">
                                 <p className="text-[14px] font-bold text-rose-700">
-                                  📋 Lý do: <span className="font-normal">{notif.cancelReason}</span>
+                                  Lý do: <span className="font-normal">{notif.cancelReason}</span>
                                 </p>
                               </div>
                             )}
@@ -865,7 +865,7 @@ const mobileNav = rawMobileNav.filter((item) => {
                         triggerRouteLoading("Đang mở thông báo…");
                         router.push("/notifications");
                       }}
-                      className="text-[13px] sm:text-[14px] font-black text-[#0b4f6c] hover:underline cursor-pointer"
+                      className="text-[13px] sm:text-[14px] font-bold text-[#0b4f6c] hover:underline cursor-pointer"
                     >
                       Xem tất cả →
                     </button>
@@ -900,13 +900,13 @@ const mobileNav = rawMobileNav.filter((item) => {
  className="flex items-center space-x-2 cursor-pointer p-1 sm:px-2.5 sm:py-1 rounded-xl hover:bg-slate-100 transition-colors border border-transparent hover:border-slate-200 shrink-0"
  >
  {config.microUi.showUserAvatar && (
- <div className="w-8 h-8 rounded-full bg-[#0369a1] border-2 border-sky-400 text-white font-extrabold text-[13px] flex items-center justify-center shrink-0 shadow-xs overflow-hidden">
+ <div className="w-8 h-8 rounded-full bg-[#0369a1] border-2 border-sky-400 text-white font-semibold text-[13px] flex items-center justify-center shrink-0 shadow-xs overflow-hidden">
  <NavbarAvatar user={user} />
  </div>
  )}
 
  <div className="text-left hidden sm:block max-w-[110px] md:max-w-[140px] xl:max-w-[160px] overflow-hidden">
- <div className="text-[13px] font-extrabold text-slate-900 leading-tight truncate">
+ <div className="text-[13px] font-semibold text-slate-900 leading-tight truncate">
  {user.fullName || user.name || "Người Dùng"}
  </div>
  <div className="text-[13px] font-semibold text-slate-500 flex items-center space-x-1 whitespace-nowrap">
@@ -926,10 +926,10 @@ const mobileNav = rawMobileNav.filter((item) => {
  <div className="absolute right-0 mt-2 w-64 bg-white rounded-2xl shadow-2xl border border-slate-200 p-2 space-y-1.5 z-50 animate-modal-pop">
  <div className="px-3 py-2.5 border-b border-slate-100 bg-slate-50/80 rounded-xl">
  <div className="flex items-center justify-between">
- <p className="font-extrabold text-[14px] text-slate-900 truncate max-w-[140px]">
+ <p className="font-semibold text-[14px] text-slate-900 truncate max-w-[140px]">
  {user.fullName || user.name || "Người Dùng"}
  </p>
- <span className="text-[14px] font-black px-1.5 py-0.5 rounded bg-[#0369a1]/10 text-[#0b4f6c] ">
+ <span className="text-[14px] font-bold px-1.5 py-0.5 rounded bg-[#0369a1]/10 text-[#0b4f6c] ">
  {user.role === 'OWNER' ? 'Chủ Sân' : user.role === 'ORGANIZER' ? 'Ban Tổ Chức' : user.role === 'ADMIN' ? 'Quản Trị' : 'Cầu Thủ'}
  </span>
  </div>
@@ -951,7 +951,7 @@ const mobileNav = rawMobileNav.filter((item) => {
  <a
  href="/admin"
  onClick={() => setShowUserDropdown(false)}
- className="w-full text-left px-3 py-2 rounded-xl text-[14px] font-black text-white bg-rose-600 hover:bg-rose-700 flex items-center space-x-2 transition-all active:scale-95 shadow-md"
+ className="w-full text-left px-3 py-2 rounded-xl text-[14px] font-bold text-white bg-rose-600 hover:bg-rose-700 flex items-center space-x-2 transition-colors active:scale-95 shadow-md"
  >
  <ShieldCheck className="w-4 h-4" />
  <span>Quản Trị Hệ Thống</span>
@@ -1153,7 +1153,7 @@ const mobileNav = rawMobileNav.filter((item) => {
  setShowUserDropdown(false);
  onLogout();
  }}
- className="w-full text-left px-3 py-2 rounded-xl text-[14px] font-extrabold text-rose-600 hover:bg-rose-50 flex items-center space-x-2 transition-colors"
+ className="w-full text-left px-3 py-2 rounded-xl text-[14px] font-semibold text-rose-600 hover:bg-rose-50 flex items-center space-x-2 transition-colors"
  >
  <LogOut className="w-4 h-4 text-rose-600" />
  <span>Đăng Xuất</span>
@@ -1167,7 +1167,7 @@ const mobileNav = rawMobileNav.filter((item) => {
  <button
  type="button"
  onClick={() => onOpenAuth("login")}
- className="px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 font-extrabold text-[14px] transition-all border border-slate-200 flex items-center space-x-1 active:scale-95 shrink-0"
+ className="px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 font-semibold text-[14px] transition-colors border border-slate-200 flex items-center space-x-1 active:scale-95 shrink-0"
  >
  <LogIn className="w-3.5 h-3.5 text-[#0b4f6c] " />
  <span>{config.microUi.loginBtnText || "Đăng Nhập"}</span>
@@ -1176,7 +1176,7 @@ const mobileNav = rawMobileNav.filter((item) => {
  type="button"
  onClick={() => onOpenAuth("register")}
  style={{ backgroundColor: effectiveAccent }}
- className="px-3.5 py-2 rounded-xl hover:opacity-90 text-white font-extrabold text-[14px] transition-all shadow-md hidden sm:flex items-center space-x-1 active:scale-95"
+ className="px-3.5 py-2 rounded-xl hover:opacity-90 text-white font-semibold text-[14px] transition-colors shadow-md hidden sm:flex items-center space-x-1 active:scale-95"
  >
  <span>{config.microUi.registerBtnText || "Đăng Ký"}</span>
  </button>
@@ -1187,7 +1187,7 @@ const mobileNav = rawMobileNav.filter((item) => {
  <button
  type="button"
  onClick={() => setShowMobileDrawer(true)}
- className="lg:hidden w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 flex items-center justify-center border border-slate-200 transition-all cursor-pointer active:scale-95 ml-1"
+ className="lg:hidden w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 flex items-center justify-center border border-slate-200 transition-colors cursor-pointer active:scale-95 ml-1"
  title="Mở menu ứng dụng"
  aria-label="Mở menu điều hướng"
  >
@@ -1217,7 +1217,7 @@ const mobileNav = rawMobileNav.filter((item) => {
           alt="TurfZone"
           className="h-7 w-auto object-contain"
           fallback={
-            <span className="text-lg font-black tracking-tight text-slate-900">
+            <span className="text-lg font-bold tracking-tight text-slate-900">
               Turf<span className="text-[#0369a1]">Zone</span>
             </span>
           }
@@ -1226,7 +1226,7 @@ const mobileNav = rawMobileNav.filter((item) => {
       <button
         type="button"
         onClick={() => setShowMobileDrawer(false)}
-        className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-900 flex items-center justify-center transition-all cursor-pointer"
+        className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer"
         title="Đóng menu"
       >
         <X className="w-5 h-5" />
@@ -1307,14 +1307,14 @@ const mobileNav = rawMobileNav.filter((item) => {
           <a
             href="/admin"
             onClick={() => setShowMobileDrawer(false)}
-            className="w-full text-left p-3.5 rounded-xl flex items-center justify-between transition-colors bg-gradient-to-r from-rose-600 to-rose-700 text-white font-bold shadow-md mb-2"
+            className="w-full text-left p-3.5 rounded-xl flex items-center justify-between transition-colors bg-rose-600 hover:bg-rose-700 text-white font-bold shadow-md mb-2"
           >
             <div className="flex items-center gap-3 min-w-0">
               <div className="w-8 h-8 rounded-lg bg-white/20 text-white flex items-center justify-center shrink-0">
                 <ShieldCheck className="w-4 h-4" />
               </div>
               <div className="min-w-0">
-                <span className="font-extrabold text-[14px] block leading-tight truncate">Quản Trị Hệ Thống</span>
+                <span className="font-semibold text-[14px] block leading-tight truncate">Quản Trị Hệ Thống</span>
                 <span className="text-[12px] text-rose-100 font-normal block truncate">Quản lý người dùng, cụm sân, giải đấu</span>
               </div>
             </div>
@@ -1722,7 +1722,7 @@ const mobileNav = rawMobileNav.filter((item) => {
             setShowMobileDrawer(false);
             onLogout();
           }}
-          className="w-full py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-bold text-[14px] flex items-center justify-center space-x-2 transition-all cursor-pointer active:scale-95"
+          className="w-full py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-bold text-[14px] flex items-center justify-center space-x-2 transition-colors cursor-pointer active:scale-95"
         >
           <LogOut className="w-4 h-4" />
           <span>Đăng Xuất Tài Khoản</span>
@@ -1767,7 +1767,7 @@ const mobileNav = rawMobileNav.filter((item) => {
  aria-current={isActive ? "page" : undefined}
  >
  <span
- className={`absolute top-0 h-[3px] w-10 rounded-full transition-all ${
+ className={`absolute top-0 h-[3px] w-10 rounded-full transition-colors ${
  isActive ? "bg-[#0369a1] text-white opacity-100" : "opacity-0"
  }`}
  />

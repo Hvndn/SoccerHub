@@ -348,8 +348,8 @@ function NewTournamentWizard() {
         {createdId !== null ? (
           <div className="p-4 sm:p-8 rounded-2xl bg-white border border-sky-200 text-center space-y-3">
             <CheckCircle2 className="w-12 h-12 text-sky-700 mx-auto" />
-            <h2 className="text-lg font-black text-slate-900 ">
-              Công bố giải đấu thành công!
+            <h2 className="text-lg font-bold text-slate-900 ">
+              Công bố giải đấu thành công
             </h2>
             <p className="text-[14px] sm:text-sm text-slate-500">
               Giải <strong className="text-slate-900 ">“{form.title}”</strong> đã được
@@ -360,13 +360,13 @@ function NewTournamentWizard() {
                 <>
                   <a
                     href={`/?tab=organizer&tournamentId=${createdId}`}
-                    className="px-5 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-[14px] font-black transition-all active:scale-95 shadow-sm"
+                    className="px-5 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-[14px] font-bold transition-colors active:scale-95 shadow-sm"
                   >
                     Vào Điều Hành Giải Vừa Tạo
                   </a>
                   <a
                     href={`/?tab=tournaments&tournamentId=${createdId}`}
-                    className="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[14px] font-bold transition-all border border-slate-200"
+                    className="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[14px] font-bold transition-colors border border-slate-200"
                   >
                     Xem Trang Công Khai (Cầu Thủ)
                   </a>
@@ -374,7 +374,7 @@ function NewTournamentWizard() {
               ) : (
                 <a
                   href={`/?tab=tournaments&tournamentId=${createdId}`}
-                  className="px-5 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-[14px] font-black transition-all active:scale-95 shadow-sm"
+                  className="px-5 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-[14px] font-bold transition-colors active:scale-95 shadow-sm"
                 >
                   Xem Danh Sách Giải Đấu
                 </a>
@@ -387,7 +387,7 @@ function NewTournamentWizard() {
                   setStep(0);
                   setMaxReached(0);
                 }}
-                className="px-5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-[14px] font-bold transition-all border border-slate-200"
+                className="px-5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-[14px] font-bold transition-colors border border-slate-200"
               >
                 Tạo giải khác
               </button>
@@ -486,7 +486,7 @@ function NewTournamentWizard() {
              : "bg-slate-50 text-slate-700 border-slate-200"
          }`}
        >
-         ⚽ Tranh chấp
+         Tranh chấp
        </button>
        <button
          type="button"
@@ -497,7 +497,7 @@ function NewTournamentWizard() {
              : "bg-slate-50 text-slate-700 border-slate-200"
          }`}
        >
-         🏆 Vô địch
+         Vô địch
        </button>
        <button
          type="button"
@@ -508,7 +508,7 @@ function NewTournamentWizard() {
              : "bg-slate-50 text-slate-700 border-slate-200"
          }`}
        >
-         🏟️ Sân đêm
+         Sân đêm
        </button>
      </div>
    </div>
@@ -529,13 +529,13 @@ function NewTournamentWizard() {
  type="button"
  onClick={() => set("format", f)}
  aria-pressed={form.format === f}
- className={`p-4 rounded-xl border-2 text-left transition-all ${
+ className={`p-4 rounded-xl border-2 text-left transition-colors ${
  form.format === f
  ? "border-emerald-600 bg-sky-50 "
  : "border-slate-200 hover:border-slate-300"
  }`}
  >
- <span className="block text-sm font-black text-slate-900 ">
+ <span className="block text-sm font-bold text-slate-900 ">
  {f === "KNOCKOUT"
  ? "Loại trực tiếp"
  : f === "GROUP_STAGE"
@@ -587,13 +587,13 @@ function NewTournamentWizard() {
   type="button"
   onClick={() => set("joinMode", "PUBLIC")}
   aria-pressed={form.joinMode === "PUBLIC"}
-  className={`p-3.5 rounded-xl border-2 text-left transition-all ${
+  className={`p-3.5 rounded-xl border-2 text-left transition-colors ${
   form.joinMode === "PUBLIC"
    ? "border-emerald-500 bg-emerald-50"
    : "border-slate-200 bg-white hover:border-emerald-300"
   }`}
   >
-  <span className="block text-[14px] font-black text-slate-900">🔓 Ai cũng có thể tham gia</span>
+  <span className="block text-[14px] font-bold text-slate-900">Ai cũng có thể tham gia</span>
   <span className="block text-[14px] text-slate-500 mt-1 leading-relaxed">
   Mọi người có tài khoản đều đăng ký đội thi được.
   </span>
@@ -602,13 +602,13 @@ function NewTournamentWizard() {
   type="button"
   onClick={() => set("joinMode", "INVITE_ONLY")}
   aria-pressed={form.joinMode === "INVITE_ONLY"}
-  className={`p-3.5 rounded-xl border-2 text-left transition-all ${
+  className={`p-3.5 rounded-xl border-2 text-left transition-colors ${
   form.joinMode === "INVITE_ONLY"
    ? "border-amber-500 bg-amber-50"
    : "border-slate-200 bg-white hover:border-amber-300"
   }`}
   >
-  <span className="block text-[14px] font-black text-slate-900">🔒 Chỉ ai được mời qua email</span>
+  <span className="block text-[14px] font-bold text-slate-900">Chỉ ai được mời qua email</span>
   <span className="block text-[14px] text-slate-500 mt-1 leading-relaxed">
   Giải kín — BTC sẽ mời từng email sau khi tạo giải.
   </span>
@@ -764,7 +764,7 @@ function NewTournamentWizard() {
 
  {/* Tài khoản nhận lệ phí (tùy chọn — để hiện QR thu phí khi đội đăng ký) */}
  <div className="rounded-xl border border-dashed border-slate-300 p-3 sm:p-3.5 space-y-3">
- <p className="text-[14px] font-black text-slate-700 ">
+ <p className="text-[14px] font-bold text-slate-700 ">
  Tài khoản nhận lệ phí <span className="font-medium text-slate-500">(tùy chọn)</span>
  </p>
  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -822,7 +822,7 @@ function NewTournamentWizard() {
 
  {/* Review */}
  <div className="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-2 text-[14px]">
- <p className="flex items-center gap-2 font-black text-slate-900 text-sm">
+ <p className="flex items-center gap-2 font-bold text-slate-900 text-sm">
  <Trophy className="w-4 h-4 text-sky-700" />
  {form.title || "(Chưa đặt tên giải)"}
  </p>
@@ -853,7 +853,7 @@ function NewTournamentWizard() {
  type="button"
  onClick={goBack}
  disabled={step === 0}
- className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-300 text-[14px] font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-40 transition-all"
+ className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-300 text-[14px] font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-40 transition-colors"
  >
  <ArrowLeft className="w-4 h-4" />
  <span>Quay lại</span>
@@ -863,7 +863,7 @@ function NewTournamentWizard() {
  <button
  type="button"
  onClick={goNext}
- className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-[14px] font-black transition-all active:scale-95"
+ className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-[14px] font-bold transition-colors active:scale-95"
  >
  <span>Tiếp tục</span>
  <ArrowRight className="w-4 h-4" />
@@ -873,7 +873,7 @@ function NewTournamentWizard() {
  type="button"
  onClick={handleSubmit}
  disabled={submitting}
- className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-[14px] font-black transition-all active:scale-95 disabled:opacity-50"
+ className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-[14px] font-bold transition-colors active:scale-95 disabled:opacity-50"
  >
  {submitting && <RefreshCw className="w-4 h-4 animate-spin" />}
  <span>{submitting ? "Đang công bố…" : "Xác nhận & Công bố giải"}</span>

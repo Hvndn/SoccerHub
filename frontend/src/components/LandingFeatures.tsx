@@ -114,7 +114,7 @@ export default function LandingFeatures({ onExplore, onNavigateTab }: LandingFea
       icon: Calendar,
       ctaLabel: "Đặt Sân Ngay",
       image: "/images/copa-action.png",
-      visualTag: "⚡ Giữ ca & cọc tức thì",
+      visualTag: "Giữ ca & cọc tức thì",
       onAction: () => (onNavigateTab ? onNavigateTab("booking") : onExplore("PLAYER")),
       points: [
         "Xem bảng giờ trống thực tế của từng cụm sân",
@@ -132,7 +132,7 @@ export default function LandingFeatures({ onExplore, onNavigateTab }: LandingFea
       icon: ShieldCheck,
       ctaLabel: "Quản Lý Cụm Sân",
       image: "/images/pitch-7.jpg",
-      visualTag: "📊 Tự động hóa lịch sân",
+      visualTag: "Tự động hóa lịch sân",
       onAction: () => onExplore("OWNER"),
       points: [
         "Cài đặt khung giờ hoạt động và bảng giá linh hoạt",
@@ -150,7 +150,7 @@ export default function LandingFeatures({ onExplore, onNavigateTab }: LandingFea
       icon: Trophy,
       ctaLabel: "Khám Phá Giải Đấu",
       image: "/images/epic-goal-player.png",
-      visualTag: "🏆 Bốc thăm & BXH trực tiếp",
+      visualTag: "Bốc thăm & BXH trực tiếp",
       onAction: () => (onNavigateTab ? onNavigateTab("tournaments") : onExplore("ORGANIZER")),
       points: [
         "Tạo giải đấu mở tự do hoặc mời đội qua email",
@@ -168,7 +168,7 @@ export default function LandingFeatures({ onExplore, onNavigateTab }: LandingFea
       icon: Users,
       ctaLabel: "Tìm Đối Giao Hữu",
       image: "/images/copa-players-art.png",
-      visualTag: "🤝 Kèo cáp & SOS mượn chân",
+      visualTag: "Kèo cáp & SOS mượn chân",
       onAction: () => (onNavigateTab ? onNavigateTab("matchmaking") : onExplore("PLAYER")),
       points: [
         "Đăng tin tìm đối thủ giao lưu theo trình độ và giờ đá",
@@ -232,7 +232,7 @@ export default function LandingFeatures({ onExplore, onNavigateTab }: LandingFea
                 <Star className="w-4 h-4 fill-amber-400 text-amber-500" />
                 <span>{config.featuresSection.pitchesSubtitle}</span>
               </span>
-              <h2 className="text-xl sm:text-2xl font-black text-slate-900">
+              <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
                 {config.featuresSection.pitchesTitle}
               </h2>
             </div>
@@ -244,7 +244,7 @@ export default function LandingFeatures({ onExplore, onNavigateTab }: LandingFea
                   key={chip.id}
                   type="button"
                   onClick={() => setTypeFilter(chip.id)}
-                  className={`px-3.5 py-1.5 rounded-full text-[13px] font-bold transition-all cursor-pointer ${
+                  className={`px-3.5 py-1.5 rounded-full text-[13px] font-bold transition-colors cursor-pointer ${
                     typeFilter === chip.id
                       ? "bg-[#0369a1] text-white"
                       : "bg-white hover:bg-slate-100 text-slate-700 border border-slate-200"
@@ -267,7 +267,7 @@ export default function LandingFeatures({ onExplore, onNavigateTab }: LandingFea
                 key={d.id}
                 type="button"
                 onClick={() => setDistrictFilter(d.id)}
-                className={`px-3 py-1 rounded-lg text-[13px] font-bold transition-all cursor-pointer ${
+                className={`px-3 py-1 rounded-lg text-[13px] font-bold transition-colors cursor-pointer ${
                   districtFilter === d.id
                     ? "bg-sky-100 text-[#0369a1] border border-sky-300"
                     : "bg-slate-100/80 hover:bg-slate-200/70 text-slate-600 border border-transparent"
@@ -280,7 +280,7 @@ export default function LandingFeatures({ onExplore, onNavigateTab }: LandingFea
 
           {/* Biểu ngữ Cá Nhân Hóa Cụm Sân Thân Quen khi đã thả tim */}
           {user && myFavoritePitches.length > 0 && (
-            <div className="p-3.5 rounded-2xl bg-gradient-to-r from-rose-50 to-sky-50 border border-rose-200/80 flex flex-wrap items-center justify-between gap-3 shadow-2xs animate-fade-in">
+            <div className="p-3.5 rounded-2xl bg-rose-50/70 border border-rose-200/80 flex flex-wrap items-center justify-between gap-3 shadow-2xs animate-fade-in">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-rose-500 text-white flex items-center justify-center shadow-xs">
                   <Heart className="w-4 h-4 fill-white text-white" />
@@ -328,10 +328,10 @@ export default function LandingFeatures({ onExplore, onNavigateTab }: LandingFea
                         <SafeImage
                           src={pitch.imageUrl || "/images/copa-action.png"}
                           alt={pitch.name || "Sân bóng Đà Nẵng"}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                          className="w-full h-full object-cover group- transition-transform duration-500"
                         />
                         <div className="absolute top-3 left-3 flex flex-wrap items-center gap-1.5">
-                          <span className="px-2.5 py-1 rounded-lg bg-white/95 backdrop-blur-xs text-emerald-700 border border-emerald-200 font-black text-[13px] flex items-center gap-1.5 shadow-2xs">
+                          <span className="px-2.5 py-1 rounded-lg bg-white/95 backdrop-blur-xs text-emerald-700 border border-emerald-200 font-bold text-[13px] flex items-center gap-1.5 shadow-2xs">
                             <span className="w-2 h-2 rounded-full bg-emerald-500" />
                             <span>Đang mở đặt ca</span>
                           </span>
@@ -359,7 +359,7 @@ export default function LandingFeatures({ onExplore, onNavigateTab }: LandingFea
                               toastInfo(`Đã bỏ "${pitch.name}" khỏi sân yêu thích.`);
                             }
                           }}
-                          className={`absolute top-3 right-3 z-10 p-2 rounded-xl backdrop-blur-md shadow-xs transition-transform active:scale-90 hover:scale-110 cursor-pointer ${
+                          className={`absolute top-3 right-3 z-10 p-2 rounded-xl backdrop-blur-md shadow-xs transition-transform active:scale-90 cursor-pointer ${
                             isFav
                               ? "bg-rose-50 text-rose-600 border border-rose-200"
                               : "bg-white/90 text-slate-400 hover:text-rose-500 border border-slate-200"
@@ -378,7 +378,7 @@ export default function LandingFeatures({ onExplore, onNavigateTab }: LandingFea
                           <span>{pitch.location || pitch.address || "Đà Nẵng"}</span>
                         </div>
                         )}
-                        <h3 className="text-base sm:text-lg font-extrabold text-slate-900 group-hover:text-[#0369a1] transition-colors line-clamp-2">
+                        <h3 className="text-base sm:text-lg font-semibold text-slate-900 group-hover:text-[#0369a1] transition-colors line-clamp-2">
                           {pitch.name}
                         </h3>
                         <div className="flex flex-wrap items-center gap-4 text-[13px] text-slate-600 font-semibold">
@@ -401,7 +401,7 @@ export default function LandingFeatures({ onExplore, onNavigateTab }: LandingFea
                             <span className="text-[13px] text-slate-500 font-semibold block">
                               Giá thuê từ
                             </span>
-                            <span className="text-base font-black" style={{ color: config.theme.accentColor || "#0369a1" }}>
+                            <span className="text-base font-bold" style={{ color: config.theme.accentColor || "#0369a1" }}>
                               {price.toLocaleString("vi-VN")}đ
                               <span className="text-[13px] font-semibold text-slate-500">/giờ</span>
                             </span>
@@ -435,7 +435,7 @@ export default function LandingFeatures({ onExplore, onNavigateTab }: LandingFea
             <span className="text-[13px] font-bold text-[#0369a1] block mb-0.5">
               Giải pháp toàn diện cho bóng đá phong trào
             </span>
-            <h2 className="text-xl sm:text-2xl font-black text-slate-900">
+            <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
               Hệ Sinh Thái Dịch Vụ Trên Turfzone
             </h2>
             <p className="text-[14px] text-slate-600 font-medium">
@@ -454,7 +454,7 @@ export default function LandingFeatures({ onExplore, onNavigateTab }: LandingFea
                 key={item.id}
                 type="button"
                 onClick={() => setSelectedServiceId(item.id)}
-                className={`px-3.5 py-2 sm:py-2.5 rounded-xl font-bold text-[14px] flex items-center gap-2 border transition-all cursor-pointer ${
+                className={`px-3.5 py-2 sm:py-2.5 rounded-xl font-bold text-[14px] flex items-center gap-2 border transition-colors cursor-pointer ${
                   isSelected
                     ? "bg-[#0369a1] text-white border-[#0369a1] shadow-xs"
                     : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50 hover:text-slate-900"
@@ -486,7 +486,7 @@ export default function LandingFeatures({ onExplore, onNavigateTab }: LandingFea
                     </span>
                   </div>
 
-                  <h3 className="text-lg sm:text-xl font-black text-slate-900 leading-snug">
+                  <h3 className="text-lg sm:text-xl font-bold text-slate-900 leading-snug">
                     {current.title}
                   </h3>
 
@@ -543,7 +543,7 @@ export default function LandingFeatures({ onExplore, onNavigateTab }: LandingFea
         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
           <div className="flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-600" />
-            <h3 className="text-lg sm:text-xl font-black text-slate-900">
+            <h3 className="text-lg sm:text-xl font-bold text-slate-900">
               Quy Trình Đặt Sân Tự Động
             </h3>
           </div>
@@ -558,19 +558,19 @@ export default function LandingFeatures({ onExplore, onNavigateTab }: LandingFea
             return (
               <div
                 key={idx}
-                className="relative p-4 rounded-xl border border-slate-200 bg-slate-50/50 hover:bg-white hover:border-[#0369a1] transition-all flex items-center gap-3.5 group"
+                className="relative p-4 rounded-xl border border-slate-200 bg-slate-50/50 hover:bg-white hover:border-[#0369a1] transition-colors flex items-center gap-3.5 group"
               >
                 <div
-                  className={`w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 font-black ${s.tone} group-hover:scale-105 transition-transform`}
+                  className={`w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 font-bold ${s.tone} group- transition-transform`}
                 >
                   <StepIcon className="w-5 h-5" />
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="text-[13px] font-black font-mono text-[#0369a1]">
+                    <span className="text-[13px] font-bold font-mono text-[#0369a1]">
                       {s.step}
                     </span>
-                    <h4 className="text-base font-extrabold text-slate-900 truncate">
+                    <h4 className="text-base font-semibold text-slate-900 truncate">
                       {s.title}
                     </h4>
                   </div>

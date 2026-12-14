@@ -253,7 +253,7 @@ export default function PlayerSetup() {
  <User className="w-6 h-6" />
  </div>
  <div className="min-w-0">
- <h1 className="text-xl sm:text-2xl font-black text-slate-900">
+ <h1 className="text-xl sm:text-2xl font-bold text-slate-900">
  {isPlayerRole
  ? "Khởi tạo hồ sơ cầu thủ"
  : user?.role === "OWNER"
@@ -277,7 +277,7 @@ export default function PlayerSetup() {
  </div>
  <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
  <div
- className="h-full rounded-full bg-[#0369a1] transition-all duration-500"
+ className="h-full rounded-full bg-[#0369a1] transition-colors duration-500"
  style={{ width: `${progress}%` }}
  />
  </div>
@@ -291,7 +291,7 @@ export default function PlayerSetup() {
  >
  <div className="flex items-center gap-2 pb-1 border-b border-slate-100">
  <Sparkles className="w-4 h-4 text-amber-600" />
- <h2 className="font-black text-sm text-slate-900">
+ <h2 className="font-bold text-sm text-slate-900">
  {isPlayerRole ? "Thông tin thi đấu" : "Thông tin cơ bản"}
  </h2>
  </div>
@@ -438,14 +438,14 @@ export default function PlayerSetup() {
  if (user?.email) { clearPlayerSetupPending(user.email); markPlayerSetupSkipped(user.email); }
  router.replace("/");
  }}
- className="px-5 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition-all active:scale-95 disabled:opacity-40 whitespace-nowrap"
+ className="px-5 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition-colors active:scale-95 disabled:opacity-40 whitespace-nowrap"
  >
  Hoàn thiện sau
  </button>
  <button
  type="submit"
  disabled={saving || progress < 100}
- className="px-6 py-3 rounded-2xl bg-[#0369a1] hover:bg-[#075985] text-white font-black text-sm shadow-md transition-all active:scale-95 disabled:opacity-40 flex items-center justify-center gap-2 whitespace-nowrap"
+ className="px-6 py-3 rounded-2xl bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-sm shadow-md transition-colors active:scale-95 disabled:opacity-40 flex items-center justify-center gap-2 whitespace-nowrap"
  >
  {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
  {saving ? "Đang lưu…" : "Hoàn tất & vào hệ thống"}

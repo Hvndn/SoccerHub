@@ -44,7 +44,7 @@ export default function GlobalError({
           <AlertTriangle className="w-8 h-8 text-rose-600" />
         </div>
 
-        <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900">Ứng Dụng Gặp Sự Cố</h1>
+        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">Ứng Dụng Gặp Sự Cố</h1>
         <p className="text-[14px] sm:text-sm text-slate-500 leading-relaxed">
           Đã xảy ra ngoại lệ khi kết nối hoặc kết xuất dữ liệu. Bạn có thể nhấn Thử Lại hoặc Đặt Lại Trạng Thái — dữ liệu tài khoản và phiên đăng nhập vẫn được bảo toàn.
         </p>
@@ -84,7 +84,7 @@ export default function GlobalError({
           <button
             type="button"
             onClick={() => reset()}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl bg-[#0369a1] hover:bg-[#075985] text-white font-black text-sm transition-all active:scale-95 cursor-pointer shadow-xs"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-sm transition-colors active:scale-95 cursor-pointer shadow-xs"
           >
             <RotateCcw className="w-4 h-4" />
             Thử Lại
@@ -93,7 +93,7 @@ export default function GlobalError({
           <button
             type="button"
             onClick={handleClearCacheAndReload}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-black text-sm transition-all active:scale-95 cursor-pointer shadow-xs"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm transition-colors active:scale-95 cursor-pointer shadow-xs"
           >
             <RefreshCw className="w-4 h-4" />
             Làm Mới &amp; Về Trang Chủ
@@ -101,7 +101,7 @@ export default function GlobalError({
 
           <Link
             href="/"
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-black text-sm transition-all active:scale-95"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition-colors active:scale-95"
           >
             <Home className="w-4 h-4" />
             Về Trang Chủ

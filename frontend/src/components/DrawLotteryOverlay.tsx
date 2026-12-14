@@ -434,7 +434,7 @@ export default function DrawLotteryOverlay({
             <button
               type="button"
               onClick={handleFastDraw}
-              className="px-3.5 py-1.5 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-white text-[13px] font-bold transition-all inline-flex items-center gap-1.5 shadow-xs cursor-pointer active:scale-95"
+              className="px-3.5 py-1.5 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-white text-[13px] font-bold transition-colors inline-flex items-center gap-1.5 shadow-xs cursor-pointer active:scale-95"
             >
               <Zap className="w-4 h-4 text-amber-300" />
               <span>Bốc Nhanh Tất Cả</span>
@@ -463,14 +463,14 @@ export default function DrawLotteryOverlay({
         </span>
         <div className="w-48 bg-slate-200 h-2.5 rounded-full overflow-hidden">
           <div
-            className="bg-[#0369a1] h-full transition-all duration-300 rounded-full"
+            className="bg-[#0369a1] h-full transition-colors duration-300 rounded-full"
             style={{ width: `${progressPercent}%` }}
           />
         </div>
       </div>
 
       {/* SÂN KHẤU BỂ BÓNG & MỞ LÁ THĂM (NỀN SÁNG ĐỒNG BỘ WEB) */}
-      <div className="p-5 sm:p-6 bg-gradient-to-b from-white to-slate-50/70 space-y-5">
+      <div className="p-5 sm:p-6 bg-white space-y-5">
         {seedPots.length > 0 && (
           <div className="space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
@@ -547,10 +547,10 @@ export default function DrawLotteryOverlay({
 
               {/* Quả cầu pha lê sáng trong suốt (phóng to w-64 h-64) */}
               <div
-                className={`relative w-64 h-64 rounded-full border-2 flex flex-wrap items-center justify-center content-center gap-2 p-4 overflow-hidden transition-all duration-300 ${
+                className={`relative w-64 h-64 rounded-full border-2 flex flex-wrap items-center justify-center content-center gap-2 p-4 overflow-hidden transition-colors duration-300 ${
                   phase === "mixing"
-                    ? "border-[#0369a1] bg-sky-50 shadow-[0_0_24px_rgba(3,105,161,0.18)]"
-                    : "border-sky-200 bg-gradient-to-b from-sky-50/80 to-white shadow-inner"
+                    ? "border-[#0369a1] bg-sky-50 ring-2 ring-[#0369a1]/20"
+                    : "border-sky-200 bg-sky-50/50"
                 }`}
               >
                 <div className="pointer-events-none absolute top-2 left-8 w-24 h-7 rounded-full bg-white/80 blur-[2px] -rotate-12" />
@@ -607,7 +607,7 @@ export default function DrawLotteryOverlay({
                 <div className="flex flex-col items-center justify-center py-2">
                   <div
                     key={`groupSlot-${currentPairIdx}-${phase}`}
-                    className={`w-full max-w-md p-5 rounded-2xl border text-center space-y-3 transition-all ${
+                    className={`w-full max-w-md p-5 rounded-2xl border text-center space-y-3 transition-colors ${
                       showRealTeams
                         ? "bg-sky-50/70 border-[#0369a1] shadow-sm"
                         : phase === "mixing"
@@ -681,7 +681,7 @@ export default function DrawLotteryOverlay({
                 {/* LÁ THĂM ĐỘI A */}
                 <div
                   key={`slotA-${currentPairIdx}-${phase}`}
-                  className={`md:col-span-5 p-4 rounded-2xl border text-center space-y-2.5 transition-all ${
+                  className={`md:col-span-5 p-4 rounded-2xl border text-center space-y-2.5 transition-colors ${
                     showRealTeams
                       ? "bg-sky-50/70 border-[#0369a1] shadow-sm"
                       : phase === "mixing"
@@ -746,7 +746,7 @@ export default function DrawLotteryOverlay({
                 {/* LÁ THĂM ĐỘI B */}
                 <div
                   key={`slotB-${currentPairIdx}-${phase}`}
-                  className={`md:col-span-5 p-4 rounded-2xl border text-center space-y-2.5 transition-all ${
+                  className={`md:col-span-5 p-4 rounded-2xl border text-center space-y-2.5 transition-colors ${
                     showRealTeams
                       ? "bg-emerald-50/70 border-emerald-500 shadow-sm"
                       : phase === "mixing"
@@ -809,7 +809,7 @@ export default function DrawLotteryOverlay({
                   type="button"
                   disabled={isBusy}
                   onClick={drawNextPair}
-                  className="px-6 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-[13px] font-bold inline-flex items-center gap-2 shadow-sm cursor-pointer transition-all active:scale-95 disabled:opacity-50"
+                  className="px-6 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-[13px] font-bold inline-flex items-center gap-2 shadow-sm cursor-pointer transition-colors active:scale-95 disabled:opacity-50"
                 >
                   <Shuffle className={`w-4 h-4 ${isBusy ? "animate-spin" : ""}`} />
                   <span>
@@ -846,7 +846,7 @@ export default function DrawLotteryOverlay({
             </div>
             <div className="space-y-1">
               <h4 className="text-lg font-bold text-slate-900">
-                Lễ Bốc Thăm Đã Hoàn Tất Thành Công!
+                Lễ Bốc Thăm Đã Hoàn Tất Thành Công
               </h4>
               <p className="text-[13px] text-slate-600">
                 Toàn bộ {totalPairs} cặp đấu đã được mở công khai và lưu vào sơ đồ nhánh đấu chính thức.
@@ -865,7 +865,7 @@ export default function DrawLotteryOverlay({
               <button
                 type="button"
                 onClick={onDone}
-                className="px-6 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-[13px] font-bold inline-flex items-center gap-2 shadow-sm cursor-pointer transition-all active:scale-95"
+                className="px-6 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-[13px] font-bold inline-flex items-center gap-2 shadow-sm cursor-pointer transition-colors active:scale-95"
               >
                 <Trophy className="w-4 h-4 text-amber-300" />
                 <span>Hoàn Tất &amp; Xem Nhánh Đấu</span>
@@ -911,7 +911,7 @@ export default function DrawLotteryOverlay({
                     return (
                       <div
                         key={`${gIdx}-${sIdx}`}
-                        className={`px-3 py-2 rounded-lg border text-[13px] flex items-center justify-between gap-2 transition-all ${
+                        className={`px-3 py-2 rounded-lg border text-[13px] flex items-center justify-between gap-2 transition-colors ${
                           isLocked
                             ? "bg-emerald-50/70 border-emerald-300 text-slate-900 font-bold"
                             : isCurrent
@@ -925,7 +925,7 @@ export default function DrawLotteryOverlay({
                         {isLocked ? (
                           <Check className="w-4 h-4 text-emerald-600 shrink-0" />
                         ) : (
-                          <Lock className={`w-3.5 h-3.5 shrink-0 ${isCurrent ? "text-[#0369a1] animate-pulse" : "text-slate-400"}`} />
+                          <Lock className={`w-3.5 h-3.5 shrink-0 ${isCurrent ? "text-[#0369a1]" : "text-slate-400"}`} />
                         )}
                       </div>
                     );
@@ -942,7 +942,7 @@ export default function DrawLotteryOverlay({
             return (
               <div
                 key={p.matchId || idx}
-                className={`p-3 rounded-xl border text-[13px] transition-all ${
+                className={`p-3 rounded-xl border text-[13px] transition-colors ${
                   isLocked
                     ? "bg-white border-emerald-300 shadow-xs"
                     : isCurrent
@@ -979,7 +979,7 @@ export default function DrawLotteryOverlay({
                   </div>
                 ) : (
                   <div className="pt-3 pb-1 flex flex-col items-center justify-center text-center gap-1 text-slate-500">
-                    <Lock className={`w-4 h-4 ${isCurrent ? "text-[#0369a1] animate-pulse" : "text-slate-400"}`} />
+                    <Lock className={`w-4 h-4 ${isCurrent ? "text-[#0369a1]" : "text-slate-400"}`} />
                     <span className="text-[13px] font-medium">
                       {isCurrent && isBusy ? "Đang mở lá thăm..." : "Chờ mở lá thăm"}
                     </span>

@@ -181,7 +181,7 @@ export default function TournamentOrganizerPortal({
  const [bottomTab, setBottomTab] = useState<"teams" | "bracket" | "schedule" | "var_logs" | "info" | "referees" | "invites" | "broadcast" | "finance" | "edit">("teams");
  const [showMoreTabs, setShowMoreTabs] = useState(false);
   const [copiedInviteLink, setCopiedInviteLink] = useState(false);
-  const [inviteCustomNote, setInviteCustomNote] = useState("Ban Tổ Chức trân trọng kính mời bạn và đội bóng tham gia tranh tài tại giải đấu. Nhấp vào liên kết để nộp hồ sơ đăng ký!");
+  const [inviteCustomNote, setInviteCustomNote] = useState("Ban Tổ Chức trân trọng kính mời bạn và đội bóng tham gia tranh tài tại giải đấu. Nhấp vào liên kết để nộp hồ sơ đăng ký");
 
  // Real Database Tournaments (danh sách thật từ backend)
  const [dbTournaments, setDbTournaments] = useState<any[]>([]);
@@ -400,9 +400,9 @@ export default function TournamentOrganizerPortal({
       const res = await confirmTeamPayment(tid, teamName);
       await refreshTournamentInCache(tid);
       await fetchDbTournaments();
-      setVarNotice(`✅ ${res.message || `Đã xác nhận thu lệ phí cho đội ${teamName}.`}`);
+      setVarNotice(`${res.message || `Đã xác nhận thu lệ phí cho đội ${teamName}.`}`);
     } catch (err: any) {
-      setVarNotice(`❌ ${err?.message || "Xác nhận lệ phí thất bại."}`);
+      setVarNotice(`${err?.message || "Xác nhận lệ phí thất bại."}`);
     } finally {
       setConfirmingTeamFee(null);
     }
@@ -654,7 +654,7 @@ export default function TournamentOrganizerPortal({
 
   const handleAddReferee = async (tid: number) => {
     if (refName.trim().length < 2) {
-      setVarNotice("⚠️ Tên trọng tài cần tối thiểu 2 ký tự.");
+      setVarNotice("Tên trọng tài cần tối thiểu 2 ký tự.");
       return;
     }
     setRefBusy(true);
@@ -667,9 +667,9 @@ export default function TournamentOrganizerPortal({
       });
       setRefName(""); setRefPhone(""); setRefEmail(""); setRefNotes("Trọng tài chính");
       await loadReferees(tid);
-      setVarNotice("✅ Đã thêm trọng tài vào tổ điều hành giải.");
+      setVarNotice("Đã thêm trọng tài vào tổ điều hành giải.");
     } catch (err: any) {
-      setVarNotice("❌ " + (err?.message || "Không thêm được trọng tài."));
+      setVarNotice("" + (err?.message || "Không thêm được trọng tài."));
     }
     finally { setRefBusy(false); }
   };
@@ -679,9 +679,9 @@ export default function TournamentOrganizerPortal({
     try {
       await removeReferee(tid, id);
       await loadReferees(tid);
-      setVarNotice("✅ Đã gỡ trọng tài khỏi giải.");
+      setVarNotice("Đã gỡ trọng tài khỏi giải.");
     } catch (err: any) {
-      setVarNotice("❌ " + (err?.message || "Không xóa được trọng tài."));
+      setVarNotice("" + (err?.message || "Không xóa được trọng tài."));
     }
     finally { setRefBusy(false); }
   };
@@ -716,9 +716,9 @@ export default function TournamentOrganizerPortal({
       await refreshTournamentInCache(Number(activeTournamentId));
       await fetchDbTournaments();
       setEditingRosterTeam(null);
-      setVarNotice("✅ " + (res.message || `Đã cập nhật danh sách cầu thủ đội ${teamName}.`));
+      setVarNotice("" + (res.message || `Đã cập nhật danh sách cầu thủ đội ${teamName}.`));
     } catch (err: any) {
-      setVarNotice("❌ " + (err?.message || "Không cập nhật được danh sách cầu thủ."));
+      setVarNotice("" + (err?.message || "Không cập nhật được danh sách cầu thủ."));
     } finally {
       setSavingRoster(false);
     }
@@ -747,7 +747,7 @@ export default function TournamentOrganizerPortal({
 
   const handleSubmitReplaceTeam = async (oldTeamName: string) => {
     if (!activeTournamentId || !replaceNewName.trim()) {
-      setVarNotice("⚠️ Vui lòng nhập tên đội thế chỗ mới.");
+      setVarNotice("Vui lòng nhập tên đội thế chỗ mới.");
       return;
     }
     setTeamActionBusy(true);
@@ -761,9 +761,9 @@ export default function TournamentOrganizerPortal({
       await refreshTournamentInCache(Number(activeTournamentId));
       await fetchDbTournaments();
       setReplacingTeamName(null);
-      setVarNotice("✅ " + res.message);
+      setVarNotice("" + res.message);
     } catch (err: any) {
-      setVarNotice("❌ " + (err?.message || "Không thể thế chỗ đội."));
+      setVarNotice("" + (err?.message || "Không thể thế chỗ đội."));
     } finally {
       setTeamActionBusy(false);
     }
@@ -779,9 +779,9 @@ export default function TournamentOrganizerPortal({
       await refreshTournamentInCache(Number(activeTournamentId));
       await fetchDbTournaments();
       setConfirmingTeamAction(null);
-      setVarNotice("✅ " + res.message);
+      setVarNotice("" + res.message);
     } catch (err: any) {
-      setVarNotice("❌ " + (err?.message || "Thao tác thất bại."));
+      setVarNotice("" + (err?.message || "Thao tác thất bại."));
     } finally {
       setTeamActionBusy(false);
     }
@@ -819,9 +819,9 @@ export default function TournamentOrganizerPortal({
         subPitches: selectedSubPitches.length > 0 ? selectedSubPitches : undefined,
       });
       await fetchDbTournaments();
-      setVarNotice("✅ " + (res.message || "Đã xếp lịch thi đấu tự động thành công!"));
+      setVarNotice("" + (res.message || "Đã xếp lịch thi đấu tự động thành công"));
     } catch (err: any) {
-      setVarNotice("❌ " + (err?.message || "Xếp lịch tự động thất bại."));
+      setVarNotice("" + (err?.message || "Xếp lịch tự động thất bại."));
     } finally {
       setSchedulingBusy(false);
     }
@@ -855,9 +855,9 @@ const handlePostponeMatch = async (matchId: string) => {
     await fetchDbTournaments();
     setEditingMatchScheduleId(null);
     setPostponeReasonInput("");
-    setVarNotice("⚠️ " + (res.message || `Đã tạm hoãn trận ${matchId}.`));
+    setVarNotice("" + (res.message || `Đã tạm hoãn trận ${matchId}.`));
   } catch (err: any) {
-    setVarNotice("❌ " + (err?.message || "Không tạm hoãn được trận đấu."));
+    setVarNotice("" + (err?.message || "Không tạm hoãn được trận đấu."));
   } finally {
     setSchedulingBusy(false);
   }
@@ -881,9 +881,9 @@ setPostponeReasonInput("");
       await refreshTournamentInCache(Number(activeTournamentId));
       await fetchDbTournaments();
       setEditingMatchScheduleId(null);
-      setVarNotice("✅ " + (res.message || `Đã cập nhật lịch trận ${matchId}.`));
+      setVarNotice("" + (res.message || `Đã cập nhật lịch trận ${matchId}.`));
     } catch (err: any) {
-      setVarNotice("❌ " + (err?.message || "Không lưu được lịch trận đấu."));
+      setVarNotice("" + (err?.message || "Không lưu được lịch trận đấu."));
     } finally {
       setSchedulingBusy(false);
     }
@@ -898,7 +898,7 @@ setPostponeReasonInput("");
   const handleSendBroadcast = async () => {
     if (!activeTournamentId) return;
     if (!broadcastTitle.trim() || !broadcastContent.trim()) {
-      setVarNotice("⚠️ Vui lòng nhập tiêu đề và nội dung thông báo.");
+      setVarNotice("Vui lòng nhập tiêu đề và nội dung thông báo.");
       return;
     }
     setBroadcastBusy(true);
@@ -910,9 +910,9 @@ setPostponeReasonInput("");
       });
       setBroadcastTitle("");
       setBroadcastContent("");
-      setVarNotice("✅ " + (res.message || "Đã phát thông báo tới toàn bộ đội bóng!"));
+      setVarNotice("" + (res.message || "Đã phát thông báo tới toàn bộ đội bóng"));
     } catch (err: any) {
-      setVarNotice("❌ " + (err?.message || "Không gửi được thông báo."));
+      setVarNotice("" + (err?.message || "Không gửi được thông báo."));
     } finally {
       setBroadcastBusy(false);
     }
@@ -927,9 +927,9 @@ setPostponeReasonInput("");
       const res = await updateTournamentStatus(Number(activeTournamentId), newStatus);
       await refreshTournamentInCache(Number(activeTournamentId));
       await fetchDbTournaments();
-      setVarNotice("✅ " + (res.message || "Đã cập nhật trạng thái giải đấu."));
+      setVarNotice("" + (res.message || "Đã cập nhật trạng thái giải đấu."));
     } catch (err: any) {
-      setVarNotice("❌ " + (err?.message || "Không đổi được trạng thái giải."));
+      setVarNotice("" + (err?.message || "Không đổi được trạng thái giải."));
     } finally {
       setStatusBusy(false);
     }
@@ -971,7 +971,7 @@ setPostponeReasonInput("");
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
-    setVarNotice("✅ Đã xuất file báo cáo giải đấu (.CSV) thành công!");
+    setVarNotice("Đã xuất file báo cáo giải đấu (.CSV) thành công");
   };
 
   const handleExportTournamentPdf = async () => {
@@ -1034,10 +1034,10 @@ setPostponeReasonInput("");
       }
 
       doc.save(`dieu-le-giai-${activeTournament.id}.pdf`);
-      setVarNotice("✅ Đã xuất tệp Điều lệ & Lịch thi đấu chính thức (.PDF) thành công!");
+      setVarNotice("Đã xuất tệp Điều lệ & Lịch thi đấu chính thức (.PDF) thành công");
     } catch (err) {
       console.error("PDF export error:", err);
-      setVarNotice("❌ Không thể xuất tệp PDF lúc này.");
+      setVarNotice("Không thể xuất tệp PDF lúc này.");
     }
   };
 
@@ -1075,13 +1075,13 @@ setPostponeReasonInput("");
 // Chọn luôn giải vừa tạo để BTC thấy ngay nhánh đấu vừa bốc.
 setSelectedTournamentId(Number(newTournamentId));
 await fetchDbTournaments();
-setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
+setVarNotice('Đã tạo giải test và bốc thăm thành công.');
 
       onOpenBracket?.(String(newTournamentId));
 
     } catch (err: any) {
       console.error('Tạo giải test thất bại:', err);
-      setVarNotice('❌ Tạo giải test thất bại: ' + (err?.message || 'Lỗi không xác định'));
+      setVarNotice('Tạo giải test thất bại: ' + (err?.message || 'Lỗi không xác định'));
     }
   };
 
@@ -1133,10 +1133,10 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
    const res = await setJoinAccess(tid, mode, mode === "INVITE_ONLY" ? inviteEmails : []);
    setJoinMode(res.joinMode);
    setInviteEmails(res.invitedEmails);
-   setVarNotice("✅ " + (res.message || "Đã lưu quyền tham gia."));
+   setVarNotice("" + (res.message || "Đã lưu quyền tham gia."));
    await fetchDbTournaments();
   } catch (err: any) {
-   setVarNotice("❌ " + (err?.message || "Không lưu được quyền tham gia."));
+   setVarNotice("" + (err?.message || "Không lưu được quyền tham gia."));
   } finally {
    setAccessBusy(false);
   }
@@ -1154,10 +1154,10 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
    setJoinMode(res.joinMode);
    setInviteEmails(res.invitedEmails);
    setInviteInput("");
-   setVarNotice("✅ " + (res.message || "Đã thêm email mời."));
+   setVarNotice("" + (res.message || "Đã thêm email mời."));
    await fetchDbTournaments();
   } catch (err: any) {
-   setVarNotice("❌ " + (err?.message || "Không thêm được email mời."));
+   setVarNotice("" + (err?.message || "Không thêm được email mời."));
   } finally {
    setAccessBusy(false);
   }
@@ -1172,9 +1172,9 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
    accessSeq.current++;
    const res = await removeTournamentInvite(tid, email);
    setInviteEmails(res.invitedEmails);
-   setVarNotice("✅ " + (res.message || "Đã gỡ email mời."));
+   setVarNotice("" + (res.message || "Đã gỡ email mời."));
   } catch (err: any) {
-   setVarNotice("❌ " + (err?.message || "Không gỡ được email mời."));
+   setVarNotice("" + (err?.message || "Không gỡ được email mời."));
   } finally {
    setAccessBusy(false);
   }
@@ -1301,12 +1301,12 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
 
   const tid = Number(activeTournament?.id);
   if (!tid) {
-   setVarNotice("❌ Hãy chọn giải đấu trước khi thêm đội.");
+   setVarNotice("Hãy chọn giải đấu trước khi thêm đội.");
    return;
   }
   if (!isManualTeamValid) {
    const firstErr = Object.values(manualTeamErrors)[0] || "Thông tin đội bóng chưa hợp lệ.";
-   setVarNotice("❌ " + firstErr);
+   setVarNotice("" + firstErr);
    return;
   }
   setAddingTeam(true);
@@ -1319,7 +1319,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
     memberCount: Number(addTeamForm.memberCount) || 12,
     memberNames: manualRoster.length > 0 ? manualRoster.join(", ") : undefined,
    });
-   setVarNotice("✅ " + (res?.message || "Đã thêm đội vào giải."));
+   setVarNotice("" + (res?.message || "Đã thêm đội vào giải."));
    setAddTeamForm({ teamName: "", captainName: "", captainPhone: "", captainEmail: "", memberCount: 12 });
    setManualRoster([]);
    setRepLookupContact("");
@@ -1328,7 +1328,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
    await fetchDbTournaments();
    await loadPendingTeams(tid);
   } catch (err: any) {
-   setVarNotice("❌ " + (err?.message || "Không thêm được đội. Vui lòng thử lại."));
+   setVarNotice("" + (err?.message || "Không thêm được đội. Vui lòng thử lại."));
   } finally {
    setAddingTeam(false);
   }
@@ -1381,23 +1381,23 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
     const t = activeTournament;
     if (!t?.id) return;
     if (!editForm.title.trim()) {
-      setVarNotice("⚠️ Tên giải không được để trống.");
+      setVarNotice("Tên giải không được để trống.");
       return;
     }
     if ((Number(editForm.totalTeams) || 0) < 2) {
-      setVarNotice("⚠️ Quy mô giải tối thiểu là 2 đội.");
+      setVarNotice("Quy mô giải tối thiểu là 2 đội.");
       return;
     }
     if (Number(editForm.entryFee) < 0 || Number(editForm.prizePool) < 0) {
-      setVarNotice("⚠️ Lệ phí và tiền thưởng không được là số âm.");
+      setVarNotice("Lệ phí và tiền thưởng không được là số âm.");
       return;
     }
     if (editForm.startDate && editForm.endDate && editForm.endDate < editForm.startDate) {
-      setVarNotice("⚠️ Ngày kết thúc giải không được nhỏ hơn ngày khai mạc.");
+      setVarNotice("Ngày kết thúc giải không được nhỏ hơn ngày khai mạc.");
       return;
     }
     if (editForm.registrationDeadline && editForm.startDate && editForm.registrationDeadline > editForm.startDate) {
-      setVarNotice("⚠️ Hạn chót đăng ký không được muộn hơn ngày khai mạc.");
+      setVarNotice("Hạn chót đăng ký không được muộn hơn ngày khai mạc.");
       return;
     }
     setSavingEdit(true);
@@ -1422,9 +1422,9 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
       });
       await fetchDbTournaments();
       setBottomTab('teams');
-      setVarNotice('✅ Đã lưu thông tin giải đấu.');
+      setVarNotice('Đã lưu thông tin giải đấu.');
     } catch (err: any) {
-      setVarNotice('❌ ' + (err?.message || 'Không lưu được thông tin giải.'));
+      setVarNotice('' + (err?.message || 'Không lưu được thông tin giải.'));
     } finally {
       setSavingEdit(false);
     }
@@ -1446,7 +1446,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
     } catch (err: any) {
       // Không chặn trang: chỉ hiện thông báo nhỏ, các tab khác vẫn dùng được.
       setFinance(null);
-      setVarNotice('⚠️ ' + (err?.message || 'Không tải được thống kê tài chính.'));
+      setVarNotice('' + (err?.message || 'Không tải được thống kê tài chính.'));
     } finally {
       setFinanceLoading(false);
     }
@@ -1708,10 +1708,10 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
  const res = await undoMatchResult(Number(activeTournamentId), matchIdToUndo);
  await fetchDbTournaments();
  loadTopScorers(activeTournamentId);
- setUmpireMsg(`✅ ${res.message}`);
- setVarNotice(`✅ ${res.message}`);
+ setUmpireMsg(`${res.message}`);
+ setVarNotice(`${res.message}`);
  } catch (e: any) {
- setUmpireMsg(`❌ ${e?.message || "Không thể huỷ kết quả trận này."}`);
+ setUmpireMsg(`${e?.message || "Không thể huỷ kết quả trận này."}`);
  } finally {
  setUmpireBusy(false);
  }
@@ -1835,7 +1835,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
               <Trophy className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <h1 className="text-base font-extrabold text-slate-900 truncate">
+              <h1 className="text-base font-semibold text-slate-900 truncate">
                 Quản Lý Giải Đấu
               </h1>
               <p className="text-[12px] text-slate-500 font-medium">
@@ -1877,7 +1877,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
             <span className="w-1.5 h-1.5 rounded-full bg-[#0369a1]" />
             <span className="font-mono">{loadingDb ? "Đang tải…" : `${dbTournaments.length} giải đang quản lý`}</span>
           </div>
-          <h1 className="text-2xl lg:text-3xl font-black tracking-tight text-slate-900 flex items-center gap-2.5">
+          <h1 className="text-2xl lg:text-3xl font-bold tracking-tight text-slate-900 flex items-center gap-2.5">
             <span>Quản Lý Giải Đấu</span>
           </h1>
           <p className="text-[13px] text-slate-500 mt-1">
@@ -1890,7 +1890,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
             type="button"
             onClick={fetchDbTournaments}
             disabled={loadingDb}
-            className="px-4 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-[13px] font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-xs disabled:opacity-50"
+            className="px-4 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-[13px] font-bold transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs disabled:opacity-50"
           >
             <RefreshCw className={`w-4 h-4 ${loadingDb ? "animate-spin text-[#0369a1]" : "text-slate-500"}`} />
             <span>Tải Lại</span>
@@ -1899,7 +1899,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
           {siteConfig.roles.ORGANIZER.canCreateTournament && (
           <Link
             href="/tournaments/new"
-            className="px-4 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#0284c7] text-white text-[13px] font-bold transition-all flex items-center gap-1.5 shadow-xs cursor-pointer active:scale-95"
+            className="px-4 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#0284c7] text-white text-[13px] font-bold transition-colors flex items-center gap-1.5 shadow-xs cursor-pointer active:scale-95"
           >
             <Plus className="w-4 h-4 stroke-[3]" />
             <span>Tạo Giải Mới</span>
@@ -1943,7 +1943,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
               key={tab.id}
               type="button"
               onClick={() => setFilterStatus(tab.id)}
-              className={`px-3 py-1.5 rounded-xl text-[13px] font-bold transition-all shrink-0 cursor-pointer ${
+              className={`px-3 py-1.5 rounded-xl text-[13px] font-bold transition-colors shrink-0 cursor-pointer ${
                 filterStatus === tab.id
                   ? "bg-[#0369a1] text-white shadow-xs"
                   : "bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900"
@@ -1981,7 +1981,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
             value={filterSearch}
             onChange={(e) => setFilterSearch(e.target.value)}
             placeholder="Tìm theo tên giải đấu, cụm sân tổ chức..."
-            className="w-full pl-9 pr-8 py-2 bg-slate-50 border border-slate-200 rounded-xl text-[13px] font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0369a1] focus:bg-white transition-all"
+            className="w-full pl-9 pr-8 py-2 bg-slate-50 border border-slate-200 rounded-xl text-[13px] font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0369a1] focus:bg-white transition-colors"
           />
           {filterSearch && (
             <button
@@ -2059,7 +2059,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
           return (
             <div
               key={t.id}
-              className={`rounded-2xl sm:rounded-3xl p-4 sm:p-5 border transition-all duration-200 relative overflow-hidden flex flex-col justify-between shadow-xs cursor-pointer group hover:border-[#0369a1] hover:shadow-md ${
+              className={`rounded-2xl sm:rounded-3xl p-4 sm:p-5 border transition-colors duration-200 relative overflow-hidden flex flex-col justify-between shadow-xs cursor-pointer group hover:border-[#0369a1] hover:shadow-md ${
                 isSelected
                   ? "border-[#0369a1] ring-2 ring-[#0369a1]/20 bg-sky-50/20"
                   : "bg-white border-slate-200/90 hover:border-slate-300"
@@ -2126,7 +2126,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
 
                 {/* Hàng 2: Tên giải đấu & Phân loại môn sân */}
                 <div>
-                  <h3 className="text-lg font-black tracking-tight text-slate-900 group-hover:text-[#0369a1] transition-colors leading-snug line-clamp-1">
+                  <h3 className="text-lg font-bold tracking-tight text-slate-900 group-hover:text-[#0369a1] transition-colors leading-snug line-clamp-1">
                     {t.title}
                   </h3>
                   <div className="flex flex-wrap items-center gap-1.5 mt-1">
@@ -2143,14 +2143,14 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
                 <div className="grid grid-cols-2 gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-[13px]">
                   <div>
                     <div className="text-slate-500 font-medium text-[12px]">Số đội tham gia</div>
-                    <div className="font-extrabold text-slate-900 mt-0.5 flex items-center gap-1">
+                    <div className="font-semibold text-slate-900 mt-0.5 flex items-center gap-1">
                       <Users className="w-3.5 h-3.5 text-[#0369a1] shrink-0" />
                       <span>{t.teamsCount ?? 0}{t.cap ? `/${t.cap}` : ""} đội</span>
                     </div>
                   </div>
                   <div>
                     <div className="text-slate-500 font-medium text-[12px]">Quỹ giải thưởng</div>
-                    <div className="font-black text-[#0369a1] mt-0.5 flex items-center gap-1">
+                    <div className="font-bold text-[#0369a1] mt-0.5 flex items-center gap-1">
                       <Trophy className="w-3.5 h-3.5 text-amber-500 shrink-0" />
                       <span className="truncate">{t.prizeFormatted || "0đ"}</span>
                     </div>
@@ -2165,7 +2165,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
                   </div>
                   <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
                     <div
-                      className={`h-full transition-all duration-500 rounded-full ${
+                      className={`h-full transition-colors duration-500 rounded-full ${
                         t.progress >= 100 ? "bg-emerald-500" : "bg-[#0369a1]"
                       }`}
                       style={{ width: `${Math.min(100, t.progress)}%` }}
@@ -2202,7 +2202,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
                       setBottomTab("teams");
                     }, 220);
                   }}
-                  className="px-3.5 py-1.5 rounded-xl text-[13px] font-bold bg-[#0369a1] hover:bg-[#0284c7] text-white transition-all cursor-pointer shadow-xs flex items-center gap-1 group-hover:translate-x-0.5"
+                  className="px-3.5 py-1.5 rounded-xl text-[13px] font-bold bg-[#0369a1] hover:bg-[#0284c7] text-white transition-colors cursor-pointer shadow-xs flex items-center gap-1 group-hover:translate-x-0.5"
                   title="Vào xem và điều hành giải đấu"
                 >
                   <span>Điều Hành</span>
@@ -2396,9 +2396,9 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
                  setBottomTab(tab.id as any);
                  setShowMoreTabs(false);
                }}
-               className={`px-3.5 py-2 rounded-xl text-[13px] font-bold transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
+               className={`px-3.5 py-2 rounded-xl text-[13px] font-bold transition-colors whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
                  bottomTab === tab.id
-                   ? "bg-white text-[#0369a1] shadow-xs font-extrabold"
+                   ? "bg-white text-[#0369a1] shadow-xs font-semibold"
                    : "text-slate-600 hover:text-slate-900 hover:bg-white/60"
                }`}
              >
@@ -2417,9 +2417,9 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
              <button
                type="button"
                onClick={() => setShowMoreTabs((prev) => !prev)}
-               className={`px-3.5 py-2 rounded-xl text-[13px] font-bold transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
+               className={`px-3.5 py-2 rounded-xl text-[13px] font-bold transition-colors whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
                  activeMoreTab || showMoreTabs
-                   ? "bg-white text-[#0369a1] shadow-xs font-extrabold"
+                   ? "bg-white text-[#0369a1] shadow-xs font-semibold"
                    : "text-slate-600 hover:text-slate-900 hover:bg-white/60"
                }`}
              >
@@ -2457,7 +2457,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
                  setBottomTab(tab.id as any);
                  setShowMoreTabs(false);
                }}
-               className={`px-3 py-1.5 rounded-lg text-[13px] font-bold transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
+               className={`px-3 py-1.5 rounded-lg text-[13px] font-bold transition-colors whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
                  bottomTab === tab.id
                    ? "bg-[#0369a1] text-white shadow-xs"
                    : "bg-white text-slate-700 border border-slate-200 hover:border-[#0369a1] hover:text-[#0369a1]"
@@ -2494,7 +2494,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
                         setShowInviteModal(true);
                       }}
                       disabled={!activeTournament}
-                      className="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-[13px] font-extrabold transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5 cursor-pointer"
+                      className="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-[13px] font-semibold transition-colors active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5 cursor-pointer"
                       title="Giải có ràng buộc mời qua email — Gửi thư mời tham gia"
                     >
                       <Mail className="w-3.5 h-3.5 text-amber-700" />
@@ -2506,7 +2506,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
       type="button"
       onClick={handleExportTournamentPdf}
       disabled={!activeTournament}
-      className="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-[13px] font-bold transition-all active:scale-95 disabled:opacity-40 cursor-pointer flex items-center gap-1.5"
+      className="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-[13px] font-bold transition-colors active:scale-95 disabled:opacity-40 cursor-pointer flex items-center gap-1.5"
       title="Đặc quyền BTC: Xuất Điều lệ & Lịch thi đấu chính thức ra tệp PDF"
     >
       <FileText className="w-3.5 h-3.5 text-amber-700" />
@@ -2517,7 +2517,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
     type="button"
     onClick={handleExportTournamentCsv}
     disabled={!activeTournament}
-    className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-[13px] font-bold transition-all active:scale-95 disabled:opacity-40 cursor-pointer flex items-center gap-1.5"
+    className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-[13px] font-bold transition-colors active:scale-95 disabled:opacity-40 cursor-pointer flex items-center gap-1.5"
   >
     <Download className="w-3.5 h-3.5 text-[#0369a1]" />
     <span>Xuất Báo Cáo (.CSV)</span>
@@ -2526,7 +2526,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
   type="button"
   onClick={() => openEditModal(activeTournament)}
   disabled={!activeTournament}
-  className="px-3.5 py-2 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-[13px] font-extrabold transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5 cursor-pointer"
+  className="px-3.5 py-2 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-[13px] font-semibold transition-colors active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5 cursor-pointer"
   >
   <Pencil className="w-3.5 h-3.5" />
   <span>Sửa Giải</span>
@@ -2542,10 +2542,10 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
             <div className="space-y-4 animate-fade-in">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pb-2 border-b border-slate-100">
                 <div className="min-w-0">
-                  <span className="text-[14px] font-black text-[#0b4f6c]">
+                  <span className="text-[14px] font-bold text-[#0b4f6c]">
                     {bracketCopy.heading}
                   </span>
-                  <h3 className="text-xl font-black text-slate-900 tracking-tight truncate">
+                  <h3 className="text-xl font-bold text-slate-900 tracking-tight truncate">
                     {activeTournament ? activeTournament.title : "Chưa chọn giải nào"}
                   </h3>
                 </div>
@@ -2590,7 +2590,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
                         if (pairs.length > 0 || byes.length > 0 || (groups && groups.length > 0)) {
                           setLotteryData({ pairs, byes, groups });
                         } else {
-                          setVarNotice("⚠️ Không tìm thấy cặp đấu vòng 1 để trình chiếu lại lễ bốc thăm.");
+                          setVarNotice("Không tìm thấy cặp đấu vòng 1 để trình chiếu lại lễ bốc thăm.");
                         }
                       }}
                       className="px-3.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-[13px] font-bold inline-flex items-center gap-1.5 shadow-xs cursor-pointer transition-colors"
@@ -2611,9 +2611,9 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
                           try {
                             const res = await simulateTournamentResults(Number(activeTournament.id), true);
                             await fetchDbTournaments();
-                            setVarNotice("✅ " + (res.message || "Đã giả lập xong vòng tiếp theo!"));
+                            setVarNotice("" + (res.message || "Đã giả lập xong vòng tiếp theo"));
                           } catch (err: any) {
-                            setVarNotice("❌ " + (err?.message || "Không thể giả lập vòng tiếp theo."));
+                            setVarNotice("" + (err?.message || "Không thể giả lập vòng tiếp theo."));
                           } finally {
                             setSimulatingBusy(false);
                           }
@@ -2632,9 +2632,9 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
                           try {
                             const res = await simulateTournamentResults(Number(activeTournament.id), false);
                             await fetchDbTournaments();
-                            setVarNotice("🏆 " + (res.message || "Đã giả lập hoàn thành cả giải đấu!"));
+                            setVarNotice("" + (res.message || "Đã giả lập hoàn thành cả giải đấu"));
                           } catch (err: any) {
-                            setVarNotice("❌ " + (err?.message || "Không thể giả lập cả giải."));
+                            setVarNotice("" + (err?.message || "Không thể giả lập cả giải."));
                           } finally {
                             setSimulatingBusy(false);
                           }
@@ -2689,7 +2689,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
                     onDone={async () => {
                       setLotteryData(null);
                       await fetchDbTournaments();
-                      setVarNotice("✅ Lễ bốc thăm đã hoàn tất thành công và lưu vào hệ thống!");
+                      setVarNotice("Lễ bốc thăm đã hoàn tất thành công và lưu vào hệ thống");
                     }}
                   />
                 </div>
@@ -2904,9 +2904,9 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
                             .filter((m: any) => m.status === "BYE" && m.bye)
                             .map((m: any) => typeof m.bye === "string" ? m.bye : m.bye?.name ?? "Đội Bye");
                           setLotteryData({ pairs, byes, groups: res.bracket?.groups });
-                          setVarNotice("✨ Đang diễn ra Lễ Bốc Thăm chia cặp đấu chính thức!");
+                          setVarNotice("Đang diễn ra Lễ Bốc Thăm chia cặp đấu chính thức");
                         } catch (err: any) {
-                          setVarNotice("❌ " + (err?.message || "Chưa đủ đội xác nhận để bốc thăm. Hãy duyệt thêm đội ở tab Duyệt Đội."));
+                          setVarNotice("" + (err?.message || "Chưa đủ đội xác nhận để bốc thăm. Hãy duyệt thêm đội ở tab Duyệt Đội."));
                         } finally {
                           setIsDrawingBracket(false);
                         }
@@ -2955,24 +2955,24 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
                         <button
                           type="button"
                           onClick={() => setBracketStage("GROUPS")}
-                          className={`px-3 py-1.5 rounded-md text-[13px] font-bold transition-all cursor-pointer ${
+                          className={`px-3 py-1.5 rounded-md text-[13px] font-bold transition-colors cursor-pointer ${
                             bracketStage === "GROUPS"
                               ? "bg-[#0369a1] text-white shadow-xs"
                               : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
                           }`}
                         >
-                          📊 Giai Đoạn 1: Vòng Bảng ({tournamentGroups.length} Bảng)
+                          Giai Đoạn 1: Vòng Bảng ({tournamentGroups.length} Bảng)
                         </button>
                         <button
                           type="button"
                           onClick={() => setBracketStage("KNOCKOUT")}
-                          className={`px-3 py-1.5 rounded-md text-[13px] font-bold transition-all cursor-pointer ${
+                          className={`px-3 py-1.5 rounded-md text-[13px] font-bold transition-colors cursor-pointer ${
                             bracketStage === "KNOCKOUT"
                               ? "bg-[#0369a1] text-white shadow-xs"
                               : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
                           }`}
                         >
-                          🏆 Giai Đoạn 2: Nhánh Knock-out
+                          Giai Đoạn 2: Nhánh Knock-out
                         </button>
                       </div>
                     </div>
@@ -3045,8 +3045,8 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
                                         <span className="w-4 text-center font-mono text-[12px] text-slate-400">{tmi + 1}</span>
                                         <span className="truncate max-w-[140px]">{tm.teamName}</span>
                                         {tm.isAdvanced && (
-                                          <span className="text-[11px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold shrink-0">
-                                            ⭐ Đi tiếp
+                                          <span className="text-[13px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold shrink-0">
+                                            Đi tiếp
                                           </span>
                                         )}
                                       </td>
@@ -3258,7 +3258,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
                                   <span className="text-[13px] font-semibold text-emerald-700">Đội thắng</span>
                                 )}
                               </div>
-                              <div className="px-4 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-[18px] font-black text-slate-900 whitespace-nowrap">
+                              <div className="px-4 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-[18px] font-bold text-slate-900 whitespace-nowrap">
                                 {dm.status === "DONE" || dm.status === "LIVE" ? `${dm.scoreA ?? 0} - ${dm.scoreB ?? 0}` : "- : -"}
                               </div>
                               <div className="text-left">
@@ -3387,13 +3387,13 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
                                           <td className="py-3 px-4 font-mono font-bold text-slate-600">{m.matchId}</td>
                                           <td className="py-3 px-4">
                                             <div className="flex flex-wrap items-center gap-2 text-[14px]">
-                                              <span className={winner === nameA ? "font-bold text-[#0369a1]" : m.teamA?.tbd && nameA.startsWith("Thắng ") ? "italic text-slate-500" : "font-semibold text-slate-800"}>
+                                              <span className={winner === nameA ? "font-bold text-[#0369a1]" : m.teamA?.tbd && nameA.startsWith("Thắng ") ? "text-slate-500" : "font-semibold text-slate-800"}>
                                                 {nameA}
                                               </span>
                                               <span className="px-2 py-0.5 rounded bg-slate-100 font-mono font-bold text-slate-900 text-[13px]">
                                                 {hasScore ? `${m.scoreA ?? 0} - ${m.scoreB ?? 0}` : "vs"}
                                               </span>
-                                              <span className={winner === nameB ? "font-bold text-[#0369a1]" : m.teamB?.tbd && nameB.startsWith("Thắng ") ? "italic text-slate-500" : "font-semibold text-slate-800"}>
+                                              <span className={winner === nameB ? "font-bold text-[#0369a1]" : m.teamB?.tbd && nameB.startsWith("Thắng ") ? "text-slate-500" : "font-semibold text-slate-800"}>
                                                 {nameB}
                                               </span>
                                             </div>
@@ -3499,7 +3499,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
                                                 setSelectedBracketMatchId((prev) => (prev === m.matchId ? null : m.matchId));
                                               }
                                             }}
-                                            className={`w-full bg-white p-3.5 rounded-xl border text-[14px] space-y-2 shadow-xs cursor-pointer transition-all hover:border-[#0369a1] hover:shadow-md ${
+                                            className={`w-full bg-white p-3.5 rounded-xl border text-[14px] space-y-2 shadow-xs cursor-pointer transition-colors hover:border-[#0369a1] hover:shadow-md ${
                                               selectedBracketMatchId === m.matchId
                                                 ? "border-[#0369a1] ring-2 ring-[#0369a1]/25"
                                                 : m.status === "DONE"
@@ -3527,7 +3527,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
                                                     : winner && winner !== dispName
                                                     ? "text-slate-400"
                                                     : isStillPlaceholder
-                                                    ? "italic text-slate-500"
+                                                    ? "text-slate-500"
                                                     : "text-slate-800 font-bold"
                                                 }`}
                                               >
@@ -3617,7 +3617,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
                         {(confirmedCount(activeTournament) >= (activeTournament.totalTeams ?? 16)) ? "Đã đủ đội" : "Đang mở đăng ký"}
                       </span>
                     </div>
-                    <h3 className="text-xl font-black text-slate-900">
+                    <h3 className="text-xl font-bold text-slate-900">
                       {activeTournament.title}
                     </h3>
                     {activeTournament.description && (
@@ -3703,7 +3703,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
                   </div>
                   <div className="w-full h-3 rounded-full bg-slate-200 overflow-hidden">
                     <div
-                      className="h-full bg-emerald-500 transition-all duration-300"
+                      className="h-full bg-emerald-500 transition-colors duration-300"
                       style={{
                         width: `${
                           activeTournament.totalTeams
@@ -3938,7 +3938,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
                         onClick={() => handleSelectRepClub(clb)}
                         className="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-900 font-bold text-[13px] flex items-center gap-1.5 cursor-pointer"
                       >
-                        <span>🛡️ {clb.name}</span>
+                        <span>{clb.name}</span>
                         <span className="text-emerald-700 font-normal">({clb.memberCount} thành viên)</span>
                       </button>
                     ))}
@@ -4262,7 +4262,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
                     onClick={async () => {
                       await fillSimulatedTeams(Number(activeTournament.id), remaining);
                       await fetchDbTournaments();
-                      setVarNotice(`✅ Đã bổ sung ${remaining} đội ngẫu nhiên cho đủ ${cap} đội theo yêu cầu. Giữ nguyên ${manualCount} đội thủ công của bạn!`);
+                      setVarNotice(`Đã bổ sung ${remaining} đội ngẫu nhiên cho đủ ${cap} đội theo yêu cầu. Giữ nguyên ${manualCount} đội thủ công của bạn!`);
                     }}
                     className="text-[13px] font-bold px-3 py-1.5 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-white flex items-center gap-1.5 shadow-xs cursor-pointer transition-colors"
                     title={`Thêm đúng ${remaining} đội ngẫu nhiên cho đủ ${cap} đội quy mô giải. Giữ nguyên 100% các đội thủ công đã nhập.`}
@@ -4283,7 +4283,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
                     onClick={async () => {
                       await clearSimulatedTeams(Number(activeTournament.id));
                       await fetchDbTournaments();
-                      setVarNotice(`✅ Đã dọn dẹp các đội ngẫu nhiên, giữ lại ${manualCount} đội thủ công.`);
+                      setVarNotice(`Đã dọn dẹp các đội ngẫu nhiên, giữ lại ${manualCount} đội thủ công.`);
                     }}
                     className="text-[13px] font-bold px-2.5 py-1.5 rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-50 cursor-pointer transition-colors"
                     title="Xoá các đội ngẫu nhiên giả lập, giữ nguyên các đội thủ công bạn đã tạo"
@@ -4631,7 +4631,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
           className="px-4 py-2 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-white text-[13px] font-bold transition-colors flex items-center gap-1.5 cursor-pointer shrink-0 shadow-xs"
         >
           {copiedInviteLink ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-          <span>{copiedInviteLink ? "Đã Sao Chép!" : "Sao Chép Link"}</span>
+          <span>{copiedInviteLink ? "Đã Sao Chép" : "Sao Chép Link"}</span>
         </button>
       </div>
     </div>
@@ -4970,7 +4970,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
    <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-4">
      <div className="flex flex-wrap items-center justify-between gap-2">
        <div>
-         <h4 className="text-[15px] font-black text-slate-900">
+         <h4 className="text-[15px] font-bold text-slate-900">
            Nhập Kết Quả Trận Đấu Thủ Công
          </h4>
          <p className="text-[13px] text-slate-500">
@@ -5257,7 +5257,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
  )}
 
  <div>
- <p className="text-[14px] font-black text-slate-500 mb-2">
+ <p className="text-[14px] font-bold text-slate-500 mb-2">
  Kết quả đã ghi nhận ({doneMatches.length})
  </p>
  {doneMatches.length === 0 ? (
@@ -5351,7 +5351,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
            <ul className="space-y-0.5 text-slate-700">
              {scorersA.map((s: any, idx: number) => (
                <li key={idx}>
-                 ⚽ <strong>{s.playerName}</strong> ({s.goals} bàn{s.assists > 0 ? `, ${s.assists} kiến tạo` : ""})
+                 <strong>{s.playerName}</strong> ({s.goals} bàn{s.assists > 0 ? `, ${s.assists} kiến tạo` : ""})
                </li>
              ))}
            </ul>
@@ -5373,7 +5373,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
            <ul className="space-y-0.5 text-slate-700">
              {scorersB.map((s: any, idx: number) => (
                <li key={idx}>
-                 ⚽ <strong>{s.playerName}</strong> ({s.goals} bàn{s.assists > 0 ? `, ${s.assists} kiến tạo` : ""})
+                 <strong>{s.playerName}</strong> ({s.goals} bàn{s.assists > 0 ? `, ${s.assists} kiến tạo` : ""})
                </li>
              ))}
            </ul>
@@ -5413,7 +5413,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
  </div>
 
  <div>
- <p className="text-[14px] font-black text-slate-500 mb-2">
+ <p className="text-[14px] font-bold text-slate-500 mb-2">
  Vua phá lưới giải ({topScorers.length})
  </p>
  {topScorers.length === 0 ? (
@@ -5428,7 +5428,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
  className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3 text-[14px]"
  >
  <div className="flex items-center gap-2.5 min-w-0">
- <span className="w-6 h-6 rounded-full bg-[#0369a1] text-white font-black text-[14px] flex items-center justify-center shrink-0">
+ <span className="w-6 h-6 rounded-full bg-[#0369a1] text-white font-bold text-[14px] flex items-center justify-center shrink-0">
  {idx + 1}
  </span>
  <div className="min-w-0">
@@ -5438,8 +5438,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
  </div>
  <div className="flex items-center gap-2 font-mono shrink-0">
  <span className="px-2 py-0.5 rounded bg-sky-100 text-sky-800 font-bold">
- {s.goals}⚽
- </span>
+ {s.goals}</span>
  {s.assists > 0 && (
  <span className="px-2 py-0.5 rounded bg-sky-100 text-sky-700 font-bold">
  {s.assists}👟
@@ -5483,7 +5482,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
 
     <form onSubmit={handleSaveEdit} className="px-5 sm:px-6 py-4 space-y-3.5">
  <div className="space-y-1.5">
- <label className="font-extrabold text-slate-800 text-sm">Tên giải <span className="text-rose-500">*</span></label>
+ <label className="font-semibold text-slate-800 text-sm">Tên giải <span className="text-rose-500">*</span></label>
  <input
  type="text"
  value={editForm.title}
@@ -5496,7 +5495,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
 
  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
  <div className="space-y-1.5">
- <label className="font-extrabold text-slate-800 text-sm">Môn thi đấu</label>
+ <label className="font-semibold text-slate-800 text-sm">Môn thi đấu</label>
  <CustomSelect
  value={editForm.sportType}
  onChange={(e) => setEditForm((f) => ({ ...f, sportType: e.target.value }))}
@@ -5510,7 +5509,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
  </div>
 
  <div className="space-y-1.5">
- <label className="font-extrabold text-slate-800 text-sm">Thể thức giải</label>
+ <label className="font-semibold text-slate-800 text-sm">Thể thức giải</label>
  <CustomSelect
  value={editForm.format}
  disabled={Boolean(activeBracket)}
@@ -5529,7 +5528,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
  </div>
 
  <div className="space-y-1.5">
- <label className="font-extrabold text-slate-800 text-sm">Số đội tối đa</label>
+ <label className="font-semibold text-slate-800 text-sm">Số đội tối đa</label>
  <input
  type="number"
  min={2}
@@ -5541,14 +5540,14 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
  </div>
 
  <div className="space-y-1.5">
- <label className="font-extrabold text-slate-800 text-sm">Đã đăng ký</label>
+ <label className="font-semibold text-slate-800 text-sm">Đã đăng ký</label>
  <div className="w-full p-3 rounded-xl bg-slate-100 border border-slate-200 text-sm font-mono font-bold text-slate-600">
  {activeTournament?.teams?.length ?? 0} đội
  </div>
  </div>
 
  <div className="space-y-1.5">
- <label className="font-extrabold text-slate-800 text-sm">Tiền thưởng (VNĐ)</label>
+ <label className="font-semibold text-slate-800 text-sm">Tiền thưởng (VNĐ)</label>
  <input
  type="number"
  min={0}
@@ -5560,7 +5559,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
  </div>
 
  <div className="space-y-1.5">
- <label className="font-extrabold text-slate-800 text-sm">Lệ phí mỗi đội (VNĐ)</label>
+ <label className="font-semibold text-slate-800 text-sm">Lệ phí mỗi đội (VNĐ)</label>
  <input
  type="number"
  min={0}
@@ -5572,7 +5571,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
  </div>
 
  <div className="space-y-1.5">
- <label className="font-extrabold text-slate-800 text-sm">Ngày mở giải</label>
+ <label className="font-semibold text-slate-800 text-sm">Ngày mở giải</label>
  <input
  type="date"
  value={editForm.startDate ?? ""}
@@ -5582,7 +5581,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
  </div>
 
  <div className="space-y-1.5">
- <label className="font-extrabold text-slate-800 text-sm">Ngày kết thúc</label>
+ <label className="font-semibold text-slate-800 text-sm">Ngày kết thúc</label>
  <input
  type="date"
  value={editForm.endDate ?? ""}
@@ -5592,7 +5591,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
  </div>
 
  <div className="space-y-1.5">
- <label className="font-extrabold text-slate-800 text-sm">Hạn đăng ký</label>
+ <label className="font-semibold text-slate-800 text-sm">Hạn đăng ký</label>
  <input
  type="date"
  value={editForm.registrationDeadline ?? ""}
@@ -5603,7 +5602,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
 
  <div className="space-y-1.5">
  <div className="flex items-center justify-between">
- <label className="font-extrabold text-slate-800 text-sm">Sân thi đấu</label>
+ <label className="font-semibold text-slate-800 text-sm">Sân thi đấu</label>
  {isOwner && (
  <span className="text-[14px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full border border-emerald-300">
  Sân của bạn ({pitches.length})
@@ -5642,13 +5641,13 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
  )}
  {isOwner && pitches.length === 0 && !loadingPitches && (
  <p className="text-[14px] text-amber-800 bg-amber-50 p-2 rounded-lg border border-amber-200">
- Bạn chưa đăng ký cụm sân nào. Vui lòng tạo sân tại Quản Lý Sân!
+ Bạn chưa đăng ký cụm sân nào. Vui lòng tạo sân tại Quản Lý Sân
  </p>
  )}
  </div>
 
  <div className="space-y-1.5">
- <label className="font-extrabold text-slate-800 text-sm">Địa điểm</label>
+ <label className="font-semibold text-slate-800 text-sm">Địa điểm</label>
  <input
  type="text"
  value={editForm.location}
@@ -5660,7 +5659,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
  </div>
 
  <div className="space-y-1.5">
- <label className="font-extrabold text-slate-800 text-sm">Mô tả giải đấu</label>
+ <label className="font-semibold text-slate-800 text-sm">Mô tả giải đấu</label>
  <textarea
  value={editForm.description}
  onChange={(e) => setEditForm((f) => ({ ...f, description: e.target.value }))}
@@ -5671,7 +5670,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
  </div>
 
  <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
- <p className="text-[14px] font-extrabold text-slate-600">
+ <p className="text-[14px] font-semibold text-slate-600">
  Tài khoản nhận lệ phí (hiển thị cho đội khi đăng ký)
  </p>
  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -5710,7 +5709,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
  <button
  type="submit"
  disabled={savingEdit || !editForm.title.trim()}
- className="flex-1 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-extrabold text-sm shadow-md transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center"
+ className="flex-1 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-semibold text-sm shadow-md transition-colors active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center"
  >
  {savingEdit ? "Đang lưu…" : "Lưu Thay Đổi"}
  </button>
@@ -5746,9 +5745,9 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
  <div key={card.label} className="p-3.5 sm:p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
  <div className="flex items-center gap-1.5 text-slate-500">
  <Icon className="w-3.5 h-3.5 shrink-0" />
- <span className="text-[14px] font-black tracking-wide">{card.label}</span>
+ <span className="text-[14px] font-bold tracking-wide">{card.label}</span>
  </div>
- <p className={`text-base sm:text-lg font-black ${card.tone}`}>
+ <p className={`text-base sm:text-lg font-bold ${card.tone}`}>
  {formatMoney(card.value)}
  </p>
  <p className="text-[14px] text-slate-500">{card.hint}</p>
@@ -5759,7 +5758,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
 
  <div className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200 space-y-3">
  <div className="flex flex-wrap items-center justify-between gap-2">
- <h4 className="font-black text-sm text-slate-900 flex items-center gap-1.5">
+ <h4 className="font-bold text-sm text-slate-900 flex items-center gap-1.5">
  <Users2 className="w-4 h-4 text-[#0369a1]" />
  Quy mô giải đấu
  </h4>
@@ -5769,26 +5768,26 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
  </div>
  <div className="h-2.5 w-full rounded-full bg-slate-100 overflow-hidden">
  <div
- className="h-full bg-[#0369a1] rounded-full transition-all"
+ className="h-full bg-[#0369a1] rounded-full transition-colors"
  style={{ width: `${Math.max(2, finance.fillPercent)}%` }}
  />
  </div>
  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 text-[14px]">
  <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
  <span className="block text-slate-500 text-[14px] font-bold">Đã xác nhận</span>
- <strong className="text-emerald-700 font-black">{finance.confirmedTeams}</strong>
+ <strong className="text-emerald-700 font-bold">{finance.confirmedTeams}</strong>
  </div>
  <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200">
  <span className="block text-slate-500 text-[14px] font-bold">Chờ duyệt</span>
- <strong className="text-amber-700 font-black">{finance.pendingTeams}</strong>
+ <strong className="text-amber-700 font-bold">{finance.pendingTeams}</strong>
  </div>
  <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
  <span className="block text-slate-500 text-[14px] font-bold">Đội giả lập</span>
- <strong className="text-slate-700 font-black">{finance.simulatedTeams}</strong>
+ <strong className="text-slate-700 font-bold">{finance.simulatedTeams}</strong>
  </div>
  <div className="p-2.5 rounded-xl bg-sky-50 border border-sky-200">
  <span className="block text-slate-500 text-[14px] font-bold">Lệ phí/đội</span>
- <strong className="text-sky-700 font-black">{formatMoney(finance.entryFee)}</strong>
+ <strong className="text-sky-700 font-bold">{formatMoney(finance.entryFee)}</strong>
  </div>
  </div>
  <p className="text-[14px] text-slate-500 leading-relaxed">
@@ -6046,7 +6045,7 @@ setVarNotice('✅ Đã tạo giải test và bốc thăm thành công.');
 
  {m.status === "DONE" && Array.isArray(m.scorers) && m.scorers.length > 0 && (
  <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100 text-[13px] text-slate-700">
- <span className="font-bold text-emerald-700">⚽ Ghi bàn:</span>
+ <span className="font-bold text-emerald-700">Ghi bàn:</span>
  {m.scorers.map((sc: any, idx: number) => (
  <span key={idx} className="px-2 py-0.5 rounded bg-slate-50 border border-slate-200 text-slate-800">
  <strong>{sc.playerName}</strong> ({sc.teamName}){sc.goals > 1 ? ` ×${sc.goals}` : ""}

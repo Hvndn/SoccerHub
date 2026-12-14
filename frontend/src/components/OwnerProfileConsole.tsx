@@ -250,7 +250,7 @@ export default function OwnerProfileConsole({
   const handleToggleEdit = () => {
     if (!activeUser) {
       if (onOpenAuth) onOpenAuth("login", "OWNER");
-      else toastInfo("Vui lòng đăng nhập để cập nhật hồ sơ chủ sân!");
+      else toastInfo("Vui lòng đăng nhập để cập nhật hồ sơ chủ sân");
       return;
     }
     setErrorMsg("");
@@ -303,7 +303,7 @@ export default function OwnerProfileConsole({
     try {
       await updateProfile({ avatar: url });
       setForm((prev) => ({ ...prev, avatar: url }));
-      toastOk("Đã đổi ảnh đại diện chủ sân thành công!");
+      toastOk("Đã đổi ảnh đại diện chủ sân thành công");
     } catch (err: any) {
       toastErr(err?.message || "Không thể cập nhật ảnh đại diện.");
     }
@@ -316,7 +316,7 @@ export default function OwnerProfileConsole({
         b.id === id ? { ...b, status: "CHECKED_IN", statusLabel: "Đã check-in" } : b
       )
     );
-    toastOk("Xác nhận khách đã nhận sân và check-in thành công!");
+    toastOk("Xác nhận khách đã nhận sân và check-in thành công");
   };
 
   // Lưu thông tin tài khoản nhận cọc
@@ -325,7 +325,7 @@ export default function OwnerProfileConsole({
     if (!isBankValid) return;
     setBankInfo(tempBankInfo);
     setIsEditingBank(false);
-    toastOk("Đã lưu thông tin tài khoản nhận tiền cọc VietQR thành công!");
+    toastOk("Đã lưu thông tin tài khoản nhận tiền cọc VietQR thành công");
   };
 
   // URL VietQR Quicklink
@@ -376,7 +376,7 @@ export default function OwnerProfileConsole({
               <span>Quay lại</span>
             </button>
             <div>
-              <h1 className="text-lg sm:text-xl font-black text-slate-900">Chỉnh Sửa Hồ Sơ Chủ Sân</h1>
+              <h1 className="text-lg sm:text-xl font-bold text-slate-900">Chỉnh Sửa Hồ Sơ Chủ Sân</h1>
               <p className="text-[13px] text-slate-500">Cập nhật thông tin liên hệ và ảnh đại diện của chủ cụm sân</p>
             </div>
           </div>
@@ -513,7 +513,7 @@ export default function OwnerProfileConsole({
               <span>Quay lại</span>
             </button>
             <div>
-              <h1 className="text-lg sm:text-xl font-black text-slate-900">Cập Nhật Tài Khoản Ngân Hàng Nhận Cọc</h1>
+              <h1 className="text-lg sm:text-xl font-bold text-slate-900">Cập Nhật Tài Khoản Ngân Hàng Nhận Cọc</h1>
               <p className="text-[13px] text-slate-500">Khách đặt sân qua VietQR sẽ chuyển khoản trực tiếp vào tài khoản này</p>
             </div>
           </div>
@@ -649,7 +649,7 @@ export default function OwnerProfileConsole({
 
             <div className="space-y-1.5 min-w-0 flex-1">
               <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-                <h1 className="text-xl sm:text-2xl font-black text-slate-900 break-words">
+                <h1 className="text-xl sm:text-2xl font-bold text-slate-900 break-words">
                   {displayFullName}
                 </h1>
                 <span className="px-2.5 py-0.5 rounded-lg text-[13px] font-bold bg-sky-50 text-[#0369a1] border border-sky-200">
@@ -682,7 +682,7 @@ export default function OwnerProfileConsole({
             <button
               type="button"
               onClick={handleToggleEdit}
-              className={`px-4 py-2.5 rounded-xl border text-[14px] font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+              className={`px-4 py-2.5 rounded-xl border text-[14px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
                 isEditing
                   ? "border-[#0369a1] bg-sky-50 text-[#0369a1]"
                   : "border-slate-300 bg-white hover:bg-slate-50 text-slate-800"
@@ -696,7 +696,7 @@ export default function OwnerProfileConsole({
               <button
                 type="button"
                 onClick={() => onNavigateTab("admin")}
-                className="px-4 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-[14px] font-bold flex items-center gap-1.5 shadow-xs transition-all active:scale-95 cursor-pointer"
+                className="px-4 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-[14px] font-bold flex items-center gap-1.5 shadow-xs transition-colors active:scale-95 cursor-pointer"
               >
                 <Building2 className="w-4 h-4" />
                 <span>Bảng Điều Hành Cụm Sân</span>
@@ -729,7 +729,7 @@ export default function OwnerProfileConsole({
       {/* ==================== KHỐI 1: BẢNG CHỈ SỐ HIỆU SUẤT KINH DOANH ==================== */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
+          <h2 className="text-base font-semibold text-slate-900 flex items-center gap-2">
             <Activity className="w-4.5 h-4.5 text-[#0369a1]" />
             <span>Hiệu Suất Vận Hành &amp; Dòng Tiền Cụm Sân</span>
           </h2>
@@ -738,10 +738,10 @@ export default function OwnerProfileConsole({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {/* KPI 1 */}
-          <div className="p-4 rounded-2xl bg-gradient-to-br from-white to-sky-50/50 border border-sky-200/80 shadow-xs flex items-center justify-between">
+          <div className="p-4 rounded-2xl bg-white border border-sky-200/80 shadow-xs flex items-center justify-between">
             <div className="space-y-1">
               <span className="text-[13px] font-bold text-slate-500 block">Doanh thu tháng này</span>
-              <p className="text-xl sm:text-2xl font-black text-[#0369a1]">32.450.000đ</p>
+              <p className="text-xl sm:text-2xl font-bold text-[#0369a1]">32.450.000đ</p>
               <span className="text-[13px] font-bold text-emerald-600 flex items-center gap-1">
                 <TrendingUp className="w-3.5 h-3.5" />
                 <span>+18.5% so với tháng trước</span>
@@ -753,10 +753,10 @@ export default function OwnerProfileConsole({
           </div>
 
           {/* KPI 2 */}
-          <div className="p-4 rounded-2xl bg-gradient-to-br from-white to-emerald-50/50 border border-emerald-200/80 shadow-xs flex items-center justify-between">
+          <div className="p-4 rounded-2xl bg-white border border-emerald-200/80 shadow-xs flex items-center justify-between">
             <div className="space-y-1">
               <span className="text-[13px] font-bold text-slate-500 block">Tổng ca đã phục vụ</span>
-              <p className="text-xl sm:text-2xl font-black text-emerald-800">148 ca</p>
+              <p className="text-xl sm:text-2xl font-bold text-emerald-800">148 ca</p>
               <span className="text-[13px] font-semibold text-slate-600">
                 Sân 5: 92 ca • Sân 7: 56 ca
               </span>
@@ -767,10 +767,10 @@ export default function OwnerProfileConsole({
           </div>
 
           {/* KPI 3 */}
-          <div className="p-4 rounded-2xl bg-gradient-to-br from-white to-amber-50/50 border border-amber-200/80 shadow-xs flex items-center justify-between">
+          <div className="p-4 rounded-2xl bg-white border border-amber-200/80 shadow-xs flex items-center justify-between">
             <div className="space-y-1">
               <span className="text-[13px] font-bold text-slate-500 block">Tỷ lệ lấp đầy giờ vàng</span>
-              <p className="text-xl sm:text-2xl font-black text-amber-700">86.4%</p>
+              <p className="text-xl sm:text-2xl font-bold text-amber-700">86.4%</p>
               <span className="text-[13px] font-semibold text-slate-600">
                 Khung giờ 17:30 - 21:30
               </span>
@@ -781,10 +781,10 @@ export default function OwnerProfileConsole({
           </div>
 
           {/* KPI 4 */}
-          <div className="p-4 rounded-2xl bg-gradient-to-br from-white to-indigo-50/50 border border-indigo-200/80 shadow-xs flex items-center justify-between">
+          <div className="p-4 rounded-2xl bg-white border border-indigo-200/80 shadow-xs flex items-center justify-between">
             <div className="space-y-1">
               <span className="text-[13px] font-bold text-slate-500 block">Đánh giá &amp; uy tín</span>
-              <p className="text-xl sm:text-2xl font-black text-indigo-900 flex items-center gap-1.5">
+              <p className="text-xl sm:text-2xl font-bold text-indigo-900 flex items-center gap-1.5">
                 <span>4.9</span>
                 <span className="text-amber-500 text-lg">★★★★★</span>
               </p>
@@ -803,7 +803,7 @@ export default function OwnerProfileConsole({
       <div className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 space-y-4 shadow-xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200">
           <div>
-            <h2 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
+            <h2 className="text-base font-semibold text-slate-900 flex items-center gap-2">
               <Building2 className="w-5 h-5 text-[#0369a1]" />
               <span>Cụm Sân Sở Hữu &amp; Cơ Sở Vật Chất</span>
             </h2>
@@ -841,7 +841,7 @@ export default function OwnerProfileConsole({
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div className="space-y-1">
               <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="text-lg font-black text-slate-900">{activePitch.name}</h3>
+                <h3 className="text-lg font-bold text-slate-900">{activePitch.name}</h3>
                 <span className="px-2.5 py-0.5 rounded-md text-[13px] font-bold bg-emerald-100 text-emerald-800">
                   Đang mở cửa đón khách
                 </span>
@@ -935,7 +935,7 @@ export default function OwnerProfileConsole({
       <div className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 space-y-4 shadow-xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200">
           <div>
-            <h2 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
+            <h2 className="text-base font-semibold text-slate-900 flex items-center gap-2">
               <Clock className="w-5 h-5 text-[#0369a1]" />
               <span>Ca Đặt Sắp Diễn Ra Hôm Nay &amp; Check-in Nhanh</span>
             </h2>
@@ -954,7 +954,7 @@ export default function OwnerProfileConsole({
             {todayBookings.map((b) => (
               <div
                 key={b.id}
-                className="p-3.5 rounded-xl border border-slate-200 hover:border-sky-300 bg-slate-50/50 hover:bg-white transition-all flex items-center justify-between gap-3 text-[13px]"
+                className="p-3.5 rounded-xl border border-slate-200 hover:border-sky-300 bg-slate-50/50 hover:bg-white transition-colors flex items-center justify-between gap-3 text-[13px]"
               >
                 {/* Khung giờ & Sân */}
                 <div className="flex items-center gap-3 w-48 shrink-0">
@@ -962,7 +962,7 @@ export default function OwnerProfileConsole({
                     <Clock className="w-5 h-5" />
                   </div>
                   <div>
-                    <span className="font-extrabold text-slate-900 block text-[14px]">{b.timeSlot}</span>
+                    <span className="font-semibold text-slate-900 block text-[14px]">{b.timeSlot}</span>
                     <span className="font-semibold text-slate-500">{b.courtName}</span>
                   </div>
                 </div>
@@ -983,7 +983,7 @@ export default function OwnerProfileConsole({
 
                 {/* Tiền cọc & Tổng giá */}
                 <div className="text-right w-36 shrink-0">
-                  <span className="font-extrabold text-[#0369a1] block">
+                  <span className="font-semibold text-[#0369a1] block">
                     {b.depositPaid.toLocaleString("vi-VN")}đ cọc
                   </span>
                   <span className="text-slate-500 text-[13px]">
@@ -1013,7 +1013,7 @@ export default function OwnerProfileConsole({
                     <button
                       type="button"
                       onClick={() => handleCheckInBooking(b.id)}
-                      className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[13px] transition-all active:scale-95 cursor-pointer shadow-xs"
+                      className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[13px] transition-colors active:scale-95 cursor-pointer shadow-xs"
                     >
                       Xác nhận nhận sân
                     </button>
@@ -1033,7 +1033,7 @@ export default function OwnerProfileConsole({
       <div className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 space-y-4 shadow-xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200">
           <div>
-            <h2 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
+            <h2 className="text-base font-semibold text-slate-900 flex items-center gap-2">
               <QrCode className="w-5 h-5 text-[#0369a1]" />
               <span>Cấu Hình Nhận Tiền Cọc &amp; Thông Tin Đối Tác</span>
             </h2>
@@ -1046,7 +1046,7 @@ export default function OwnerProfileConsole({
             <button
               type="button"
               onClick={() => setUtilityTab("VIETQR")}
-              className={`px-3 py-1 rounded-lg font-bold transition-all cursor-pointer ${
+              className={`px-3 py-1 rounded-lg font-bold transition-colors cursor-pointer ${
                 utilityTab === "VIETQR"
                   ? "bg-white text-[#0369a1] shadow-xs"
                   : "text-slate-600 hover:text-slate-900"
@@ -1057,7 +1057,7 @@ export default function OwnerProfileConsole({
             <button
               type="button"
               onClick={() => setUtilityTab("PARTNER")}
-              className={`px-3 py-1 rounded-lg font-bold transition-all cursor-pointer ${
+              className={`px-3 py-1 rounded-lg font-bold transition-colors cursor-pointer ${
                 utilityTab === "PARTNER"
                   ? "bg-white text-[#0369a1] shadow-xs"
                   : "text-slate-600 hover:text-slate-900"
@@ -1072,7 +1072,7 @@ export default function OwnerProfileConsole({
           <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
             {/* THÔNG TIN TÀI KHOẢN NGÂN HÀNG */}
             <div className="md:col-span-8 space-y-3">
-              <div className="p-4 rounded-2xl bg-gradient-to-r from-sky-50 to-white border border-sky-200/80 space-y-3">
+              <div className="p-4 rounded-2xl bg-sky-50/60 border border-sky-200/80 space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-[13px] font-bold text-slate-500">Tài khoản thụ hưởng chính thức:</span>
                   <button
@@ -1107,7 +1107,7 @@ export default function OwnerProfileConsole({
                   </div>
                 </div>
 
-                <p className="text-[13px] text-slate-500 italic pt-1 border-t border-sky-100">
+                <p className="text-[13px] text-slate-500 pt-1 border-t border-sky-100">
                   * Khách đặt sân khi chọn quét VietQR sẽ chuyển khoản cọc trực tiếp vào tài khoản này. Hệ thống tự động kiểm tra biến động số dư và chốt ca.
                 </p>
               </div>
@@ -1135,7 +1135,7 @@ export default function OwnerProfileConsole({
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-[13px]">
               <div className="p-3.5 rounded-xl bg-white border border-slate-200 space-y-1">
                 <span className="text-slate-500 block font-semibold">Tình trạng hợp đồng:</span>
-                <span className="font-extrabold text-emerald-700 flex items-center gap-1.5">
+                <span className="font-semibold text-emerald-700 flex items-center gap-1.5">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                   <span>Đã ký kết • Hiệu lực đến 12/2027</span>
                 </span>
@@ -1143,7 +1143,7 @@ export default function OwnerProfileConsole({
 
               <div className="p-3.5 rounded-xl bg-white border border-slate-200 space-y-1">
                 <span className="text-slate-500 block font-semibold">Chứng chỉ chất lượng:</span>
-                <span className="font-extrabold text-[#0369a1] flex items-center gap-1.5">
+                <span className="font-semibold text-[#0369a1] flex items-center gap-1.5">
                   <Trophy className="w-4 h-4 text-amber-500" />
                   <span>Cụm Sân Tiêu Chuẩn Vàng Turfzone</span>
                 </span>
@@ -1151,7 +1151,7 @@ export default function OwnerProfileConsole({
 
               <div className="p-3.5 rounded-xl bg-white border border-slate-200 space-y-1">
                 <span className="text-slate-500 block font-semibold">Hotline hỗ trợ chủ sân 24/7:</span>
-                <span className="font-extrabold text-slate-900 flex items-center gap-1.5">
+                <span className="font-semibold text-slate-900 flex items-center gap-1.5">
                   <Phone className="w-4 h-4 text-[#0369a1]" />
                   <span>1900 6868 (Nhánh số 2)</span>
                 </span>

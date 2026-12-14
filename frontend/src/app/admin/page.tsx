@@ -259,7 +259,7 @@ function AdminConsole() {
       >
         {/* Top Header: Logo & Danh tính hệ thống */}
         <div className="p-4 border-b border-slate-800">
-          <Link href="/" className="flex items-center gap-1.5 font-black text-2xl tracking-tight">
+          <Link href="/" className="flex items-center gap-1.5 font-bold text-2xl tracking-tight">
             <span className="text-white">Turf</span>
             <span className="text-sky-400">Zone</span>
           </Link>
@@ -295,7 +295,7 @@ function AdminConsole() {
                       title={item.desc}
                       onClick={() => handleSelectSection(item.key)}
                       aria-current={active ? "page" : undefined}
-                      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left transition-all cursor-pointer ${
+                      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left transition-colors cursor-pointer ${
                         active
                           ? "bg-[#0369a1] text-white shadow-sm font-bold"
                           : "hover:bg-slate-800/80 text-slate-300 hover:text-white font-medium"
@@ -320,7 +320,7 @@ function AdminConsole() {
         <div className="p-3.5 border-t border-slate-800 bg-slate-900/80 space-y-2.5">
           {user && (
             <div className="flex items-center gap-2.5 p-2 rounded-xl bg-slate-800/80 border border-slate-700">
-              <div className="w-8 h-8 rounded-lg bg-[#0369a1] text-white flex items-center justify-center font-black text-[14px] shrink-0">
+              <div className="w-8 h-8 rounded-lg bg-[#0369a1] text-white flex items-center justify-center font-bold text-[14px] shrink-0">
                 {user.fullName ? user.fullName.charAt(0).toUpperCase() : "A"}
               </div>
               <div className="min-w-0 flex-1">
@@ -340,7 +340,7 @@ function AdminConsole() {
           <div className="flex items-center gap-2">
             <Link
               href="/"
-              className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[13px] font-bold text-slate-200 transition-all"
+              className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[13px] font-bold text-slate-200 transition-colors"
             >
               <ArrowLeft className="w-4 h-4 shrink-0" />
               <span>Về Trang Chủ</span>
@@ -353,7 +353,7 @@ function AdminConsole() {
                   logout();
                   window.location.assign("/");
                 }}
-                className="inline-flex items-center justify-center p-2 rounded-xl bg-slate-800 hover:bg-rose-600/90 border border-slate-700 text-slate-300 hover:text-white transition-all cursor-pointer"
+                className="inline-flex items-center justify-center p-2 rounded-xl bg-slate-800 hover:bg-rose-600/90 border border-slate-700 text-slate-300 hover:text-white transition-colors cursor-pointer"
                 title="Đăng xuất tài khoản quản trị"
               >
                 <LogOut className="w-4 h-4 shrink-0" />
@@ -367,7 +367,7 @@ function AdminConsole() {
           2. MOBILE TOP BAR & NAVIGATION (CHO THIẾT BỊ DI ĐỘNG & TABLET)
           ========================================================================= */}
       <div className="lg:hidden sticky top-0 z-40 bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between shadow-xs">
-        <Link href="/" className="flex items-center gap-1.5 font-black text-xl tracking-tight">
+        <Link href="/" className="flex items-center gap-1.5 font-bold text-xl tracking-tight">
           <span className="text-slate-900">Turf</span>
           <span className="text-slate-500">Zone</span>
           <span className="ml-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[12px] font-bold">
@@ -399,7 +399,7 @@ function AdminConsole() {
                       key={item.key}
                       type="button"
                       onClick={() => handleSelectSection(item.key)}
-                      className={`flex items-center gap-2 p-2 rounded-xl text-left text-[13px] font-bold transition-all ${
+                      className={`flex items-center gap-2 p-2 rounded-xl text-left text-[13px] font-bold transition-colors ${
                         active
                           ? "bg-slate-900 text-white shadow-xs"
                           : "bg-slate-50 hover:bg-slate-100 text-slate-700"
@@ -450,7 +450,7 @@ function AdminConsole() {
             <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
             <span className="text-slate-700 font-bold">{SECTION_GROUP_NAME[section]}</span>
             <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-            <span className="text-slate-900 font-black">{SECTION_TITLE[section]}</span>
+            <span className="text-slate-900 font-bold">{SECTION_TITLE[section]}</span>
           </div>
 
           {/* Quick System Status Badges */}
@@ -478,13 +478,13 @@ function AdminConsole() {
               <div className="w-16 h-16 rounded-2xl bg-slate-100 mx-auto flex items-center justify-center">
                 <LogIn className="w-8 h-8 text-slate-700" />
               </div>
-              <h1 className="text-xl font-black text-slate-900">Khu vực quản trị hệ thống</h1>
+              <h1 className="text-xl font-bold text-slate-900">Khu vực quản trị hệ thống</h1>
               <p className="text-[14px] text-slate-500 leading-relaxed">
                 Bạn cần đăng nhập tài khoản có thẩm quyền <strong>Quản Trị Viên</strong> để truy cập bảng điều khiển này.
               </p>
               <Link
                 href="/"
-                className="inline-block px-6 py-3 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-black text-[14px] transition-all active:scale-95 shadow-md"
+                className="inline-block px-6 py-3 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-[14px] transition-colors active:scale-95 shadow-md"
               >
                 Về trang chủ để đăng nhập
               </Link>
@@ -494,14 +494,14 @@ function AdminConsole() {
               <div className="w-16 h-16 rounded-2xl bg-slate-100 mx-auto flex items-center justify-center">
                 <ShieldCheck className="w-8 h-8 text-slate-700" />
               </div>
-              <h1 className="text-xl font-black text-slate-900">Truy cập bị từ chối</h1>
+              <h1 className="text-xl font-bold text-slate-900">Truy cập bị từ chối</h1>
               <p className="text-[14px] text-slate-500 leading-relaxed">
                 Tài khoản <strong>{user.fullName || user.email}</strong> (vai trò {String(user.role)}) không có
                 thẩm quyền quản trị hệ thống. Chỉ tài khoản Quản Trị mới được truy cập.
               </p>
               <Link
                 href="/"
-                className="inline-block px-6 py-3 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-black text-[14px] transition-all active:scale-95"
+                className="inline-block px-6 py-3 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-[14px] transition-colors active:scale-95"
               >
                 Về trang chủ
               </Link>
@@ -512,7 +512,7 @@ function AdminConsole() {
               <div className="rounded-2xl bg-white border border-slate-200 p-5 shadow-xs">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+                    <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
                       {SECTION_TITLE[section]}
                     </h1>
                     <p className="text-[13px] text-slate-500 mt-1 leading-relaxed">

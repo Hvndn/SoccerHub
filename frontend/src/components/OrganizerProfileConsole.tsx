@@ -224,7 +224,7 @@ export default function OrganizerProfileConsole({
     return (
       <div className="max-w-xl mx-auto py-16 px-6 bg-white rounded-3xl border border-slate-200 shadow-xs text-center space-y-4">
         <Trophy className="w-12 h-12 text-[#0369a1] mx-auto" />
-        <h2 className="text-xl font-black text-slate-900">
+        <h2 className="text-xl font-bold text-slate-900">
           Vui lòng đăng nhập tài khoản Ban Tổ Chức
         </h2>
         <p className="text-sm text-slate-600">
@@ -258,7 +258,7 @@ export default function OrganizerProfileConsole({
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
           <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-5">
             <div className="flex flex-col items-center gap-2 shrink-0">
-              <div className="relative w-20 h-20 rounded-2xl overflow-hidden bg-[#0369a1] text-white flex items-center justify-center font-black text-2xl shadow-md border-2 border-sky-100">
+              <div className="relative w-20 h-20 rounded-2xl overflow-hidden bg-[#0369a1] text-white flex items-center justify-center font-bold text-2xl shadow-md border-2 border-sky-100">
                 {avatarSrc ? (
                   <SafeImage
                     src={avatarSrc}
@@ -285,7 +285,7 @@ export default function OrganizerProfileConsole({
 
             <div className="space-y-2 min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-2xl font-black text-slate-900 truncate">
+                <h1 className="text-2xl font-bold text-slate-900 truncate">
                   {user.fullName || "Ban Tổ Chức Giải Đấu"}
                 </h1>
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[13px] font-bold bg-sky-50 text-[#0369a1] border border-sky-200">
@@ -352,7 +352,7 @@ export default function OrganizerProfileConsole({
             className="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-4"
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-black text-slate-900">
+              <h3 className="text-base font-bold text-slate-900">
                 Cập Nhật Thông Tin Ban Tổ Chức
               </h3>
             </div>
@@ -459,7 +459,7 @@ export default function OrganizerProfileConsole({
             <div className="text-[13px] text-slate-500 font-medium">
               Vai trò hệ thống
             </div>
-            <div className="text-sm font-black text-slate-900">
+            <div className="text-sm font-bold text-slate-900">
               Ban Tổ Chức (Điều hành giải đấu)
             </div>
           </div>
@@ -467,7 +467,7 @@ export default function OrganizerProfileConsole({
             <div className="text-[13px] text-slate-500 font-medium">
               Email đăng nhập
             </div>
-            <div className="text-sm font-black text-slate-900 truncate">
+            <div className="text-sm font-bold text-slate-900 truncate">
               {user.email || "Chưa cập nhật"}
             </div>
           </div>
@@ -475,7 +475,7 @@ export default function OrganizerProfileConsole({
             <div className="text-[13px] text-slate-500 font-medium">
               Số điện thoại liên hệ
             </div>
-            <div className="text-sm font-black text-slate-900">
+            <div className="text-sm font-bold text-slate-900">
               {user.phone || "Chưa cập nhật"}
             </div>
           </div>
@@ -483,7 +483,7 @@ export default function OrganizerProfileConsole({
             <div className="text-[13px] text-slate-500 font-medium">
               Khu vực hoạt động
             </div>
-            <div className="text-sm font-black text-slate-900">
+            <div className="text-sm font-bold text-slate-900">
               {user.area || "Đà Nẵng"}
             </div>
           </div>
@@ -493,7 +493,7 @@ export default function OrganizerProfileConsole({
       {/* 2. Thống kê điều hành thực tế từ dữ liệu giải đấu */}
       <div className="bg-white rounded-3xl border border-slate-200 shadow-xs p-5 sm:p-7 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-black text-slate-900 flex items-center gap-2">
+          <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
             <Award className="w-5 h-5 text-[#0369a1]" />
             Thống Kê Điều Hành Giải Đấu
           </h2>
@@ -510,7 +510,7 @@ export default function OrganizerProfileConsole({
               </span>
               <Trophy className="w-4 h-4 text-[#0369a1]" />
             </div>
-            <div className="text-2xl font-black text-[#0369a1]">
+            <div className="text-2xl font-bold text-[#0369a1]">
               {loadingTournaments ? "..." : stats.total}
             </div>
             <div className="text-[13px] text-slate-600">
@@ -525,7 +525,7 @@ export default function OrganizerProfileConsole({
               </span>
               <PlayCircle className="w-4 h-4 text-emerald-600" />
             </div>
-            <div className="text-2xl font-black text-emerald-700">
+            <div className="text-2xl font-bold text-emerald-700">
               {loadingTournaments ? "..." : stats.active}
             </div>
             <div className="text-[13px] text-slate-600">
@@ -540,7 +540,7 @@ export default function OrganizerProfileConsole({
               </span>
               <Users className="w-4 h-4 text-amber-600" />
             </div>
-            <div className="text-2xl font-black text-amber-700">
+            <div className="text-2xl font-bold text-amber-700">
               {loadingTournaments ? "..." : stats.totalTeams}
             </div>
             <div className="text-[13px] text-slate-600">
@@ -555,7 +555,7 @@ export default function OrganizerProfileConsole({
               </span>
               <Calendar className="w-4 h-4 text-indigo-600" />
             </div>
-            <div className="text-2xl font-black text-indigo-700">
+            <div className="text-2xl font-bold text-indigo-700">
               {loadingTournaments ? "..." : stats.totalMatches}
             </div>
             <div className="text-[13px] text-slate-600">
@@ -569,7 +569,7 @@ export default function OrganizerProfileConsole({
       <div className="bg-white rounded-3xl border border-slate-200 shadow-xs p-5 sm:p-7 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-black text-slate-900">
+            <h2 className="text-lg font-bold text-slate-900">
               Danh Sách Giải Đấu Hệ Thống
             </h2>
             <p className="text-[13px] text-slate-500">
@@ -618,7 +618,7 @@ export default function OrganizerProfileConsole({
                 >
                   <div className="space-y-2">
                     <div className="flex items-start justify-between gap-2">
-                      <h3 className="text-base font-black text-slate-900 line-clamp-2">
+                      <h3 className="text-base font-bold text-slate-900 line-clamp-2">
                         {t.title}
                       </h3>
                       <span

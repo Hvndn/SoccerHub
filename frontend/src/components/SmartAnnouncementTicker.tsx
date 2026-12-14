@@ -25,7 +25,7 @@ const DEFAULT_TICKER: TickerData = {
   badge: "Thông Báo Sàn",
   badgeColor: "blue",
   message:
-    "TurfZone mở cổng đặt sân trực tuyến 24/7 • Giữ chỗ tức thì qua VietQR • Chính sách hỗ trợ dời lịch & hoàn cọc 100% khi thời tiết mưa bão • Khởi tranh Cúp Bóng Đá Phủi Mở Rộng 2026!",
+    "TurfZone mở cổng đặt sân trực tuyến 24/7 • Giữ chỗ tức thì qua VietQR • Chính sách hỗ trợ dời lịch & hoàn cọc 100% khi thời tiết mưa bão • Khởi tranh Cúp Bóng Đá Phủi Mở Rộng 2026",
   linkText: "Xem Giải Đấu",
   linkUrl: "/?tab=tournaments",
 };
@@ -207,7 +207,7 @@ export default function SmartAnnouncementTicker() {
       {ticker.linkUrl && (
         <Link
           href={ticker.linkUrl}
-          className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-[12px] font-bold text-white transition-all shadow-xs active:scale-95"
+          className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-[12px] font-bold text-white transition-colors shadow-xs active:scale-95"
         >
           <span>{ticker.linkText || "Chi tiết"}</span>
           <ExternalLink className="w-3 h-3 text-sky-200" />

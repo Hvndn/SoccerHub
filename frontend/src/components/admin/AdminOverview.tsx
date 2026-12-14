@@ -55,7 +55,7 @@ export default function AdminOverview({ notify }: { notify: (type: "ok" | "err",
  <SectionCard>
  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
  <div>
- <h2 className="font-black text-slate-900 text-sm">Bảo trì dữ liệu</h2> <p className="hidden sm:block text-[14px] text-slate-500 mt-0.5">
+ <h2 className="font-bold text-slate-900 text-sm">Bảo trì dữ liệu</h2> <p className="hidden sm:block text-[14px] text-slate-500 mt-0.5">
 Dọn dữ liệu rác 
  </p>
  </div>
@@ -69,7 +69,7 @@ Dọn dữ liệu rác
  notify("err", err?.message || "Dọn dữ liệu thất bại.");
  }
  }}
- className="shrink-0 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[14px] font-bold transition-all active:scale-95"
+ className="shrink-0 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[14px] font-bold transition-colors active:scale-95"
  >
  Dọn dữ liệu rác
  </button>
@@ -92,7 +92,7 @@ Dọn dữ liệu rác
  </div>
  <div className="min-w-0">
  <p className="text-[14px] font-bold text-slate-500 tracking-wide">{k.label}</p>
- <p className="font-mono font-black text-lg sm:text-xl text-slate-900 truncate">
+ <p className="font-mono font-bold text-lg sm:text-xl text-slate-900 truncate">
  <CountUp
  value={k.value}
  format={(n) =>
@@ -110,7 +110,7 @@ Dọn dữ liệu rác
 
   <SectionCard>
   <div className="flex items-center justify-between gap-3 flex-wrap mb-3">
-  <h3 className="font-black text-slate-900 text-sm">Tổng quan tháng</h3>
+  <h3 className="font-bold text-slate-900 text-sm">Tổng quan tháng</h3>
   {report && (
   <span className="text-[14px] font-mono text-slate-500">
   Tổng tháng này: {formatMoney(report.totalRevenueThisMonth)} • Lấp đầy TB: {report.avgOccupancyRate}
@@ -128,7 +128,7 @@ Dọn dữ liệu rác
   {monthly.map((m, i) => (
   <div key={i} className="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 min-w-0">
   <p className="text-[14px] font-bold text-slate-500 truncate">{String(m.month).replace(" (Dự kiến)", "*")}</p>
-  <p className="font-mono font-black text-slate-900 text-[14px] truncate">{formatMoney(Number(m.revenue) || 0)}</p>
+  <p className="font-mono font-bold text-slate-900 text-[14px] truncate">{formatMoney(Number(m.revenue) || 0)}</p>
   </div>
   ))}
   </div>
@@ -137,7 +137,7 @@ Dọn dữ liệu rác
  {/* ===== BIỂU ĐỒ THỐNG KÊ (recharts) ===== */}
  <div className="pt-2">
  <div className="flex items-center gap-2 mb-3">
- <h3 className="font-black text-slate-900 text-sm">Biểu đồ thống kê</h3>
+ <h3 className="font-bold text-slate-900 text-sm">Biểu đồ thống kê</h3>
  <span className="text-[14px] text-slate-500">— dữ liệu trực tiếp </span>
  </div>
  <AdminCharts />

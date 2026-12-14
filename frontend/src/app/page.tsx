@@ -372,7 +372,7 @@ const handleTabChange = (newTab: string, tournamentId?: number | null) => {
  // Chu san duoc vao tab "organizer" (to chuc giai tai cum san cua ho) - Navbar
  // da co nut mo tab nay cho OWNER.
  if (!OWNER_TABS.includes(newTab) && !ORGANIZER_TABS.includes(newTab)) {
-  showRoleWarning("⚠️ Tài khoản Chủ Sân không thể truy cập khu vực Cầu Thủ. Vui lòng dùng Bảng Điều Hành hoặc Cộng đồng & Nhắn tin.");
+  showRoleWarning("Tài khoản Chủ Sân không thể truy cập khu vực Cầu Thủ. Vui lòng dùng Bảng Điều Hành hoặc Cộng đồng & Nhắn tin.");
  setActiveTab(currentUser.role === "OWNER" && currentUser.profileCompleted === false ? "owner-onboarding" : "admin");
  return;
  }
@@ -383,13 +383,13 @@ const handleTabChange = (newTab: string, tournamentId?: number | null) => {
  // ================================================================
  if (currentUser?.role === "PLAYER") {
   if (OWNER_MANAGE_TABS.includes(newTab)) {
- showRoleWarning("🚫 Truy cập bị từ chối: Tài khoản Cầu Thủ không có quyền vào Bảng Quản Lý Cụm Sân & Doanh Thu.");
+ showRoleWarning("Truy cập bị từ chối: Tài khoản Cầu Thủ không có quyền vào Bảng Quản Lý Cụm Sân & Doanh Thu.");
  setActiveTab("booking");
  return;
  }
  // Cầu Thủ cũng không được vào tab điều hành giải (chỉ dành ORGANIZER)
  if (ORGANIZER_TABS.includes(newTab)) {
- showRoleWarning("🚫 Tab Điều Hành Giải Đấu chỉ dành cho Ban Tổ Chức có xác thực. Liên hệ quản trị để nâng cấp quyền Tổ Chức.");
+ showRoleWarning("Tab Điều Hành Giải Đấu chỉ dành cho Ban Tổ Chức có xác thực. Liên hệ quản trị để nâng cấp quyền Tổ Chức.");
  setActiveTab("tournaments");
  return;
  }
@@ -400,7 +400,7 @@ const handleTabChange = (newTab: string, tournamentId?: number | null) => {
  // ================================================================
  if (currentUser?.role === "ORGANIZER") {
   if (OWNER_MANAGE_TABS.includes(newTab)) {
-    showRoleWarning("🚫 Tài khoản Ban Tổ Chức không có quyền vào Bảng Quản Lý Cụm Sân. Chức năng này chỉ dành cho Chủ Sân (OWNER).");
+    showRoleWarning("Tài khoản Ban Tổ Chức không có quyền vào Bảng Quản Lý Cụm Sân. Chức năng này chỉ dành cho Chủ Sân (OWNER).");
     setActiveTab("organizer");
     return;
   }
@@ -421,21 +421,21 @@ const handleTabChange = (newTab: string, tournamentId?: number | null) => {
   // 4a. Khu quản lý riêng của Chủ Sân => Yêu cầu đăng nhập OWNER
   if (OWNER_MANAGE_TABS.includes(newTab)) {
  setPendingTab(newTab);
- showRoleWarning("🔒 Vui lòng đăng nhập với vai trò Chủ Sân để truy cập Bảng Quản Lý!");
+ showRoleWarning("Vui lòng đăng nhập với vai trò Chủ Sân để truy cập Bảng Quản Lý");
  handleOpenAuth("login", "OWNER");
  return;
  }
  // 4b. Tab điều hành giải => Yêu cầu đăng nhập ORGANIZER
  if (ORGANIZER_TABS.includes(newTab)) {
  setPendingTab(newTab);
- showRoleWarning("🔒 Chức năng Điều Hành Giải Đấu yêu cầu tài khoản Ban Tổ Chức. Vui lòng đăng nhập!");
+ showRoleWarning("Chức năng Điều Hành Giải Đấu yêu cầu tài khoản Ban Tổ Chức. Vui lòng đăng nhập");
  handleOpenAuth("login", "ORGANIZER");
  return;
  }
  // 4c. Tab yêu cầu đăng nhập chung => Yêu cầu đăng nhập PLAYER
  if (AUTH_REQUIRED_TABS.includes(newTab)) {
  setPendingTab(newTab);
- showRoleWarning("🔒 Vui lòng đăng nhập để sử dụng chức năng này!");
+ showRoleWarning("Vui lòng đăng nhập để sử dụng chức năng này");
  handleOpenAuth("login", "PLAYER");
  return;
  }
@@ -633,7 +633,7 @@ const handleTabChange = (newTab: string, tournamentId?: number | null) => {
  {/* Toast Cảnh Báo Phân Quyền Vai Trò - Kích thước lớn dễ nhìn */}
  {roleWarning && (
  <div className="fixed top-20 inset-x-4 sm:inset-x-auto sm:right-6 z-50 flex items-center space-x-4 bg-slate-900/98 text-white px-6 py-4 rounded-2xl shadow-2xl border-2 border-rose-500 animate-fade-in-up sm:max-w-lg ">
- <ShieldAlert className="w-6 h-6 text-rose-400 shrink-0 animate-pulse" />
+ <ShieldAlert className="w-6 h-6 text-rose-400 shrink-0" />
  <span className="text-sm font-bold leading-relaxed">{roleWarning}</span>
  <button 
  type="button" 
@@ -696,7 +696,7 @@ const handleTabChange = (newTab: string, tournamentId?: number | null) => {
                   {banner.badge}
                 </span>
               )}
-              <h2 className="text-lg sm:text-2xl font-black leading-snug">
+              <h2 className="text-lg sm:text-2xl font-bold leading-snug">
                 {banner.title}
               </h2>
               {banner.subtitle && (
@@ -707,7 +707,7 @@ const handleTabChange = (newTab: string, tournamentId?: number | null) => {
               <a
                 href={banner.ctaUrl || "/?tab=booking"}
                 style={{ backgroundColor: config.theme.accentColor || "#0369a1" }}
-                className="shrink-0 inline-flex items-center justify-center px-5 py-2.5 rounded-xl hover:opacity-90 text-white text-[14px] font-bold shadow-xs transition-all"
+                className="shrink-0 inline-flex items-center justify-center px-5 py-2.5 rounded-xl hover:opacity-90 text-white text-[14px] font-bold shadow-xs transition-colors"
               >
                 {banner.ctaText}
               </a>
@@ -742,7 +742,7 @@ const handleTabChange = (newTab: string, tournamentId?: number | null) => {
 
  {activeTab === "booking" && !config.sections.showBookingTab && (
    <div className="py-12 max-w-xl mx-auto text-center space-y-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
-     <h2 className="text-xl font-black text-slate-900">Phân hệ Đặt Sân đang tạm ẩn</h2>
+     <h2 className="text-xl font-bold text-slate-900">Phân hệ Đặt Sân đang tạm ẩn</h2>
      <p className="text-[14px] text-slate-500">Ban Quản Trị đang bảo trì hoặc nâng cấp phân hệ này. Vui lòng quay lại sau.</p>
      <button type="button" onClick={handleBackToHome} className="px-5 py-2.5 rounded-xl bg-[#0369a1] text-white text-[14px] font-bold cursor-pointer">Về Trang Chủ</button>
    </div>
@@ -755,7 +755,7 @@ const handleTabChange = (newTab: string, tournamentId?: number | null) => {
  <ShieldCheck className="w-8 h-8 text-emerald-500" />
  </div>
  <div className="space-y-2">
- <h2 className="text-xl sm:text-2xl font-black text-slate-900 ">
+ <h2 className="text-xl sm:text-2xl font-bold text-slate-900 ">
  Không Gian Dành Cho Cầu Thủ Đặt Sân
  </h2>
  <p className="text-[14px] sm:text-sm text-slate-500 leading-relaxed">
@@ -765,7 +765,7 @@ const handleTabChange = (newTab: string, tournamentId?: number | null) => {
  <button
  type="button"
  onClick={() => handleTabChange("admin")}
- className="px-6 py-3 rounded-2xl bg-[#0369a1] hover:bg-[#075985] text-white font-black text-sm shadow-lg transition-all active:scale-95 cursor-pointer"
+ className="px-6 py-3 rounded-2xl bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-sm shadow-lg transition-colors active:scale-95 cursor-pointer"
  >
  Chuyển Sang Bảng Điều Hành Cụm Sân →
  </button>
@@ -821,7 +821,7 @@ const handleTabChange = (newTab: string, tournamentId?: number | null) => {
             />
             ) : (
               <div className="py-12 max-w-xl mx-auto text-center space-y-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
-                <h2 className="text-xl font-black text-slate-900">Phân hệ Giải Đấu đang tạm ẩn</h2>
+                <h2 className="text-xl font-bold text-slate-900">Phân hệ Giải Đấu đang tạm ẩn</h2>
                 <p className="text-[14px] text-slate-500">Ban Quản Trị đang bảo trì hoặc nâng cấp phân hệ này. Vui lòng quay lại sau.</p>
                 <button type="button" onClick={handleBackToHome} className="px-5 py-2.5 rounded-xl bg-[#0369a1] text-white text-[14px] font-bold cursor-pointer">Về Trang Chủ</button>
               </div>
@@ -833,7 +833,7 @@ const handleTabChange = (newTab: string, tournamentId?: number | null) => {
   <MatchmakingMarketplace user={currentUser} onOpenAuth={handleOpenAuth} />
   ) : (
     <div className="py-12 max-w-xl mx-auto text-center space-y-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
-      <h2 className="text-xl font-black text-slate-900">Phân hệ Chợ Kèo đang tạm ẩn</h2>
+      <h2 className="text-xl font-bold text-slate-900">Phân hệ Chợ Kèo đang tạm ẩn</h2>
       <p className="text-[14px] text-slate-500">Ban Quản Trị đang bảo trì hoặc nâng cấp phân hệ này. Vui lòng quay lại sau.</p>
       <button type="button" onClick={handleBackToHome} className="px-5 py-2.5 rounded-xl bg-[#0369a1] text-white text-[14px] font-bold cursor-pointer">Về Trang Chủ</button>
     </div>
@@ -845,7 +845,7 @@ const handleTabChange = (newTab: string, tournamentId?: number | null) => {
   <CommunityHub user={currentUser} onOpenAuth={handleOpenAuth} onNavigateTab={handleTabChange} initialDmPartner={pendingDmPartner} initialChannel={pendingChannel} />
   ) : (
     <div className="py-12 max-w-xl mx-auto text-center space-y-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
-      <h2 className="text-xl font-black text-slate-900">Phân hệ Cộng Đồng đang tạm ẩn</h2>
+      <h2 className="text-xl font-bold text-slate-900">Phân hệ Cộng Đồng đang tạm ẩn</h2>
       <p className="text-[14px] text-slate-500">Ban Quản Trị đang bảo trì hoặc nâng cấp phân hệ này. Vui lòng quay lại sau.</p>
       <button type="button" onClick={handleBackToHome} className="px-5 py-2.5 rounded-xl bg-[#0369a1] text-white text-[14px] font-bold cursor-pointer">Về Trang Chủ</button>
     </div>
@@ -865,7 +865,7 @@ const handleTabChange = (newTab: string, tournamentId?: number | null) => {
  <ShieldAlert className="w-8 h-8 text-amber-700" />
  </div>
  <div className="space-y-2">
- <h2 className="text-xl sm:text-2xl font-black text-slate-900">🔒 Yêu Cầu Đăng Nhập</h2>
+ <h2 className="text-xl sm:text-2xl font-bold text-slate-900">Yêu Cầu Đăng Nhập</h2>
  <p className="text-[14px] sm:text-sm text-slate-500 leading-relaxed">
  Đăng nhập để quản lý đội bóng, thành viên và lịch thi đấu của CLB.
  </p>
@@ -873,7 +873,7 @@ const handleTabChange = (newTab: string, tournamentId?: number | null) => {
  <button
  type="button"
  onClick={() => handleOpenAuth("login", "PLAYER")}
- className="px-6 py-3 rounded-2xl bg-[#0369a1] hover:bg-[#075985] text-white font-black text-sm shadow-lg transition-all active:scale-95 cursor-pointer"
+ className="px-6 py-3 rounded-2xl bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-sm shadow-lg transition-colors active:scale-95 cursor-pointer"
  >
  Đăng Nhập Ngay
  </button>
@@ -894,7 +894,7 @@ const handleTabChange = (newTab: string, tournamentId?: number | null) => {
  <ShieldAlert className="w-8 h-8 text-rose-600" />
  </div>
  <div className="space-y-2">
- <h2 className="text-xl sm:text-2xl font-black text-slate-900 ">
+ <h2 className="text-xl sm:text-2xl font-bold text-slate-900 ">
  Truy Cập Bị Từ Chối (403 Forbidden)
  </h2>
  <p className="text-[14px] sm:text-sm text-slate-500 leading-relaxed">
@@ -905,7 +905,7 @@ const handleTabChange = (newTab: string, tournamentId?: number | null) => {
  <button
  type="button"
  onClick={() => handleTabChange("booking")}
- className="px-6 py-3 rounded-2xl bg-[#0369a1] hover:bg-[#075985] text-white font-black text-sm shadow-lg transition-all active:scale-95 cursor-pointer"
+ className="px-6 py-3 rounded-2xl bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-sm shadow-lg transition-colors active:scale-95 cursor-pointer"
  >
  Quay Lại Trang Tìm Sân Bóng
  </button>
@@ -913,7 +913,7 @@ const handleTabChange = (newTab: string, tournamentId?: number | null) => {
  <button
  type="button"
  onClick={() => handleOpenAuth("login", "OWNER")}
- className="px-5 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[14px] transition-all cursor-pointer"
+ className="px-5 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[14px] transition-colors cursor-pointer"
  >
  Đăng Nhập Chủ Sân
  </button>
@@ -939,7 +939,7 @@ const handleTabChange = (newTab: string, tournamentId?: number | null) => {
  <ShieldAlert className="w-8 h-8 text-amber-700" />
  </div>
  <div className="space-y-2">
- <h2 className="text-xl sm:text-2xl font-black text-slate-900">🔒 Yêu Cầu Đăng Nhập</h2>
+ <h2 className="text-xl sm:text-2xl font-bold text-slate-900">Yêu Cầu Đăng Nhập</h2>
  <p className="text-[14px] sm:text-sm text-slate-500 leading-relaxed">
  Vui lòng đăng nhập để xem lịch thi đấu và hoạt động của bạn.
  </p>
@@ -947,7 +947,7 @@ const handleTabChange = (newTab: string, tournamentId?: number | null) => {
  <button
  type="button"
  onClick={() => handleOpenAuth("login", "PLAYER")}
- className="px-6 py-3 rounded-2xl bg-[#0369a1] hover:bg-[#075985] text-white font-black text-sm shadow-lg transition-all active:scale-95 cursor-pointer"
+ className="px-6 py-3 rounded-2xl bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-sm shadow-lg transition-colors active:scale-95 cursor-pointer"
  >
  Đăng Nhập Ngay
  </button>
@@ -984,7 +984,7 @@ const handleTabChange = (newTab: string, tournamentId?: number | null) => {
  <ShieldAlert className="w-8 h-8 text-amber-700" />
  </div>
  <div className="space-y-2">
- <h2 className="text-xl sm:text-2xl font-black text-slate-900">🔒 Yêu Cầu Đăng Nhập</h2>
+ <h2 className="text-xl sm:text-2xl font-bold text-slate-900">Yêu Cầu Đăng Nhập</h2>
  <p className="text-[14px] sm:text-sm text-slate-500 leading-relaxed">
  Đăng nhập để xem và quản lý hồ sơ cầu thủ, phong độ và thành tích thi đấu.
  </p>
@@ -992,7 +992,7 @@ const handleTabChange = (newTab: string, tournamentId?: number | null) => {
  <button
  type="button"
  onClick={() => handleOpenAuth("login", "PLAYER")}
- className="px-6 py-3 rounded-2xl bg-[#0369a1] hover:bg-[#075985] text-white font-black text-sm shadow-lg transition-all active:scale-95 cursor-pointer"
+ className="px-6 py-3 rounded-2xl bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-sm shadow-lg transition-colors active:scale-95 cursor-pointer"
  >
  Đăng Nhập Ngay
  </button>
@@ -1017,7 +1017,7 @@ const handleTabChange = (newTab: string, tournamentId?: number | null) => {
  <ShieldAlert className="w-8 h-8 text-rose-600" />
  </div>
  <div className="space-y-2">
- <h2 className="text-xl sm:text-2xl font-black text-slate-900">🚫 Truy Cập Bị Từ Chối</h2>
+ <h2 className="text-xl sm:text-2xl font-bold text-slate-900">Truy Cập Bị Từ Chối</h2>
  <p className="text-[14px] sm:text-sm text-slate-500 leading-relaxed">
  Khu vực Điều Hành Giải Đấu chỉ dành cho tài khoản <strong>Ban Tổ Chức</strong>. Liên hệ quản trị để được nâng cấp quyền điều hành.
  </p>
@@ -1025,7 +1025,7 @@ const handleTabChange = (newTab: string, tournamentId?: number | null) => {
  <button
  type="button"
  onClick={() => handleTabChange("tournaments")}
- className="px-6 py-3 rounded-2xl bg-[#0369a1] hover:bg-[#075985] text-white font-black text-sm shadow-lg transition-all active:scale-95 cursor-pointer"
+ className="px-6 py-3 rounded-2xl bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-sm shadow-lg transition-colors active:scale-95 cursor-pointer"
  >
  Xem Trang Giải Đấu Cộng Đồng
  </button>
@@ -1036,7 +1036,7 @@ const handleTabChange = (newTab: string, tournamentId?: number | null) => {
  <ShieldAlert className="w-8 h-8 text-amber-700" />
  </div>
  <div className="space-y-2">
- <h2 className="text-xl sm:text-2xl font-black text-slate-900">🔒 Yêu Cầu Đăng Nhập với Tài Khoản Ban Tổ Chức</h2>
+ <h2 className="text-xl sm:text-2xl font-bold text-slate-900">Yêu Cầu Đăng Nhập với Tài Khoản Ban Tổ Chức</h2>
  <p className="text-[14px] sm:text-sm text-slate-500 leading-relaxed">
  Chức năng Điều Hành Giải Đấu yêu cầu tài khoản <strong>Ban Tổ Chức</strong> có xác thực.
  </p>
@@ -1044,7 +1044,7 @@ const handleTabChange = (newTab: string, tournamentId?: number | null) => {
  <button
  type="button"
  onClick={() => handleOpenAuth("login", "ORGANIZER")}
- className="px-6 py-3 rounded-2xl bg-[#0369a1] hover:bg-[#075985] text-white font-black text-sm shadow-lg transition-all active:scale-95 cursor-pointer"
+ className="px-6 py-3 rounded-2xl bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-sm shadow-lg transition-colors active:scale-95 cursor-pointer"
  >
  Đăng Nhập Ban Tổ Chức
  </button>

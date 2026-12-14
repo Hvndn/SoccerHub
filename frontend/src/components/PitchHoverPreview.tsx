@@ -104,7 +104,7 @@ export default function PitchHoverPreview({
                 src={displayImage}
                 alt={displayTitle}
                 priority
-                className="w-full h-full object-cover transition-all duration-700 scale-105"
+                className="w-full h-full object-cover transition-colors duration-700 scale-105"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-900/20 to-black/30" />
 
@@ -126,7 +126,7 @@ export default function PitchHoverPreview({
                   {allImages.map((_, i) => (
                     <span
                       key={i}
-                      className={`h-1.5 rounded-full transition-all duration-300 ${
+                      className={`h-1.5 rounded-full transition-colors duration-300 ${
                         i === activeImgIdx ? "w-3 bg-sky-400" : "w-1.5 bg-white/50"
                       }`}
                     />
@@ -135,7 +135,7 @@ export default function PitchHoverPreview({
               )}
 
               <div className="absolute bottom-2.5 left-2.5 right-2.5 text-white">
-                <h4 className="font-black text-sm drop-shadow-sm truncate">
+                <h4 className="font-bold text-sm drop-shadow-sm truncate">
                   {displayTitle}
                 </h4>
                 <p className="text-[13px] text-slate-200 flex items-center gap-1.5 font-medium drop-shadow-xs">

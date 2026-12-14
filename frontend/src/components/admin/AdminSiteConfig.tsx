@@ -138,7 +138,7 @@ function ConfigCard({
             </div>
           )}
           <div>
-            <h3 className="text-[16px] font-black text-slate-900">{title}</h3>
+            <h3 className="text-[16px] font-bold text-slate-900">{title}</h3>
             {subtitle && (
               <p className="text-[13px] text-slate-500 mt-0.5 leading-relaxed">{subtitle}</p>
             )}
@@ -357,7 +357,7 @@ export default function AdminSiteConfig({
                 key={t.id}
                 type="button"
                 onClick={() => setSubTab(t.id)}
-                className={`inline-flex items-center gap-2 px-3 py-2 rounded-xl text-[13px] font-bold transition-all cursor-pointer ${
+                className={`inline-flex items-center gap-2 px-3 py-2 rounded-xl text-[13px] font-bold transition-colors cursor-pointer ${
                   active
                     ? "bg-[#0f172a] text-white shadow-xs"
                     : "bg-slate-100 hover:bg-slate-200 text-slate-700"
@@ -417,7 +417,7 @@ export default function AdminSiteConfig({
             type="button"
             disabled={saving}
             onClick={() => handleSave()}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-[14px] font-bold shadow-xs transition-all cursor-pointer disabled:opacity-60"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-[14px] font-bold shadow-xs transition-colors cursor-pointer disabled:opacity-60"
           >
             {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             <span>{saving ? "Đang Xuất Bản..." : "Lưu & Xuất Bản Toàn Sàn"}</span>
@@ -452,7 +452,7 @@ export default function AdminSiteConfig({
                   key={r.key}
                   type="button"
                   onClick={() => setPreviewRole(r.key)}
-                  className={`px-3 py-1 rounded-lg text-[13px] font-bold cursor-pointer transition-all ${
+                  className={`px-3 py-1 rounded-lg text-[13px] font-bold cursor-pointer transition-colors ${
                     previewRole === r.key
                       ? "bg-[#0f172a] text-white"
                       : "bg-slate-100 hover:bg-slate-200 text-slate-700"
@@ -465,7 +465,7 @@ export default function AdminSiteConfig({
           </div>
 
           <div
-            className="border border-slate-200 overflow-hidden transition-all"
+            className="border border-slate-200 overflow-hidden transition-colors"
             style={{
               backgroundColor: draft.theme.pageBackground,
               borderRadius: draft.theme.borderRadius,
@@ -510,7 +510,7 @@ export default function AdminSiteConfig({
                   : "bg-white text-slate-900 border-slate-200"
               }`}
             >
-              <div className="flex items-center gap-2 font-black text-[15px]">
+              <div className="flex items-center gap-2 font-bold text-[15px]">
                 {draft.theme.logoUrl && (
                   <img
                     src={draft.theme.logoUrl}
@@ -605,13 +605,13 @@ export default function AdminSiteConfig({
                   key={r.key}
                   type="button"
                   onClick={() => setActiveRoleEdit(r.key)}
-                  className={`text-left p-4 rounded-2xl border transition-all cursor-pointer ${
+                  className={`text-left p-4 rounded-2xl border transition-colors cursor-pointer ${
                     active
                       ? "bg-[#0f172a] border-[#0f172a] text-white shadow-sm"
                       : "bg-white border-slate-200 hover:border-slate-300 text-slate-800"
                   }`}
                 >
-                  <p className="text-[14px] font-black">{r.label}</p>
+                  <p className="text-[14px] font-bold">{r.label}</p>
                   <p
                     className={`text-[13px] mt-1 line-clamp-2 ${
                       active ? "text-slate-300" : "text-slate-500"
@@ -1995,7 +1995,7 @@ export default function AdminSiteConfig({
                                 key={r.key}
                                 type="button"
                                 onClick={() => toggleBannerRole(b, r.key)}
-                                className={`px-3 py-1.5 rounded-lg text-[13px] font-bold border cursor-pointer transition-all ${
+                                className={`px-3 py-1.5 rounded-lg text-[13px] font-bold border cursor-pointer transition-colors ${
                                   selected
                                     ? "bg-[#0369a1] border-[#0369a1] text-white"
                                     : "bg-white border-slate-200 text-slate-600"
@@ -2737,7 +2737,7 @@ export default function AdminSiteConfig({
                             theme: { ...prev.theme, accentColor: p.value },
                           }))
                         }
-                        className={`inline-flex items-center gap-2 px-3 py-2 rounded-xl border text-[13px] font-bold cursor-pointer transition-all ${
+                        className={`inline-flex items-center gap-2 px-3 py-2 rounded-xl border text-[13px] font-bold cursor-pointer transition-colors ${
                           selected
                             ? "border-slate-900 bg-slate-900 text-white"
                             : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700"
@@ -2781,7 +2781,7 @@ export default function AdminSiteConfig({
                             theme: { ...prev.theme, pageBackground: p.value },
                           }))
                         }
-                        className={`inline-flex items-center gap-2 px-3 py-2 rounded-xl border text-[13px] font-bold cursor-pointer transition-all ${
+                        className={`inline-flex items-center gap-2 px-3 py-2 rounded-xl border text-[13px] font-bold cursor-pointer transition-colors ${
                           selected
                             ? "border-slate-900 bg-slate-900 text-white"
                             : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700"

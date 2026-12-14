@@ -347,7 +347,7 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
       }
       setPaymentDone(true);
       await fetchPitchMatrix(selectedDate, fixedSlotDuration);
-      toastOk("Đã gửi minh chứng thanh toán cho chủ sân đối soát!");
+      toastOk("Đã gửi minh chứng thanh toán cho chủ sân đối soát");
       broadcastBookingEvent({
         type: "BOOKING_CREATED",
         pitchId: pitchId,
@@ -485,14 +485,14 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
       .map((id) => AVAILABLE_ADDONS.find((a) => a.id === id)?.name)
       .filter(Boolean);
 
-    let msg = `⚽ THÔNG BÁO CA ĐÁ TUẦN NÀY\n`;
+    let msg = `THÔNG BÁO CA ĐÁ TUẦN NÀY\n`;
     msg += `📍 Cụm sân: ${venueData.name}\n`;
-    msg += `🏟️ Sân con: ${courtStr}\n`;
-    msg += `📅 Ngày đá: ${dateStr}\n`;
-    msg += `⏰ Khung giờ: ${timeStr}\n`;
+    msg += `Sân con: ${courtStr}\n`;
+    msg += `Ngày đá: ${dateStr}\n`;
+    msg += `Khung giờ: ${timeStr}\n`;
     if (codeStr) msg += `🎟️ Mã vé giữ chỗ: ${codeStr}\n`;
     if (addOnNames.length > 0) msg += `🎒 Dịch vụ kèm: ${addOnNames.join(", ")}\n`;
-    msg += `💰 Tiền sân: ${totalFormatted}đ (~${perPlayer}đ / người, chia ${splitCount} anh em)\n`;
+    msg += `Tiền sân: ${totalFormatted}đ (~${perPlayer}đ / người, chia ${splitCount} anh em)\n`;
     if (venueData.address) msg += `🗺️ Địa chỉ: ${venueData.address}\n`;
     msg += `👉 Anh em có mặt trước 15 phút khởi động nhé! 🔥`;
     return msg;
@@ -502,7 +502,7 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
     const text = generateZaloMessage();
     if (typeof navigator !== "undefined" && navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text);
-      showToast("✓ Đã sao chép tin nhắn ca đá!");
+      showToast("✓ Đã sao chép tin nhắn ca đá");
     } else {
       showToast("Vui lòng chọn và sao chép văn bản lời nhắn bên dưới.");
     }
@@ -888,7 +888,7 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
                 fallbackSrc="/images/pitch-7.jpg"
                 priority
                 alt={venueData.name}
-                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                className="w-full h-full object-cover transition-transform duration-500 group-"
               />
               <span className="absolute bottom-1.5 right-1.5 px-2 py-0.5 rounded bg-slate-900/80 text-white text-[13px] font-bold flex items-center gap-1 shadow-xs">
                 <Images className="w-3 h-3 text-sky-400" />
@@ -902,7 +902,7 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
                     key={gIdx}
                     type="button"
                     onClick={() => setSelectedGalleryIdx(gIdx)}
-                    className={`w-12 h-9 rounded-md overflow-hidden shrink-0 border transition-all cursor-pointer ${
+                    className={`w-12 h-9 rounded-md overflow-hidden shrink-0 border transition-colors cursor-pointer ${
                       selectedGalleryIdx === gIdx
                         ? "border-[#0369a1] ring-2 ring-[#0369a1]/30 scale-105"
                         : "border-slate-300 opacity-70 hover:opacity-100"
@@ -1136,7 +1136,7 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
                               fallbackSrc={courtVisual.imageUrl}
                               priority
                               alt={court.pitchName}
-                              className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
+                              className="w-full h-full object-cover transition-transform duration-300 group-"
                             />
                             <div className="absolute inset-0 bg-black/10 group-hover:bg-transparent transition-colors" />
                             <div className="absolute bottom-0 inset-x-0 bg-slate-900/80 text-center py-0.5 flex items-center justify-center gap-0.5">
@@ -1484,7 +1484,7 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
               {!isConfirmed && !isProofSubmitted && (
                 <div className="flex items-center justify-between px-3 py-2 rounded-md bg-amber-50 border border-amber-200 text-[13px]">
                   <span className="font-semibold text-amber-900">Thời gian giữ chỗ còn lại:</span>
-                  <span className="font-mono font-black text-rose-700 text-[15px]">{mins}:{secs}</span>
+                  <span className="font-mono font-bold text-rose-700 text-[15px]">{mins}:{secs}</span>
                 </div>
               )}
 
@@ -2117,7 +2117,7 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
             <Star className="w-4 h-4 text-amber-500 fill-amber-500" />
             {venueData.reviewsCount > 0 ? (
               <>
-                <span className="text-[16px] font-black text-slate-900">
+                <span className="text-[16px] font-bold text-slate-900">
                   {Number(venueData.rating || 0).toFixed(1)} / 5.0
                 </span>
                 <span className="text-[13px] font-semibold text-slate-600">
@@ -2178,7 +2178,7 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
 
         {pitchReviews.length === 0 ? (
           <div className="text-[14px] text-slate-500 py-3 text-center">
-            Chưa có nhận xét nào. Hãy là người đầu tiên chia sẻ cảm nhận về sân này!
+            Chưa có nhận xét nào. Hãy là người đầu tiên chia sẻ cảm nhận về sân này
           </div>
         ) : (
           <div className="space-y-2.5">

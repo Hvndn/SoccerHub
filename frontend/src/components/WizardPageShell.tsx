@@ -34,7 +34,7 @@ export default function WizardPageShell({
  <div className="max-w-[1720px] w-full mx-auto px-4 sm:px-8 lg:px-[50px] py-3 flex items-center justify-between gap-3">
  <Link
  href="/"
- className="flex items-center gap-2 font-black text-lg tracking-tight text-slate-900 "
+ className="flex items-center gap-2 font-bold text-lg tracking-tight text-slate-900 "
  >
  <span className="text-sky-800 ">Turf</span>Zone
  </Link>
@@ -42,7 +42,7 @@ export default function WizardPageShell({
  <button
  type="button"
  onClick={onBack}
- className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-[14px] font-bold text-slate-700 transition-all active:scale-95 whitespace-nowrap"
+ className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-[14px] font-bold text-slate-700 transition-colors active:scale-95 whitespace-nowrap"
  >
  <ArrowLeft className="w-4 h-4 shrink-0" />
  <span className="hidden sm:inline">{backLabel}</span>
@@ -51,7 +51,7 @@ export default function WizardPageShell({
  <Link
  href={backHref ?? "/"}
  aria-label={backLabel}
- className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-[14px] font-bold text-slate-700 transition-all active:scale-95 whitespace-nowrap"
+ className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-[14px] font-bold text-slate-700 transition-colors active:scale-95 whitespace-nowrap"
  >
  <ArrowLeft className="w-4 h-4 shrink-0" />
  <span className="hidden sm:inline">{backLabel}</span>
@@ -73,7 +73,7 @@ export default function WizardPageShell({
  </nav>
 
  <div>
- <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 ">
+ <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 ">
  {title}
  </h1>
  <p className="mt-1 text-[14px] sm:text-sm text-slate-500">{subtitle}</p>

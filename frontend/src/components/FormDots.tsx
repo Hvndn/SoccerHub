@@ -35,7 +35,7 @@ export default function FormDots({
  {chars.map((c, i) => (
  <span
  key={i}
- className={`${dot} ${color(c)} rounded-full flex items-center justify-center font-black`}
+ className={`${dot} ${color(c)} rounded-full flex items-center justify-center font-bold`}
  >
  {c === "W" ? "T" : c === "D" ? "H" : "B"}
  </span>

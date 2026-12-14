@@ -100,7 +100,7 @@ export default function NotificationsCenter({
               key={f.id}
               type="button"
               onClick={() => setFilter(f.id)}
-              className={`px-3.5 py-1.5 rounded-full text-[14px] font-bold whitespace-nowrap transition-all ${
+              className={`px-3.5 py-1.5 rounded-full text-[14px] font-bold whitespace-nowrap transition-colors ${
                 filter === f.id
                   ? "bg-[#0369a1] text-white shadow-md"
                   : "bg-slate-100 text-slate-600 hover:bg-slate-200"
@@ -108,7 +108,7 @@ export default function NotificationsCenter({
             >
               {f.label}
               {f.id === "unread" && unread > 0 && (
-                <span className="ml-1.5 px-1.5 py-0.5 rounded-full bg-white/25 text-[14px] font-black">
+                <span className="ml-1.5 px-1.5 py-0.5 rounded-full bg-white/25 text-[14px] font-bold">
                   {unread}
                 </span>
               )}
@@ -157,7 +157,7 @@ export default function NotificationsCenter({
                 </div>
                 <div className="flex-1 min-w-0 space-y-1">
                   <div className="flex items-start justify-between gap-2">
-                    <p className="text-sm font-extrabold text-slate-900 leading-snug break-words">
+                    <p className="text-sm font-semibold text-slate-900 leading-snug break-words">
                       {n.title}
                     </p>
                     {!n.read && (
@@ -170,7 +170,7 @@ export default function NotificationsCenter({
                   {n.type === "BOOKING_CANCELLED" && n.cancelReason && (
                     <div className="mt-2 px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200">
                       <p className="text-[14px] font-bold text-rose-700">
-                        📋 Lý do: <span className="font-normal">{n.cancelReason}</span>
+                        Lý do: <span className="font-normal">{n.cancelReason}</span>
                       </p>
                     </div>
                   )}

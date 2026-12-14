@@ -10,7 +10,7 @@ export default function GlobalMaintenanceBanner() {
   const { config, roleCfg } = useRoleUi(user?.role);
   const [localActive, setLocalActive] = useState(false);
   const [localMessage, setLocalMessage] = useState(
-    "Hệ thống TurfZone đang tiến hành bảo trì nâng cấp định kỳ máy chủ. Vui lòng quay lại sau ít phút!"
+    "Hệ thống TurfZone đang tiến hành bảo trì nâng cấp định kỳ máy chủ. Vui lòng quay lại sau ít phút"
   );
   const [dismissed, setDismissed] = useState(false);
 
@@ -60,7 +60,7 @@ export default function GlobalMaintenanceBanner() {
     >
       <div className="flex items-center gap-2.5 min-w-0 mx-auto">
         <span className="flex items-center justify-center w-6 h-6 rounded-full bg-slate-800 text-amber-400 shrink-0">
-          <Wrench className="w-3.5 h-3.5 animate-pulse" />
+          <Wrench className="w-3.5 h-3.5" />
         </span>
         <p className="font-medium truncate">
           <span className="font-bold text-amber-400 mr-1.5">[Thông Báo Bảo Trì Sàn]:</span>

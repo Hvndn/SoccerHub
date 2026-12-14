@@ -191,7 +191,7 @@ export default function AdminTournaments({
                   ?.scrollIntoView({ behavior: "smooth", block: "center" });
               }, 50);
             }}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[12px] font-bold transition-all active:scale-95 cursor-pointer shadow-2xs"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[12px] font-bold transition-colors active:scale-95 cursor-pointer shadow-2xs"
             title="Xem chi tiết giải đấu & sơ đồ nhánh cúp"
           >
             <Eye className="w-3.5 h-3.5 text-slate-700" />
@@ -203,7 +203,7 @@ export default function AdminTournaments({
             title={`Xóa giải ${r.title}`}
             disabled={busyId === r.id}
             onClick={() => setConfirmDelete(r)}
-            className="p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:text-rose-600 hover:bg-slate-50 transition-all disabled:opacity-50 cursor-pointer"
+            className="p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:text-rose-600 hover:bg-slate-50 transition-colors disabled:opacity-50 cursor-pointer"
           >
             <Trash2 className="w-3.5 h-3.5" />
           </button>
@@ -244,7 +244,7 @@ export default function AdminTournaments({
               type="button"
               onClick={doDelete}
               disabled={busyId !== null}
-              className="px-4 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-[13px] font-bold transition-all disabled:opacity-50 cursor-pointer shadow-2xs"
+              className="px-4 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-[13px] font-bold transition-colors disabled:opacity-50 cursor-pointer shadow-2xs"
             >
               {busyId !== null ? "Đang xóa..." : "Xác Nhận Xóa Vĩnh Viễn"}
             </button>
@@ -265,7 +265,7 @@ export default function AdminTournaments({
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="text-base font-black text-slate-900">
+                  <h3 className="text-base font-bold text-slate-900">
                     Sơ Đồ Nhánh Cúp: {selectedTournament.title}
                   </h3>
                   <StatusBadge tone={STATUS_TONE[selectedTournament.status ?? ""] ?? "slate"}>
@@ -307,7 +307,7 @@ export default function AdminTournaments({
               <span className="text-slate-500 font-medium">Tài Chính Giải Đấu:</span>
               <p className="text-slate-900">
                 Tổng giải thưởng:{" "}
-                <strong className="font-mono text-slate-900 font-black">
+                <strong className="font-mono text-slate-900 font-bold">
                   {formatMoney(selectedTournament.prizePool)}
                 </strong>
               </p>
@@ -454,21 +454,20 @@ export default function AdminTournaments({
                 {/* Trận Chung Kết & Cúp Vô Địch (Final & Trophy) */}
                 <div className="space-y-6">
                   <div className="text-center font-bold text-[12px] text-slate-500 pb-1 border-b border-slate-200">
-                    CHUNG KẾT TRANH CÚP 🏆
-                  </div>
+                    CHUNG KẾT TRANH CÚP </div>
 
                   <div className="rounded-2xl bg-white border-2 border-slate-900 p-4 shadow-md space-y-3 text-[13px]">
-                    <div className="text-center font-black text-slate-900 text-[14px]">
+                    <div className="text-center font-bold text-slate-900 text-[14px]">
                       TRẬN CHUNG KẾT
                     </div>
                     <div className="space-y-2">
-                      <div className="flex justify-between items-center text-slate-900 font-extrabold">
+                      <div className="flex justify-between items-center text-slate-900 font-semibold">
                         <span>FC Hải Châu 1</span>
                         <span className="font-mono bg-slate-900 text-white px-2 py-0.5 rounded-md text-sm">
                           ?
                         </span>
                       </div>
-                      <div className="flex justify-between items-center text-slate-900 font-extrabold">
+                      <div className="flex justify-between items-center text-slate-900 font-semibold">
                         <span>FC Liên Chiểu</span>
                         <span className="font-mono bg-slate-900 text-white px-2 py-0.5 rounded-md text-sm">
                           ?
@@ -477,7 +476,7 @@ export default function AdminTournaments({
                     </div>
                     <div className="pt-2 border-t border-slate-100 text-center">
                       <span className="inline-flex items-center gap-1 text-[12px] font-bold text-slate-600">
-                        🏆 Nhà vô địch nhận {formatMoney(selectedTournament.prizePool)}
+                        Nhà vô địch nhận {formatMoney(selectedTournament.prizePool)}
                       </span>
                     </div>
                   </div>
@@ -492,7 +491,7 @@ export default function AdminTournaments({
       <SectionCard>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
           <div>
-            <h2 className="font-black text-slate-900 text-base">Quản Lý Giải Đấu Phong Trào</h2>
+            <h2 className="font-bold text-slate-900 text-base">Quản Lý Giải Đấu Phong Trào</h2>
             <p className="text-[13px] text-slate-500 mt-0.5">
               Giám sát sơ đồ phân nhánh cúp, đối soát lệ phí và đóng/mở đăng ký giải đấu.
             </p>
@@ -501,7 +500,7 @@ export default function AdminTournaments({
           <button
             type="button"
             onClick={load}
-            className="self-start sm:self-auto px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-[13px] font-bold text-slate-700 transition-all cursor-pointer shadow-2xs active:scale-95"
+            className="self-start sm:self-auto px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-[13px] font-bold text-slate-700 transition-colors cursor-pointer shadow-2xs active:scale-95"
           >
             Tải Lại
           </button>
@@ -519,7 +518,7 @@ export default function AdminTournaments({
               key={tab.id}
               type="button"
               onClick={() => setStatusFilter(tab.id)}
-              className={`px-3 py-1.5 rounded-lg text-[12px] font-bold whitespace-nowrap transition-all cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg text-[12px] font-bold whitespace-nowrap transition-colors cursor-pointer ${
                 statusFilter === tab.id
                   ? "bg-slate-900 text-white shadow-2xs"
                   : "bg-slate-100 hover:bg-slate-200 text-slate-700"

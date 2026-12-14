@@ -240,10 +240,10 @@ export default function PitchInteractiveMap({
           </div>
         `
           : `
-          <div class="group cursor-pointer relative -translate-x-1/2 -translate-y-1/2 transition-transform hover:scale-110 ${
+          <div class="group cursor-pointer relative -translate-x-1/2 -translate-y-1/2 transition-transform ${
             hasSelectedInside ? "z-50 scale-105" : "z-30"
           }" title="${cluster.items.length} cụm sân tại khu vực này — bấm để phóng to">
-            <div class="w-9 h-9 rounded-full shadow-lg border-2 flex items-center justify-center font-black text-[13px] ${
+            <div class="w-9 h-9 rounded-full shadow-lg border-2 flex items-center justify-center font-bold text-[13px] ${
               hasSelectedInside
                 ? "bg-amber-600 text-white border-white ring-4 ring-amber-500/30"
                 : "bg-[#0369a1] text-white border-white hover:bg-[#025685]"
@@ -294,16 +294,16 @@ export default function PitchInteractiveMap({
         </div>
       `
         : `
-        <div class="group cursor-pointer relative -translate-x-1/2 -translate-y-full transition-transform hover:scale-110 ${
+        <div class="group cursor-pointer relative -translate-x-1/2 -translate-y-full transition-transform ${
           isSelected ? "scale-110 z-50" : "z-20"
         }">
-          <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full shadow-lg border-2 font-bold text-[13px] whitespace-nowrap transition-all ${
+          <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full shadow-lg border-2 font-bold text-[13px] whitespace-nowrap transition-colors ${
             isSelected
               ? "bg-[#0369a1] text-white border-white ring-4 ring-[#0369a1]/30"
               : "bg-white text-slate-800 border-[#0369a1] hover:bg-sky-50"
           }">
-            <span class="text-xs">⚽</span>
-            <span class="font-black">${priceText}</span>
+            <span class="text-[13px]">⚽</span>
+            <span class="font-bold">${priceText}</span>
           </div>
           <div class="w-2.5 h-2.5 bg-[#0369a1] rotate-45 mx-auto -mt-1 shadow-sm border-r border-b border-white"></div>
         </div>
@@ -383,7 +383,7 @@ export default function PitchInteractiveMap({
             userMarkerRef.current = marker;
 
             map.flyTo([latitude, longitude], 14, { duration: 1.2 });
-            setLocationNotice("📍 Đã định vị vị trí hiện tại của bạn!");
+            setLocationNotice("📍 Đã định vị vị trí hiện tại của bạn");
             setTimeout(() => setLocationNotice(null), 4000);
           });
         }
@@ -452,7 +452,7 @@ export default function PitchInteractiveMap({
           onClick={handleLocateMe}
           disabled={locating}
           title="Tìm vị trí của tôi"
-          className="p-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 shadow-md transition-all active:scale-95 flex items-center justify-center cursor-pointer"
+          className="p-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 shadow-md transition-colors active:scale-95 flex items-center justify-center cursor-pointer"
         >
           <Compass className={`w-5 h-5 ${locating ? "animate-spin text-[#0369a1]" : "text-[#0369a1]"}`} />
         </button>
@@ -463,7 +463,7 @@ export default function PitchInteractiveMap({
             type="button"
             onClick={handleResetView}
             title="Xem toàn bộ sân"
-            className="p-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 shadow-md transition-all active:scale-95 flex items-center justify-center cursor-pointer"
+            className="p-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 shadow-md transition-colors active:scale-95 flex items-center justify-center cursor-pointer"
           >
             <Maximize2 className="w-4 h-4 text-slate-700" />
           </button>
@@ -492,7 +492,7 @@ export default function PitchInteractiveMap({
 
       {/* Thẻ ghim số lượng sân góc trên bên trái */}
       <div className="absolute top-3 left-3 z-20 flex items-center gap-2">
-        <div className="px-3 py-1.5 rounded-xl bg-white/95 backdrop-blur-md border border-slate-300 shadow-md text-slate-900 text-[13px] font-extrabold flex items-center gap-1.5">
+        <div className="px-3 py-1.5 rounded-xl bg-white/95 backdrop-blur-md border border-slate-300 shadow-md text-slate-900 text-[13px] font-semibold flex items-center gap-1.5">
           <MapPin className="w-4 h-4 text-[#0369a1]" />
           <span>{pitches.length} Cụm Sân</span>
         </div>
@@ -537,7 +537,7 @@ export default function PitchInteractiveMap({
                   )}
                 </div>
 
-                <h3 className="font-extrabold text-[15px] text-slate-900 leading-tight mt-1 truncate">
+                <h3 className="font-semibold text-[15px] text-slate-900 leading-tight mt-1 truncate">
                   {activePitch.name}
                 </h3>
 
@@ -547,7 +547,7 @@ export default function PitchInteractiveMap({
                 </p>
 
                 <div className="flex items-center gap-3 mt-1.5 text-[13px]">
-                  <span className="font-black text-[#0369a1]">
+                  <span className="font-bold text-[#0369a1]">
                     {activePitch.priceOriginal
                       ? `${activePitch.priceOriginal.toLocaleString("vi-VN")}đ / trận`
                       : "Liên hệ giá"}
@@ -568,7 +568,7 @@ export default function PitchInteractiveMap({
                 <button
                   type="button"
                   onClick={() => onSelectPitch(activePitch)}
-                  className="flex-1 px-3 py-2 rounded-xl bg-[#0369a1] hover:bg-[#0284c7] text-white text-[13px] font-bold flex items-center justify-center gap-1.5 shadow-sm transition-all cursor-pointer"
+                  className="flex-1 px-3 py-2 rounded-xl bg-[#0369a1] hover:bg-[#0284c7] text-white text-[13px] font-bold flex items-center justify-center gap-1.5 shadow-sm transition-colors cursor-pointer"
                 >
                   <span>Xem Sân &amp; Đặt Lịch</span>
                   <ChevronRight className="w-3.5 h-3.5" />

@@ -9,7 +9,6 @@ import {
   CheckCircle2,
   Users,
   Shield,
-  Sparkles,
   Calendar,
   ArrowRight,
   Zap,
@@ -73,7 +72,6 @@ export default function LandingHero({ onOpenAuth, onNavigateTab, onQuickSearch }
 
   const [activeMode, setActiveMode] = useState<ShowcaseMode>("pitch");
   const [selectedPreviewSlot, setSelectedPreviewSlot] = useState("17:30 - 18:30");
-  const [tilt, setTilt] = useState({ x: 0, y: 0 });
 
   const [stats, setStats] = useState({
     pitches: 0,
@@ -203,13 +201,6 @@ export default function LandingHero({ onOpenAuth, onNavigateTab, onQuickSearch }
   // Auto-switch đã được tắt theo yêu cầu để giao diện tĩnh lặng, không giật mắt.
   // Người dùng bấm vào tab nào thì hiển thị tab đó.
 
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = ((e.clientX - rect.left) / rect.width - 0.5) * 8;
-    const y = ((e.clientY - rect.top) / rect.height - 0.5) * -8;
-    setTilt({ x, y });
-  };
-
   const previewSlots = [
     { time: "16:30 - 17:30", price: "280.000đ", status: "Còn 3 sân trống", hot: false },
     { time: "17:30 - 18:30", price: "350.000đ", status: "Giờ vàng · Còn 2 sân", hot: true },
@@ -228,7 +219,7 @@ export default function LandingHero({ onOpenAuth, onNavigateTab, onQuickSearch }
       {/* 2. HERO BANNER NỀN TRẮNG PHẲNG TỐI GIẢN HOẶC ẢNH NỀN ADMIN */}
       {config.hero.enabled && (
       <div
-        className="relative overflow-hidden landing-shell-radius bg-gradient-to-br from-white via-slate-50/40 to-sky-50/20 text-slate-900 border border-slate-200 shadow-xs"
+        className="relative overflow-hidden landing-shell-radius bg-white text-slate-900 border border-slate-200 shadow-xs"
         style={
           config.hero.bannerImageUrl
             ? {
@@ -267,7 +258,7 @@ export default function LandingHero({ onOpenAuth, onNavigateTab, onQuickSearch }
               <span>{config.hero.badgeText}</span>
             </div>
 
-            <h1 className="text-2xl sm:text-4xl lg:text-[40px] font-black tracking-tight leading-[1.18] text-slate-900">
+            <h1 className="text-2xl sm:text-4xl lg:text-[40px] font-bold tracking-tight leading-[1.18] text-slate-900">
               {config.hero.title}{" "}
               <span style={{ color: config.theme.accentColor || "#0369a1" }}>
                 {config.hero.highlightTitle}
@@ -437,7 +428,7 @@ export default function LandingHero({ onOpenAuth, onNavigateTab, onQuickSearch }
                 <Icon className="w-5 h-5 text-slate-600" />
               </div>
               <div>
-                <div className="text-xl sm:text-2xl font-black text-slate-900 leading-tight">
+                <div className="text-xl sm:text-2xl font-bold text-slate-900 leading-tight">
                   <AnimatedCounter value={item.val} loading={stats.loading} />
                 </div>
                 <div className="text-[13px] font-semibold text-slate-500">

@@ -186,15 +186,15 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-50 via-sky-50/30 to-white text-slate-900 pb-16">
+    <div className="min-h-screen bg-slate-50 text-slate-900 pb-16">
       {/* Top Brand Bar */}
       <header className="border-b border-slate-200/80 bg-white/95 backdrop-blur sticky top-0 z-20">
         <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
           <Link href="/" className="inline-flex items-center gap-2 group">
-            <span className="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#0369a1] to-sky-500 text-white font-black text-lg flex items-center justify-center shadow-md shadow-sky-600/20 group-hover:scale-105 transition-transform">
+            <span className="w-9 h-9 rounded-xl bg-[#0369a1] text-white font-bold text-lg flex items-center justify-center  group- transition-transform">
               T
             </span>
-            <span className="text-xl font-black tracking-tight text-slate-900">
+            <span className="text-xl font-bold tracking-tight text-slate-900">
               Turf<span className="text-[#0369a1]">Zone</span>
             </span>
           </Link>
@@ -203,7 +203,7 @@ export default function RegisterPage() {
             <span className="text-[14px] text-slate-600 hidden sm:inline">Đã có tài khoản?</span>
             <Link
               href="/"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 bg-white text-[14px] font-bold text-slate-800 hover:bg-slate-50 hover:border-slate-300 transition-all shadow-sm"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 bg-white text-[14px] font-bold text-slate-800 hover:bg-slate-50 hover:border-slate-300 transition-colors shadow-sm"
             >
               <ArrowLeft className="w-4 h-4 text-slate-500" />
               <span>Về trang chủ</span>
@@ -216,11 +216,11 @@ export default function RegisterPage() {
       <div className="max-w-4xl mx-auto px-4 pt-8 sm:pt-12">
         {/* Header Introduction */}
         <div className="text-center max-w-xl mx-auto mb-8">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-100 text-[#0369a1] text-[13px] font-black mb-3">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-100 text-[#0369a1] text-[13px] font-bold mb-3">
             <Sparkles className="w-3.5 h-3.5" />
             <span>Tham gia hệ sinh thái thể thao Đà Nẵng</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-slate-900 tracking-tight">
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-900 tracking-tight">
             Tạo tài khoản Turfzone
           </h1>
           <p className="mt-2 text-[14px] sm:text-base text-slate-600 leading-relaxed">
@@ -229,10 +229,10 @@ export default function RegisterPage() {
 
           {/* Stepper Progress */}
           <div className="mt-6 flex items-center justify-center gap-3">
-            <div className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-[13px] font-bold transition-all ${
+            <div className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-[13px] font-bold transition-colors ${
               step === 1 ? "bg-[#0369a1] text-white shadow-sm" : "bg-emerald-100 text-emerald-800"
             }`}>
-              <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[12px] font-black ${
+              <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[12px] font-bold ${
                 step === 1 ? "bg-white text-[#0369a1]" : "bg-emerald-600 text-white"
               }`}>
                 {step > 1 ? "✓" : "1"}
@@ -242,10 +242,10 @@ export default function RegisterPage() {
 
             <ChevronRight className="w-4 h-4 text-slate-300" />
 
-            <div className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-[13px] font-bold transition-all ${
+            <div className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-[13px] font-bold transition-colors ${
               step === 2 ? "bg-[#0369a1] text-white shadow-sm" : "bg-slate-100 text-slate-500"
             }`}>
-              <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[12px] font-black ${
+              <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[12px] font-bold ${
                 step === 2 ? "bg-white text-[#0369a1]" : "bg-slate-200 text-slate-600"
               }`}>
                 2
@@ -270,7 +270,7 @@ export default function RegisterPage() {
             <div className="bg-white rounded-3xl p-5 sm:p-7 border border-slate-200/80 shadow-sm">
               <div className="flex items-center justify-between mb-4">
                 <div>
-                  <h2 className="text-lg font-black text-slate-900">1. Chọn vai trò của bạn</h2>
+                  <h2 className="text-lg font-bold text-slate-900">1. Chọn vai trò của bạn</h2>
                   <p className="text-[13px] text-slate-500">Mỗi vai trò sẽ có giao diện và tính năng tối ưu chuyên biệt</p>
                 </div>
               </div>
@@ -283,7 +283,7 @@ export default function RegisterPage() {
                       key={r.id}
                       type="button"
                       onClick={() => setRole(r.id)}
-                      className={`relative text-left p-4 sm:p-5 rounded-2xl border-2 transition-all flex flex-col justify-between ${
+                      className={`relative text-left p-4 sm:p-5 rounded-2xl border-2 transition-colors flex flex-col justify-between ${
                         selected
                           ? "border-[#0369a1] bg-sky-50/40 shadow-md ring-2 ring-sky-500/10"
                           : "border-slate-200/90 bg-white hover:border-slate-300 hover:bg-slate-50/50"
@@ -293,7 +293,7 @@ export default function RegisterPage() {
                         <div className={`p-2.5 rounded-xl ${selected ? "bg-white shadow-sm" : "bg-slate-100"}`}>
                           {r.icon}
                         </div>
-                        <span className={`text-[12px] font-black px-2.5 py-0.5 rounded-full ${
+                        <span className={`text-[12px] font-bold px-2.5 py-0.5 rounded-full ${
                           selected ? "bg-[#0369a1] text-white" : "bg-slate-100 text-slate-600"
                         }`}>
                           {r.badge}
@@ -301,7 +301,7 @@ export default function RegisterPage() {
                       </div>
 
                       <div>
-                        <h3 className="text-base font-black text-slate-900 mb-1 flex items-center justify-between">
+                        <h3 className="text-base font-bold text-slate-900 mb-1 flex items-center justify-between">
                           <span>{r.label}</span>
                           {selected && <CheckCircle2 className="w-5 h-5 text-[#0369a1]" />}
                         </h3>
@@ -315,7 +315,7 @@ export default function RegisterPage() {
 
             {/* Account Credentials */}
             <div className="bg-white rounded-3xl p-5 sm:p-7 border border-slate-200/80 shadow-sm space-y-4">
-              <h2 className="text-lg font-black text-slate-900 mb-2">2. Thông tin đăng nhập</h2>
+              <h2 className="text-lg font-bold text-slate-900 mb-2">2. Thông tin đăng nhập</h2>
 
               <div>
                 <label className="block text-[14px] font-bold text-slate-700 mb-1.5">
@@ -327,7 +327,7 @@ export default function RegisterPage() {
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="Ví dụ: Nguyễn Văn Cầu Thủ"
-                  className="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm outline-none focus:ring-2 focus:ring-[#0369a1] focus:border-[#0369a1] transition-all"
+                  className="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm outline-none focus:ring-2 focus:ring-[#0369a1] focus:border-[#0369a1] transition-colors"
                 />
               </div>
 
@@ -341,7 +341,7 @@ export default function RegisterPage() {
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
                   placeholder="Ví dụ: player@turfzone.vn hoặc 0912345678"
-                  className="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm outline-none focus:ring-2 focus:ring-[#0369a1] focus:border-[#0369a1] transition-all"
+                  className="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm outline-none focus:ring-2 focus:ring-[#0369a1] focus:border-[#0369a1] transition-colors"
                 />
               </div>
 
@@ -357,7 +357,7 @@ export default function RegisterPage() {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Tối thiểu 6 ký tự"
-                      className="w-full px-4 py-3 pr-11 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm outline-none focus:ring-2 focus:ring-[#0369a1] focus:border-[#0369a1] transition-all"
+                      className="w-full px-4 py-3 pr-11 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm outline-none focus:ring-2 focus:ring-[#0369a1] focus:border-[#0369a1] transition-colors"
                     />
                     <button
                       type="button"
@@ -373,7 +373,7 @@ export default function RegisterPage() {
                         {[0, 1, 2, 3].map((i) => (
                           <div
                             key={i}
-                            className={`h-1.5 flex-1 rounded-full transition-all ${
+                            className={`h-1.5 flex-1 rounded-full transition-colors ${
                               i < strength ? STRENGTH_COLOR[strength] : "bg-slate-200"
                             }`}
                           />
@@ -397,7 +397,7 @@ export default function RegisterPage() {
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       placeholder="Nhập lại mật khẩu ở trên"
-                      className="w-full px-4 py-3 pr-11 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm outline-none focus:ring-2 focus:ring-[#0369a1] focus:border-[#0369a1] transition-all"
+                      className="w-full px-4 py-3 pr-11 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm outline-none focus:ring-2 focus:ring-[#0369a1] focus:border-[#0369a1] transition-colors"
                     />
                     <button
                       type="button"
@@ -424,7 +424,7 @@ export default function RegisterPage() {
 
                 <button
                   type="submit"
-                  className="flex-1 max-w-xs py-3 px-6 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-extrabold text-[15px] shadow-lg shadow-sky-700/20 hover:shadow-sky-700/30 transition-all flex items-center justify-center gap-2 group cursor-pointer"
+                  className="flex-1 max-w-xs py-3 px-6 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-semibold text-[15px] shadow-lg shadow-sky-700/20 hover:shadow-sky-700/30 transition-colors flex items-center justify-center gap-2 group cursor-pointer"
                 >
                   <span>Tiếp tục bước 2</span>
                   <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
@@ -455,7 +455,7 @@ role={role}
             <div className="bg-white rounded-3xl p-5 sm:p-7 border border-slate-200/80 shadow-sm space-y-5">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div>
-                  <h2 className="text-lg font-black text-slate-900">
+                  <h2 className="text-lg font-bold text-slate-900">
                     {role === "PLAYER"
                       ? "Hồ sơ thể thao cầu thủ"
                       : role === "OWNER"
@@ -469,7 +469,7 @@ role={role}
                   </p>
                 </div>
 
-                <span className="px-3 py-1 rounded-full bg-sky-100 text-[#0369a1] text-[13px] font-black">
+                <span className="px-3 py-1 rounded-full bg-sky-100 text-[#0369a1] text-[13px] font-bold">
                   {role === "PLAYER" ? "Cầu Thủ" : role === "OWNER" ? "Chủ Sân" : "Ban Tổ Chức"}
                 </span>
               </div>
@@ -638,7 +638,7 @@ role={role}
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="flex-1 max-w-xs py-3 px-6 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-extrabold text-[15px] shadow-lg shadow-sky-700/20 hover:shadow-sky-700/30 transition-all flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
+                  className="flex-1 max-w-xs py-3 px-6 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-semibold text-[15px] shadow-lg shadow-sky-700/20 hover:shadow-sky-700/30 transition-colors flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
                 >
                   {isSubmitting ? (
                     <>

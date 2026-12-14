@@ -219,7 +219,7 @@ export default function AdminPitches({
       sortValue: (r) => r.rating ?? 0,
       render: (r) => (
         <span className="font-mono font-bold text-slate-800">
-          ⭐ {(r.rating ?? 5.0).toFixed(1)}
+          {(r.rating ?? 5.0).toFixed(1)}
         </span>
       ),
     },
@@ -243,7 +243,7 @@ export default function AdminPitches({
                     ?.scrollIntoView({ behavior: "smooth", block: "center" });
                 }, 50);
               }}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[13px] font-bold transition-all active:scale-95 cursor-pointer shadow-2xs"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[13px] font-bold transition-colors active:scale-95 cursor-pointer shadow-2xs"
               title="Xem chi tiết tọa độ GPS và hồ sơ sân"
             >
               <Eye className="w-3.5 h-3.5 text-slate-700" />
@@ -254,7 +254,7 @@ export default function AdminPitches({
               type="button"
               disabled={isBusy}
               onClick={() => handleToggleActive(r)}
-              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[13px] font-bold transition-all active:scale-95 cursor-pointer border disabled:opacity-50 ${
+              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[13px] font-bold transition-colors active:scale-95 cursor-pointer border disabled:opacity-50 ${
                 isInactive
                   ? "bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200"
                   : "bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-200"
@@ -270,7 +270,7 @@ export default function AdminPitches({
                 type="button"
                 disabled={isBusy}
                 onClick={() => setConfirmDeleteId(r.id)}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[13px] font-bold transition-all active:scale-95 cursor-pointer disabled:opacity-50"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[13px] font-bold transition-colors active:scale-95 cursor-pointer disabled:opacity-50"
                 title="Xóa cụm sân"
               >
                 <Trash2 className="w-3.5 h-3.5" />
@@ -317,7 +317,7 @@ export default function AdminPitches({
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="text-base font-black text-slate-900">
+                  <h3 className="text-base font-bold text-slate-900">
                     Hồ Sơ Thẩm Định: {selectedPitch.name}
                   </h3>
                   <span
@@ -362,7 +362,7 @@ export default function AdminPitches({
                   }`}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-900 hover:underline"
+                  className="inline-flex items-center gap-1 text-[13px] font-bold text-slate-900 hover:underline"
                 >
                   <span>Google Maps</span>
                   <ExternalLink className="w-3 h-3" />
@@ -435,7 +435,7 @@ export default function AdminPitches({
                 STK: <strong className="font-mono">{selectedPitch.bankAccount || "0987654321"}</strong>
               </p>
               <p className="text-[12px] text-slate-500">
-                Đánh giá uy tín: ⭐ <strong>{(selectedPitch.rating ?? 5.0).toFixed(1)}/5.0</strong>
+                Đánh giá uy tín: <strong>{(selectedPitch.rating ?? 5.0).toFixed(1)}/5.0</strong>
               </p>
             </div>
           </div>
@@ -450,7 +450,7 @@ export default function AdminPitches({
               <button
                 type="button"
                 onClick={() => toggleVerification(selectedPitch)}
-                className={`px-4 py-2 rounded-xl text-[13px] font-bold transition-all active:scale-95 cursor-pointer shadow-2xs ${
+                className={`px-4 py-2 rounded-xl text-[13px] font-bold transition-colors active:scale-95 cursor-pointer shadow-2xs ${
                   verifiedMap[selectedPitch.id]
                     ? "bg-white border border-slate-200 text-slate-700 hover:bg-slate-50"
                     : "bg-slate-900 hover:bg-slate-800 text-white"
@@ -463,7 +463,7 @@ export default function AdminPitches({
               <button
                 type="button"
                 onClick={() => setSelectedPitch(null)}
-                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[13px] font-bold transition-all cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[13px] font-bold transition-colors cursor-pointer"
               >
                 Đóng
               </button>
@@ -476,7 +476,7 @@ export default function AdminPitches({
       <SectionCard>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
           <div>
-            <h2 className="font-black text-slate-900 text-base">Danh Mục Cụm Sân Đối Tác</h2>
+            <h2 className="font-bold text-slate-900 text-base">Danh Mục Cụm Sân Đối Tác</h2>
             <p className="text-[13px] text-slate-500 mt-0.5">
               Quản lý tọa độ GPS, kiểm duyệt biểu giá niêm yết và giám sát cơ sở vật chất đối tác.
             </p>
@@ -485,7 +485,7 @@ export default function AdminPitches({
           <button
             type="button"
             onClick={load}
-            className="self-start sm:self-auto px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-[13px] font-bold text-slate-700 transition-all cursor-pointer shadow-2xs active:scale-95"
+            className="self-start sm:self-auto px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-[13px] font-bold text-slate-700 transition-colors cursor-pointer shadow-2xs active:scale-95"
           >
             Tải Lại
           </button>
@@ -498,7 +498,7 @@ export default function AdminPitches({
               key={area}
               type="button"
               onClick={() => setSelectedArea(area)}
-              className={`px-3 py-1.5 rounded-lg text-[12px] font-bold whitespace-nowrap transition-all cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg text-[12px] font-bold whitespace-nowrap transition-colors cursor-pointer ${
                 selectedArea === area
                   ? "bg-slate-900 text-white shadow-2xs"
                   : "bg-slate-100 hover:bg-slate-200 text-slate-700"

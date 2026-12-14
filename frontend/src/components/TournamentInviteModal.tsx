@@ -48,7 +48,7 @@ export default function TournamentInviteModal({
   const [selectedTournamentId, setSelectedTournamentId] = useState<string>(initialId);
   const [emailInput, setEmailInput] = useState("");
   const [customMessage, setCustomMessage] = useState(
-    "Ban Tổ Chức trân trọng kính mời bạn và đội bóng tham gia tranh tài tại giải đấu. Nhấp vào liên kết để nộp hồ sơ đăng ký ngay!"
+    "Ban Tổ Chức trân trọng kính mời bạn và đội bóng tham gia tranh tài tại giải đấu. Nhấp vào liên kết để nộp hồ sơ đăng ký ngay"
   );
 
   const [invitedList, setInvitedList] = useState<string[]>([]);
@@ -275,7 +275,7 @@ export default function TournamentInviteModal({
                     : "bg-emerald-100 text-emerald-900 border-emerald-300"
                 }`}
               >
-                {isInviteOnly ? "🔒 Chỉ mời email" : "🔓 Tự do tham gia"}
+                {isInviteOnly ? "Chỉ mời email" : "Tự do tham gia"}
               </span>
             </div>
             <div className="text-[13px] text-slate-600 grid grid-cols-2 gap-1 pt-1">
@@ -309,7 +309,7 @@ export default function TournamentInviteModal({
                 className="px-3 py-1.5 rounded-md bg-[#0369a1] hover:bg-[#075985] text-white text-[12px] font-bold transition-colors flex items-center gap-1 cursor-pointer shrink-0"
               >
                 {copiedLink ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                <span>{copiedLink ? "Đã chép!" : "Sao chép"}</span>
+                <span>{copiedLink ? "Đã chép" : "Sao chép"}</span>
               </button>
             </div>
           </div>
@@ -390,7 +390,7 @@ export default function TournamentInviteModal({
             </div>
 
             {invitedList.length === 0 ? (
-              <p className="text-[13px] text-slate-500 italic py-1">
+              <p className="text-[13px] text-slate-500 py-1">
                 Chưa có email nào trong danh sách mời. Nhập email ở trên để cấp quyền tham gia giải.
               </p>
             ) : (
