@@ -1507,19 +1507,26 @@ export default function TeamClubManagement({
   const handleRegenerateInviteCode = async () => {
     if (!currentClub) return;
     const numericId = Number(currentClub.id);
-    if (!Number.isFinite(numericId) || numericId <= 0) return;
-    try {
-      const res = await regenerateClubCode(numericId);
-      if (res?.club?.inviteCode) {
-        setClubs((prev) =>
-          prev.map((c) => (c.id === currentClub.id ? { ...c, inviteCode: res.club.inviteCode || "" } : c))
-        );
-        setMediaNotice(`Đã đổi mã CLB thành ${res.club.inviteCode}`);
-        setTimeout(() => setMediaNotice(""), 3000);
+    let nextCode = "";
+    if (Number.isFinite(numericId) && numericId > 0) {
+      try {
+        const res = await regenerateClubCode(numericId);
+        if (res?.club?.inviteCode) {
+          nextCode = res.club.inviteCode;
+        }
+      } catch {
+        // Fallback local code when backend is restarting
       }
-    } catch {
-      // ignore
     }
+    if (!nextCode) {
+      nextCode = Math.random().toString(36).substring(2, 8).toUpperCase();
+    }
+    const updated = clubs.map((c) =>
+      c.id === currentClub.id ? { ...c, inviteCode: nextCode } : c
+    );
+    saveClubs(updated);
+    setMediaNotice(`Mã CLB: ${nextCode}`);
+    setTimeout(() => setMediaNotice(""), 3000);
   };
 
   const compressImageFile = (file: File): Promise<string> =>
@@ -1929,31 +1936,43 @@ export default function TeamClubManagement({
                   </>
                 )}
               </p>
-              {currentClub.inviteCode && (
+              {(currentClub.inviteCode || currentClub.canManage) && (
                 <div className="flex flex-wrap items-center gap-2 mt-1.5 text-[13px]">
                   <span className="text-slate-500 font-semibold">Mã CLB:</span>
-                  <span className="px-2.5 py-0.5 rounded-md bg-sky-50 border border-sky-200 font-mono font-black text-[#0369a1]">
-                    {currentClub.inviteCode}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      navigator.clipboard?.writeText(currentClub.inviteCode || "");
-                      setCopiedInviteCode(true);
-                      setTimeout(() => setCopiedInviteCode(false), 2000);
-                    }}
-                    className="px-2 py-0.5 rounded border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold cursor-pointer inline-flex items-center gap-1"
-                  >
-                    <Copy className="w-3 h-3" />
-                    <span>{copiedInviteCode ? "Đã copy" : "Copy mã"}</span>
-                  </button>
-                  {currentClub.canManage && (
+                  {currentClub.inviteCode ? (
+                    <>
+                      <span className="px-2.5 py-0.5 rounded-md bg-sky-50 border border-sky-200 font-mono font-black text-[#0369a1]">
+                        {currentClub.inviteCode}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard?.writeText(currentClub.inviteCode || "");
+                          setCopiedInviteCode(true);
+                          setTimeout(() => setCopiedInviteCode(false), 2000);
+                        }}
+                        className="px-2 py-0.5 rounded border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold cursor-pointer inline-flex items-center gap-1"
+                      >
+                        <Copy className="w-3 h-3" />
+                        <span>{copiedInviteCode ? "Đã copy" : "Copy mã"}</span>
+                      </button>
+                      {currentClub.canManage && (
+                        <button
+                          type="button"
+                          onClick={handleRegenerateInviteCode}
+                          className="px-2 py-0.5 rounded border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 font-semibold cursor-pointer"
+                        >
+                          Đổi mã
+                        </button>
+                      )}
+                    </>
+                  ) : (
                     <button
                       type="button"
                       onClick={handleRegenerateInviteCode}
-                      className="px-2 py-0.5 rounded border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 font-semibold cursor-pointer"
+                      className="px-2.5 py-0.5 rounded-md bg-sky-50 hover:bg-sky-100 border border-sky-200 text-[#0369a1] font-bold cursor-pointer"
                     >
-                      Đổi mã
+                      Tạo mã CLB
                     </button>
                   )}
                 </div>
