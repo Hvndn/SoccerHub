@@ -418,46 +418,69 @@ export default function PitchSearch({ user, onOpenAuth, initialQuickFilter }: Pi
       setIsAiLoading(true);
       const targetCoords = aiUserGps || DISTRICT_COORDS[aiDistrict] || { lat: 16.0544, lng: 108.2202 };
 
-      const candidates = realPitches.filter((p: any) => {
-        if (aiPitchType !== "ALL") {
-          const pTypes: string[] = Array.isArray(p.sportList) && p.sportList.length > 0
-            ? p.sportList
-            : Array.isArray(p.pitchTypes) && p.pitchTypes.length > 0
-            ? p.pitchTypes
-            : [p.sport || "SAN_7"];
-          const matchesType = pTypes.some(
-            (t) => String(t).trim().toUpperCase() === aiPitchType || (SPORT_CODE_TO_TAB[String(t).trim().toUpperCase()] ?? "") === aiPitchType
-          );
-          if (!matchesType) return false;
-        }
-        if (aiMinRating > 0 && Number(p.rating || 0) < aiMinRating) return false;
-        if (aiMaxRadiusKm > 0 && p.latitude != null && p.longitude != null) {
-          const d = calcDistanceKm(targetCoords.lat, targetCoords.lng, Number(p.latitude), Number(p.longitude));
-          if (d > aiMaxRadiusKm) return false;
-        }
-        if (aiTimeSlot !== "ALL" || aiOnlyAvailable) {
-          const slots: any[] = p.timeSlots ?? [];
-          const hasMatchingSlot = slots.some((s: any) => {
-            if (aiOnlyAvailable && s.status !== "AVAILABLE") return false;
-            if (aiTimeSlot === "PEAK") return isPeakSlot(s.time);
-            if (aiTimeSlot === "AFTERNOON") return /^(14|15|16):/.test(s.time);
-            if (aiTimeSlot === "NIGHT") return /^(20|21|22):/.test(s.time);
-            return true;
-          });
-          if (!hasMatchingSlot) return false;
-        }
-        if (aiAmenities.length > 0) {
-          const pAmenities = (p.amenities || []).map((a: string) => a.toLowerCase());
-          const hasAll = aiAmenities.every((req) =>
-            pAmenities.some((pa: string) => pa.includes(req.toLowerCase()))
-          );
-          if (!hasAll) return false;
-        }
+      const filterPitches = (strictRadiusAndAmenities: boolean) =>
+        realPitches.filter((p: any) => {
+          if (aiPitchType !== "ALL") {
+            const pTypes: string[] = Array.isArray(p.sportList) && p.sportList.length > 0
+              ? p.sportList
+              : Array.isArray(p.pitchTypes) && p.pitchTypes.length > 0
+              ? p.pitchTypes
+              : [p.sport || "SAN_7"];
+            const matchesType = pTypes.some(
+              (t) => String(t).trim().toUpperCase() === aiPitchType || (SPORT_CODE_TO_TAB[String(t).trim().toUpperCase()] ?? "") === aiPitchType
+            );
+            if (!matchesType) return false;
+          }
+          if (strictRadiusAndAmenities && aiMinRating > 0 && Number(p.rating || 0) < aiMinRating) return false;
+          if (strictRadiusAndAmenities && aiMaxRadiusKm > 0 && p.latitude != null && p.longitude != null) {
+            const d = calcDistanceKm(targetCoords.lat, targetCoords.lng, Number(p.latitude), Number(p.longitude));
+            if (d > aiMaxRadiusKm) return false;
+          }
+          if (aiTimeSlot !== "ALL" || aiOnlyAvailable) {
+            const slots: any[] = p.timeSlots ?? [];
+            if (slots.length > 0) {
+              const hasMatchingSlot = slots.some((s: any) => {
+                if (aiOnlyAvailable && s.status !== "AVAILABLE") return false;
+                if (aiTimeSlot === "PEAK") return isPeakSlot(s.time);
+                if (aiTimeSlot === "AFTERNOON") return /^(14|15|16):/.test(s.time);
+                if (aiTimeSlot === "NIGHT") return /^(20|21|22):/.test(s.time);
+                return true;
+              });
+              if (!hasMatchingSlot) return false;
+            }
+          }
+          if (strictRadiusAndAmenities && aiAmenities.length > 0) {
+            const pAmenities = (p.amenities || []).map((a: string) => a.toLowerCase());
+            const hasAll = aiAmenities.every((req) =>
+              pAmenities.some((pa: string) => pa.includes(req.toLowerCase()))
+            );
+            if (!hasAll) return false;
+          }
+          return true;
+        });
+
+      let usedRelaxed = false;
+      let rawCandidates = filterPitches(true);
+      if (rawCandidates.length === 0) {
+        usedRelaxed = true;
+        rawCandidates = filterPitches(false);
+      }
+      if (rawCandidates.length === 0) {
+        usedRelaxed = true;
+        rawCandidates = [...realPitches];
+      }
+
+      // Khử trùng lặp cụm sân theo tên chuẩn hóa
+      const seenNames = new Set<string>();
+      const candidates = rawCandidates.filter((p: any) => {
+        const key = String(p?.name || p?.id || "").trim().toLowerCase();
+        if (!key || seenNames.has(key)) return false;
+        seenNames.add(key);
         return true;
       });
 
       if (candidates.length === 0) {
-        toastInfo("Không có sân nào khớp toàn bộ tiêu chí gắt hiện tại. Hãy nới lỏng bán kính hoặc tiện ích!");
+        toastInfo("Hiện chưa có cụm sân phù hợp trên hệ thống.");
         return;
       }
 
@@ -504,7 +527,11 @@ export default function PitchSearch({ user, onOpenAuth, initialQuickFilter }: Pi
         });
         setSortMode("DEFAULT");
         setAiResultsMap(map);
-        toastOk(`AI đã phân tích ${res.total_evaluated} sân phù hợp và xếp hạng Top ${res.recommendations.length} sân tối ưu nhất!`);
+        toastOk(
+          usedRelaxed
+            ? `Không có sân khớp hết bộ lọc gắt, AI đã mở rộng tìm Top ${res.recommendations.length} sân gần và phù hợp nhất!`
+            : `AI đã phân tích ${res.total_evaluated} sân phù hợp và xếp hạng Top ${res.recommendations.length} sân tối ưu nhất!`
+        );
       } else {
         toastInfo("AI Service đang bận hoặc phản hồi chậm. Vui lòng thử lại!");
       }

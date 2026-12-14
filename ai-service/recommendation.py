@@ -91,7 +91,7 @@ def score_pitch_cluster(cluster: Dict[str, Any], user_pref: Dict[str, Any]) -> f
     return round(total_score, 2)
 
 def recommend_pitches(clusters: List[Dict[str, Any]], user_pref: Dict[str, Any], top_n: int = 5) -> List[Dict[str, Any]]:
-    """Return top N recommended pitches sorted by compatibility score."""
+    """Return top N unique recommended pitches sorted by compatibility score."""
     scored_list = []
     user_lat = user_pref.get("latitude", 16.0544)
     user_lon = user_pref.get("longitude", 108.2022)
@@ -106,4 +106,18 @@ def recommend_pitches(clusters: List[Dict[str, Any]], user_pref: Dict[str, Any],
         scored_list.append(item)
         
     scored_list.sort(key=lambda x: x["compatibility_score"], reverse=True)
-    return scored_list[:top_n]
+
+    # Khử trùng lặp theo tên cụm sân (giữ bản ghi có điểm cao nhất)
+    unique_list: List[Dict[str, Any]] = []
+    seen_names = set()
+    for item in scored_list:
+        key = str(item.get("name") or item.get("id") or "").strip().lower()
+        if key and key in seen_names:
+            continue
+        if key:
+            seen_names.add(key)
+        unique_list.append(item)
+        if len(unique_list) >= top_n:
+            break
+
+    return unique_list
