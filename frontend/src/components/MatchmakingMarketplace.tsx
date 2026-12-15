@@ -847,7 +847,7 @@ export default function MatchmakingMarketplace({
               Chợ Kèo & SOS Mượn Chân Giờ Chót
             </h1>
             <p className="text-[14px] text-slate-600 mt-1">
-              Đăng tin bắt đối thủ giao lưu hoặc phát tín hiệu SOS mượn người đá ké khi đội thiếu chân trước giờ bóng lăn.
+              Ghép đối giao lưu hoặc tìm người đá thế giờ chót.
             </p>
           </div>
           <div className="grid grid-cols-2 gap-2 w-full sm:w-auto sm:flex sm:items-center shrink-0">
@@ -1706,12 +1706,12 @@ export default function MatchmakingMarketplace({
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                           <h3 className="text-lg font-bold text-slate-900 truncate">
-                            {post.teamName} {isSos ? "(Báo Thiếu Người)" : ""}
+                            {post.teamName}
                           </h3>
                           <p className="text-[13px] text-slate-600 flex items-center gap-2 mt-0.5 flex-wrap">
-                            <span className="inline-flex items-center gap-1 font-semibold text-slate-700">
+                            <span className="inline-flex items-center gap-1 font-medium text-slate-700">
                               <Users className="w-3.5 h-3.5 text-[#0369a1]" />
-                              Đội trưởng: {post.captainName}
+                              {post.captainName}
                             </span>
                             {post.captainPhone && (
                               <span className="inline-flex items-center gap-1 text-slate-500 font-mono">
@@ -1747,7 +1747,6 @@ export default function MatchmakingMarketplace({
                           <MapPin className="w-4 h-4 text-[#0369a1] shrink-0" />
                           <span className="truncate">
                             {post.pitchName}
-                            {post.address ? ` (${post.address})` : ""}
                           </span>
                         </div>
                         <div className="flex items-center gap-1.5 text-slate-800 font-mono font-semibold tabular-nums">
@@ -1757,26 +1756,16 @@ export default function MatchmakingMarketplace({
                       </div>
 
                       {post.note && (
-                        <p className="text-[13px] text-slate-600 line-clamp-2">
-                          <span className="font-semibold text-slate-700">Lời nhắn:</span> {post.note}
+                        <p className="text-[13px] text-slate-600 line-clamp-1">
+                          {post.note}
                         </p>
                       )}
 
                       {!isSos && (
-                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-slate-600">
-                          <span>{post.matchStyle === "NHIET_HUYET" ? "Cọ xát nhiệt huyết" : "Dưỡng sinh văn phòng"}</span>
-                          <span className="text-slate-300">·</span>
-                          <span>
-                            {post.ageGroup === "U20_U25"
-                              ? "U20 - U25"
-                              : post.ageGroup === "U35_PLUS"
-                              ? "U35+ Lão tướng"
-                              : "U25 - U35"}
-                          </span>
-                          <span className="text-slate-300">·</span>
-                          <span>Áo: <strong className="text-slate-800">{post.homeKitColor || "Đỏ"}</strong></span>
-                          <span className="text-slate-300">·</span>
-                          <span>{post.refereeOption === "THUE_TRONG_TAI" ? "Thuê trọng tài" : "Tự bắt Fairplay"}</span>
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-slate-500">
+                          <span>{post.matchStyle === "NHIET_HUYET" ? "Cọ xát" : "Dưỡng sinh"}</span>
+                          <span>·</span>
+                          <span>Áo {post.homeKitColor || "Đỏ"}</span>
                         </div>
                       )}
                     </div>
@@ -1903,9 +1892,6 @@ export default function MatchmakingMarketplace({
                     ) : (
                       <div className="pt-2 border-t border-slate-100 flex items-center justify-between flex-wrap gap-2">
                         <div className="flex items-center gap-2">
-                          <span className="text-[13px] text-slate-500">
-                            {isSos ? `Đang thiếu ${neededSlots} người` : "Sẵn sàng ghép đội ngay"}
-                          </span>
                           {config.microUi.showMatchmakingZaloBtn && (
                           <button
                             type="button"
