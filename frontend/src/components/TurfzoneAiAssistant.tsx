@@ -688,7 +688,7 @@ export default function TurfzoneAiAssistant() {
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Nhập câu hỏi tra cứu..."
+            placeholder="Nhập câu hỏi tra cứu"
             className="flex-1 bg-transparent py-1 text-[13.5px] text-slate-800 placeholder:text-slate-400 focus:outline-none min-w-0"
           />
           <button

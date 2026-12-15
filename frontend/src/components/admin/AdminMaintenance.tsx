@@ -256,7 +256,7 @@ export default function AdminMaintenance({ notify }: Props) {
                 type="text"
                 value={maintenanceMessage}
                 onChange={(e) => setMaintenanceMessage(e.target.value)}
-                placeholder="Nhập thông điệp bảo trì..."
+                placeholder="Nhập thông điệp bảo trì"
                 className="flex-1 px-3.5 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white text-[13px] focus:outline-none focus:ring-1 focus:ring-slate-400 font-medium"
               />
               <button

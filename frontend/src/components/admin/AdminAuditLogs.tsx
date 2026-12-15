@@ -46,7 +46,7 @@ const ACTION_LABEL: Record<string, string> = {
   DELETE_NOTIFICATION: "Xóa thông báo",
   DELETE_TOURNAMENT: "Xóa giải đấu",
   SET_TOURNAMENT_STATUS: "Đổi trạng thái giải",
-  CLEAN_ORPHANS: "Dọn dữ liệu rác",
+  CLEAN_ORPHANS: "Dọn dữ liệu rác",
   DELETE_CHAT_MESSAGE: "Xóa tin nhắn",
   ADMIN_CANCEL_BOOKING: "Trọng tài huỷ & hoàn cọc",
   VERIFY_PITCH: "Xác thực tọa độ sân",
@@ -318,7 +318,7 @@ export default function AdminAuditLogs({
         columns={columns}
         rowKey={(r) => r.id}
         loading={loading}
-        searchPlaceholder="Tìm theo quản trị, hành động, đối tượng, chi tiết…"
+        searchPlaceholder="Tìm theo quản trị, hành động, đối tượng, chi tiết"
         searchFilter={(r, q) =>
           [r.adminName, r.adminEmail, r.action, r.target, r.detail, r.actionGroup]
             .filter(Boolean)

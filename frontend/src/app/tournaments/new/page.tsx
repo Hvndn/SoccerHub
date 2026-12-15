@@ -419,7 +419,7 @@ function NewTournamentWizard() {
  rows={3}
  value={form.description}
  onChange={(e) => set("description", e.target.value)}
- placeholder="Thể lệ nổi bật, đối tượng tham dự, điểm nhấn của giải…"
+ placeholder="Thể lệ nổi bật, đối tượng tham dự, điểm nhấn của giải"
  className={inputCls}
  />
  </div>

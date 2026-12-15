@@ -324,7 +324,7 @@ export default function AdminNotifications({
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Nhập tiêu đề ngắn gọn, súc tích..."
+              placeholder="Tiêu đề thông báo"
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-[13px] text-slate-800 focus:outline-none focus:ring-1 focus:ring-slate-400 font-bold"
             />
           </div>
@@ -337,7 +337,7 @@ export default function AdminNotifications({
               rows={3}
               value={message}
               onChange={(e) => setMessage(e.target.value)}
-              placeholder="Nhập nội dung thông điệp chi tiết gửi tới người dùng..."
+              placeholder="Nội dung thông báo"
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-[13px] text-slate-800 focus:outline-none focus:ring-1 focus:ring-slate-400 font-medium resize-none"
             />
           </div>
@@ -506,7 +506,7 @@ export default function AdminNotifications({
                 type="text"
                 value={tickerBadge}
                 onChange={(e) => setTickerBadge(e.target.value)}
-                placeholder="Ví dụ: Thông Báo Sàn, Cảnh Báo..."
+                placeholder="Ví dụ: Thông Báo Sàn, Cảnh Báo"
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-[13px] text-slate-800 focus:outline-none focus:ring-1 focus:ring-slate-400 font-bold shadow-2xs"
               />
             </div>
@@ -552,7 +552,7 @@ export default function AdminNotifications({
               rows={2}
               value={tickerMessage}
               onChange={(e) => setTickerMessage(e.target.value)}
-              placeholder="Nhập nội dung hiển thị trên băng rôn chạy ngang..."
+              placeholder="Nhập nội dung hiển thị trên băng rôn chạy ngang"
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-[13px] text-slate-800 focus:outline-none focus:ring-1 focus:ring-slate-400 font-medium resize-none shadow-2xs"
             />
           </div>

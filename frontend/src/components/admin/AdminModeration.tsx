@@ -268,7 +268,7 @@ export default function AdminModeration({
               type="text"
               value={customReason}
               onChange={(e) => setCustomReason(e.target.value)}
-              placeholder="Hoặc nhập lý do can thiệp riêng của Quản trị viên..."
+              placeholder="Lý do xử lý (tùy chọn)"
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-[13px] focus:outline-none focus:ring-1 focus:ring-slate-400 font-medium"
             />
           </div>
@@ -342,7 +342,7 @@ export default function AdminModeration({
           columns={columns}
           rowKey={(r) => r.id}
           loading={loading}
-          searchPlaceholder="Tìm theo tên đội, sân, SĐT…"
+          searchPlaceholder="Tìm theo tên đội, sân, SĐT"
           searchFilter={(r, q) =>
             [r.teamName, r.pitchName, r.captainName ?? "", r.captainPhone ?? ""]
               .join(" ")

@@ -802,7 +802,7 @@ export default function PitchSearch({ user, onOpenAuth, initialQuickFilter }: Pi
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Tìm tên sân hoặc tên đường, quận..."
+                placeholder="Tìm tên sân hoặc tên đường, quận"
                 className="w-full pl-10 pr-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-[14px] font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#0369a1]"
               />
             </div>

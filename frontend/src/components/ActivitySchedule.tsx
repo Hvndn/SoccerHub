@@ -571,12 +571,12 @@ export const ActivitySchedule: React.FC<ActivityScheduleProps> = ({
 
               <p className="text-[14px] text-slate-600">
                 {countdownData.isNearEnd
-                  ? "Ca đá của bạn còn dưới 10 phút. Quý anh em vui lòng chuẩn bị nhặt bóng, dọn đồ và bàn giao sân sạch sẽ cho đội tiếp theo"
+                  ? "Ca đá còn dưới 10 phút. Vui lòng thu dọn đồ đạc và bàn giao sân đúng giờ cho đội tiếp theo."
                   : countdownData.isOverdue
-                  ? "Ca đá đã kết thúc quá thời gian quy định. Quý anh em vui lòng nhường sân ngay để tránh phát sinh chi phí phụ trội"
+                  ? "Ca đá đã quá giờ quy định. Vui lòng bàn giao sân ngay để tránh phát sinh phụ phí."
                   : countdownData.isPlaying
-                  ? "Trận đấu đang diễn ra. Chúc anh em thi đấu fairplay, cống hiến và tràn đầy năng lượng"
-                  : "Vé thi đấu gần nhất của bạn. Anh em hãy có mặt trước 15 phút để khởi động và nhận bóng nhé"}
+                  ? "Trận đấu đang diễn ra. Chúc hai đội thi đấu an toàn và cống hiến."
+                  : "Vé thi đấu sắp tới của bạn. Vui lòng có mặt trước 15 phút để khởi động và nhận sân."}
               </p>
 
               {/* Progress Bar for Active Match */}
@@ -1184,7 +1184,7 @@ export const ActivitySchedule: React.FC<ActivityScheduleProps> = ({
                             type="text"
                             value={sosNote}
                             onChange={(e) => setSosNote(e.target.value)}
-                            placeholder="Ví dụ: Đội đá giao lưu vui vẻ, anh em văn phòng, thiếu 1 gôn nhiệt tình..."
+                            placeholder="Ví dụ: Đội đá giao lưu vui vẻ, anh em văn phòng, thiếu 1 gôn nhiệt tình"
                             className="w-full bg-white px-2.5 py-1.5 rounded border border-slate-300 focus:outline-none focus:border-rose-500"
                           />
                         </div>

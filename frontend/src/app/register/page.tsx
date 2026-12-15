@@ -31,7 +31,7 @@ const ROLES: { id: Role; label: string; desc: string; icon: React.ReactNode; bad
   {
     id: "PLAYER",
     label: "Cầu Thủ",
-    desc: "Tìm & đặt sân cực nhanh, ghép kèo giao lưu, tham gia giải đấu và theo dõi phong độ ELO.",
+    desc: "Đặt sân trực tuyến, ghép kèo giao lưu, tham gia giải đấu và theo dõi phong độ ELO.",
     icon: <User className="w-6 h-6 text-[#0369a1]" />,
     badge: "Phổ biến nhất",
   },

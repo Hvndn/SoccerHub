@@ -570,7 +570,7 @@ export default function AuthModal({
              autoFocus
              value={forgotNewPassword}
              onChange={(e) => setForgotNewPassword(e.target.value)}
-             placeholder="Tối thiểu 6 ký tự..."
+             placeholder="Tối thiểu 6 ký tự"
              className={inputCls}
            />
          </div>
@@ -595,7 +595,7 @@ export default function AuthModal({
  autoComplete="username"
  value={identifier}
  onChange={(e) => setIdentifier(e.target.value)}
- placeholder="vidu@Turfzone.vn hoặc 0909…"
+ placeholder="vidu@Turfzone.vn hoặc 0909"
  className={inputCls}
  required
  />
@@ -704,7 +704,7 @@ export default function AuthModal({
  autoComplete="username"
  value={identifier}
  onChange={(e) => setIdentifier(e.target.value)}
- placeholder="vidu@Turfzone.vn hoặc 0909…"
+ placeholder="vidu@Turfzone.vn hoặc 0909"
  className={inputCls}
  required
  />

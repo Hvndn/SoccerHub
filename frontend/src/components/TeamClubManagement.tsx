@@ -1739,7 +1739,7 @@ export default function TeamClubManagement({
               setJoinCodeInput(e.target.value);
               setJoinFeedback(null);
             }}
-            placeholder="Nhập Mã CLB (VD: TZ4K9M) hoặc Tên CLB, khu vực..."
+            placeholder="Nhập Mã CLB (VD: TZ4K9M) hoặc Tên CLB, khu vực"
             className="w-full pl-9 pr-3 py-2.5 rounded-lg border border-slate-300 bg-white text-[14px] text-slate-900 focus:outline-none focus:border-[#0369a1]"
           />
         </div>
@@ -1908,7 +1908,7 @@ export default function TeamClubManagement({
                     type="text"
                     value={joinNote}
                     onChange={(e) => setJoinNote(e.target.value)}
-                    placeholder="Đá tối T3/T6 tại Hải Châu..."
+                    placeholder="Đá tối T3/T6 tại Hải Châu"
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-[14px]"
                   />
                 </div>
@@ -2088,7 +2088,7 @@ export default function TeamClubManagement({
                   value={newClubHomePitch}
                   onChange={setNewClubHomePitch}
                   options={homePitchOptions}
-                  placeholder="Chọn sân có sẵn hoặc tự nhập..."
+                  placeholder="Chọn sân có sẵn hoặc tự nhập"
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-[14px]"
                 />
               </div>
@@ -2203,7 +2203,7 @@ export default function TeamClubManagement({
               type="url"
               value={mediaUrlInput}
               onChange={(e) => setMediaUrlInput(e.target.value)}
-              placeholder="Dán đường dẫn ảnh (https://...)..."
+              placeholder="Dán đường dẫn ảnh (https://...)"
               className="flex-1 min-w-[200px] px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-[13px]"
             />
             <button
@@ -2577,7 +2577,7 @@ export default function TeamClubManagement({
                   Sân Bóng Thân Quen (Sân Nhà)
                 </label>
                 <HomePitchComboInput
-                  placeholder="Chọn sân có sẵn hoặc tự nhập…"
+                  placeholder="Chọn sân có sẵn hoặc tự nhập"
                   value={newClubHomePitch}
                   onChange={setNewClubHomePitch}
                   options={homePitchOptions}
@@ -2689,7 +2689,7 @@ export default function TeamClubManagement({
                 <input
                   value={searchMember}
                   onChange={(e) => setSearchMember(e.target.value)}
-                  placeholder="Tìm cầu thủ, số áo…"
+                  placeholder="Tìm cầu thủ, số áo"
                   className="pl-9 pr-3 py-1.5 rounded-md border border-slate-300 bg-white text-[14px] w-full focus:outline-none focus:border-[#0369a1]"
                 />
               </div>
@@ -3761,7 +3761,7 @@ export default function TeamClubManagement({
                   <input
                     type="text"
                     required
-                    placeholder="Ví dụ: FC Brothers, FC IT…"
+                    placeholder="Ví dụ: FC Brothers, FC IT"
                     value={newMatchOpponent}
                     onChange={(e) => setNewMatchOpponent(e.target.value)}
                     className={`w-full px-3 py-1.5 rounded-md border text-[14px] bg-white focus:outline-none ${
@@ -4227,7 +4227,7 @@ export default function TeamClubManagement({
                   <input
                     type="text"
                     required
-                    placeholder="Ví dụ: Phủi Sport Store, Nha Khoa Smile…"
+                    placeholder="Ví dụ: Phủi Sport Store, Nha Khoa Smile"
                     value={sponsorName}
                     onChange={(e) => setSponsorName(e.target.value)}
                     className="w-full px-3 py-1.5 rounded-md border border-slate-300 bg-white text-[14px] focus:outline-none focus:border-[#0369a1]"
@@ -4322,7 +4322,7 @@ export default function TeamClubManagement({
                   </label>
                   <input
                     type="text"
-                    placeholder="Ví dụ: 15 bộ quần áo + 3 quả bóng Molten…"
+                    placeholder="Ví dụ: 15 bộ quần áo + 3 quả bóng Molten"
                     value={sponsorInKind}
                     onChange={(e) => setSponsorInKind(e.target.value)}
                     className="w-full px-3 py-1.5 rounded-md border border-slate-300 bg-white text-[14px] focus:outline-none focus:border-[#0369a1]"
@@ -4336,7 +4336,7 @@ export default function TeamClubManagement({
                   </label>
                   <input
                     type="text"
-                    placeholder="Ví dụ: Mùa Giải 2026, 6 Tháng…"
+                    placeholder="Ví dụ: Mùa Giải 2026, 6 Tháng"
                     value={sponsorPeriod}
                     onChange={(e) => setSponsorPeriod(e.target.value)}
                     className="w-full px-3 py-1.5 rounded-md border border-slate-300 bg-white text-[14px] focus:outline-none focus:border-[#0369a1]"
@@ -4350,7 +4350,7 @@ export default function TeamClubManagement({
                   </label>
                   <input
                     type="text"
-                    placeholder="Ví dụ: In logo áo, chụp ảnh cùng banner trước trận…"
+                    placeholder="Ví dụ: In logo áo, chụp ảnh cùng banner trước trận"
                     value={sponsorRights}
                     onChange={(e) => setSponsorRights(e.target.value)}
                     className="w-full px-3 py-1.5 rounded-md border border-slate-300 bg-white text-[14px] focus:outline-none focus:border-[#0369a1]"

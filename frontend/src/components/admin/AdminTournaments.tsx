@@ -534,7 +534,7 @@ export default function AdminTournaments({
           columns={columns}
           rowKey={(r) => r.id}
           loading={loading}
-          searchPlaceholder="Tìm theo tên giải, địa điểm, môn thi đấu…"
+          searchPlaceholder="Tìm theo tên giải, địa điểm, môn thi đấu"
           searchFilter={(r, q) =>
             [r.title, r.location ?? "", r.pitchName ?? "", r.sportType ?? ""]
               .join(" ")

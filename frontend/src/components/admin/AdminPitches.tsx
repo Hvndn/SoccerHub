@@ -514,7 +514,7 @@ export default function AdminPitches({
           columns={columns}
           rowKey={(r) => r.id}
           loading={loading}
-          searchPlaceholder="Tìm theo tên sân, địa chỉ, chủ sân…"
+          searchPlaceholder="Tìm theo tên sân, địa chỉ, chủ sân"
           searchFilter={(r, q) =>
             [r.name, r.address, r.ownerName ?? "", r.area ?? ""].join(" ").toLowerCase().includes(q)
           }

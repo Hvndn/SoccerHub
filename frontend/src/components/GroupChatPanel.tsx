@@ -901,7 +901,7 @@ export default function GroupChatPanel({ user, myEmail }: { user?: any; myEmail?
                 type="text"
                 value={locLabel}
                 onChange={(e) => setLocLabel(e.target.value)}
-                placeholder="Tên sân / địa điểm (tùy chọn)..."
+                placeholder="Tên sân / địa điểm (tùy chọn)"
                 className="flex-1 min-w-[160px] px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-[13px] text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0369a1]"
               />
               <button

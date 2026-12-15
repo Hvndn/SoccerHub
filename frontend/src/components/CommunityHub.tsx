@@ -614,7 +614,7 @@ export default function CommunityHub({
                     type="text"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Tìm phòng chat, người liên hệ..."
+                    placeholder="Tìm phòng chat, người liên hệ"
                     className="w-full pl-9 pr-3 py-1.5 rounded-lg border border-slate-300 bg-slate-50 focus:bg-white text-[13px] text-slate-900 focus:outline-none focus:border-[#0369a1]"
                   />
                 </div>
@@ -887,8 +887,8 @@ export default function CommunityHub({
                 onChange={(e) => setDiscoverQuery(e.target.value)}
                 placeholder={
                   discoverType === "clubs"
-                    ? "Tìm tên CLB, sân nhà, khu vực Đà Nẵng..."
-                    : "Tìm tên cầu thủ, khu vực, CLB..."
+                    ? "Nhập tên hoặc mã CLB để tìm kiếm"
+                    : "Nhập tên cầu thủ, khu vực hoặc CLB"
                 }
                 className="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-300 bg-white text-[14px] text-slate-900 focus:outline-none focus:border-[#0369a1]"
               />
@@ -924,6 +924,44 @@ export default function CommunityHub({
               </button>
             </div>
           </div>
+          )}
+
+          {!selectedPublicClub && !selectedPublicUser && user && discoverType === "clubs" && (
+            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center gap-2">
+              <span className="text-[13px] font-bold text-slate-700">Gia nhập bằng mã CLB</span>
+              <input
+                type="text"
+                value={discoverJoinCode}
+                onChange={(e) => setDiscoverJoinCode(e.target.value.toUpperCase())}
+                placeholder="Mã CLB (VD: TZ4K9M)"
+                className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white font-mono font-bold text-[13px] w-48"
+              />
+              <button
+                type="button"
+                disabled={discoverJoining || !discoverJoinCode.trim()}
+                onClick={async () => {
+                  setDiscoverJoining(true);
+                  setDiscoverJoinMsg(null);
+                  try {
+                    const res = await joinClubByCode({ inviteCode: discoverJoinCode.trim().toUpperCase() });
+                    setDiscoverJoinMsg({ ok: true, text: res.message || "Đã gửi yêu cầu gia nhập" });
+                    setDiscoverJoinCode("");
+                  } catch (err: any) {
+                    setDiscoverJoinMsg({ ok: false, text: err?.message || "Mã không hợp lệ." });
+                  } finally {
+                    setDiscoverJoining(false);
+                  }
+                }}
+                className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[13px] font-bold disabled:opacity-50 cursor-pointer"
+              >
+                {discoverJoining ? "Đang gửi..." : "Xin Gia Nhập"}
+              </button>
+              {discoverJoinMsg && (
+                <span className={`text-[13px] font-bold ${discoverJoinMsg.ok ? "text-emerald-700" : "text-rose-600"}`}>
+                  {discoverJoinMsg.text}
+                </span>
+              )}
+            </div>
           )}
 
           {/* Chi tiết Trang cá nhân CLB công khai (trang riêng có nút Quay lại) */}
@@ -1055,34 +1093,25 @@ export default function CommunityHub({
                 </div>
 
                 {user && !selectedPublicClub.canManage && (
-                  <div className="p-3 rounded-xl bg-white border border-slate-200 flex flex-wrap items-center gap-2">
-                    <span className="text-[13px] font-bold text-slate-700">Có mã CLB này?</span>
-                    <input
-                      type="text"
-                      value={discoverJoinCode}
-                      onChange={(e) => setDiscoverJoinCode(e.target.value.toUpperCase())}
-                      placeholder="Nhập mã CLB..."
-                      className="px-3 py-1.5 rounded-lg border border-slate-300 font-mono font-bold text-[13px] w-36"
-                    />
+                  <div className="p-3 rounded-xl bg-white border border-slate-200 flex flex-wrap items-center gap-2.5">
                     <button
                       type="button"
-                      disabled={discoverJoining || !discoverJoinCode.trim()}
+                      disabled={discoverJoining}
                       onClick={async () => {
                         setDiscoverJoining(true);
                         setDiscoverJoinMsg(null);
                         try {
-                          const res = await joinClubByCode({ inviteCode: discoverJoinCode.trim().toUpperCase() });
-                          setDiscoverJoinMsg({ ok: true, text: res.message || "Đã gửi yêu cầu gia nhập" });
-                          setDiscoverJoinCode("");
+                          const res = await joinClubByCode({ clubId: selectedPublicClub.id });
+                          setDiscoverJoinMsg({ ok: true, text: res.message || "Đã gửi yêu cầu gia nhập CLB." });
                         } catch (err: any) {
-                          setDiscoverJoinMsg({ ok: false, text: err?.message || "Mã không hợp lệ." });
+                          setDiscoverJoinMsg({ ok: false, text: err?.message || "Không gửi được yêu cầu gia nhập." });
                         } finally {
                           setDiscoverJoining(false);
                         }
                       }}
-                      className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[13px] font-bold disabled:opacity-50 cursor-pointer"
+                      className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[13px] font-bold disabled:opacity-50 cursor-pointer"
                     >
-                      {discoverJoining ? "Đang gửi..." : "Xin Gia Nhập"}
+                      {discoverJoining ? "Đang gửi..." : "Xin Gia Nhập CLB"}
                     </button>
                     {discoverJoinMsg && (
                       <span className={`text-[13px] font-bold ${discoverJoinMsg.ok ? "text-emerald-700" : "text-rose-600"}`}>

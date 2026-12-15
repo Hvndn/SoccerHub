@@ -693,7 +693,7 @@ function RegisterTeamWizard() {
                         });
                       }
                     }}
-                    placeholder="Ví dụ: FC Sông Hàn, FC Dragon Đà Nẵng..."
+                    placeholder="Ví dụ: FC Sông Hàn, FC Dragon Đà Nẵng"
                     className={inputCls}
                   />
                   {errors.teamName && <p className={errCls}>{errors.teamName}</p>}
@@ -734,7 +734,7 @@ function RegisterTeamWizard() {
                           handleAddExtraPlayer();
                         }
                       }}
-                      placeholder="Nhập tên cầu thủ ngoài / tăng cường..."
+                      placeholder="Nhập tên cầu thủ ngoài / tăng cường"
                       className="flex-1 min-w-[200px] px-3 py-2 rounded-lg border border-slate-300 bg-white text-[13px] text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0369a1]"
                     />
                     <button

@@ -654,7 +654,7 @@ export default function PlayerProfileConsole({
                   type="tel"
                   value={editForm.phone}
                   onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
-                  placeholder="0909…"
+                  placeholder="0909"
                   className={`w-full px-3 py-2 rounded-md border bg-white focus:outline-none focus:ring-2 ${
                     profileErrors.phone && editForm.phone ? "border-rose-400 focus:ring-rose-500" : "border-slate-300 focus:ring-[#0369a1]"
                   }`}
@@ -761,7 +761,7 @@ export default function PlayerProfileConsole({
                     type="text"
                     value={editForm.avatar}
                     onChange={(e) => setEditForm({ ...editForm, avatar: e.target.value })}
-                    placeholder="URL ảnh..."
+                    placeholder="URL ảnh"
                     className="flex-1 min-w-0 px-3 py-2 rounded-md border border-slate-300 bg-white focus:border-[#0369a1] outline-none"
                   />
                   <AvatarUploader

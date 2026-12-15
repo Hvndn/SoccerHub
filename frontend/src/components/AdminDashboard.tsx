@@ -1964,7 +1964,7 @@ const handleConfirmCheckin = async (slot: any) => {
                       type="text"
                       value={receiptExtraNote}
                       onChange={(e) => setReceiptExtraNote(e.target.value)}
-                      placeholder="Ghi chú: 4 nước tăng lực + 2 khăn..."
+                      placeholder="Ghi chú: 4 nước tăng lực + 2 khăn"
                       className="w-full p-1.5 text-[13px] rounded-lg border border-slate-200 bg-white text-slate-700 focus:border-[#0369a1] outline-hidden"
                     />
                   )}
@@ -2697,7 +2697,7 @@ const handleConfirmCheckin = async (slot: any) => {
                   type="text"
                   value={clusterSearchQuery}
                   onChange={(e) => setClusterSearchQuery(e.target.value)}
-                  placeholder="Tìm cụm sân..."
+                  placeholder="Tìm cụm sân"
                   className="w-28 sm:w-36 bg-transparent text-[13px] font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none"
                 />
               </div>
@@ -3274,7 +3274,7 @@ const handleConfirmCheckin = async (slot: any) => {
                     value={searchCodeInput}
                     onChange={(e) => setSearchCodeInput(e.target.value)}
                     onKeyDown={(e) => { if (e.key === "Enter") handleSearchBooking(); }}
-                    placeholder="VD: VS-1-7102 hoặc SĐT khách..."
+                    placeholder="VD: VS-1-7102 hoặc SĐT khách"
                     className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-mono font-bold text-slate-900 focus:outline-none focus:border-sky-500"
                   />
                 </div>
@@ -4319,7 +4319,7 @@ const handleConfirmCheckin = async (slot: any) => {
   value={infoDescription}
   onChange={(e) => setInfoDescription(e.target.value)}
   rows={3}
-  placeholder="Mô tả chất lượng mặt cỏ, vị trí, chỗ để xe..."
+  placeholder="Mô tả chất lượng mặt cỏ, vị trí, chỗ để xe"
   className="w-full p-3 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0369a1] text-sm resize-y"
   />
   </div>
@@ -4371,7 +4371,7 @@ const handleConfirmCheckin = async (slot: any) => {
        type="text"
        value={courtSearchQuery}
        onChange={(e) => setCourtSearchQuery(e.target.value)}
-       placeholder="Tìm tên sân con..."
+       placeholder="Tìm tên sân con"
        className="w-36 bg-transparent text-[14px] font-bold text-slate-800 placeholder:text-slate-400 focus:outline-none"
      />
    </div>
@@ -4762,7 +4762,7 @@ const handleConfirmCheckin = async (slot: any) => {
                   <input
                     value={canteenForm.unit}
                     onChange={(e) => setCanteenForm((f) => ({ ...f, unit: e.target.value }))}
-                    placeholder="Chai, Quả, Bộ, Bao, Cái..."
+                    placeholder="Chai, Quả, Bộ, Bao, Cái"
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-[14px] font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0369a1]"
                   />
                 </div>
@@ -4877,7 +4877,7 @@ const handleConfirmCheckin = async (slot: any) => {
               <input
                 value={searchWarehouseQuery}
                 onChange={(e) => setSearchWarehouseQuery(e.target.value)}
-                placeholder="Tìm vật tư theo tên..."
+                placeholder="Tìm vật tư theo tên"
                 className="w-full px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-[13px] font-semibold text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0369a1]"
               />
             </div>
@@ -5056,7 +5056,7 @@ const handleConfirmCheckin = async (slot: any) => {
                                 min="1"
                                 value={customRestockQty}
                                 onChange={(e) => setCustomRestockQty(e.target.value)}
-                                placeholder="Số khác..."
+                                placeholder="Số khác"
                                 className="w-24 px-2 py-1 rounded-lg border border-slate-300 bg-white text-[13px] font-mono font-bold text-slate-800"
                               />
                               <button
@@ -5262,7 +5262,7 @@ const handleConfirmCheckin = async (slot: any) => {
               <input
                 value={searchVipQuery}
                 onChange={(e) => setSearchVipQuery(e.target.value)}
-                placeholder="Tìm theo tên đội hoặc SĐT..."
+                placeholder="Tìm theo tên đội hoặc SĐT"
                 className="w-full px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-[13px] font-semibold text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0369a1]"
               />
             </div>

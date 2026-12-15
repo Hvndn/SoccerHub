@@ -1157,7 +1157,7 @@ Nội dung: ${code} - ${court.bookingData?.customerName || "Tien San"}`;
             type="text"
             value={directNote}
             onChange={(e) => setDirectNote(e.target.value)}
-            placeholder="VD: Khách lấy thêm 1 lốc nước suối, mượn 2 áo bib..."
+            placeholder="VD: Khách lấy thêm 1 lốc nước suối, mượn 2 áo bib"
             className="w-full p-2.5 rounded-lg border border-slate-300 bg-white text-slate-900 text-[13px] focus:outline-none focus:border-[#0369a1]"
           />
         </div>

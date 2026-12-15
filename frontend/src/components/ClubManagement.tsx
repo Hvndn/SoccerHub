@@ -278,7 +278,7 @@ export default function ClubManagement({ user, onBack }: ClubManagementProps) {
                 type="tel"
                 value={form.phone}
                 onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
-                placeholder="0909…"
+                placeholder="0909"
                 className={`w-full px-3 py-2.5 rounded-xl border bg-white font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 text-sm ${
                   formErrors.phone && form.phone ? "border-rose-400 focus:ring-rose-500" : "border-slate-200 focus:ring-[#0369a1]"
                 }`}

@@ -1411,7 +1411,7 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
                             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                               <input
                                 type="text"
-                                placeholder="Nhập số điện thoại nhận ca..."
+                                placeholder="Nhập số điện thoại nhận ca"
                                 value={waitlistPhone}
                                 onChange={(e) => setWaitlistPhone(e.target.value)}
                                 className="px-3 py-1.5 rounded-md border border-slate-300 text-[13px] bg-white font-semibold focus:outline-none focus:border-[#0369a1] sm:w-64"
@@ -1595,14 +1595,14 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
                         type="text"
                         value={testBankAccount}
                         onChange={(e) => setTestBankAccount(e.target.value)}
-                        placeholder="Nhập số tài khoản thật để tạo QR..."
+                        placeholder="Nhập số tài khoản thật để tạo QR"
                         className="w-full px-2.5 py-1.5 rounded border border-slate-300 bg-white font-mono text-slate-900"
                       />
                       <input
                         type="text"
                         value={testAccountName}
                         onChange={(e) => setTestAccountName(e.target.value)}
-                        placeholder="Tên chủ tài khoản (không dấu)..."
+                        placeholder="Tên chủ tài khoản (không dấu)"
                         className="w-full px-2.5 py-1.5 rounded border border-slate-300 bg-white text-slate-900"
                       />
                     </div>
@@ -1642,7 +1642,7 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
               <div className="p-3 bg-slate-50 border border-slate-200 rounded-md space-y-2 text-[14px]">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-slate-800 flex items-center gap-1.5 text-[13px]">
-                    <span>📣</span> Kêu gọi anh em &amp; chia tiền
+                    Chia sẻ lịch đá &amp; chia tiền sân
                   </span>
                   <div className="flex items-center gap-1">
                     <span className="text-slate-600 text-[13px]">Chia:</span>
@@ -1890,7 +1890,7 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
                     {(myClubs.length === 0 || selectedClubName === "__CUSTOM__") && (
                       <input
                         type="text"
-                        placeholder="Nhập tên CLB / Đội bóng..."
+                        placeholder="Nhập tên CLB / Đội bóng"
                         value={customClubName}
                         onChange={(e) => setCustomClubName(e.target.value)}
                         className="w-full px-3 py-2 rounded-md border border-slate-300 bg-white text-slate-900 text-[14px] font-semibold"
@@ -1977,7 +1977,7 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
                 </label>
                 <input
                   type="text"
-                  placeholder="VD: Cần bóng số 5, bật đèn sớm 5 phút..."
+                  placeholder="VD: Cần bóng số 5, bật đèn sớm 5 phút"
                   value={bookingNote}
                   onChange={(e) => setBookingNote(e.target.value)}
                   className="w-full px-3 py-1.5 rounded-md border border-slate-300 bg-white text-slate-900 text-[13px] outline-none focus:ring-1 focus:ring-[#0369a1]"
@@ -2163,7 +2163,7 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
               value={reviewComment}
               onChange={(e) => setReviewComment(e.target.value)}
               maxLength={1000}
-              placeholder="Chia sẻ trải nghiệm về mặt cỏ, đèn, chỗ gửi xe, thái độ phục vụ..."
+              placeholder="Chia sẻ trải nghiệm về mặt cỏ, đèn, chỗ gửi xe, thái độ phục vụ"
               className="flex-1 px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-[14px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#0369a1]"
             />
             <button

@@ -71,6 +71,7 @@ public class TournamentController {
     private final com.turfzone.repository.BookingRepository bookingRepository;
     private final TeamFormService teamFormService;
     private final NotificationService notificationService;
+    private final com.turfzone.service.ScopedActivityNotifyService scopedActivityNotifyService;
     private final com.turfzone.service.EmailService emailService;
     private final ObjectMapper objectMapper;
 
@@ -409,6 +410,12 @@ public class TournamentController {
 
         Tournament saved = tournamentRepository.save(t);
         attachForm(saved);
+        scopedActivityNotifyService.notifyTournamentParticipants(
+                saved, me,
+                "Cập nhật giải: " + saved.getTitle(),
+                "Ban Tổ Chức vừa cập nhật thông tin giải đấu \"" + saved.getTitle() + "\".",
+                "TOURNAMENT"
+        );
         return ResponseEntity.ok(saved);
     }
 
@@ -633,15 +640,12 @@ public class TournamentController {
             case "COMPLETED" -> "Đã kết thúc";
             default -> "Đang mở đăng ký";
         };
-        try {
-            notificationService.notify(
-                    "ALL",
-                    "Cập nhật giải đấu: " + tournament.getTitle(),
-                    "Ban Tổ Chức đã chuyển trạng thái giải \"" + tournament.getTitle() + "\" sang: " + label + ".",
-                    "TOURNAMENT",
-                    "/?tab=tournaments&tournamentId=" + tournament.getId()
-            );
-        } catch (Exception ignored) {}
+        scopedActivityNotifyService.notifyTournamentParticipants(
+                tournament, me,
+                "Cập nhật trạng thái giải: " + tournament.getTitle(),
+                "Ban Tổ Chức đã chuyển trạng thái giải \"" + tournament.getTitle() + "\" sang: " + label + ".",
+                "TOURNAMENT"
+        );
         return ResponseEntity.ok(Map.of(
                 "message", "Đã cập nhật trạng thái giải đấu thành: " + label,
                 "id", tournament.getId(),
@@ -1392,10 +1396,12 @@ public class TournamentController {
             tournament.setStatus("ONGOING");
         }
         tournamentRepository.save(tournament);
-        notificationService.notify("ALL",
+        scopedActivityNotifyService.notifyTournamentParticipants(
+                tournament, me,
                 "Đã bốc thăm giải " + tournament.getTitle(),
-                "Nhánh đấu " + n + " đội đã được BTC bốc thăm. Mở tab Nhánh đấu để xem các cặp đấu!",
-                "TOURNAMENT", "/?tab=tournaments&tournamentId=" + tournament.getId());
+                "Nhánh đấu " + n + " đội đã được BTC bốc thăm. Mở tab Nhánh đấu để xem các cặp đấu.",
+                "TOURNAMENT"
+        );
         Integer cap = tournament.getTotalTeams();
         String countInfo = (cap != null && n < cap) ? (n + "/" + cap + " đội") : (n + " đội");
         String byeInfo = byes > 0 ? (" (" + byes + " đội hạt giống được miễn vòng 1 - BYE)") : "";
@@ -2309,6 +2315,14 @@ public class TournamentController {
         try {
             tournament.setBracketJson(objectMapper.writeValueAsString(bracket));
             tournamentRepository.save(tournament);
+            scopedActivityNotifyService.notifyTournamentParticipants(
+                    tournament, me,
+                    isReschedule ? ("Dời lịch trận " + matchId) : ("Tạm hoãn trận " + matchId),
+                    isReschedule
+                            ? ("Trận " + matchId + " giải \"" + tournament.getTitle() + "\" đã dời sang " + newDate + " (" + newSlot + ").")
+                            : ("Trận " + matchId + " giải \"" + tournament.getTitle() + "\" đã tạm hoãn" + (reason.isEmpty() ? "." : ": " + reason)),
+                    "MATCH"
+            );
         } catch (Exception e) {
             return ResponseEntity.internalServerError().body(Map.of("message", "Không lưu được lịch trận đấu."));
         }
@@ -2916,10 +2930,12 @@ public class TournamentController {
             return ResponseEntity.internalServerError().body(Map.of("message", "Lỗi lưu lịch thi đấu."));
         }
         tournamentRepository.save(tournament);
-        notificationService.notify("ALL",
-                "Đã có lịch thi đấu giải " + tournament.getTitle(),
-                "BTC vừa xếp lịch cho " + scheduled + " trận. Mở tab Nhánh đấu để xem giờ và sân!",
-                "MATCH", "/?tab=tournaments&tournamentId=" + tournament.getId());
+        scopedActivityNotifyService.notifyTournamentParticipants(
+                tournament, null,
+                "Đã xếp lịch giải " + tournament.getTitle(),
+                "BTC vừa xếp lịch cho " + scheduled + " trận. Mở tab Nhánh đấu để xem giờ và sân.",
+                "MATCH"
+        );
         return ResponseEntity.ok(Map.of(
                 "message", "Đã xếp lịch cho " + scheduled + " trận đấu!",
                 "scheduled", scheduled,
@@ -3696,6 +3712,12 @@ public class TournamentController {
                         .filter(x -> "CONFIRMED".equalsIgnoreCase(x.getRegistrationStatus()) || "SIMULATED".equalsIgnoreCase(x.getRegistrationStatus()) || Boolean.TRUE.equals(x.getSimulated()))
                         .count());
                 tournamentRepository.save(t);
+                scopedActivityNotifyService.notifyTournamentTeam(
+                        t, me, teamName,
+                        "Đã duyệt đội " + teamName,
+                        "Đội \"" + teamName + "\" đã được BTC duyệt vào giải \"" + t.getTitle() + "\".",
+                        "TOURNAMENT"
+                );
                 return ResponseEntity.ok(Map.of("message", "Đã duyệt đội " + teamName + " vào giải.", "team", teamName));
             }
         }
@@ -3955,6 +3977,12 @@ public class TournamentController {
             return ResponseEntity.internalServerError().body(Map.of("message", "Lỗi lưu lịch trận đấu."));
         }
         tournamentRepository.save(tournament);
+        scopedActivityNotifyService.notifyTournamentParticipants(
+                tournament, null,
+                "Cập nhật lịch trận " + matchId,
+                "BTC vừa cập nhật lịch thi đấu cho trận " + matchId + " của giải \"" + tournament.getTitle() + "\".",
+                "MATCH"
+        );
         return ResponseEntity.ok(Map.of(
                 "message", "Đã cập nhật lịch thi đấu cho trận " + matchId + ".",
                 "match", target,

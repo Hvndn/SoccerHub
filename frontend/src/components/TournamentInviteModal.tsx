@@ -331,7 +331,7 @@ export default function TournamentInviteModal({
                 rows={2}
                 value={emailInput}
                 onChange={(e) => setEmailInput(e.target.value)}
-                placeholder="ví dụ: captain.fc@gmail.com, doibong@gmail.com..."
+                placeholder="ví dụ: captain.fc@gmail.com, doibong@gmail.com"
                 className="w-full px-3 py-2 rounded-lg border border-slate-300 text-[13px] font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0369a1] resize-none"
               />
             </div>
@@ -344,7 +344,7 @@ export default function TournamentInviteModal({
                 type="text"
                 value={customMessage}
                 onChange={(e) => setCustomMessage(e.target.value)}
-                placeholder="Lời nhắn từ Ban Tổ Chức gửi đến đội bóng..."
+                placeholder="Lời nhắn từ Ban Tổ Chức gửi đến đội bóng"
                 className="w-full px-3 py-2 rounded-lg border border-slate-300 text-[13px] text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0369a1]"
               />
             </div>

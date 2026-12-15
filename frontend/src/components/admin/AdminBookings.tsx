@@ -366,7 +366,7 @@ export default function AdminBookings({
               type="text"
               value={customReason}
               onChange={(e) => setCustomReason(e.target.value)}
-              placeholder="Hoặc nhập lý do can thiệp riêng của Quản trị viên..."
+              placeholder="Lý do xử lý (tùy chọn)"
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-[13px] focus:outline-none focus:ring-1 focus:ring-slate-400 font-medium"
             />
           </div>
@@ -414,7 +414,7 @@ export default function AdminBookings({
                 aria-label="Tra cứu mã vé hoặc số điện thoại"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Mã vé / SĐT…"
+                placeholder="Mã vé / SĐT"
                 className="pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-900 text-[13px] focus:outline-none focus:ring-1 focus:ring-slate-400 w-48 sm:w-56 font-medium"
               />
             </div>
@@ -458,7 +458,7 @@ export default function AdminBookings({
           columns={columns}
           rowKey={(r) => r.id}
           loading={loading}
-          searchPlaceholder="Lọc nhanh trong danh sách…"
+          searchPlaceholder="Lọc nhanh trong danh sách"
           searchFilter={(r, q) =>
             [r.customerName, r.customerPhone, r.code ?? "", r.courtName]
               .join(" ")

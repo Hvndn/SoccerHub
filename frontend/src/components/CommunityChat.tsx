@@ -1029,7 +1029,7 @@ export default function CommunityChat({
                     type="text"
                     value={locLabel}
                     onChange={(e) => setLocLabel(e.target.value)}
-                    placeholder="Tên sân / địa điểm (tùy chọn)..."
+                    placeholder="Tên sân / địa điểm (tùy chọn)"
                     className="flex-1 min-w-[160px] px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-[13px] text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0369a1]"
                   />
                   <button
@@ -1121,7 +1121,7 @@ export default function CommunityChat({
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     onKeyDown={(e) => { if (e.key === "Enter") handleSearch(); }}
-                    placeholder="Tìm người dùng…"
+                    placeholder="Tìm người dùng"
                     className="w-full pl-8 pr-3 py-1.5 rounded-lg border border-slate-200 bg-white text-[14px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0369a1]"
                   />
                 </div>
@@ -1373,7 +1373,7 @@ export default function CommunityChat({
                           type="text"
                           value={locLabel}
                           onChange={(e) => setLocLabel(e.target.value)}
-                          placeholder="Tên sân / địa điểm (tùy chọn)..."
+                          placeholder="Tên sân / địa điểm (tùy chọn)"
                           className="flex-1 min-w-[160px] px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-[13px] text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0369a1]"
                         />
                         <button

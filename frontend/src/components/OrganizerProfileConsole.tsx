@@ -391,7 +391,7 @@ export default function OrganizerProfileConsole({
                   type="text"
                   value={form.phone}
                   onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                  placeholder="0909..."
+                  placeholder="0909"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white focus:border-[#0369a1] outline-none"
                 />
               </div>
@@ -418,7 +418,7 @@ export default function OrganizerProfileConsole({
                   type="text"
                   value={form.avatar}
                   onChange={(e) => setForm({ ...form, avatar: e.target.value })}
-                  placeholder="URL ảnh đại diện..."
+                  placeholder="URL ảnh đại diện"
                   className="flex-1 min-w-[220px] px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white focus:border-[#0369a1] outline-none"
                 />
                 <AvatarUploader

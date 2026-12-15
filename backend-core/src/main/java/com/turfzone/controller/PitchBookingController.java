@@ -40,6 +40,7 @@ public class PitchBookingController {
     private final PitchRepository pitchRepository;
     private final BookingRepository bookingRepository;
     private final NotificationService notificationService;
+    private final com.turfzone.service.ScopedActivityNotifyService scopedActivityNotifyService;
     private final com.turfzone.service.EmailService emailService;
     private final com.turfzone.repository.UserRepository userRepository;
     private final BookingWaitlistRepository bookingWaitlistRepository;
@@ -92,6 +93,16 @@ public class PitchBookingController {
             Object raw = body != null ? body.get("active") : null;
             boolean active = raw instanceof Boolean ? (Boolean) raw : Boolean.parseBoolean(String.valueOf(raw));
             Pitch updated = pitchService.setPitchActive(id, active, currentUser);
+            scopedActivityNotifyService.notifyPitchUpcomingCustomers(
+                    id, currentUser,
+                    Boolean.TRUE.equals(updated.getActive())
+                            ? ("Sân " + updated.getName() + " đã mở lại")
+                            : ("Sân " + updated.getName() + " tạm ngừng hoạt động"),
+                    Boolean.TRUE.equals(updated.getActive())
+                            ? ("Cụm sân " + updated.getName() + " đã hoạt động bình thường trở lại.")
+                            : ("Cụm sân " + updated.getName() + " tạm ngừng hoạt động. Vui lòng kiểm tra lại lịch đặt của bạn."),
+                    "PITCH_STATUS"
+            );
             return ResponseEntity.ok(Map.of(
                 "pitch", updated,
                 "active", Boolean.TRUE.equals(updated.getActive()),
@@ -221,6 +232,12 @@ public class PitchBookingController {
             int slotMin = updated.getSlotDurationMinutes() != null && updated.getSlotDurationMinutes() > 0
                     ? updated.getSlotDurationMinutes() : 90;
             List<String> generatedSlots = generateTimeSlots(updated.getOpenTime(), updated.getCloseTime(), slotMin);
+            scopedActivityNotifyService.notifyPitchUpcomingCustomers(
+                    id, me,
+                    "Cập nhật giờ mở cửa: " + updated.getName(),
+                    "Chủ sân đã điều chỉnh giờ hoạt động sân " + updated.getName() + " (" + updated.getOpenTime() + " - " + updated.getCloseTime() + ").",
+                    "PITCH_SCHEDULE"
+            );
 
             return ResponseEntity.ok(Map.of(
                     "message", "Cập nhật thời gian hoạt động của cụm sân thành công!",
@@ -252,6 +269,12 @@ public class PitchBookingController {
     ) {
         try {
             Pitch updated = pitchService.updatePitchInfo(id, req, me);
+            scopedActivityNotifyService.notifyPitchUpcomingCustomers(
+                    id, me,
+                    "Cập nhật thông tin sân: " + updated.getName(),
+                    "Chủ sân vừa cập nhật thông tin cụm sân " + updated.getName() + ".",
+                    "PITCH_UPDATE"
+            );
             return ResponseEntity.ok(Map.of(
                     "message", "Đã cập nhật hồ sơ cụm sân.",
                     "pitch", updated
@@ -283,6 +306,12 @@ public class PitchBookingController {
 
         try {
             Pitch updated = pitchService.updatePrice(id, avgPrice, peakPrice, me);
+            scopedActivityNotifyService.notifyPitchUpcomingCustomers(
+                    id, me,
+                    "Cập nhật bảng giá: " + updated.getName(),
+                    "Chủ sân vừa cập nhật giá thuê sân tại " + updated.getName() + ".",
+                    "PITCH_PRICE"
+            );
             return ResponseEntity.ok(Map.of(
                     "message", "Đã cập nhật giá sân thành công.",
                     "pitch", updated
@@ -1676,13 +1705,12 @@ public ResponseEntity<?> rescheduleBooking(
         b.setBookingDate(newBookingDate);
         b.setTimeSlot(newTimeSlot);
         Booking saved = bookingRepository.save(b);
-        String customerMail = resolveCustomerEmail(b.getCustomerPhone());
-        if (customerMail != null) {
-            notificationService.notify("PLAYER", customerMail,
-                    "Cập nhật sân/lịch ca " + (b.getCode() != null ? b.getCode() : ""),
-                    "Chủ sân đã chuyển ca từ " + oldCourt + " sang " + newCourtName + " (" + newBookingDate + " · " + newTimeSlot + ").",
-                    "BOOKING_RESCHEDULED", "/pitches/" + b.getPitchId());
-        }
+        scopedActivityNotifyService.notifyBookingCustomer(
+                saved, null,
+                "Cập nhật sân/lịch ca " + (b.getCode() != null ? b.getCode() : ""),
+                "Chủ sân đã chuyển ca từ " + oldCourt + " sang " + newCourtName + " (" + newBookingDate + " · " + newTimeSlot + ").",
+                "BOOKING_RESCHEDULED"
+        );
             return ResponseEntity.ok(Map.of("message", "Da dat lai lich thanh cong!", "booking", saved));
         }).orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", "Khong tim thay don dat nay.")));
     }
@@ -1720,18 +1748,20 @@ public ResponseEntity<?> rescheduleBooking(
 
             bookingRepository.save(b);
 
-            // Gửi thông báo cho khách đặt sân (kèm email nếu tra được tài khoản).
+            // Gửi thông báo (Chuông + Chat DM) cho khách đặt sân (kèm email nếu tra được tài khoản).
             String customerMail = resolveCustomerEmail(b.getCustomerPhone());
             boolean notified = customerMail != null;
             if (notified) {
-                notificationService.notify("PLAYER", customerMail,
+                scopedActivityNotifyService.notifyBookingCustomer(
+                        b, null,
                         "Ca đặt " + (b.getCode() != null ? b.getCode() : "") + " đã bị hủy",
                         "Cụm sân đã hủy ca " + b.getTimeSlot() + " ngày " + b.getBookingDate()
                                 + ". Lý do: " + reason
                                 + (refund > 0
                                         ? ". Tiền cọc " + formatVnd(refund) + " đang chờ chủ sân hoàn lại."
                                         : "."),
-                        "BOOKING", null);
+                        "BOOKING"
+                );
             }
 
             Map<String, Object> resp = new HashMap<>();

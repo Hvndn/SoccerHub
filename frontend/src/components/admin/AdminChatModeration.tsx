@@ -276,7 +276,7 @@ export default function AdminChatModeration({
           columns={columns}
           rowKey={(r) => r.id}
           loading={loading}
-          searchPlaceholder="Tìm theo tên, email, nội dung tin nhắn…"
+          searchPlaceholder="Tìm theo tên, email, nội dung tin nhắn"
           searchFilter={(r, q) =>
             [r.senderName, r.senderEmail, r.content, r.channel ?? "", r.recipientEmail ?? ""]
               .join(" ")

@@ -416,7 +416,7 @@ export default function OwnerProfileConsole({
                 type="tel"
                 value={form.phone}
                 onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                placeholder="0909…"
+                placeholder="0909"
                 className={`w-full px-3 py-2.5 rounded-xl border bg-white focus:outline-none focus:ring-2 ${
                   profileErrors.phone && form.phone ? "border-rose-400 focus:ring-rose-500" : "border-slate-300 focus:ring-[#0369a1]"
                 }`}
@@ -466,7 +466,7 @@ export default function OwnerProfileConsole({
                 type="text"
                 value={form.avatar}
                 onChange={(e) => setForm({ ...form, avatar: e.target.value })}
-                placeholder="URL ảnh đại diện..."
+                placeholder="URL ảnh đại diện"
                 className="flex-1 px-3 py-2.5 rounded-xl border border-slate-300 bg-white focus:border-[#0369a1] outline-none"
               />
               <AvatarUploader
@@ -535,7 +535,7 @@ export default function OwnerProfileConsole({
                 onChange={(e) =>
                   setTempBankInfo({ ...tempBankInfo, bankName: e.target.value })
                 }
-                placeholder="VD: MB Bank, Vietcombank..."
+                placeholder="VD: MB Bank, Vietcombank"
                 className={`w-full px-3 py-2.5 rounded-xl border text-[13px] focus:outline-none focus:ring-2 ${
                   bankErrors.bankName && tempBankInfo.bankName ? "border-rose-400 focus:ring-rose-500" : "border-slate-300 focus:ring-[#0369a1]"
                 }`}
@@ -555,7 +555,7 @@ export default function OwnerProfileConsole({
                 onChange={(e) =>
                   setTempBankInfo({ ...tempBankInfo, accountNumber: e.target.value.replace(/[^0-9]/g, "") })
                 }
-                placeholder="6-20 chữ số..."
+                placeholder="6-20 chữ số"
                 className={`w-full px-3 py-2.5 rounded-xl border text-[13px] font-mono focus:outline-none focus:ring-2 ${
                   bankErrors.accountNumber && tempBankInfo.accountNumber ? "border-rose-400 focus:ring-rose-500" : "border-slate-300 focus:ring-[#0369a1]"
                 }`}

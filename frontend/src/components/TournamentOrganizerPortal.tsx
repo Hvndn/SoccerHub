@@ -1980,7 +1980,7 @@ setVarNotice('Đã tạo giải test và bốc thăm thành công.');
             type="text"
             value={filterSearch}
             onChange={(e) => setFilterSearch(e.target.value)}
-            placeholder="Tìm theo tên giải đấu, cụm sân tổ chức..."
+            placeholder="Tìm theo tên giải đấu, cụm sân tổ chức"
             className="w-full pl-9 pr-8 py-2 bg-slate-50 border border-slate-200 rounded-xl text-[13px] font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0369a1] focus:bg-white transition-colors"
           />
           {filterSearch && (
@@ -3905,7 +3905,7 @@ setVarNotice('Đã tạo giải test và bốc thăm thành công.');
                   handleLookupRepClubs();
                 }
               }}
-              placeholder="Nhập SĐT hoặc Email người đại diện..."
+              placeholder="Nhập SĐT hoặc Email người đại diện"
               className="flex-1 min-w-[200px] px-3 py-1.5 rounded-lg border border-slate-300 text-[13px] text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
             />
             <button
@@ -4039,7 +4039,7 @@ setVarNotice('Đã tạo giải test và bốc thăm thành công.');
                   handleAddExtraManualPlayer();
                 }
               }}
-              placeholder="Nhập tên cầu thủ ngoài / tăng cường..."
+              placeholder="Nhập tên cầu thủ ngoài / tăng cường"
               className="flex-1 min-w-[200px] px-3 py-1.5 rounded-lg border border-slate-300 text-[13px] text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
             />
             <button
@@ -4511,7 +4511,7 @@ setVarNotice('Đã tạo giải test và bốc thăm thành công.');
                           rows={2}
                           value={rosterMemberNames}
                           onChange={(e) => setRosterMemberNames(e.target.value)}
-                          placeholder="VD: Nguyễn Văn A, Trần Văn B, Lê Hoàng C..."
+                          placeholder="VD: Nguyễn Văn A, Trần Văn B, Lê Hoàng C"
                           className="w-full px-2.5 py-1.5 rounded border border-slate-300 bg-white text-[13px] text-slate-900"
                         />
                       </div>
@@ -4913,7 +4913,7 @@ setVarNotice('Đã tạo giải test và bốc thăm thành công.');
  required
  value={broadcastTitle}
  onChange={(e) => setBroadcastTitle(e.target.value)}
- placeholder="VD: Thông báo lịch họp kỹ thuật & công bố nhánh đấu..."
+ placeholder="VD: Thông báo lịch họp kỹ thuật & công bố nhánh đấu"
  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-[14px] font-bold text-slate-900 focus:outline-none focus:border-[#0369a1]"
  />
  </div>
@@ -4925,7 +4925,7 @@ setVarNotice('Đã tạo giải test và bốc thăm thành công.');
  required
  value={broadcastContent}
  onChange={(e) => setBroadcastContent(e.target.value)}
- placeholder="Nhập nội dung thông báo gửi tới các đội trưởng và cầu thủ..."
+ placeholder="Nhập nội dung thông báo gửi tới các đội trưởng và cầu thủ"
  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-[14px] text-slate-900 focus:outline-none focus:border-[#0369a1]"
  />
  </div>
@@ -5173,7 +5173,7 @@ setVarNotice('Đã tạo giải test và bốc thăm thành công.');
                              value={newScorerName}
                              onChange={(e) => setNewScorerName(e.target.value)}
                              list="umpire-roster-datalist"
-                             placeholder="Tên cầu thủ ghi bàn..."
+                             placeholder="Tên cầu thủ ghi bàn"
                              className="flex-1 min-w-[160px] px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-[13px]"
                            />
                            <datalist id="umpire-roster-datalist">
@@ -5664,7 +5664,7 @@ setVarNotice('Đã tạo giải test và bốc thăm thành công.');
  value={editForm.description}
  onChange={(e) => setEditForm((f) => ({ ...f, description: e.target.value }))}
  rows={3}
- placeholder="Luật chơi, điều kiện thi, đồ đạo..."
+ placeholder="Luật chơi, điều kiện thi, đồ đạo"
  className="w-full p-3 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0369a1] text-sm resize-y"
  />
  </div>

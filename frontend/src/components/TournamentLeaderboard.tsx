@@ -567,7 +567,7 @@ export const TournamentLeaderboard: React.FC<TournamentLeaderboardProps> = ({
                   type="text"
                   value={tournamentQuery}
                   onChange={(e) => setTournamentQuery(e.target.value)}
-                  placeholder="Tìm theo tên giải đấu, địa điểm tổ chức..."
+                  placeholder="Tìm theo tên giải đấu, địa điểm tổ chức"
                   className="w-full pl-9 pr-3 py-2 rounded-md border border-slate-300 bg-white text-[14px] font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#0369a1]"
                 />
               </div>

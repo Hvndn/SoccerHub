@@ -387,11 +387,11 @@ export default function AdminSiteConfig({
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[13px] font-bold cursor-pointer"
             >
               <RotateCcw className="w-4 h-4" />
-              <span>Đặt Lại Gốc</span>
+              <span>Khôi Phục Mặc Định</span>
             </button>
           ) : (
             <div className="inline-flex items-center gap-2 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-xl">
-              <span className="text-[13px] font-semibold text-amber-900">Đặt lại gốc?</span>
+              <span className="text-[13px] font-semibold text-amber-900">Khôi phục mặc định?</span>
               <button
                 type="button"
                 onClick={() => {
@@ -741,7 +741,7 @@ export default function AdminSiteConfig({
                   />
                   <input
                     type="text"
-                    placeholder="Nội dung tin chạy riêng cho vai trò này..."
+                    placeholder="Nội dung tin chạy riêng cho vai trò này"
                     className={`${inputCls} sm:col-span-2`}
                     value={currentEditRoleCfg.customTicker.message}
                     onChange={(e) =>
@@ -777,7 +777,7 @@ export default function AdminSiteConfig({
                   </CustomSelect>
                   <input
                     type="text"
-                    placeholder="Tiêu đề thẻ thông báo..."
+                    placeholder="Tiêu đề thẻ thông báo"
                     className={`${inputCls} sm:col-span-2`}
                     value={currentEditRoleCfg.spotlight.title}
                     onChange={(e) =>
@@ -788,7 +788,7 @@ export default function AdminSiteConfig({
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                   <input
                     type="text"
-                    placeholder="Nội dung chi tiết thẻ..."
+                    placeholder="Nội dung chi tiết thẻ"
                     className={`${inputCls} sm:col-span-2`}
                     value={currentEditRoleCfg.spotlight.message}
                     onChange={(e) =>

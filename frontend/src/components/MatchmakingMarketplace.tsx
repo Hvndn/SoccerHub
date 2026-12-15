@@ -1109,7 +1109,7 @@ export default function MatchmakingMarketplace({
                         type="text"
                         value={customMatchSlot}
                         onChange={(e) => setCustomMatchSlot(e.target.value)}
-                        placeholder="VD: 06:00 - 07:30..."
+                        placeholder="VD: 06:00 - 07:30"
                         className="w-full bg-white px-2.5 py-1.5 rounded border border-slate-300 text-[13px] focus:outline-none focus:border-[#0369a1]"
                       />
                     )}
@@ -1263,7 +1263,7 @@ export default function MatchmakingMarketplace({
                           type="text"
                           value={directOpponentContact}
                           onChange={(e) => setDirectOpponentContact(e.target.value)}
-                          placeholder="Nhập SĐT (0905...) hoặc Email đối thủ muốn mời đích danh..."
+                          placeholder="Nhập SĐT (0905...) hoặc Email đối thủ muốn mời đích danh"
                           className="w-full bg-white px-3 py-2 rounded-md border border-indigo-300 text-[13px] font-medium focus:outline-none focus:border-indigo-600"
                         />
                       </div>
@@ -2344,7 +2344,7 @@ export default function MatchmakingMarketplace({
                           type="text"
                           value={reviewComment}
                           onChange={(e) => setReviewComment(e.target.value)}
-                          placeholder="Nhận xét thêm (tuỳ chọn)..."
+                          placeholder="Nhận xét thêm (tuỳ chọn)"
                           className="w-full px-2.5 py-1.5 rounded border border-slate-300 bg-white focus:outline-none focus:border-[#0369a1]"
                         />
                         <div className="flex justify-end gap-2">
