@@ -123,7 +123,7 @@ export default function AdminTournaments({
       render: (r) => (
         <div className="max-w-[280px]">
           <p className="font-bold text-slate-900 truncate">{r.title}</p>
-          <p className="text-[12px] text-slate-500 mt-0.5">
+          <p className="text-[13px] text-slate-500 mt-0.5">
             {sportLabel(r.sportType)} • {registeredCount(r)}/{r.totalTeams ?? "—"} đội ghi danh
           </p>
         </div>
@@ -163,7 +163,7 @@ export default function AdminTournaments({
               value={r.status ?? "OPEN"}
               disabled={busyId === r.id}
               onChange={(e) => changeStatus(r, e.target.value)}
-              className="pl-2 pr-5 py-1 rounded-md border border-slate-200 bg-white text-[12px] font-bold text-slate-700 focus:outline-none focus:ring-1 focus:ring-slate-400 disabled:opacity-50 cursor-pointer shadow-2xs"
+              className="pl-2 pr-5 py-1 rounded-md border border-slate-200 bg-white text-[13px] font-bold text-slate-700 focus:outline-none focus:ring-1 focus:ring-slate-400 disabled:opacity-50 cursor-pointer shadow-2xs"
             >
               {ALL_STATUS.map((s) => (
                 <option key={s} value={s}>
@@ -191,7 +191,7 @@ export default function AdminTournaments({
                   ?.scrollIntoView({ behavior: "smooth", block: "center" });
               }, 50);
             }}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[12px] font-bold transition-colors active:scale-95 cursor-pointer shadow-2xs"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[13px] font-bold transition-colors active:scale-95 cursor-pointer shadow-2xs"
             title="Xem chi tiết giải đấu & sơ đồ nhánh cúp"
           >
             <Eye className="w-3.5 h-3.5 text-slate-700" />
@@ -298,7 +298,7 @@ export default function AdminTournaments({
               <p className="text-slate-600">
                 Địa điểm: <strong>{selectedTournament.pitchName || selectedTournament.location || "Đà Nẵng"}</strong>
               </p>
-              <p className="text-slate-500 text-[12px]">
+              <p className="text-slate-500 text-[13px]">
                 Thời gian: {formatDate(selectedTournament.startDate)} — {formatDate(selectedTournament.endDate)}
               </p>
             </div>
@@ -319,7 +319,7 @@ export default function AdminTournaments({
                     : "Miễn phí"}
                 </strong>
               </p>
-              <p className="text-slate-500 text-[12px]">
+              <p className="text-slate-500 text-[13px]">
                 Tài khoản BTC: {selectedTournament.bankCode || "MBBank"} - {selectedTournament.bankAccount || "0987654321"}
               </p>
             </div>
@@ -344,7 +344,7 @@ export default function AdminTournaments({
                   }}
                 />
               </div>
-              <p className="text-slate-500 text-[12px] mt-1">
+              <p className="text-slate-500 text-[13px] mt-1">
                 Hạn chót đăng ký: {formatDate(selectedTournament.registrationDeadline)}
               </p>
             </div>
@@ -357,7 +357,7 @@ export default function AdminTournaments({
                 <GitBranch className="w-4 h-4 text-slate-700" />
                 Sơ Đồ Phân Nhánh Cúp (Knockout Bracket Tree)
               </h4>
-              <span className="text-[12px] text-slate-500">
+              <span className="text-[13px] text-slate-500">
                 Thể thức loại trực tiếp 8 đội tranh cúp vô địch
               </span>
             </div>
@@ -367,12 +367,12 @@ export default function AdminTournaments({
               <div className="min-w-[700px] grid grid-cols-3 gap-6 items-center bg-slate-50/70 border border-slate-200 rounded-xl p-5">
                 {/* Vòng Tứ Kết (Quarter-Finals) */}
                 <div className="space-y-4">
-                  <div className="text-center font-bold text-[12px] text-slate-500 pb-1 border-b border-slate-200">
+                  <div className="text-center font-bold text-[13px] text-slate-500 pb-1 border-b border-slate-200">
                     VÒNG TỨ KẾT (4 CẶP ĐẤU)
                   </div>
 
                   {/* Trận 1 */}
-                  <div className="rounded-xl bg-white border border-slate-200 p-2.5 shadow-2xs space-y-1.5 text-[12px]">
+                  <div className="rounded-xl bg-white border border-slate-200 p-2.5 shadow-2xs space-y-1.5 text-[13px]">
                     <div className="flex justify-between items-center text-slate-900 font-bold">
                       <span>FC Hải Châu 1</span>
                       <span className="font-mono bg-slate-100 px-1.5 py-0.5 rounded">3</span>
@@ -384,7 +384,7 @@ export default function AdminTournaments({
                   </div>
 
                   {/* Trận 2 */}
-                  <div className="rounded-xl bg-white border border-slate-200 p-2.5 shadow-2xs space-y-1.5 text-[12px]">
+                  <div className="rounded-xl bg-white border border-slate-200 p-2.5 shadow-2xs space-y-1.5 text-[13px]">
                     <div className="flex justify-between items-center text-slate-900 font-bold">
                       <span>FC Cẩm Lệ Pro</span>
                       <span className="font-mono bg-slate-100 px-1.5 py-0.5 rounded">2</span>
@@ -396,7 +396,7 @@ export default function AdminTournaments({
                   </div>
 
                   {/* Trận 3 */}
-                  <div className="rounded-xl bg-white border border-slate-200 p-2.5 shadow-2xs space-y-1.5 text-[12px]">
+                  <div className="rounded-xl bg-white border border-slate-200 p-2.5 shadow-2xs space-y-1.5 text-[13px]">
                     <div className="flex justify-between items-center text-slate-900 font-bold">
                       <span>FC Liên Chiểu</span>
                       <span className="font-mono bg-slate-100 px-1.5 py-0.5 rounded">4</span>
@@ -408,7 +408,7 @@ export default function AdminTournaments({
                   </div>
 
                   {/* Trận 4 */}
-                  <div className="rounded-xl bg-white border border-slate-200 p-2.5 shadow-2xs space-y-1.5 text-[12px]">
+                  <div className="rounded-xl bg-white border border-slate-200 p-2.5 shadow-2xs space-y-1.5 text-[13px]">
                     <div className="flex justify-between items-center text-slate-900 font-bold">
                       <span>FC Ngũ Hành Sơn</span>
                       <span className="font-mono bg-slate-100 px-1.5 py-0.5 rounded">1 (4)</span>
@@ -422,12 +422,12 @@ export default function AdminTournaments({
 
                 {/* Vòng Bán Kết (Semi-Finals) */}
                 <div className="space-y-12">
-                  <div className="text-center font-bold text-[12px] text-slate-500 pb-1 border-b border-slate-200">
+                  <div className="text-center font-bold text-[13px] text-slate-500 pb-1 border-b border-slate-200">
                     VÒNG BÁN KẾT
                   </div>
 
                   {/* Bán kết 1 */}
-                  <div className="rounded-xl bg-white border border-slate-300 p-3 shadow-xs space-y-2 text-[12px]">
+                  <div className="rounded-xl bg-white border border-slate-300 p-3 shadow-xs space-y-2 text-[13px]">
                     <div className="flex justify-between items-center text-slate-900 font-bold">
                       <span>FC Hải Châu 1</span>
                       <span className="font-mono bg-slate-900 text-white px-1.5 py-0.5 rounded">2</span>
@@ -439,7 +439,7 @@ export default function AdminTournaments({
                   </div>
 
                   {/* Bán kết 2 */}
-                  <div className="rounded-xl bg-white border border-slate-300 p-3 shadow-xs space-y-2 text-[12px]">
+                  <div className="rounded-xl bg-white border border-slate-300 p-3 shadow-xs space-y-2 text-[13px]">
                     <div className="flex justify-between items-center text-slate-900 font-bold">
                       <span>FC Liên Chiểu</span>
                       <span className="font-mono bg-slate-900 text-white px-1.5 py-0.5 rounded">3</span>
@@ -453,7 +453,7 @@ export default function AdminTournaments({
 
                 {/* Trận Chung Kết & Cúp Vô Địch (Final & Trophy) */}
                 <div className="space-y-6">
-                  <div className="text-center font-bold text-[12px] text-slate-500 pb-1 border-b border-slate-200">
+                  <div className="text-center font-bold text-[13px] text-slate-500 pb-1 border-b border-slate-200">
                     CHUNG KẾT TRANH CÚP </div>
 
                   <div className="rounded-2xl bg-white border-2 border-slate-900 p-4 shadow-md space-y-3 text-[13px]">
@@ -475,7 +475,7 @@ export default function AdminTournaments({
                       </div>
                     </div>
                     <div className="pt-2 border-t border-slate-100 text-center">
-                      <span className="inline-flex items-center gap-1 text-[12px] font-bold text-slate-600">
+                      <span className="inline-flex items-center gap-1 text-[13px] font-bold text-slate-600">
                         Nhà vô địch nhận {formatMoney(selectedTournament.prizePool)}
                       </span>
                     </div>
@@ -518,7 +518,7 @@ export default function AdminTournaments({
               key={tab.id}
               type="button"
               onClick={() => setStatusFilter(tab.id)}
-              className={`px-3 py-1.5 rounded-lg text-[12px] font-bold whitespace-nowrap transition-colors cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg text-[13px] font-bold whitespace-nowrap transition-colors cursor-pointer ${
                 statusFilter === tab.id
                   ? "bg-slate-900 text-white shadow-2xs"
                   : "bg-slate-100 hover:bg-slate-200 text-slate-700"

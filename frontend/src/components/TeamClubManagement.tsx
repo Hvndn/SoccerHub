@@ -3961,7 +3961,7 @@ export default function TeamClubManagement({
                           type="button"
                           onClick={() => {
                             const shareText = `KÈO ĐẤU CLB ${currentClub.name} vs ${m.opponent}\nThời gian: ${formatVietnameseMatchDate(m.date)} (${m.timeSlot})\n📍 Địa điểm: ${m.pitchName}\nGhi chú: ${m.note}\nAnh em vào Turfzone điểm danh nhé!`;
-                            handleCopy(shareText, "thông báo rủ Zalo");
+                            handleCopy(shareText, "thông báo chia sẻ");
                           }}
                           className="px-3 py-1.5 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold text-[13px] inline-flex items-center gap-1 cursor-pointer"
                         >

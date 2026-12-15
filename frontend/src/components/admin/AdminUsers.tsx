@@ -414,7 +414,7 @@ export default function AdminUsers({ notify }: { notify: (type: "ok" | "err", te
                   <h4 className="font-bold text-slate-900 text-sm">{owner.fullName}</h4>
                   <p className="text-[13px] font-mono text-slate-500">{owner.email} • {owner.phone || "Chưa có SĐT"}</p>
                 </div>
-                <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[12px] font-bold border border-amber-200 shrink-0">
+                <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[13px] font-bold border border-amber-200 shrink-0">
                   Chờ duyệt
                 </span>
               </div>

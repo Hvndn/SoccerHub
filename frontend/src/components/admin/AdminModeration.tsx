@@ -105,11 +105,11 @@ export default function AdminModeration({
       render: (r) => (
         <div className="max-w-[260px]">
           <p className="font-bold text-slate-900 truncate">{r.teamName}</p>
-          <p className="text-[12px] text-slate-500 truncate mt-0.5">
+          <p className="text-[13px] text-slate-500 truncate mt-0.5">
             {r.pitchName} • {r.matchTime}
           </p>
           {r.note && (
-            <p className="text-[12px] text-slate-600 truncate mt-0.5">
+            <p className="text-[13px] text-slate-600 truncate mt-0.5">
               “{r.note}”
             </p>
           )}
@@ -123,7 +123,7 @@ export default function AdminModeration({
       sortValue: (r) => r.eloRating ?? 1200,
       render: (r) => (
         <div className="space-y-0.5">
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[12px] font-mono font-bold bg-slate-100 text-slate-800">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[13px] font-mono font-bold bg-slate-100 text-slate-800">
             <Flame className="w-3 h-3 text-slate-700" />
             {r.eloRating ?? 1200} ELO
           </span>
@@ -139,7 +139,7 @@ export default function AdminModeration({
       render: (r) => (
         <div>
           <p className="font-bold text-slate-800 text-[13px]">{r.captainName || "—"}</p>
-          <p className="text-[12px] font-mono text-slate-500">{r.captainPhone || "—"}</p>
+          <p className="text-[13px] font-mono text-slate-500">{r.captainPhone || "—"}</p>
           <p className="text-[13px] font-medium text-slate-400">
             {r.record && r.record !== "0-0-0" ? `${r.record} (${r.winRate ?? 0}% W)` : "Tân binh"}
           </p>
@@ -156,7 +156,7 @@ export default function AdminModeration({
           <StatusBadge tone={STATUS_TONE[r.status ?? ""] ?? "slate"}>
             {STATUS_LABEL[r.status ?? ""] ?? r.status}
           </StatusBadge>
-          <p className="text-[12px] font-mono font-bold text-slate-700">
+          <p className="text-[13px] font-mono font-bold text-slate-700">
             {formatMoney((r as any).estimatedFee)}
           </p>
         </div>
@@ -178,7 +178,7 @@ export default function AdminModeration({
                 ?.scrollIntoView({ behavior: "smooth", block: "center" });
             }, 50);
           }}
-          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:text-rose-600 hover:bg-slate-50 text-[12px] font-bold transition-colors disabled:opacity-50 cursor-pointer shadow-2xs"
+          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:text-rose-600 hover:bg-slate-50 text-[13px] font-bold transition-colors disabled:opacity-50 cursor-pointer shadow-2xs"
         >
           <Trash2 className="w-3.5 h-3.5" />
           <span>Gỡ Bài</span>
@@ -326,7 +326,7 @@ export default function AdminModeration({
               key={tab.id}
               type="button"
               onClick={() => setStatusFilter(tab.id)}
-              className={`px-3 py-1.5 rounded-lg text-[12px] font-bold whitespace-nowrap transition-colors cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg text-[13px] font-bold whitespace-nowrap transition-colors cursor-pointer ${
                 statusFilter === tab.id
                   ? "bg-slate-900 text-white shadow-2xs"
                   : "bg-slate-100 hover:bg-slate-200 text-slate-700"

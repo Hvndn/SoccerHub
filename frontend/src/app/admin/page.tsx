@@ -258,21 +258,20 @@ function AdminConsole() {
         className="hidden lg:flex fixed inset-y-0 left-0 w-[272px] xl:w-[288px] bg-[#0f172a] text-slate-100 border-r border-slate-800 h-screen flex-col justify-between z-30 shadow-lg"
       >
         {/* Top Header: Logo & Danh tính hệ thống */}
-        <div className="p-4 border-b border-slate-800">
-          <Link href="/" className="flex items-center gap-1.5 font-bold text-2xl tracking-tight">
-            <span className="text-white">Turf</span>
-            <span className="text-sky-400">Zone</span>
-          </Link>
-          <div className="mt-2 flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-slate-800 border border-slate-700 text-sky-300 text-[13px] font-bold">
-              <Shield className="w-3.5 h-3.5 text-sky-400" />
-              Quản Trị Hệ Thống
-            </span>
-            <span className="inline-flex items-center gap-1.5 text-emerald-400 text-[13px] font-semibold">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              Online
+        <div className="px-4 py-3.5 border-b border-slate-800 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <Link href="/" className="font-bold text-xl tracking-tight">
+              <span className="text-white">Turf</span>
+              <span className="text-sky-400">Zone</span>
+            </Link>
+            <span className="px-2 py-0.5 rounded bg-slate-800 text-sky-300 text-[13px] font-semibold">
+              Quản trị
             </span>
           </div>
+          <span className="inline-flex items-center gap-1.5 text-emerald-400 text-[13px] font-medium shrink-0">
+            <span className="w-2 h-2 rounded-full bg-emerald-400" />
+            Trực tiếp
+          </span>
         </div>
 
         {/* Danh sách các nhóm chức năng gọn gàng hiển thị đủ mục hệ thống */}
@@ -453,16 +452,10 @@ function AdminConsole() {
             <span className="text-slate-900 font-bold">{SECTION_TITLE[section]}</span>
           </div>
 
-          {/* Quick System Status Badges */}
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 border border-slate-200 text-slate-700 text-[12px] font-medium">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span>MySQL 8.0: Ổn Định</span>
-            </div>
-            <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 border border-slate-200 text-slate-700 text-[12px] font-medium">
-              <span className="w-2 h-2 rounded-full bg-slate-400" />
-              <span>AI Engine: 8000</span>
-            </div>
+          {/* Quick System Status */}
+          <div className="flex items-center gap-2 text-[13px] font-medium text-slate-600">
+            <span className="w-2 h-2 rounded-full bg-emerald-500" />
+            <span>Hệ thống · Trực tiếp</span>
           </div>
         </header>
 
@@ -507,18 +500,16 @@ function AdminConsole() {
               </Link>
             </div>
           ) : (
-            <div className="space-y-6">
-              {/* Thẻ Header mô tả phân hệ hiện tại */}
-              <div className="rounded-2xl bg-white border border-slate-200 p-5 shadow-xs">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div>
-                    <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-                      {SECTION_TITLE[section]}
-                    </h1>
-                    <p className="text-[13px] text-slate-500 mt-1 leading-relaxed">
-                      {SECTION_SUBTITLE[section]}
-                    </p>
-                  </div>
+            <div className="space-y-4">
+              {/* Tiêu đề phân hệ gọn trực tiếp trên nền trang */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+                    {SECTION_TITLE[section]}
+                  </h1>
+                  <p className="text-[13px] text-slate-500 mt-0.5">
+                    {SECTION_SUBTITLE[section]}
+                  </p>
                 </div>
               </div>
 

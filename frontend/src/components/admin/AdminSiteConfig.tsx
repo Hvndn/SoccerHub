@@ -1510,7 +1510,7 @@ export default function AdminSiteConfig({
                 }
               />
               <ToggleRow
-                label="Hiện Nút Chia Sẻ 'Rủ Zalo' trên Thẻ Kèo"
+                label="Hiện Nút Sao Chép / Chia Sẻ trên Thẻ Kèo"
                 desc="Bật/tắt nút sao chép lời mời kèo gửi Zalo."
                 checked={draft.microUi.showMatchmakingZaloBtn}
                 onChange={(checked) =>

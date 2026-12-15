@@ -163,7 +163,7 @@ export default function AdminPitches({
               </span>
             )}
           </div>
-          <p className="text-[12px] text-slate-500 truncate mt-0.5">{r.address}</p>
+          <p className="text-[13px] text-slate-500 truncate mt-0.5">{r.address}</p>
         </div>
       ),
     },
@@ -173,7 +173,7 @@ export default function AdminPitches({
       sortable: true,
       sortValue: (r) => r.area ?? "",
       render: (r) => (
-        <span className="inline-flex px-2 py-0.5 rounded-md text-[12px] font-semibold bg-slate-100 text-slate-700">
+        <span className="inline-flex px-2 py-0.5 rounded-md text-[13px] font-semibold bg-slate-100 text-slate-700">
           {r.area || "Đà Nẵng"}
         </span>
       ),
@@ -186,7 +186,7 @@ export default function AdminPitches({
       render: (r) => (
         <div>
           <p className="font-bold text-slate-800 text-[13px]">{r.ownerName || "—"}</p>
-          <p className="text-[12px] font-mono text-slate-400">{r.phone || "—"}</p>
+          <p className="text-[13px] font-mono text-slate-400">{r.phone || "—"}</p>
         </div>
       ),
     },
@@ -321,7 +321,7 @@ export default function AdminPitches({
                     Hồ Sơ Thẩm Định: {selectedPitch.name}
                   </h3>
                   <span
-                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[12px] font-bold ${
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[13px] font-bold ${
                       verifiedMap[selectedPitch.id]
                         ? "bg-slate-100 text-slate-800 border border-slate-300"
                         : "bg-slate-50 text-slate-500 border border-slate-200"
@@ -352,7 +352,7 @@ export default function AdminPitches({
             {/* Card 1: GPS Haversine */}
             <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-3.5 space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[12px] font-bold text-slate-500 flex items-center gap-1">
+                <span className="text-[13px] font-bold text-slate-500 flex items-center gap-1">
                   <MapPin className="w-3.5 h-3.5 text-slate-700" />
                   Tọa Độ Haversine
                 </span>
@@ -374,14 +374,14 @@ export default function AdminPitches({
               <p className="font-mono text-[13px] text-slate-800 font-bold">
                 Lng: {selectedPitch.longitude ?? 108.2022}° E
               </p>
-              <p className="text-[12px] text-slate-500">
+              <p className="text-[13px] text-slate-500">
                 Khu vực: <strong>{selectedPitch.area || "Đà Nẵng"}</strong>
               </p>
             </div>
 
             {/* Card 2: Bảng giá & Giờ mở cửa */}
             <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-3.5 space-y-2">
-              <span className="text-[12px] font-bold text-slate-500 flex items-center gap-1">
+              <span className="text-[13px] font-bold text-slate-500 flex items-center gap-1">
                 <Clock className="w-3.5 h-3.5 text-slate-700" />
                 Khung Giờ & Bảng Giá
               </span>
@@ -407,7 +407,7 @@ export default function AdminPitches({
 
             {/* Card 3: Chủ sở hữu & Hotline */}
             <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-3.5 space-y-2">
-              <span className="text-[12px] font-bold text-slate-500 flex items-center gap-1">
+              <span className="text-[13px] font-bold text-slate-500 flex items-center gap-1">
                 <Phone className="w-3.5 h-3.5 text-slate-700" />
                 Chủ Sân & Liên Hệ
               </span>
@@ -417,14 +417,14 @@ export default function AdminPitches({
               <p className="text-[13px] text-slate-700">
                 Hotline: <strong className="font-mono">{selectedPitch.phone || "—"}</strong>
               </p>
-              <p className="text-[12px] text-slate-500 truncate" title={selectedPitch.address}>
+              <p className="text-[13px] text-slate-500 truncate" title={selectedPitch.address}>
                 Địa chỉ: {selectedPitch.address}
               </p>
             </div>
 
             {/* Card 4: Đối soát cọc VietQR */}
             <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-3.5 space-y-2">
-              <span className="text-[12px] font-bold text-slate-500 flex items-center gap-1">
+              <span className="text-[13px] font-bold text-slate-500 flex items-center gap-1">
                 <Banknote className="w-3.5 h-3.5 text-slate-700" />
                 Đối Soát Cọc VietQR
               </span>
@@ -434,7 +434,7 @@ export default function AdminPitches({
               <p className="text-[13px] text-slate-700">
                 STK: <strong className="font-mono">{selectedPitch.bankAccount || "0987654321"}</strong>
               </p>
-              <p className="text-[12px] text-slate-500">
+              <p className="text-[13px] text-slate-500">
                 Đánh giá uy tín: <strong>{(selectedPitch.rating ?? 5.0).toFixed(1)}/5.0</strong>
               </p>
             </div>
@@ -442,7 +442,7 @@ export default function AdminPitches({
 
           {/* Nút hành động thẩm định */}
           <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
-            <span className="text-[12px] text-slate-500">
+            <span className="text-[13px] text-slate-500">
               * Cấp tích xanh giúp cụm sân được ưu tiên hiển thị trong thuật toán gợi ý AI Haversine.
             </span>
 
@@ -498,7 +498,7 @@ export default function AdminPitches({
               key={area}
               type="button"
               onClick={() => setSelectedArea(area)}
-              className={`px-3 py-1.5 rounded-lg text-[12px] font-bold whitespace-nowrap transition-colors cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg text-[13px] font-bold whitespace-nowrap transition-colors cursor-pointer ${
                 selectedArea === area
                   ? "bg-slate-900 text-white shadow-2xs"
                   : "bg-slate-100 hover:bg-slate-200 text-slate-700"

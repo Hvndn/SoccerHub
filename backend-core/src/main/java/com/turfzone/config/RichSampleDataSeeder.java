@@ -177,22 +177,62 @@ public class RichSampleDataSeeder {
 
         for (int i = 0; i < playerNames.length; i++) {
             String email = String.format("player.seed%02d@turfzone.vn", i + 1);
-            if (userRepository.findByEmail(email).isPresent()) continue;
+            int elo = 980 + (i * 23) % 940; // Trải đều 5 hạng: Đồng (<1200), Bạc (1200-1399), Vàng (1400-1599), Kim Cương (1600-1799), Cao Thủ (>=1800)
+            String tierLevel = elo >= 1800 ? "Cao Thủ" : elo >= 1600 ? "Kim Cương" : elo >= 1400 ? "Hạng Vàng" : elo >= 1200 ? "Hạng Bạc" : "Hạng Đồng";
 
-            int elo = 1020 + (i * 17) % 680;
+            User existing = userRepository.findByEmail(email).orElse(null);
+            if (existing != null) {
+                if (existing.getEloRating() == null || existing.getEloRating() == 1200) {
+                    existing.setEloRating(elo);
+                    existing.setLevel(tierLevel);
+                    userRepository.save(existing);
+                }
+                continue;
+            }
+
             userRepository.save(User.builder()
                     .fullName(playerNames[i])
                     .email(email)
                     .phone(String.format("09051%05d", 100 + i))
                     .password(encodedPass)
                     .role(UserRole.PLAYER)
-                    .level(levels[i % levels.length])
+                    .level(tierLevel)
                     .area(DN_AREAS[i % DN_AREAS.length])
                     .position(positions[i % positions.length])
                     .dominantFoot(feet[i % feet.length])
                     .jerseyNumber(String.valueOf(1 + (i % 29)))
                     .eloRating(elo)
                     .currentClub(clubs[i % clubs.length])
+                    .profileCompleted(true)
+                    .approvalStatus("APPROVED")
+                    .enabled(true)
+                    .build());
+        }
+
+        // Bảo đảm 5 đội trưởng mặc định của Chợ Kèo cũng có hồ sơ thật đủ 5 thứ hạng
+        Object[][] featuredCaptains = {
+                {"Nguyễn Văn An", "an.nguyenvan@turfzone.vn", "0908123456", 1320, "Hạng Bạc", "Tiền Vệ (CM)", "FC Phù Đổng Hải Châu", "Quận Hải Châu, Đà Nẵng", "Phải", "8"},
+                {"Trần Tuấn Anh", "tuananh.tran@turfzone.vn", "0912345678", 1140, "Hạng Đồng", "Thủ Môn (GK)", "FC Bách Khoa Nam", "Quận Hải Châu, Đà Nẵng", "Phải", "1"},
+                {"Vũ Minh Tuấn", "minhtuan.vu@turfzone.vn", "0933888999", 1845, "Cao Thủ", "Tiền Đạo (ST)", "FC Đà Nẵng Warriors", "Quận Ngũ Hành Sơn, Đà Nẵng", "Cả hai", "10"},
+                {"Bùi Trọng Nhân", "trongnhan.bui@turfzone.vn", "0901222333", 1485, "Hạng Vàng", "Hậu Vệ (CB)", "FC Thanh Khê Brothers", "Quận Thanh Khê, Đà Nẵng", "Trái", "4"},
+                {"Ngô Thành Đạt", "thanhdat.ngo@turfzone.vn", "0902333444", 1680, "Kim Cương", "Tiền Đạo (ST)", "FC Đà Nẵng Phủi", "Quận Sơn Trà, Đà Nẵng", "Phải", "9"}
+        };
+        for (Object[] fc : featuredCaptains) {
+            String em = (String) fc[1];
+            if (userRepository.findByEmail(em).isPresent()) continue;
+            userRepository.save(User.builder()
+                    .fullName((String) fc[0])
+                    .email(em)
+                    .phone((String) fc[2])
+                    .password(encodedPass)
+                    .role(UserRole.PLAYER)
+                    .eloRating((Integer) fc[3])
+                    .level((String) fc[4])
+                    .position((String) fc[5])
+                    .currentClub((String) fc[6])
+                    .area((String) fc[7])
+                    .dominantFoot((String) fc[8])
+                    .jerseyNumber((String) fc[9])
                     .profileCompleted(true)
                     .approvalStatus("APPROVED")
                     .enabled(true)
@@ -347,6 +387,10 @@ public class RichSampleDataSeeder {
                 "FC Sông Hàn", "Hải Châu United", "Sơn Trà FC", "Liên Chiểu Stars"
         };
 
+        List<User> bookingUsers = userRepository.findAll().stream()
+                .filter(u -> u.getRole() == UserRole.PLAYER && u.getPhone() != null && !u.getPhone().isBlank())
+                .toList();
+
         for (int i = 0; i < 40; i++) {
             String code = String.format("TZ-SEED-%03d", i + 1);
             if (bookingRepository.findByCode(code).isPresent()) continue;
@@ -360,6 +404,7 @@ public class RichSampleDataSeeder {
             String slot = slots[(i / 2) % slots.length];
             int total = pitch.getAvgPricePerHour() != null ? pitch.getAvgPricePerHour() : 250000;
             int deposit = (int) Math.round(total * 0.3);
+            User bUser = bookingUsers.isEmpty() ? null : bookingUsers.get(i % bookingUsers.size());
 
             bookingRepository.save(Booking.builder()
                     .code(code)
@@ -368,8 +413,8 @@ public class RichSampleDataSeeder {
                     .courtType(courtName)
                     .bookingDate(dateStr)
                     .timeSlot(slot)
-                    .customerName(names[i % names.length])
-                    .customerPhone(String.format("09051%05d", 100 + (i % 52)))
+                    .customerName(bUser != null ? bUser.getFullName() : names[i % names.length])
+                    .customerPhone(bUser != null ? bUser.getPhone() : String.format("09051%05d", 100 + (i % 52)))
                     .totalPrice(total)
                     .depositPaid("CANCELLED".equals(status) ? 0 : deposit)
                     .cashDue("COMPLETED".equals(status) ? 0 : (total - deposit))
@@ -386,6 +431,41 @@ public class RichSampleDataSeeder {
      * Tạo 24 tin cáp kèo (MATCH + SOS_GUEST) đa dạng trình độ & 7 quận/huyện Đà Nẵng.
      */
     private void seedExtraMatchmakingPosts() {
+        List<User> seededPlayers = userRepository.findAll().stream()
+                .filter(u -> u.getRole() == UserRole.PLAYER && u.getPhone() != null && !u.getPhone().isBlank())
+                .toList();
+
+        // Đồng bộ lại các bài Chợ Kèo cũ đang mang tên "Đội trưởng ..." hoặc ELO mặc định 1200
+        if (!seededPlayers.isEmpty()) {
+            List<MatchmakingPost> existingPosts = matchmakingPostRepository.findAll();
+            int idx = 0;
+            for (MatchmakingPost ep : existingPosts) {
+                boolean hasGenericCaptain = ep.getCaptainName() != null && ep.getCaptainName().startsWith("Đội trưởng ");
+                boolean defaultElo = ep.getEloRating() == null || ep.getEloRating() == 1200;
+                if (hasGenericCaptain || defaultElo) {
+                    User matched = null;
+                    if (ep.getCaptainPhone() != null) {
+                        String cleanPhone = ep.getCaptainPhone().replaceAll("\\s+", "");
+                        matched = seededPlayers.stream()
+                                .filter(u -> u.getPhone().replaceAll("\\s+", "").equals(cleanPhone))
+                                .findFirst().orElse(null);
+                    }
+                    if (matched == null) {
+                        matched = seededPlayers.get(idx % seededPlayers.size());
+                        idx++;
+                    }
+                    if (hasGenericCaptain) {
+                        ep.setCaptainName(matched.getFullName());
+                        ep.setCaptainPhone(matched.getPhone());
+                    }
+                    if (defaultElo) {
+                        ep.setEloRating(matched.getEloRating() != null ? matched.getEloRating() : (1050 + (idx * 115) % 850));
+                    }
+                    matchmakingPostRepository.save(ep);
+                }
+            }
+        }
+
         if (matchmakingPostRepository.count() >= 28) return;
 
         String[] teams = {
@@ -404,10 +484,17 @@ public class RichSampleDataSeeder {
 
         for (int i = 0; i < 24; i++) {
             boolean isSos = i % 4 == 3;
+            User capUser = seededPlayers.isEmpty() ? null : seededPlayers.get(i % seededPlayers.size());
+            String capName = capUser != null ? capUser.getFullName() : "Nguyễn Văn Minh";
+            String capPhone = capUser != null ? capUser.getPhone() : String.format("09051%05d", 100 + i);
+            String postTeam = (capUser != null && capUser.getCurrentClub() != null && !capUser.getCurrentClub().isBlank())
+                    ? capUser.getCurrentClub()
+                    : teams[i % teams.length];
+            int postElo = capUser != null && capUser.getEloRating() != null ? capUser.getEloRating() : (990 + (i * 43) % 920);
             matchmakingPostRepository.save(MatchmakingPost.builder()
-                    .teamName(teams[i % teams.length])
-                    .captainName("Đội trưởng " + teams[i % teams.length])
-                    .captainPhone(String.format("09141%05d", 100 + i))
+                    .teamName(postTeam)
+                    .captainName(capName)
+                    .captainPhone(capPhone)
                     .reputationScore(90 + (i % 10))
                     .pitchName(pitches[i % pitches.length])
                     .address(DN_AREAS[i % DN_AREAS.length])
@@ -419,7 +506,7 @@ public class RichSampleDataSeeder {
                     .matchStyle(styles[i % styles.length])
                     .paymentModel(payModels[i % payModels.length])
                     .estimatedFee(isSos ? 40000L : 80000L)
-                    .eloRating(1100 + (i * 25) % 500)
+                    .eloRating(postElo)
                     .note(isSos
                             ? "Thiếu người vị trí cần gấp tại " + DN_AREAS[i % DN_AREAS.length] + ", đá vui vẻ chia đều."
                             : "Tìm đối giao hữu cùng trình độ tại " + pitches[i % pitches.length] + ", ưu tiên fair-play.")
@@ -457,9 +544,13 @@ public class RichSampleDataSeeder {
         String[] teamPool = {
                 "FC Sông Hàn", "Hải Châu United", "Sơn Trà FC", "Liên Chiểu Stars",
                 "Ngũ Hành Sơn FC", "Cẩm Lệ Warriors", "Thanh Khê Young", "Hòa Vang Athletic",
-                "FC Kiến Trúc ĐN", "FC Bách Khoa ĐN", "FC Kinh Tế ĐN", "FC Duy Tân",
-                "FC Cầu Rồng", "FC Mỹ Khê", "FC Tiên Sơn", "FC Hòa Xuân"
+                "FC Cầu Rồng", "FC Mỹ Khê", "FC Tiên Sơn", "FC Hòa Xuân",
+                "FC Phù Đổng Hải Châu", "FC Bách Khoa Nam", "FC Đà Nẵng Warriors",
+                "FC Thanh Khê Brothers", "FC Đà Nẵng Phủi"
         };
+        List<User> allPlayers = userRepository.findAll().stream()
+                .filter(u -> u.getRole() == UserRole.PLAYER)
+                .toList();
 
         for (int i = 0; i < tourDefs.length; i++) {
             String[] d = tourDefs[i];
@@ -470,11 +561,15 @@ public class RichSampleDataSeeder {
             int regCount = "OPEN".equals(d[3]) ? Math.max(4, totalTeams - 2) : totalTeams;
             for (int k = 0; k < regCount; k++) {
                 String tName = teamPool[(i * 3 + k) % teamPool.length];
+                User clubCap = allPlayers.stream()
+                        .filter(u -> u.getCurrentClub() != null && u.getCurrentClub().equalsIgnoreCase(tName))
+                        .findFirst()
+                        .orElse(allPlayers.isEmpty() ? null : allPlayers.get((i + k) % allPlayers.size()));
                 teams.add(TournamentTeamEntry.builder()
                         .teamName(tName)
-                        .captainName("Đội trưởng " + tName)
-                        .captainEmail(String.format("player.seed%02d@turfzone.vn", (k % 52) + 1))
-                        .captainPhone(String.format("09056%05d", 100 + k))
+                        .captainName(clubCap != null ? clubCap.getFullName() : "Nguyễn Văn Minh")
+                        .captainEmail(clubCap != null ? clubCap.getEmail() : String.format("player.seed%02d@turfzone.vn", (k % 52) + 1))
+                        .captainPhone(clubCap != null && clubCap.getPhone() != null ? clubCap.getPhone() : String.format("09051%05d", 100 + k))
                         .memberCount(10 + (k % 5))
                         .registrationStatus("CONFIRMED")
                         .simulated(false)

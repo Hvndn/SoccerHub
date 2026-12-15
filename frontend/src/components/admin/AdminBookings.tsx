@@ -180,7 +180,7 @@ export default function AdminBookings({
       render: (r) => (
         <div>
           <p className="font-mono font-bold text-slate-900">{r.code || `#${r.id}`}</p>
-          <p className="text-[12px] font-mono text-slate-400">
+          <p className="text-[13px] font-mono text-slate-400">
             {r.createdAt ? String(r.createdAt).slice(0, 16).replace("T", " ") : ""}
           </p>
         </div>
@@ -194,9 +194,9 @@ export default function AdminBookings({
       render: (r) => (
         <div>
           <p className="font-bold text-slate-900">{r.customerName}</p>
-          <p className="text-[12px] font-mono text-slate-500">{r.customerPhone}</p>
+          <p className="text-[13px] font-mono text-slate-500">{r.customerPhone}</p>
           {(r.isClubBooking || r.clubName || (r.via && r.via.includes("CLB"))) && (
-            <span className="inline-flex items-center gap-1 mt-1 px-1.5 py-0.5 rounded text-[12px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+            <span className="inline-flex items-center gap-1 mt-1 px-1.5 py-0.5 rounded text-[13px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
               CLB Bao Sân{r.clubName ? `: ${r.clubName}` : ""}
             </span>
           )}
@@ -211,7 +211,7 @@ export default function AdminBookings({
       render: (r) => (
         <div>
           <p className="font-bold text-slate-900">{pitchTypeLabel(r.courtName) || r.courtName}</p>
-          <p className="text-[12px] text-slate-500 font-mono">
+          <p className="text-[13px] text-slate-500 font-mono">
             {r.bookingDate} • {r.timeSlot}
           </p>
         </div>
@@ -251,7 +251,7 @@ export default function AdminBookings({
         const canCancel = r.status === "BOOKED" || r.status === "PLAYING";
         if (!canCancel) {
           return (
-            <span className="text-[12px] text-slate-400">
+            <span className="text-[13px] text-slate-400">
               {r.status === "CANCELLED" ? "Đã giải quyết" : "Không áp dụng"}
             </span>
           );
@@ -268,7 +268,7 @@ export default function AdminBookings({
                   ?.scrollIntoView({ behavior: "smooth", block: "center" });
               }, 50);
             }}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[12px] font-bold transition-colors active:scale-95 cursor-pointer shadow-2xs"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[13px] font-bold transition-colors active:scale-95 cursor-pointer shadow-2xs"
             title="Xử lý tranh chấp hoặc khiếu nại hoàn cọc"
           >
             <ShieldAlert className="w-3.5 h-3.5 text-slate-700" />
@@ -441,7 +441,7 @@ export default function AdminBookings({
               key={tab.id}
               type="button"
               onClick={() => setStatusFilter(tab.id)}
-              className={`px-3 py-1.5 rounded-lg text-[12px] font-bold whitespace-nowrap transition-colors cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg text-[13px] font-bold whitespace-nowrap transition-colors cursor-pointer ${
                 statusFilter === tab.id
                   ? "bg-slate-900 text-white shadow-2xs"
                   : "bg-slate-100 hover:bg-slate-200 text-slate-700"
@@ -475,13 +475,13 @@ export default function AdminBookings({
               <Sparkles className="w-3.5 h-3.5 text-slate-600" />
               Công Cụ Mô Phỏng & Kiểm Thử Dữ Liệu
             </p>
-            <p className="text-[12px] text-slate-500 mt-0.5">
+            <p className="text-[13px] text-slate-500 mt-0.5">
               Sinh đơn giả lập (mã SIM-*) 21 ngày để kiểm tra dòng tiền và lịch sân của đối tác mà
               không ảnh hưởng đơn thật.
             </p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <label className="flex items-center gap-1.5 text-[12px] font-semibold text-slate-600">
+            <label className="flex items-center gap-1.5 text-[13px] font-semibold text-slate-600">
               <span className="hidden sm:inline">Số đơn/ngày:</span>
               <input
                 type="number"
@@ -490,14 +490,14 @@ export default function AdminBookings({
                 value={perDay}
                 onChange={(e) => setPerDay(Math.max(1, Math.min(30, Number(e.target.value) || 1)))}
                 aria-label="Số đơn giả lập mỗi ngày"
-                className="w-12 px-2 py-1 rounded-md border border-slate-200 bg-white text-slate-900 text-[12px] font-bold text-center focus:outline-none focus:ring-1 focus:ring-slate-400"
+                className="w-12 px-2 py-1 rounded-md border border-slate-200 bg-white text-slate-900 text-[13px] font-bold text-center focus:outline-none focus:ring-1 focus:ring-slate-400"
               />
             </label>
             <button
               type="button"
               onClick={runSimulate}
               disabled={simBusy !== null}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[12px] font-bold transition-colors active:scale-95 disabled:opacity-50 cursor-pointer shadow-2xs"
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[13px] font-bold transition-colors active:scale-95 disabled:opacity-50 cursor-pointer shadow-2xs"
             >
               <Sparkles className="w-3.5 h-3.5" />
               {simBusy === "gen" ? "Đang tạo…" : "Tạo Đơn Test"}
@@ -506,7 +506,7 @@ export default function AdminBookings({
               type="button"
               onClick={runClearSim}
               disabled={simBusy !== null}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-[12px] font-semibold transition-colors active:scale-95 disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-[13px] font-semibold transition-colors active:scale-95 disabled:opacity-50 cursor-pointer"
             >
               <Eraser className="w-3.5 h-3.5" />
               {simBusy === "clear" ? "Đang xóa…" : "Xóa Đơn Test"}

@@ -187,7 +187,7 @@ export default function AdminAuditLogs({
           <p className="font-bold text-slate-900 truncate text-[13px]">
             {r.adminName || r.adminEmail || "—"}
           </p>
-          <p className="text-[12px] font-mono text-slate-500 truncate">{r.adminEmail}</p>
+          <p className="text-[13px] font-mono text-slate-500 truncate">{r.adminEmail}</p>
         </div>
       ),
     },
@@ -206,7 +206,7 @@ export default function AdminAuditLogs({
       sortable: true,
       sortValue: (r) => r.createdAt ?? "",
       render: (r) => (
-        <span className="text-[12px] font-mono text-slate-500 whitespace-nowrap">
+        <span className="text-[13px] font-mono text-slate-500 whitespace-nowrap">
           {fmtDate(r.createdAt)}
         </span>
       ),

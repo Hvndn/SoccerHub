@@ -207,7 +207,7 @@ export default function AdminMaintenance({ notify }: Props) {
                   Chế Độ Bảo Trì Sàn (Maintenance Mode)
                 </h2>
                 <span
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[12px] font-bold ${
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[13px] font-bold ${
                     maintenanceMode
                       ? "bg-slate-800 text-slate-200 border border-slate-700"
                       : "bg-slate-100 text-slate-700 border border-slate-200"
@@ -304,10 +304,10 @@ export default function AdminMaintenance({ notify }: Props) {
                 </div>
                 <div>
                   <h4 className="text-[14px] font-bold text-slate-900 leading-tight">MySQL 8.0</h4>
-                  <p className="text-[12px] text-slate-400">Database Chính</p>
+                  <p className="text-[13px] text-slate-400">Database Chính</p>
                 </div>
               </div>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-slate-700 text-[12px] font-semibold">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-slate-700 text-[13px] font-semibold">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                 Hoạt Động
               </span>
@@ -328,7 +328,7 @@ export default function AdminMaintenance({ notify }: Props) {
               </div>
               <div className="flex justify-between text-slate-500">
                 <span>Phiên bản:</span>
-                <span className="text-[12px] font-medium text-slate-700">8.0.36 Community</span>
+                <span className="text-[13px] font-medium text-slate-700">8.0.36 Community</span>
               </div>
             </div>
           </div>
@@ -342,10 +342,10 @@ export default function AdminMaintenance({ notify }: Props) {
                 </div>
                 <div>
                   <h4 className="text-[14px] font-bold text-slate-900 leading-tight">AI Service</h4>
-                  <p className="text-[12px] text-slate-400">FastAPI :8000</p>
+                  <p className="text-[13px] text-slate-400">FastAPI :8000</p>
                 </div>
               </div>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-slate-700 text-[12px] font-semibold">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-slate-700 text-[13px] font-semibold">
                 <span className="w-1.5 h-1.5 rounded-full bg-slate-500" />
                 Sẵn Sàng
               </span>
@@ -364,7 +364,7 @@ export default function AdminMaintenance({ notify }: Props) {
               </div>
               <div className="flex justify-between text-slate-500">
                 <span>Thuật toán:</span>
-                <span className="text-[12px] font-medium text-slate-700">Haversine & ELO</span>
+                <span className="text-[13px] font-medium text-slate-700">Haversine & ELO</span>
               </div>
             </div>
           </div>
@@ -378,10 +378,10 @@ export default function AdminMaintenance({ notify }: Props) {
                 </div>
                 <div>
                   <h4 className="text-[14px] font-bold text-slate-900 leading-tight">Spring Boot</h4>
-                  <p className="text-[12px] text-slate-400">JVM Core :8080</p>
+                  <p className="text-[13px] text-slate-400">JVM Core :8080</p>
                 </div>
               </div>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-slate-700 text-[12px] font-semibold">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-slate-700 text-[13px] font-semibold">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                 Trực Tuyến
               </span>
@@ -422,10 +422,10 @@ export default function AdminMaintenance({ notify }: Props) {
                 </div>
                 <div>
                   <h4 className="text-[14px] font-bold text-slate-900 leading-tight">Next.js 15</h4>
-                  <p className="text-[12px] text-slate-400">Web App :3000</p>
+                  <p className="text-[13px] text-slate-400">Web App :3000</p>
                 </div>
               </div>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-slate-700 text-[12px] font-semibold">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-slate-700 text-[13px] font-semibold">
                 <span className="w-1.5 h-1.5 rounded-full bg-slate-500" />
                 Bình Thường
               </span>
@@ -442,7 +442,7 @@ export default function AdminMaintenance({ notify }: Props) {
               </div>
               <div className="flex justify-between text-slate-500">
                 <span>Kiến trúc:</span>
-                <span className="text-[12px] font-medium text-slate-700">App Router (RSC)</span>
+                <span className="text-[13px] font-medium text-slate-700">App Router (RSC)</span>
               </div>
             </div>
           </div>

@@ -109,7 +109,7 @@ export default function AdminChatModeration({
       render: (r) => (
         <div className="max-w-[200px]">
           <p className="font-bold text-slate-900 truncate">{r.senderName}</p>
-          <p className="text-[12px] font-mono text-slate-500 truncate">{r.senderEmail}</p>
+          <p className="text-[13px] font-mono text-slate-500 truncate">{r.senderEmail}</p>
           <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded text-[13px] font-bold bg-slate-100 text-slate-700">
             {ROLE_LABEL[r.senderRole] ?? r.senderRole}
           </span>
@@ -124,20 +124,20 @@ export default function AdminChatModeration({
       render: (r) => {
         if (r.groupId) {
           return (
-            <span className="inline-flex px-2 py-0.5 rounded-md text-[12px] font-semibold bg-slate-100 text-slate-700">
+            <span className="inline-flex px-2 py-0.5 rounded-md text-[13px] font-semibold bg-slate-100 text-slate-700">
               Nhóm #{r.groupId}
             </span>
           );
         }
         if (r.recipientEmail) {
           return (
-            <span className="inline-flex px-2 py-0.5 rounded-md text-[12px] font-semibold bg-slate-100 text-slate-700">
+            <span className="inline-flex px-2 py-0.5 rounded-md text-[13px] font-semibold bg-slate-100 text-slate-700">
               DM → {r.recipientName || r.recipientEmail}
             </span>
           );
         }
         return (
-          <span className="inline-flex px-2 py-0.5 rounded-md text-[12px] font-semibold bg-slate-100 text-slate-700">
+          <span className="inline-flex px-2 py-0.5 rounded-md text-[13px] font-semibold bg-slate-100 text-slate-700">
             #{r.channel || "general"}
           </span>
         );
@@ -149,7 +149,7 @@ export default function AdminChatModeration({
       render: (r) => (
         <div className="max-w-[380px]">
           {r.pinned && (
-            <span className="text-[12px] font-bold text-amber-700 mr-1.5 bg-amber-50 px-1.5 py-0.5 rounded">
+            <span className="text-[13px] font-bold text-amber-700 mr-1.5 bg-amber-50 px-1.5 py-0.5 rounded">
               [Ghim]
             </span>
           )}
@@ -163,7 +163,7 @@ export default function AdminChatModeration({
       sortable: true,
       sortValue: (r) => r.createdAt ?? "",
       render: (r) => (
-        <span className="text-[12px] font-mono text-slate-500 whitespace-nowrap">
+        <span className="text-[13px] font-mono text-slate-500 whitespace-nowrap">
           {r.createdAt ? String(r.createdAt).replace("T", " ").slice(0, 16) : "—"}
         </span>
       ),
@@ -211,7 +211,7 @@ export default function AdminChatModeration({
               <p className="text-[13px] text-slate-600 mt-1 bg-slate-50 p-2.5 rounded-lg border border-slate-200 break-words">
                 “{confirmDelete.content}”
               </p>
-              <p className="text-[12px] text-slate-400 mt-1">
+              <p className="text-[13px] text-slate-400 mt-1">
                 Kênh: #{confirmDelete.channel || "general"} • Thời gian:{" "}
                 {confirmDelete.createdAt ? String(confirmDelete.createdAt).replace("T", " ").slice(0, 16) : ""}
               </p>

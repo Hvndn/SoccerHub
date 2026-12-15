@@ -262,7 +262,7 @@ export default function AdminNotifications({
 
         {/* Các mẫu thông báo soạn nhanh */}
         <div className="mb-5 space-y-2">
-          <div className="flex items-center gap-1.5 text-[12px] font-bold text-slate-500">
+          <div className="flex items-center gap-1.5 text-[13px] font-bold text-slate-500">
             <Sparkles className="w-3.5 h-3.5 text-slate-700" />
             <span>Mẫu thông báo soạn nhanh (Click để điền tự động):</span>
           </div>
@@ -272,7 +272,7 @@ export default function AdminNotifications({
                 key={tmpl.name}
                 type="button"
                 onClick={() => applyTemplate(tmpl)}
-                className="px-3 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 text-[12px] font-bold text-left transition-colors active:scale-95 cursor-pointer shadow-2xs"
+                className="px-3 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 text-[13px] font-bold text-left transition-colors active:scale-95 cursor-pointer shadow-2xs"
               >
                 {tmpl.name}
               </button>
@@ -404,7 +404,7 @@ export default function AdminNotifications({
 
         {/* Các mẫu thông báo băng rôn soạn nhanh */}
         <div className="mb-5 space-y-2">
-          <div className="flex items-center gap-1.5 text-[12px] font-bold text-slate-500">
+          <div className="flex items-center gap-1.5 text-[13px] font-bold text-slate-500">
             <Sparkles className="w-3.5 h-3.5 text-slate-700" />
             <span>Mẫu băng rôn sự kiện sẵn có:</span>
           </div>
@@ -425,7 +425,7 @@ export default function AdminNotifications({
             >
               <div className="flex items-center gap-1.5 mb-1">
                 <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                <span className="text-[12px] font-bold text-slate-900">Đặt Sân & VietQR</span>
+                <span className="text-[13px] font-bold text-slate-900">Đặt Sân & VietQR</span>
               </div>
               <p className="text-[13px] text-slate-500 line-clamp-1">Giữ chỗ 24/7 & hoàn cọc tự động</p>
             </button>
@@ -446,7 +446,7 @@ export default function AdminNotifications({
             >
               <div className="flex items-center gap-1.5 mb-1">
                 <span className="w-2 h-2 rounded-full bg-amber-500" />
-                <span className="text-[12px] font-bold text-slate-900">Mưa Bão & Hoàn Cọc</span>
+                <span className="text-[13px] font-bold text-slate-900">Mưa Bão & Hoàn Cọc</span>
               </div>
               <p className="text-[13px] text-slate-500 line-clamp-1">Hỗ trợ khẩn cấp khi ngập sân</p>
             </button>
@@ -467,7 +467,7 @@ export default function AdminNotifications({
             >
               <div className="flex items-center gap-1.5 mb-1">
                 <span className="w-2 h-2 rounded-full bg-sky-500" />
-                <span className="text-[12px] font-bold text-slate-900">Turfzone Championship Cup</span>
+                <span className="text-[13px] font-bold text-slate-900">Turfzone Championship Cup</span>
               </div>
               <p className="text-[13px] text-slate-500 line-clamp-1">Giải đấu phủi uy tín Đà Nẵng</p>
             </button>
@@ -488,7 +488,7 @@ export default function AdminNotifications({
             >
               <div className="flex items-center gap-1.5 mb-1">
                 <span className="w-2 h-2 rounded-full bg-rose-500" />
-                <span className="text-[12px] font-bold text-slate-900">Bảo Trì Hệ Thống</span>
+                <span className="text-[13px] font-bold text-slate-900">Bảo Trì Hệ Thống</span>
               </div>
               <p className="text-[13px] text-slate-500 line-clamp-1">Nâng cấp hạ tầng định kỳ</p>
             </button>
@@ -559,7 +559,7 @@ export default function AdminNotifications({
 
           {/* Xem trước trực tiếp tại chỗ (Live Inline Preview) */}
           <div className="p-3.5 rounded-2xl bg-sky-50/70 border border-sky-200/80 space-y-2">
-            <div className="flex items-center gap-1.5 text-[12px] font-bold text-slate-500">
+            <div className="flex items-center gap-1.5 text-[13px] font-bold text-slate-500">
               <Eye className="w-3.5 h-3.5 text-[#0369a1]" />
               <span>Xem trước hiển thị thực tế (Live Preview):</span>
             </div>
@@ -576,7 +576,7 @@ export default function AdminNotifications({
                 <span className="w-1.5 h-1.5 rounded-full bg-current animate-ping" />
                 {tickerBadge || "Thông Báo Sàn"}
               </span>
-              <p className="text-[12px] font-semibold text-slate-700 truncate flex-1">
+              <p className="text-[13px] font-semibold text-slate-700 truncate flex-1">
                 {tickerMessage || "Chưa có nội dung"}
               </p>
               {tickerLinkUrl && (
@@ -629,11 +629,11 @@ export default function AdminNotifications({
                     </span>
                     <h4 className="font-bold text-slate-900 text-[13px]">{item.title}</h4>
                   </div>
-                  <span className="font-mono text-[12px] text-slate-400 shrink-0">{item.sentAt}</span>
+                  <span className="font-mono text-[13px] text-slate-400 shrink-0">{item.sentAt}</span>
                 </div>
                 <p className="text-[13px] text-slate-600 leading-relaxed">{item.message}</p>
                 {item.link && (
-                  <p className="text-[12px] text-slate-400 font-mono">
+                  <p className="text-[13px] text-slate-400 font-mono">
                     Đính kèm: <span className="text-slate-800 font-semibold">{item.link}</span>
                   </p>
                 )}

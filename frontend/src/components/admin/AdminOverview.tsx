@@ -51,14 +51,9 @@ export default function AdminOverview({ notify }: { notify: (type: "ok" | "err",
  const maxRev = Math.max(1, ...monthly.map((m) => Number(m.revenue) || 0));
 
  return (
- <div className="space-y-3 sm:space-y-5">
- <SectionCard>
- <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
- <div>
- <h2 className="font-bold text-slate-900 text-sm">Bảo trì dữ liệu</h2> <p className="hidden sm:block text-[14px] text-slate-500 mt-0.5">
-Dọn dữ liệu rác 
- </p>
- </div>
+ <div className="space-y-4">
+ <div className="flex flex-wrap items-center justify-between gap-2">
+ <span className="text-[13px] font-semibold text-slate-500">Chỉ số toàn hệ thống</span>
  <button
  type="button"
  onClick={async () => {
@@ -69,30 +64,25 @@ Dọn dữ liệu rác
  notify("err", err?.message || "Dọn dữ liệu thất bại.");
  }
  }}
- className="shrink-0 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[14px] font-bold transition-colors active:scale-95"
+ className="px-3.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-[13px] font-semibold transition-colors cursor-pointer"
  >
- Dọn dữ liệu rác
+ Dọn dữ liệu rác
  </button>
  </div>
- </SectionCard>
 
- <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
+ <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
  {loading
  ? [0, 1, 2, 3, 4, 5].map((i) => (
- <div key={i} className="rounded-2xl bg-white border border-slate-200 p-3 sm:p-4 space-y-2">
- <div className="skeleton-shimmer h-4 w-1/2 rounded-lg" />
- <div className="skeleton-shimmer h-7 w-2/3 rounded-lg" />
+ <div key={i} className="rounded-xl bg-white border border-slate-200 p-3.5 space-y-2">
+ <div className="skeleton-shimmer h-3.5 w-1/2 rounded" />
+ <div className="skeleton-shimmer h-6 w-2/3 rounded" />
  </div>
  ))
  : kpis.map((k, i) => (
- <Reveal key={k.label} delay={Math.min(i, 5) * 70}>
- <div className="rounded-2xl bg-white border border-slate-200 p-3 sm:p-4 flex items-center gap-3 h-full">
- <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${k.tone}`}>
- {k.icon}
- </div>
- <div className="min-w-0">
- <p className="text-[14px] font-bold text-slate-500 tracking-wide">{k.label}</p>
- <p className="font-mono font-bold text-lg sm:text-xl text-slate-900 truncate">
+ <Reveal key={k.label} delay={Math.min(i, 5) * 50}>
+ <div className="rounded-xl bg-white border border-slate-200 p-3.5 h-full flex flex-col justify-between gap-1">
+ <p className="text-[13px] font-medium text-slate-500 truncate">{k.label}</p>
+ <p className="font-mono font-bold text-lg sm:text-xl text-slate-900 truncate tabular-nums">
  <CountUp
  value={k.value}
  format={(n) =>
@@ -102,7 +92,6 @@ Dọn dữ liệu rác
  }
  />
  </p>
- </div>
  </div>
  </Reveal>
  ))}

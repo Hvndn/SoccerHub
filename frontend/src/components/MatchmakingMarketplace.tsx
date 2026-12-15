@@ -267,6 +267,36 @@ export default function MatchmakingMarketplace({
   const [submittingScore, setSubmittingScore] = useState<boolean>(false);
   const [chatPostId, setChatPostId] = useState<number | null>(null);
 
+  // Hồ sơ người đại diện (hiển thị inline trong card, không dùng modal)
+  const [captainProfilePostId, setCaptainProfilePostId] = useState<number | null>(null);
+  const [captainProfileLoading, setCaptainProfileLoading] = useState(false);
+  const [captainProfileData, setCaptainProfileData] = useState<any | null>(null);
+
+  const handleToggleCaptainProfile = async (post: any) => {
+    if (captainProfilePostId === post.id) {
+      setCaptainProfilePostId(null);
+      setCaptainProfileData(null);
+      return;
+    }
+    setCaptainProfilePostId(post.id);
+    setCaptainProfileLoading(true);
+    setCaptainProfileData(null);
+    try {
+      const q = new URLSearchParams();
+      if (post.captainPhone) q.set("phone", post.captainPhone);
+      if (post.teamName) q.set("teamName", post.teamName);
+      const res = await fetchWithTimeout(`${API_BASE_URL}/api/v1/community/captain-profile?${q.toString()}`);
+      if (res.ok) {
+        const data = await res.json();
+        setCaptainProfileData(data);
+      }
+    } catch {
+      // fallback hiển thị thông tin sẵn có trên bài đăng
+    } finally {
+      setCaptainProfileLoading(false);
+    }
+  };
+
   // Deep-link & Highlight kèo khi click từ thông báo
   const [highlightedMatchId, setHighlightedMatchId] = useState<number | null>(null);
 
@@ -549,7 +579,7 @@ export default function MatchmakingMarketplace({
 
   const handleShareZalo = (post: any) => {
     const isSos = post.postType === "SOS_GUEST";
-    const typeText = isSos ? "🚨 TÌM CẦU THỦ ĐÁ KÉ / SOS VIỆN BINH" : "KÈO BÓNG ĐÁ PHONG TRÀO";
+    const typeText = isSos ? "TÌM CẦU THỦ BỔ SUNG / SOS" : "KÈO BÓNG ĐÁ PHONG TRÀO";
     const ruleText =
       post.paymentModel === "SPLIT_EQUAL"
         ? "Chia đôi tiền sân 50/50"
@@ -659,7 +689,7 @@ export default function MatchmakingMarketplace({
           pitchType: createPitchType,
           paymentModel: createPaymentModel,
           estimatedFee: Math.max(0, createFee),
-          note: createNote.trim() || (createPostType === "SOS_GUEST" ? "Cần người đá ké vui vẻ, văn minh." : "Tìm đối giao lưu vui vẻ, đúng giờ."),
+          note: createNote.trim() || (createPostType === "SOS_GUEST" ? "Cần người tham gia bổ sung, văn minh." : "Tìm đối giao lưu vui vẻ, đúng giờ."),
           postType: createPostType,
           neededPosition: createNeededPosition,
           neededCount: createNeededCount,
@@ -1142,7 +1172,7 @@ export default function MatchmakingMarketplace({
 
               <div>
                 <label className="block text-[13px] font-bold text-slate-700 mb-1">
-                  {createPostType === "SOS_GUEST" ? "Chi phí cho người đá ké" : "Hình thức tiền sân"}
+                  {createPostType === "SOS_GUEST" ? "Chi phí cho người tham gia" : "Hình thức tiền sân"}
                 </label>
                 <CustomSelect
                   value={createPaymentModel}
@@ -1709,10 +1739,15 @@ export default function MatchmakingMarketplace({
                             {post.teamName}
                           </h3>
                           <p className="text-[13px] text-slate-600 flex items-center gap-2 mt-0.5 flex-wrap">
-                            <span className="inline-flex items-center gap-1 font-medium text-slate-700">
-                              <Users className="w-3.5 h-3.5 text-[#0369a1]" />
-                              {post.captainName}
-                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleToggleCaptainProfile(post)}
+                              className="inline-flex items-center gap-1 font-semibold text-[#0369a1] hover:underline cursor-pointer"
+                              title="Xem hồ sơ người đại diện"
+                            >
+                              <Users className="w-3.5 h-3.5 shrink-0" />
+                              <span>{post.captainName}</span>
+                            </button>
                             {post.captainPhone && (
                               <span className="inline-flex items-center gap-1 text-slate-500 font-mono">
                                 <Phone className="w-3 h-3" />
@@ -1766,6 +1801,79 @@ export default function MatchmakingMarketplace({
                           <span>{post.matchStyle === "NHIET_HUYET" ? "Cọ xát" : "Dưỡng sinh"}</span>
                           <span>·</span>
                           <span>Áo {post.homeKitColor || "Đỏ"}</span>
+                        </div>
+                      )}
+
+                      {captainProfilePostId === post.id && (
+                        <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-2 text-[13px]">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-bold text-slate-900">
+                              Hồ sơ đại diện: {captainProfileData?.fullName || post.captainName}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setCaptainProfilePostId(null)}
+                              className="p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+                              aria-label="Đóng hồ sơ"
+                            >
+                              <X className="w-4 h-4" />
+                            </button>
+                          </div>
+                          {captainProfileLoading ? (
+                            <p className="text-slate-500">Đang tải thông tin...</p>
+                          ) : (
+                            <>
+                              {(() => {
+                                const capElo = captainProfileData?.eloRating ?? postElo;
+                                const capRank = getEloRankInfo(capElo);
+                                return (
+                                  <div className="flex flex-wrap gap-1.5 text-[13px]">
+                                    <span className={`px-2 py-0.5 rounded border font-semibold ${capRank.badgeClass}`}>
+                                      {capRank.name} · {capElo} ELO
+                                    </span>
+                                    {captainProfileData?.position && (
+                                      <span className="px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">
+                                        {captainProfileData.position}
+                                      </span>
+                                    )}
+                                    {captainProfileData?.currentClub && (
+                                      <span className="px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">
+                                        CLB: <strong>{captainProfileData.currentClub}</strong>
+                                      </span>
+                                    )}
+                                    {captainProfileData?.area && (
+                                      <span className="px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">
+                                        {captainProfileData.area}
+                                      </span>
+                                    )}
+                                    {captainProfileData?.dominantFoot && (
+                                      <span className="px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">
+                                        Chân {captainProfileData.dominantFoot}
+                                      </span>
+                                    )}
+                                    {captainProfileData?.jerseyNumber && (
+                                      <span className="px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700 font-mono">
+                                        Áo #{captainProfileData.jerseyNumber}
+                                      </span>
+                                    )}
+                                  </div>
+                                );
+                              })()}
+                              {Array.isArray(captainProfileData?.recentMatches) && captainProfileData.recentMatches.length > 0 && (
+                                <div className="pt-1.5 border-t border-slate-200 space-y-1">
+                                  <p className="font-semibold text-slate-700">Lịch sử thi đấu gần nhất:</p>
+                                  {captainProfileData.recentMatches.slice(0, 3).map((rm: any, idx: number) => (
+                                    <div key={idx} className="flex items-center justify-between gap-2 text-slate-600 tabular-nums">
+                                      <span className="truncate">{rm.teamA} vs {rm.teamB}</span>
+                                      <span className="font-mono font-semibold text-slate-900 shrink-0">
+                                        {rm.scoreA} - {rm.scoreB}
+                                      </span>
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
+                            </>
+                          )}
                         </div>
                       )}
                     </div>
@@ -1900,7 +2008,7 @@ export default function MatchmakingMarketplace({
                             title="Sao chép tin rủ kèo để gửi vào nhóm Zalo / Facebook"
                           >
                             <Copy className="w-3.5 h-3.5 text-[#0369a1]" />
-                            <span>Rủ Zalo</span>
+                            <span>Sao chép tin</span>
                           </button>
                           )}
                         </div>

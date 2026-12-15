@@ -34,10 +34,81 @@ public class CommunityController {
     private final TeamFormService teamFormService;
     private final NotificationService notificationService;
     private final UserRepository userRepository;
+    private final com.turfzone.repository.MatchResultRepository matchResultRepository;
 
     // =====================================================================
     // CHỢ KẸO GIAO HỮU
     // =====================================================================
+
+    /** Tra cứu hồ sơ người đại diện & lịch sử thi đấu gần nhất theo SĐT hoặc tên đội. */
+    @GetMapping("/captain-profile")
+    public ResponseEntity<Map<String, Object>> getCaptainProfile(
+            @RequestParam(required = false) String phone,
+            @RequestParam(required = false) String teamName) {
+        String cleanPhone = phone != null ? phone.replaceAll("\\s+", "").trim() : "";
+        com.turfzone.model.User foundUser = null;
+        if (!cleanPhone.isEmpty()) {
+            List<com.turfzone.model.User> list = userRepository.findUsersByPhone(cleanPhone);
+            if (list.isEmpty() && phone != null) {
+                list = userRepository.findUsersByPhone(phone.trim());
+            }
+            if (!list.isEmpty()) {
+                foundUser = list.get(0);
+            }
+        }
+
+        String lookupTeam = (teamName != null && !teamName.isBlank())
+                ? teamName.trim()
+                : (foundUser != null && foundUser.getCurrentClub() != null ? foundUser.getCurrentClub() : "");
+
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("found", foundUser != null);
+        if (foundUser != null) {
+            out.put("fullName", foundUser.getFullName());
+            out.put("phone", foundUser.getPhone());
+            out.put("role", foundUser.getRole() != null ? foundUser.getRole().name() : "PLAYER");
+            out.put("area", foundUser.getArea());
+            out.put("position", foundUser.getPosition());
+            out.put("level", foundUser.getLevel());
+            out.put("dominantFoot", foundUser.getDominantFoot());
+            out.put("jerseyNumber", foundUser.getJerseyNumber());
+            out.put("eloRating", foundUser.getEloRating() != null ? foundUser.getEloRating() : 1200);
+            out.put("currentClub", foundUser.getCurrentClub());
+        } else {
+            out.put("phone", phone);
+            out.put("eloRating", 1200);
+            out.put("currentClub", lookupTeam);
+        }
+
+        if (!lookupTeam.isBlank()) {
+            TeamFormService.FormRecord f = teamFormService.formOf(lookupTeam);
+            out.put("form", f.form());
+            out.put("record", f.record());
+            out.put("winRate", f.winRate());
+
+            List<Map<String, Object>> recent = matchResultRepository
+                    .findByTeamAIgnoreCaseOrTeamBIgnoreCaseOrderByPlayedAtDesc(lookupTeam, lookupTeam)
+                    .stream()
+                    .limit(5)
+                    .map(mr -> {
+                        Map<String, Object> row = new LinkedHashMap<>();
+                        row.put("teamA", mr.getTeamA());
+                        row.put("teamB", mr.getTeamB());
+                        row.put("scoreA", mr.getScoreA());
+                        row.put("scoreB", mr.getScoreB());
+                        row.put("winner", mr.getWinner());
+                        row.put("roundName", mr.getRoundName());
+                        row.put("playedAt", mr.getPlayedAt());
+                        return row;
+                    })
+                    .toList();
+            out.put("recentMatches", recent);
+        } else {
+            out.put("recentMatches", List.of());
+        }
+
+        return ResponseEntity.ok(out);
+    }
 
     @GetMapping("/matchmaking-posts")
     public ResponseEntity<List<MatchmakingPost>> getMatchmakingPosts() {
