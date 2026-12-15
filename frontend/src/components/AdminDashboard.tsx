@@ -2735,62 +2735,76 @@ const handleConfirmCheckin = async (slot: any) => {
 
           {/* Hàng 2 (Tier 2): Thông tin liên hệ, địa chỉ (Bên trái) | Các nút chức năng ưu tiên (Bên phải) */}
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pt-2 border-t border-slate-100">
-            <div className="flex flex-wrap items-center gap-3 text-[13px] text-slate-600 font-medium">
-              <span className="flex items-center gap-1.5">
-                <MapPin className="w-4 h-4 text-rose-500 shrink-0" />
-                <span className="text-slate-700">{activePitch?.address || "Chưa khai báo địa chỉ"}</span>
-              </span>
-              <span className="text-slate-300">•</span>
-              <span className="flex items-center gap-1.5">
-                <PhoneCall className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span>Đường dây nóng: <strong className="text-slate-900 font-bold">{activePitch?.phone || "Chưa khai báo"}</strong></span>
-              </span>
-              <span className="text-slate-300">•</span>
-              <span className="text-sky-800 font-bold">
-                Chủ sân: {activePitch?.ownerName || "Chưa khai báo"}
-              </span>
-            </div>
+            {activePitch ? (
+              <div className="flex flex-wrap items-center gap-3 text-[13px] text-slate-600 font-medium">
+                <span className="flex items-center gap-1.5">
+                  <MapPin className="w-4 h-4 text-slate-400 shrink-0" />
+                  <span className="text-slate-700">{activePitch.address || "Chưa cập nhật địa chỉ"}</span>
+                </span>
+                <span className="text-slate-300">·</span>
+                <span className="flex items-center gap-1.5">
+                  <PhoneCall className="w-4 h-4 text-slate-400 shrink-0" />
+                  <span>Hotline: <strong className="text-slate-900 font-semibold font-mono">{activePitch.phone || "—"}</strong></span>
+                </span>
+                <span className="text-slate-300">·</span>
+                <span className="text-slate-700 font-semibold">
+                  Chủ sân: {activePitch.ownerName || "—"}
+                </span>
+              </div>
+            ) : (
+              <p className="text-[13px] text-slate-500">
+                Chưa có cụm sân nào. Bấm <strong className="text-slate-700">+ Cụm Sân Mới</strong> để thiết lập sân đầu tiên.
+              </p>
+            )}
 
-            {/* Các nút hành động phân cấp rõ ràng: Đặt Ca Quầy (Primary) -> Thêm Sân Con (Secondary) -> Cụm Mới (Tertiary) */}
-            <div className="flex items-center gap-2 shrink-0">
+            {/* Các nút hành động phân cấp rõ ràng */}
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
               {onNavigateTab && siteConfig.roles.OWNER.canCreatePitch && (
                 <button
                   type="button"
                   onClick={() => onNavigateTab("owner-onboarding")}
-                  className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[13px] transition-colors active:scale-95 flex items-center space-x-1.5 whitespace-nowrap cursor-pointer"
+                  className={`px-3.5 py-2 rounded-xl font-semibold text-[13px] transition-colors flex items-center space-x-1.5 whitespace-nowrap cursor-pointer ${
+                    activePitch
+                      ? "bg-slate-100 hover:bg-slate-200 text-slate-700"
+                      : "bg-[#0369a1] hover:bg-[#075985] text-white shadow-xs"
+                  }`}
                   title="Khởi tạo hoặc thiết lập cụm sân mới qua Wizard 4 bước"
                 >
-                  <Building className="w-4 h-4 shrink-0 text-slate-500" />
+                  <Building className="w-4 h-4 shrink-0" />
                   <span>+ Cụm Sân Mới</span>
                 </button>
               )}
 
-              <button
-                type="button"
-                onClick={() => openAdminSubPage("Đang mở trang thêm sân con…", () => setShowAddPitchModal(true))}
-                className="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 font-bold text-[13px] shadow-xs transition-colors active:scale-95 flex items-center space-x-1.5 whitespace-nowrap cursor-pointer"
-              >
-                <Plus className="w-4 h-4 shrink-0 text-[#0369a1]" />
-                <span>+ Thêm Sân Con</span>
-              </button>
+              {activePitch && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => openAdminSubPage("Đang mở trang thêm sân con…", () => setShowAddPitchModal(true))}
+                    className="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 font-semibold text-[13px] transition-colors flex items-center space-x-1.5 whitespace-nowrap cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4 shrink-0 text-slate-600" />
+                    <span>+ Thêm Sân Con</span>
+                  </button>
 
-              <button
-                type="button"
-                onClick={() => {
-                triggerRouteLoading("Đang mở form đặt ca tại quầy…");
-                window.setTimeout(() => {
-                  setOfflinePitchId(pitchMatrix[0]?.pitchName || "");
-                  setOfflineTime(offlineAvailableSlots[0] ?? "");
-                  setOfflineDate(matrixDate);
-                  setInlineOfflinePitch("TOP");
-                  setShowOfflineModal(true);
-                }, 220);
-              }}
-                className="px-4 py-2 rounded-xl bg-[#0369a1] hover:bg-[#0284c7] text-white font-bold text-[13px] shadow-xs transition-colors active:scale-95 flex items-center space-x-1.5 whitespace-nowrap cursor-pointer"
-              >
-                <PhoneCall className="w-4 h-4 shrink-0" />
-                <span>Đặt Ca Quầy</span>
-              </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                    triggerRouteLoading("Đang mở form đặt ca tại quầy…");
+                    window.setTimeout(() => {
+                      setOfflinePitchId(pitchMatrix[0]?.pitchName || "");
+                      setOfflineTime(offlineAvailableSlots[0] ?? "");
+                      setOfflineDate(matrixDate);
+                      setInlineOfflinePitch("TOP");
+                      setShowOfflineModal(true);
+                    }, 220);
+                  }}
+                    className="px-4 py-2 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-semibold text-[13px] shadow-xs transition-colors flex items-center space-x-1.5 whitespace-nowrap cursor-pointer"
+                  >
+                    <PhoneCall className="w-4 h-4 shrink-0" />
+                    <span>Đặt Ca Quầy</span>
+                  </button>
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -2801,13 +2815,13 @@ const handleConfirmCheckin = async (slot: any) => {
           <button
             type="button"
             onClick={() => setActiveSubTab("matrix")}
-            className={`px-3.5 py-2 rounded-xl text-[13px] sm:text-sm font-bold transition-colors flex items-center space-x-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`px-3.5 py-2 rounded-xl text-[13px] sm:text-sm font-semibold transition-colors flex items-center space-x-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
               activeSubTab === "matrix"
-                ? "bg-white text-[#0369a1] shadow-xs font-bold"
+                ? "bg-white text-[#0369a1] shadow-xs"
                 : "text-slate-600 hover:text-slate-900 hover:bg-white/60"
             }`}
           >
-            <BarChart2 className="w-4 h-4 text-[#0369a1] shrink-0" />
+            <BarChart2 className={`w-4 h-4 shrink-0 ${activeSubTab === "matrix" ? "text-[#0369a1]" : "text-slate-400"}`} />
             <span>Ma Trận</span>
           </button>
           )}
@@ -2816,17 +2830,15 @@ const handleConfirmCheckin = async (slot: any) => {
           <button
             type="button"
             onClick={() => setActiveSubTab("pitches")}
-            className={`px-3.5 py-2 rounded-xl text-[13px] sm:text-sm font-bold transition-colors flex items-center space-x-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`px-3.5 py-2 rounded-xl text-[13px] sm:text-sm font-semibold transition-colors flex items-center space-x-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
               activeSubTab === "pitches"
-                ? "bg-white text-[#0369a1] shadow-xs font-bold"
+                ? "bg-white text-[#0369a1] shadow-xs"
                 : "text-slate-600 hover:text-slate-900 hover:bg-white/60"
             }`}
           >
-            <Building className="w-4 h-4 text-indigo-600 shrink-0" />
+            <Building className={`w-4 h-4 shrink-0 ${activeSubTab === "pitches" ? "text-[#0369a1]" : "text-slate-400"}`} />
             <span>Sân Con</span>
-            <span className={`px-1.5 py-0.5 rounded-full text-[13px] font-mono font-bold ${
-              activeSubTab === "pitches" ? "bg-indigo-50 text-indigo-700" : "bg-slate-200/70 text-slate-600"
-            }`}>
+            <span className="px-1.5 py-0.5 rounded-full text-[13px] font-mono font-semibold bg-slate-200/70 text-slate-700">
               {pitchMatrix.length}
             </span>
           </button>
@@ -2836,13 +2848,13 @@ const handleConfirmCheckin = async (slot: any) => {
           <button
             type="button"
             onClick={() => setActiveSubTab("pricing")}
-            className={`px-3.5 py-2 rounded-xl text-[13px] sm:text-sm font-bold transition-colors flex items-center space-x-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`px-3.5 py-2 rounded-xl text-[13px] sm:text-sm font-semibold transition-colors flex items-center space-x-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
               activeSubTab === "pricing"
-                ? "bg-white text-[#0369a1] shadow-xs font-bold"
+                ? "bg-white text-[#0369a1] shadow-xs"
                 : "text-slate-600 hover:text-slate-900 hover:bg-white/60"
             }`}
           >
-            <Sliders className="w-4 h-4 text-amber-500 shrink-0" />
+            <Sliders className={`w-4 h-4 shrink-0 ${activeSubTab === "pricing" ? "text-[#0369a1]" : "text-slate-400"}`} />
             <span>Bảng Giá</span>
           </button>
           )}
@@ -2851,13 +2863,13 @@ const handleConfirmCheckin = async (slot: any) => {
           <button
             type="button"
             onClick={() => { setActiveSubTab("canteen"); loadCanteen(); }}
-            className={`px-3.5 py-2 rounded-xl text-[13px] sm:text-sm font-bold transition-colors flex items-center space-x-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`px-3.5 py-2 rounded-xl text-[13px] sm:text-sm font-semibold transition-colors flex items-center space-x-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
               activeSubTab === "canteen"
-                ? "bg-white text-[#0369a1] shadow-xs font-bold"
+                ? "bg-white text-[#0369a1] shadow-xs"
                 : "text-slate-600 hover:text-slate-900 hover:bg-white/60"
             }`}
           >
-            <Coffee className="w-4 h-4 text-emerald-600 shrink-0" />
+            <Coffee className={`w-4 h-4 shrink-0 ${activeSubTab === "canteen" ? "text-[#0369a1]" : "text-slate-400"}`} />
             <span>Canteen</span>
           </button>
           )}
@@ -2866,13 +2878,13 @@ const handleConfirmCheckin = async (slot: any) => {
           <button
             type="button"
             onClick={() => setActiveSubTab("reports")}
-            className={`px-3.5 py-2 rounded-xl text-[13px] sm:text-sm font-bold transition-colors flex items-center space-x-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`px-3.5 py-2 rounded-xl text-[13px] sm:text-sm font-semibold transition-colors flex items-center space-x-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
               activeSubTab === "reports"
-                ? "bg-white text-[#0369a1] shadow-xs font-bold"
+                ? "bg-white text-[#0369a1] shadow-xs"
                 : "text-slate-600 hover:text-slate-900 hover:bg-white/60"
             }`}
           >
-            <PieChart className="w-4 h-4 text-sky-600 shrink-0" />
+            <PieChart className={`w-4 h-4 shrink-0 ${activeSubTab === "reports" ? "text-[#0369a1]" : "text-slate-400"}`} />
             <span>Báo Cáo</span>
           </button>
           )}
@@ -2880,17 +2892,15 @@ const handleConfirmCheckin = async (slot: any) => {
           <button
             type="button"
             onClick={() => setActiveSubTab("vip")}
-            className={`px-3.5 py-2 rounded-xl text-[13px] sm:text-sm font-bold transition-colors flex items-center space-x-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`px-3.5 py-2 rounded-xl text-[13px] sm:text-sm font-semibold transition-colors flex items-center space-x-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
               activeSubTab === "vip"
-                ? "bg-white text-[#0369a1] shadow-xs font-bold"
+                ? "bg-white text-[#0369a1] shadow-xs"
                 : "text-slate-600 hover:text-slate-900 hover:bg-white/60"
             }`}
           >
-            <Crown className="w-4 h-4 text-amber-500 shrink-0" />
+            <Crown className={`w-4 h-4 shrink-0 ${activeSubTab === "vip" ? "text-[#0369a1]" : "text-slate-400"}`} />
             <span>Đội Ruột & VIP</span>
-            <span className={`px-1.5 py-0.5 rounded-full text-[13px] font-mono font-bold ${
-              activeSubTab === "vip" ? "bg-amber-50 text-amber-700" : "bg-slate-200/70 text-slate-600"
-            }`}>
+            <span className="px-1.5 py-0.5 rounded-full text-[13px] font-mono font-semibold bg-slate-200/70 text-slate-700">
               {vipTeams.length}
             </span>
           </button>
@@ -3255,33 +3265,28 @@ const handleConfirmCheckin = async (slot: any) => {
  {/* QUICK SEARCH & CHECK-IN TOOLBAR */}
         {!hasAdminSubPage && activeSubTab === "matrix" && (
           <div className="space-y-3">
-            <div className="glass-panel p-3.5 sm:p-5 rounded-2xl border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3 bg-white shadow-xs">
-              <div className="flex items-center space-x-3 w-full sm:w-auto">
-                <div className="w-10 h-10 rounded-xl bg-[#0369a1]/10 text-[#0b4f6c] flex items-center justify-center shrink-0">
-                  <QrCode className="w-5 h-5" />
-                </div>
-                <div>
-                  <span className="text-sm font-bold text-slate-900 block">Tra Cứu Mã Vé & Check-in</span>
-                  <span className="text-[13px] text-slate-500">Nhập mã vé hoặc số điện thoại khách để check-in tức thì</span>
-                </div>
+            <div className="p-3 sm:px-4 sm:py-3 rounded-xl border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-white">
+              <div className="flex items-center gap-2 text-[14px] font-semibold text-slate-800">
+                <QrCode className="w-4 h-4 text-[#0369a1] shrink-0" />
+                <span>Tra Cứu Mã Vé & Check-in</span>
               </div>
 
-              <div className="flex items-center space-x-2.5 w-full sm:w-auto">
-                <div className="relative flex-1 sm:w-80">
-                  <Search className="w-4 h-4 absolute left-3.5 top-3 text-slate-500" />
+              <div className="flex items-center gap-2 w-full sm:w-auto">
+                <div className="relative flex-1 sm:w-72">
+                  <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                   <input
                     type="text"
                     value={searchCodeInput}
                     onChange={(e) => setSearchCodeInput(e.target.value)}
                     onKeyDown={(e) => { if (e.key === "Enter") handleSearchBooking(); }}
-                    placeholder="VD: VS-1-7102 hoặc SĐT khách"
-                    className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-mono font-bold text-slate-900 focus:outline-none focus:border-sky-500"
+                    placeholder="Mã vé hoặc SĐT khách"
+                    className="w-full pl-9 pr-3 py-2 rounded-lg bg-slate-50 border border-slate-200 text-sm font-mono font-semibold text-slate-900 focus:outline-none focus:border-[#0369a1]"
                   />
                 </div>
                 <button
                   type="button"
                   onClick={handleSearchBooking}
-                  className="px-6 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-sm font-bold shadow-xs shrink-0 active:scale-95 transition-colors cursor-pointer"
+                  className="px-4 py-2 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-white text-[13px] font-semibold shrink-0 transition-colors cursor-pointer"
                 >
                   Tra Cứu
                 </button>
@@ -3449,39 +3454,32 @@ const handleConfirmCheckin = async (slot: any) => {
  )}
  </div>
 
- {/* THANH BỘ LỌC ĐỀU ĐẶN 4 CỘT CHUẨN MỰC */}
- <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
- {/* Cột 1: Trạng thái ca */}
- <div className="bg-white border border-slate-300 hover:border-slate-400 rounded-xl px-3.5 py-2.5 transition-colors flex items-center gap-3 shadow-xs">
- <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0" />
- <div className="min-w-0 flex-1">
- <label className="block text-[13px] font-bold text-slate-500 leading-none mb-1.5">Trạng thái ca</label>
+ {/* THANH BỘ LỌC ĐỀU ĐẶN 4 CỘT */}
+ <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+ <div className="bg-slate-50/70 border border-slate-200 hover:border-slate-300 rounded-xl px-3 py-2 transition-colors">
+ <label className="block text-[13px] font-medium text-slate-500 mb-0.5">Trạng thái ca</label>
  <CustomSelect
  value={matrixFilterStatus}
  aria-label="Lọc ca theo trạng thái"
  onChange={(e) => setMatrixFilterStatus(e.target.value)}
- className="w-full bg-transparent text-sm font-bold text-slate-900 focus:outline-none cursor-pointer truncate"
+ className="w-full bg-transparent text-sm font-semibold text-slate-900 focus:outline-none cursor-pointer truncate"
  >
  <option value="ALL">Tất cả trạng thái</option>
- <option value="BOOKED">🟢 Đã Cọc</option>
- <option value="PLAYING">🔴 Đang Đá</option>
- <option value="PENDING">🟡 Chờ Xác Nhận Cọc</option>
- <option value="EMPTY">⚪ Ca Trống</option>
- <option value="RESALE">🟠 Sàn Nhượng Gấp</option>
+ <option value="BOOKED">Đã Cọc</option>
+ <option value="PLAYING">Đang Đá</option>
+ <option value="PENDING">Chờ Xác Nhận Cọc</option>
+ <option value="EMPTY">Ca Trống</option>
+ <option value="RESALE">Sàn Nhượng Gấp</option>
  </CustomSelect>
  </div>
- </div>
 
- {/* Cột 2: Loại sân */}
- <div className="bg-white border border-slate-300 hover:border-slate-400 rounded-xl px-3.5 py-2.5 transition-colors flex items-center gap-3 shadow-xs">
- <div className="w-2.5 h-2.5 rounded-full bg-sky-500 shrink-0" />
- <div className="min-w-0 flex-1">
- <label className="block text-[13px] font-bold text-slate-500 leading-none mb-1.5">Loại sân bóng</label>
+ <div className="bg-slate-50/70 border border-slate-200 hover:border-slate-300 rounded-xl px-3 py-2 transition-colors">
+ <label className="block text-[13px] font-medium text-slate-500 mb-0.5">Loại sân bóng</label>
  <CustomSelect
  value={matrixFilterType}
  aria-label="Lọc ca theo loại sân"
  onChange={(e) => setMatrixFilterType(e.target.value)}
- className="w-full bg-transparent text-sm font-bold text-slate-900 focus:outline-none cursor-pointer truncate"
+ className="w-full bg-transparent text-sm font-semibold text-slate-900 focus:outline-none cursor-pointer truncate"
  >
  <option value="ALL">Tất cả loại sân</option>
  <option value="Sân 5">Sân 5 Người</option>
@@ -3489,18 +3487,14 @@ const handleConfirmCheckin = async (slot: any) => {
  <option value="Sân 11">Sân 11 Tiêu Chuẩn</option>
  </CustomSelect>
  </div>
- </div>
 
- {/* Cột 3: Khung giờ ca */}
- <div className="bg-white border border-slate-300 hover:border-slate-400 rounded-xl px-3.5 py-2.5 transition-colors flex items-center gap-3 shadow-xs">
- <Clock className="w-4 h-4 text-amber-500 shrink-0" />
- <div className="min-w-0 flex-1">
- <label className="block text-[13px] font-bold text-slate-500 leading-none mb-1.5">Khung giờ thi đấu</label>
+ <div className="bg-slate-50/70 border border-slate-200 hover:border-slate-300 rounded-xl px-3 py-2 transition-colors">
+ <label className="block text-[13px] font-medium text-slate-500 mb-0.5">Khung giờ thi đấu</label>
  <CustomSelect
  value={matrixFilterTime}
  aria-label="Lọc ca theo khung giờ"
  onChange={(e) => setMatrixFilterTime(e.target.value)}
- className="w-full bg-transparent text-sm font-bold text-slate-900 font-mono focus:outline-none cursor-pointer truncate"
+ className="w-full bg-transparent text-sm font-semibold text-slate-900 font-mono focus:outline-none cursor-pointer truncate"
  >
  <option value="ALL">Tất cả ca ({availableTimeSlots.length} ca)</option>
  <option value="PEAK">Khung Giờ Vàng (Cao Điểm)</option>
@@ -3511,64 +3505,39 @@ const handleConfirmCheckin = async (slot: any) => {
  ))}
  </CustomSelect>
  </div>
- </div>
 
- {/* Cột 4: Hình thức đặt */}
- <div className="bg-white border border-slate-300 hover:border-slate-400 rounded-xl px-3.5 py-2.5 transition-colors flex items-center gap-3 shadow-xs">
- <Tag className="w-4 h-4 text-emerald-600 shrink-0" />
- <div className="min-w-0 flex-1">
- <label className="block text-[13px] font-bold text-slate-500 leading-none mb-1.5">Hình thức đặt sân</label>
+ <div className="bg-slate-50/70 border border-slate-200 hover:border-slate-300 rounded-xl px-3 py-2 transition-colors">
+ <label className="block text-[13px] font-medium text-slate-500 mb-0.5">Hình thức đặt sân</label>
  <CustomSelect
  value={matrixFilterMethod}
  aria-label="Lọc ca theo hình thức đặt sân"
  onChange={(e) => setMatrixFilterMethod(e.target.value)}
- className="w-full bg-transparent text-sm font-bold text-slate-900 focus:outline-none cursor-pointer truncate"
+ className="w-full bg-transparent text-sm font-semibold text-slate-900 focus:outline-none cursor-pointer truncate"
  >
  <option value="ALL">Tất cả hình thức</option>
- <option value="ONLINE">📱 Đặt qua Website TurfZone</option>
- <option value="OFFLINE">☎️ Tạo Tại Quầy</option>
- <option value="RESALE">🔄 Sàn Nhượng Ca Gấp</option>
- <option value="EMPTY">⚪ Ca Trống Chưa Đặt</option>
+ <option value="ONLINE">Đặt qua Website TurfZone</option>
+ <option value="OFFLINE">Tạo Tại Quầy</option>
+ <option value="RESALE">Sàn Nhượng Ca Gấp</option>
+ <option value="EMPTY">Ca Trống Chưa Đặt</option>
  </CustomSelect>
  </div>
  </div>
  </div>
- </div>
 
- {/* THANH CHỌN NGÀY THI ĐẤU (QUAN TRỌNG: CHỦ SÂN XEM ĐƯỢC CA ĐẶT CỦA MỌI NGÀY) */}
- <div className="p-3 sm:p-4 rounded-2xl bg-white border border-slate-200 space-y-3 shadow-xs">
- <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
- <div className="flex items-center space-x-2.5">
- <div className="w-9 h-9 rounded-xl bg-[#0369a1]/15 text-[#0b4f6c] flex items-center justify-center shrink-0">
- <Calendar className="w-5 h-5" />
- </div>
- <div>
- <div className="flex items-center space-x-2">
- <span className="text-[14px] font-bold text-slate-700">
- Lịch Đặt Ca Ngày:
- </span>
- <span className="px-2.5 py-0.5 rounded-lg bg-[#0369a1] text-white font-bold text-[14px] font-mono shadow-xs">
+ {/* THANH CHỌN NGÀY THI ĐẤU (phẳng, không đóng hộp lồng) */}
+ <div className="pt-2 border-t border-slate-100 space-y-2.5">
+ <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+ <div className="flex items-center gap-2">
+ <Calendar className="w-4 h-4 text-[#0369a1] shrink-0" />
+ <span className="text-[14px] font-semibold text-slate-700">Lịch ngày:</span>
+ <span className="px-2.5 py-0.5 rounded-md bg-sky-50 text-[#0369a1] border border-sky-200 font-semibold text-[13px] font-mono">
  {upcomingDays.find(d => d.iso === matrixDate)?.display || `Ngày ${matrixDate.split("-").reverse().join("/")}`}
  </span>
- {matrixDate === upcomingDays[0]?.iso ? (
- <span className="text-[14px] px-2 py-0.5 rounded-md bg-sky-100 text-sky-800 font-semibold">
- 🟢 Hôm Nay
- </span>
- ) : (
- <span className="text-[14px] px-2 py-0.5 rounded-md bg-amber-100 text-amber-700 font-semibold">
- Ngày Tương Lai
- </span>
- )}
- </div>
- <p className="hidden sm:block text-[14px] text-slate-500 mt-0.5">
- Bấm vào các ngày bên dưới để xem sơ đồ ca, khách đã cọc và doanh thu của ngày đó
- </p>
- </div>
  </div>
 
- <div className="flex items-center space-x-2 shrink-0">
- <div className="flex items-center space-x-1.5 bg-white px-3 py-1.5 rounded-xl border border-slate-200 ">
- <span className="text-[14px] font-bold text-slate-500 whitespace-nowrap">Chọn ngày khác:</span>
+ <div className="flex items-center gap-2 shrink-0">
+ <div className="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200">
+ <span className="text-[13px] font-medium text-slate-500 whitespace-nowrap">Chọn ngày:</span>
  <input
  type="date"
  value={matrixDate}
@@ -3576,16 +3545,16 @@ const handleConfirmCheckin = async (slot: any) => {
  onChange={(e) => {
  if (e.target.value) handleSelectDate(e.target.value);
  }}
- className="text-[14px] font-bold font-mono text-slate-900 bg-transparent cursor-pointer focus:outline-none"
+ className="text-[13px] font-semibold font-mono text-slate-900 bg-transparent cursor-pointer focus:outline-none"
  />
  </div>
  {matrixDate !== upcomingDays[0]?.iso && (
  <button
  type="button"
  onClick={() => handleSelectDate(upcomingDays[0]?.iso || "")}
- className="px-3 py-1.5 rounded-xl bg-sky-100 hover:bg-sky-200 text-[#0b4f6c] font-semibold text-[14px] transition-colors border border-sky-200 shrink-0 cursor-pointer"
+ className="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-[#0369a1] font-semibold text-[13px] transition-colors border border-sky-200 shrink-0 cursor-pointer"
  >
- ↩ Về Hôm Nay
+ Về Hôm Nay
  </button>
  )}
  </div>
@@ -3704,10 +3673,29 @@ const handleConfirmCheckin = async (slot: any) => {
  {/* PITCH MATRIX GRID */}
  <div className="space-y-3 sm:space-y-4 pt-2">
  {filteredMatrix.length === 0 ? (
- <div className="py-12 text-center text-sm text-slate-500 bg-white/40 rounded-2xl border border-dashed border-slate-200 flex flex-col items-center justify-center space-y-2">
- <AlertCircle className="w-8 h-8 text-amber-700" />
- <span className="font-bold text-slate-700 ">Không tìm thấy sân con hoặc ca đá nào phù hợp</span>
- <span className="text-[14px]">Vui lòng chọn Đặt Lại bộ lọc để hiển thị toàn bộ ma trận ca sân</span>
+ <div className="py-10 text-center text-sm text-slate-500 bg-slate-50/60 rounded-xl border border-dashed border-slate-200 flex flex-col items-center justify-center space-y-2">
+ {!activePitch ? (
+ <>
+ <Building className="w-7 h-7 text-slate-400" />
+ <span className="font-semibold text-slate-800">Chưa có cụm sân nào</span>
+ <span className="text-[13px]">Khởi tạo cụm sân đầu tiên để bắt đầu quản lý sơ đồ ca và nhận đặt sân.</span>
+ {onNavigateTab && siteConfig.roles.OWNER.canCreatePitch && (
+ <button
+ type="button"
+ onClick={() => onNavigateTab("owner-onboarding")}
+ className="mt-1 px-4 py-2 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-white text-[13px] font-semibold cursor-pointer"
+ >
+ + Cụm Sân Mới
+ </button>
+ )}
+ </>
+ ) : (
+ <>
+ <AlertCircle className="w-7 h-7 text-amber-600" />
+ <span className="font-semibold text-slate-700">Không tìm thấy sân con hoặc ca đá nào phù hợp</span>
+ <span className="text-[13px]">Thử chọn lại bộ lọc hoặc thêm sân con mới cho cụm sân này.</span>
+ </>
+ )}
  </div>
  ) : (
  filteredMatrix.map((pitch) => (
