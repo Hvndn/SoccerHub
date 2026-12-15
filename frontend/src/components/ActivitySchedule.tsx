@@ -667,7 +667,7 @@ export const ActivitySchedule: React.FC<ActivityScheduleProps> = ({
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {myBookings.map((b) => {
                 const started =
                   b.status === "PLAYING" || b.status === "COMPLETED" || isPastDay(b.bookingDate);
@@ -1235,7 +1235,7 @@ export const ActivitySchedule: React.FC<ActivityScheduleProps> = ({
               <p className="text-[15px] text-slate-600 font-semibold">Chưa có kèo giao hữu nào đã ghép.</p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {matchedPosts.map((p: any) => (
                 <div
                   key={p.id}
@@ -1274,7 +1274,7 @@ export const ActivitySchedule: React.FC<ActivityScheduleProps> = ({
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {visibleMatches.map((m) => {
                 const db = dateBox(m);
                 const isExpanded = selectedMatchKey === m.key;

@@ -4646,7 +4646,7 @@ export default function TeamClubManagement({
                   Lịch Thi Đấu Nhánh Đấu Giải ({myMatches.length} Trận)
                 </h3>
               </div>
-              <div className="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:gap-px bg-slate-200">
+              <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:gap-px bg-slate-200">
                 {myMatches.map((m) => (
                   <div
                     key={m.id}

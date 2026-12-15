@@ -497,7 +497,7 @@ export default function AdminNotifications({
 
         {/* Form thiết lập băng rôn */}
         <div className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <div>
               <label className="block text-[13px] font-bold text-slate-700 mb-1">
                 Tên nhãn huy hiệu (Badge)

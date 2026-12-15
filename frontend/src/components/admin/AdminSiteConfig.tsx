@@ -729,7 +729,7 @@ export default function AdminSiteConfig({
                     updateRoleBase(activeRoleEdit, "customTicker", { enabled: checked })
                   }
                 />
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                   <input
                     type="text"
                     placeholder="Nhãn nhỏ (VD: Nhắc Chủ Sân)"
@@ -761,7 +761,7 @@ export default function AdminSiteConfig({
                     updateRoleBase(activeRoleEdit, "spotlight", { enabled: checked })
                   }
                 />
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                   <CustomSelect
                     className={inputCls}
                     value={currentEditRoleCfg.spotlight.tone}
@@ -785,7 +785,7 @@ export default function AdminSiteConfig({
                     }
                   />
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                   <input
                     type="text"
                     placeholder="Nội dung chi tiết thẻ..."
@@ -1244,7 +1244,7 @@ export default function AdminSiteConfig({
             icon={<SlidersHorizontal className="w-5 h-5" />}
           >
             <div className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div>
                   <label className={labelCls}>Cỡ chữ giao diện</label>
                   <CustomSelect
@@ -1576,7 +1576,7 @@ export default function AdminSiteConfig({
             subtitle="Đổi nhãn tiêu đề tab trình duyệt, nhãn các ô tìm kiếm, chữ nút đặt sân và nút Hỗ trợ AI."
             icon={<SlidersHorizontal className="w-5 h-5" />}
           >
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               <div>
                 <label className={labelCls}>Tiêu đề Tab Trình Duyệt (để trống = mặc định)</label>
                 <input
@@ -1803,7 +1803,7 @@ export default function AdminSiteConfig({
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 <div>
                   <label className={labelCls}>Nhãn nổi bật (Badge)</label>
                   <input
@@ -1864,7 +1864,7 @@ export default function AdminSiteConfig({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 <div className="sm:col-span-2">
                   <label className={labelCls}>Nội dung thông điệp</label>
                   <input
@@ -2008,7 +2008,7 @@ export default function AdminSiteConfig({
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                         <div>
                           <label className={labelCls}>Nhãn nhỏ</label>
                           <input
@@ -2046,7 +2046,7 @@ export default function AdminSiteConfig({
                         onError={(msg) => notify("err", msg)}
                       />
 
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                         <div>
                           <label className={labelCls}>Chữ nút CTA</label>
                           <input
@@ -2256,7 +2256,7 @@ export default function AdminSiteConfig({
             icon={<Sliders className="w-5 h-5" />}
           >
             <div className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 <div className="sm:col-span-2">
                   <label className={labelCls}>Tiêu đề khối Sân đối tác nổi bật</label>
                   <input
@@ -2647,7 +2647,7 @@ export default function AdminSiteConfig({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 <div>
                   <label className={labelCls}>Kiểu thanh điều hướng (Navbar)</label>
                   <CustomSelect
@@ -2837,7 +2837,7 @@ export default function AdminSiteConfig({
               />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               <div>
                 <label className={labelCls}>Hotline hỗ trợ</label>
                 <input
@@ -2882,7 +2882,7 @@ export default function AdminSiteConfig({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               <div>
                 <label className={labelCls}>Link Facebook</label>
                 <input

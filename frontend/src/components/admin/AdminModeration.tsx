@@ -220,7 +220,7 @@ export default function AdminModeration({
           </div>
 
           {/* Chi tiết bài đăng */}
-          <div className="bg-slate-50 p-3.5 rounded-xl grid grid-cols-1 sm:grid-cols-3 gap-3 text-[13px]">
+          <div className="bg-slate-50 p-3.5 rounded-xl grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-[13px]">
             <div>
               <span className="text-slate-400 block font-medium">Đội bóng:</span>
               <span className="font-bold text-slate-900">{confirmDelete.teamName}</span>

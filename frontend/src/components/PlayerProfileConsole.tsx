@@ -916,7 +916,7 @@ export default function PlayerProfileConsole({
             Chưa có trận đấu nào trong mục này.
           </div>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {filteredMatches.map((m) => (
               <div
                 key={m.id}

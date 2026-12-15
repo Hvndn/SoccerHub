@@ -91,7 +91,7 @@ export default function OwnerCharts({ activePitch }: { activePitch?: any }) {
   return (
     <div className="space-y-3 sm:space-y-4">
       {/* Hàng 1: Doanh thu theo tháng + tỷ lệ lấp đầy */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
         <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
           <div className="flex items-start gap-2.5 mb-3">
             <div className="w-9 h-9 rounded-xl bg-[#0369a1]/10 text-[#0369a1] flex items-center justify-center shrink-0">

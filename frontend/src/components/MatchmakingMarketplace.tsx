@@ -1592,7 +1592,7 @@ export default function MatchmakingMarketplace({
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {visiblePosts.map((post) => {
                 const isAcceptingThis = acceptingPost?.id === post.id;
                 const isSos = post.postType === "SOS_GUEST";
@@ -2008,7 +2008,7 @@ export default function MatchmakingMarketplace({
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {myPosts.map((post: any) => {
                 const isCreator =
                   (post.creatorId && user?.id && String(post.creatorId) === String(user.id)) ||
@@ -2113,7 +2113,7 @@ export default function MatchmakingMarketplace({
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {matchedPosts.map((post: any) => {
                 const isReviewingThis = reviewPost?.id === post.id;
                 return (

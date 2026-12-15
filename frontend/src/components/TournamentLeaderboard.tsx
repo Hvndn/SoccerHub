@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import CustomSelect from "@/components/CustomSelect";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
@@ -726,7 +726,7 @@ export const TournamentLeaderboard: React.FC<TournamentLeaderboardProps> = ({
               )}
             </div>
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {paginatedTournaments.map((t, idx) => {
                 const percentage = fillPercent(t);
                 const full = isTournamentFull(t);

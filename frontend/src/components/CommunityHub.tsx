@@ -600,12 +600,12 @@ export default function CommunityHub({
             </button>
           </div>
         ) : (
-          <div className="rounded-xl bg-white border border-slate-300 overflow-hidden flex flex-col lg:flex-row h-[calc(100dvh-230px)] min-h-[400px] sm:min-h-[540px] lg:h-[650px]">
+          <div className="rounded-xl bg-white border border-slate-300 overflow-hidden flex flex-col md:flex-row h-[calc(100dvh-230px)] min-h-[400px] sm:min-h-[540px] md:h-[600px] lg:h-[650px]">
             {/* CỘT TRÁI: Danh sách kênh & hội thoại */}
             <aside
               className={`${
-                mobileRoomOpen ? "hidden lg:flex" : "flex"
-              } w-full lg:w-[340px] shrink-0 flex-col border-b lg:border-b-0 lg:border-r border-slate-200 bg-slate-50/70`}
+                mobileRoomOpen ? "hidden md:flex" : "flex"
+              } w-full md:w-[270px] lg:w-[320px] shrink-0 flex-col border-b md:border-b-0 md:border-r border-slate-200 bg-slate-50/70`}
             >
               <div className="p-3 border-b border-slate-200 bg-white space-y-2.5">
                 <div className="relative">
@@ -808,14 +808,14 @@ export default function CommunityHub({
             {/* CỘT PHẢI: Khung trò chuyện trực tiếp */}
             <div
               className={`${
-                mobileRoomOpen ? "flex" : "hidden lg:flex"
+                mobileRoomOpen ? "flex" : "hidden md:flex"
               } flex-1 min-w-0 flex-col bg-white`}
             >
               <div className="flex items-center gap-3 px-4 py-3 border-b border-slate-200 bg-slate-50/70">
                 <button
                   type="button"
                   onClick={() => setMobileRoomOpen(false)}
-                  className="lg:hidden px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 text-[13px] font-bold flex items-center gap-1 shrink-0 cursor-pointer"
+                  className="md:hidden px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 text-[13px] font-bold flex items-center gap-1 shrink-0 cursor-pointer"
                 >
                   <ArrowLeft className="w-4 h-4" />
                   <span>Danh sách</span>

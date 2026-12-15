@@ -342,7 +342,7 @@ export default function AdminCharts() {
       </div>
 
       {/* Hàng 1: Doanh thu theo tháng + trạng thái đơn */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
         <ChartCard
           title="Doanh thu theo tháng"
           desc="Tiền cọc + tiền mặt đã thu, 6 tháng gần nhất"
@@ -430,7 +430,7 @@ export default function AdminCharts() {
       </div>
 
       {/* Hàng 2: Nhu cầu theo ngày trong tuần + vai trò người dùng */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
         <ChartCard
           title="Nhu cầu đặt sân theo ngày trong tuần"
           desc="Giúp chủ sân chọn ngày mở ca có nhiều khách nhất"

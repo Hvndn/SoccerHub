@@ -2431,7 +2431,7 @@ const [addCount, setAddCount] = useState("4");
               </div>
 
               {/* Cơ Cấu Giải Thưởng & Điều Lệ Thi Đấu */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="p-4 sm:p-5 rounded-2xl bg-slate-50/80 border border-slate-200 space-y-3">
                   <h4 className="text-[14px] font-bold text-slate-900 flex items-center gap-2">
                     <Trophy className="w-4 h-4 text-[#0369a1]" />

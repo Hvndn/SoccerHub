@@ -584,7 +584,7 @@ export default function StadiumOwnerOnboarding({
  <h2 className="font-semibold text-lg text-slate-900 ">Bước 3/4: Chính Sách Thanh Toán &amp; Tiền Cọc</h2>
  </div>
 
- <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-6 text-[14px]">
+ <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-6 text-[14px]">
  <div className="space-y-3">
  <p className="text-[14px] text-slate-500">
  Hệ thống không giữ tiền giúp bạn — luồng thanh toán trong Turfzone chạy như sau:

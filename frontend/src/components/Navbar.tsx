@@ -1742,7 +1742,7 @@ const mobileNav = rawMobileNav.filter((item) => {
  aria-label="Điều hướng nhanh trên điện thoại"
  >
  <div
- className="grid"
+ className="grid max-w-xl mx-auto"
  style={{ gridTemplateColumns: `repeat(${mobileNav.length}, minmax(0, 1fr))` }}
  >
  {mobileNav.map((item) => {
