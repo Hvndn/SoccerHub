@@ -502,40 +502,32 @@ Nội dung: ${code} - ${court.bookingData?.customerName || "Tien San"}`;
  <div className="w-full mb-8">
  <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-8 text-slate-900 shadow-xs relative overflow-hidden">
 
- <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-6 relative z-10">
+ <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-5 relative z-10">
  <div>
- <div className="flex items-center space-x-3 mb-3">
- <span className="bg-[#0369a1]/10 text-sky-800 border border-[#0369a1]/30 text-[14px] font-bold px-3 py-1 rounded-full flex items-center gap-1.5">
- <ShieldCheck className="w-3.5 h-3.5" /> Trực tiếp
- </span>
- <span className="bg-[#0369a1]/10 text-sky-700 border border-[#0369a1]/30 text-[14px] font-bold px-3 py-1 rounded-full">
- {courts[0]?.name || "Chưa có cụm sân nào"}
- </span>
- </div>
- <h1 className="text-xl sm:text-4xl font-semibold tracking-tight text-slate-900 ">
+ <h1 className="text-xl sm:text-3xl font-bold tracking-tight text-slate-900">
  Cụm Sân Bóng Đá
  </h1>
- <p className="mt-2 text-slate-600 text-sm sm:text-base max-w-2xl hidden sm:block">
- 
+ <p className="text-[13px] text-slate-500 mt-1">
+ {courts[0]?.name || "Sơ đồ sân & trạng thái hoạt động"}
  </p>
  </div>
 
  {/* Field Type Selector Tabs */}
- <div className="bg-slate-100 p-1.5 rounded-xl border border-slate-200 flex flex-wrap items-center gap-2 self-start lg:self-auto">
+ <div className="bg-slate-100 p-1 rounded-xl border border-slate-200 flex flex-wrap items-center gap-1 self-start lg:self-auto">
  {[
  { id: 'all', label: 'Tất Cả Sân' },
  { id: 'san5', label: 'Sân 5 Người' },
  { id: 'san7', label: 'Sân 7 Người' },
  { id: 'san11', label: 'Sân 11 Người' },
- { id: 'futsal', label: '👟 Futsal Trong Nhà' },
+ { id: 'futsal', label: 'Futsal Trong Nhà' },
  ].map(tab => (
  <button
  key={tab.id}
  onClick={() => setActiveFilter(tab.id as any)}
- className={`px-3.5 py-2 rounded-lg text-[14px] font-semibold transition-colors ${
+ className={`px-3 py-1.5 rounded-lg text-[13px] font-semibold transition-colors cursor-pointer ${
  activeFilter === tab.id
- ? 'bg-[#0369a1] text-white shadow-lg'
- : 'text-slate-500 hover:text-slate-900 hover:bg-slate-200 '
+ ? 'bg-[#0369a1] text-white shadow-xs'
+ : 'text-slate-600 hover:text-slate-900 hover:bg-white/70'
  }`}
  >
  {tab.label}
@@ -544,23 +536,23 @@ Nội dung: ${code} - ${court.bookingData?.customerName || "Tien San"}`;
  </div>
  </div>
 
- {/* Quick Stats Strip — số liệu đếm trực tiếp  */}
- <div className="mt-6 pt-6 border-t border-slate-200 grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 text-center">
- <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 min-w-0">
- <div className="text-lg sm:text-2xl font-bold text-emerald-600">{courts.length} Sân</div>
- <div className="text-[14px] text-slate-500 mt-0.5 break-words">Đang hoạt động</div>
+ {/* Quick Stats Strip — 1 màu trung tính + 1 accent chính */}
+ <div className="mt-5 pt-5 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+ <div className="bg-slate-50/70 p-3 rounded-xl border border-slate-200 min-w-0">
+ <div className="text-lg sm:text-xl font-bold text-[#0369a1] font-mono tabular-nums">{courts.length} Sân</div>
+ <div className="text-[13px] text-slate-500 mt-0.5">Đang hoạt động</div>
  </div>
- <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 min-w-0">
- <div className="text-lg sm:text-2xl font-bold text-sky-700">{matchQueues.length} Kèo Mở</div>
- <div className="text-[14px] text-slate-500 mt-0.5 break-words">Chờ ghép đối thủ</div>
+ <div className="bg-slate-50/70 p-3 rounded-xl border border-slate-200 min-w-0">
+ <div className="text-lg sm:text-xl font-bold text-slate-900 font-mono tabular-nums">{matchQueues.length} Kèo Mở</div>
+ <div className="text-[13px] text-slate-500 mt-0.5">Chờ ghép đối thủ</div>
  </div>
- <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 min-w-0">
- <div className="text-lg sm:text-2xl font-bold text-cyan-700">5 · 7 · 11</div>
- <div className="text-[14px] text-slate-500 mt-0.5 break-words">Loại mặt sân đang khai thác</div>
+ <div className="bg-slate-50/70 p-3 rounded-xl border border-slate-200 min-w-0">
+ <div className="text-lg sm:text-xl font-bold text-slate-900 font-mono tabular-nums">5 · 7 · 11</div>
+ <div className="text-[13px] text-slate-500 mt-0.5">Loại mặt sân</div>
  </div>
- <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 min-w-0">
- <div className="text-lg sm:text-2xl font-bold text-amber-600">Cọc 50%</div>
- <div className="text-[14px] text-slate-500 mt-0.5 break-words">Thanh toán qua VietQR khi đặt</div>
+ <div className="bg-slate-50/70 p-3 rounded-xl border border-slate-200 min-w-0">
+ <div className="text-lg sm:text-xl font-bold text-slate-900 font-mono tabular-nums">Cọc 50%</div>
+ <div className="text-[13px] text-slate-500 mt-0.5">VietQR khi đặt</div>
  </div>
  </div>
  </div>
@@ -571,33 +563,21 @@ Nội dung: ${code} - ${court.bookingData?.customerName || "Tien San"}`;
 
  {/* Section 1: Court Matrix Filter & Legend */}
  <div className="bg-white rounded-2xl p-4 sm:p-6 border border-slate-200 shadow-md">
- <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4 mb-6">
- <div>
- <h2 className="text-xl font-bold text-slate-900 flex items-center space-x-2">
- <Activity className="w-5 h-5 text-emerald-500" />
+ <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+ <h2 className="text-lg sm:text-xl font-bold text-slate-900 flex items-center gap-2">
+ <Activity className="w-5 h-5 text-[#0369a1]" />
  <span>Trạng Thái Các Sân Bóng Trực Tiếp</span>
  </h2>
- <p className="text-[14px] sm:text-sm text-slate-500 mt-1 hidden sm:block">
- 
- </p>
- </div>
- </div>
 
- {/* Color Legend Bar */}
- <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 mb-6 flex flex-wrap items-center justify-between gap-3 sm:gap-4 text-[14px]">
- <div className="flex items-center space-x-6 flex-wrap gap-y-2">
- <div className="flex items-center space-x-2">
- <span className="w-3 h-3 rounded-full bg-[#0369a1]"></span>
- <span className="font-medium text-slate-700 ">Xanh Emerald: đang mở đặt ca</span>
+ <div className="flex items-center gap-4 flex-wrap text-[13px] text-slate-600">
+ <div className="flex items-center gap-1.5">
+ <span className="w-2.5 h-2.5 rounded-full bg-[#0369a1]" />
+ <span>Đang mở đặt ca</span>
  </div>
- <div className="flex items-center space-x-2">
- <span className="w-3 h-3 rounded-full bg-slate-400"></span>
- <span className="font-medium text-slate-700 ">Xám: không khả dụng</span>
+ <div className="flex items-center gap-1.5">
+ <span className="w-2.5 h-2.5 rounded-full bg-slate-400" />
+ <span>Không khả dụng</span>
  </div>
- </div>
-
- <div className="text-slate-500 text-[14px] flex items-center">
- <QrCode className="w-4 h-4 mr-1 text-emerald-500" /> Thanh toán cọc VietQR khi đặt
  </div>
  </div>
 
@@ -704,68 +684,31 @@ Nội dung: ${code} - ${court.bookingData?.customerName || "Tien San"}`;
                       <SafeImage
                         src={visual.imageUrl}
                         alt={court.name}
-                        className="w-full h-full object-cover transition-transform duration-300 group-"
+                        className="w-full h-full object-cover transition-transform duration-300"
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-black/20" />
-                      <div className="absolute top-2 left-2">
-                        <span className={`px-2 py-0.5 rounded text-[13px] font-bold border shadow-xs ${visual.badgeBg} ${visual.badgeText} ${visual.badgeBorder}`}>
-                          {visual.shortLabel}
-                        </span>
-                      </div>
-                      <div className="absolute bottom-2 left-2 right-2 text-white flex items-center justify-between text-[13px]">
-                        <span className="font-mono text-slate-200 font-bold bg-slate-950/70 px-2 py-0.5 rounded">{visual.dimensions}</span>
+                      <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent" />
+                      <div className="absolute bottom-2 left-2 text-white text-[13px]">
+                        <span className="font-mono text-slate-100 font-semibold bg-slate-950/70 px-2 py-0.5 rounded">{visual.dimensions}</span>
                       </div>
                     </div>
                   );
                 })()}
 
-                <h3 className="font-bold text-sm text-slate-900 line-clamp-1 mb-1 flex items-center gap-1.5">
-                  <span>{court.name}</span>
-                  <Camera className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                <h3 className="font-bold text-sm text-slate-900 line-clamp-1 mb-1">
+                  {court.name}
                 </h3>
 
-                <div className="text-[13px] text-slate-500 space-y-1.5 mb-3">
-                  <div>
-                    <span className="font-semibold text-slate-700">
-                      {activeFilter === 'all' ? court.fieldLabel : FIELD_LABEL[activeFilter as Court['fieldType']]}
-                    </span>
-                  </div>
-                  {court.subPitches && court.subPitches.length > 0 ? (
-                    <div className="flex flex-wrap gap-1 pt-0.5">
-                      {court.subPitches.map((sp) => {
-                        const matchedFilter = activeFilter === 'all' || detectSubPitchType(sp) === activeFilter;
-                        return (
-                          <span
-                            key={sp}
-                            className={`px-2 py-0.5 rounded-md text-[13px] font-semibold border ${
-                              matchedFilter
-                                ? 'bg-sky-50 text-[#0369a1] border-sky-200'
-                                : 'bg-slate-50 text-slate-500 border-slate-200'
-                            }`}
-                          >
-                            {pitchTypeLabel(sp)}
-                          </span>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <div>🌱 {court.surface}</div>
-                  )}
-                </div>
-
-                {/* Features tags */}
-                <div className="flex flex-wrap gap-1 mb-3">
-                  {court.features.length === 0 ? (
-                    <span className="text-[12px] bg-slate-100 text-slate-500 px-2 py-0.5 rounded">
-                      Tiện ích tiêu chuẩn
-                    </span>
-                  ) : (
-                    court.features.slice(0, 3).map((feat, i) => (
-                      <span key={i} className="text-[12px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded">
-                        {feat}
-                      </span>
-                    ))
-                  )}
+                <div className="text-[13px] text-slate-600 space-y-1 mb-3">
+                  <p className="font-medium text-slate-700 line-clamp-1">
+                    {court.subPitches && court.subPitches.length > 0
+                      ? court.subPitches.map((sp) => pitchTypeLabel(sp)).join(" · ")
+                      : activeFilter === 'all'
+                      ? court.fieldLabel
+                      : FIELD_LABEL[activeFilter as Court['fieldType']]}
+                  </p>
+                  <p className="text-slate-500 line-clamp-1">
+                    {court.features.length === 0 ? "Tiện ích tiêu chuẩn" : court.features.slice(0, 3).join(" · ")}
+                  </p>
                 </div>
               </div>
 
@@ -773,8 +716,8 @@ Nội dung: ${code} - ${court.bookingData?.customerName || "Tien San"}`;
               <div className="pt-3 border-t border-slate-200 space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-[13px] text-slate-500">Đơn giá:</span>
-                  <div className="text-sm font-semibold text-[#0369a1]">
-                    {court.pricePerHour.toLocaleString()}đ<span className="text-[12px] font-normal text-slate-500">/giờ</span>
+                  <div className="text-sm font-semibold text-[#0369a1] font-mono tabular-nums">
+                    {court.pricePerHour.toLocaleString()}đ<span className="text-[13px] font-normal text-slate-500">/giờ</span>
                   </div>
                 </div>
 
