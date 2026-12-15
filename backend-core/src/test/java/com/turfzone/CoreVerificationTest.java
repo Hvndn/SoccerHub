@@ -11,6 +11,7 @@ import com.turfzone.repository.*;
 import com.turfzone.service.EmailService;
 import com.turfzone.service.NotificationService;
 import com.turfzone.service.PitchService;
+import com.turfzone.service.ScopedActivityNotifyService;
 import com.turfzone.service.TeamFormService;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -42,6 +43,7 @@ class CoreVerificationTest {
                 mock(PitchRepository.class),
                 bookingRepo,
                 mock(NotificationService.class),
+                mock(ScopedActivityNotifyService.class),
                 emailService,
                 mock(UserRepository.class),
                 mock(BookingWaitlistRepository.class),
@@ -102,6 +104,7 @@ class CoreVerificationTest {
                 mock(BookingRepository.class),
                 mock(TeamFormService.class),
                 mock(NotificationService.class),
+                mock(ScopedActivityNotifyService.class),
                 mock(EmailService.class),
                 objectMapper
         );
