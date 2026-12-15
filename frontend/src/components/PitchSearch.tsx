@@ -826,7 +826,7 @@ export default function PitchSearch({ user, onOpenAuth, initialQuickFilter }: Pi
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 max-w-full no-scrollbar scroll-smooth">
+            <div className="flex flex-wrap items-center gap-1.5 pb-1 max-w-full">
               {sportsTabs.map((tab) => (
                 tab.id === "ALL" ? (
                   <button

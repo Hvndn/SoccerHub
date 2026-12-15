@@ -245,7 +245,7 @@ export default function LandingHero({ onOpenAuth, onNavigateTab, onQuickSearch }
           <rect x="14" y="14" width="172" height="172" rx="14" stroke="currentColor" strokeWidth="2" />
         </svg>
 
-        <div className="relative z-10 p-6 sm:p-10 lg:p-12 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+        <div className="relative z-10 p-4 sm:p-8 lg:p-12 grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-10 items-center">
           {/* Cột Trái: Thông điệp & Hành động */}
           <div
             className={`${config.sections.showHeroMap ? "lg:col-span-7" : "lg:col-span-12"} space-y-5`}
@@ -266,7 +266,7 @@ export default function LandingHero({ onOpenAuth, onNavigateTab, onQuickSearch }
               Tại Đà Nẵng
             </h1>
 
-            <p className="text-sm sm:text-base text-slate-600 leading-relaxed max-w-2xl font-medium">
+            <p className="hidden sm:block text-sm sm:text-base text-slate-600 leading-relaxed max-w-2xl font-medium">
               {config.hero.subtitle}
             </p>
 

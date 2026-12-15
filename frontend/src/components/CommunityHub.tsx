@@ -541,13 +541,13 @@ export default function CommunityHub({
   return (
     <div className="w-full space-y-4 pb-12">
       {/* 1. UNIFIED HEADER + TABS + SEARCH/FILTERS */}
-      <section className="bg-white border border-slate-300 rounded-lg p-5 space-y-4">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-200">
+      <section className="bg-white border border-slate-300 rounded-lg p-3.5 sm:p-5 space-y-3 sm:space-y-4">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4 pb-3 sm:pb-4 border-b border-slate-200">
           <div>
-            <h1 className="text-xl sm:text-2xl font-bold text-slate-900">
+            <h1 className="text-lg sm:text-2xl font-bold text-slate-900">
               Cộng Đồng & Nhắn Tin
             </h1>
-            <p className="text-[14px] text-slate-600 mt-1">
+            <p className="hidden sm:block text-[14px] text-slate-600 mt-1">
               Kênh trao đổi trực tiếp giữa cầu thủ, đội trưởng, chủ sân và ban tổ chức giải đấu.
             </p>
           </div>
@@ -600,7 +600,7 @@ export default function CommunityHub({
             </button>
           </div>
         ) : (
-          <div className="rounded-xl bg-white border border-slate-300 overflow-hidden flex flex-col lg:flex-row min-h-[580px] lg:h-[650px]">
+          <div className="rounded-xl bg-white border border-slate-300 overflow-hidden flex flex-col lg:flex-row h-[calc(100dvh-230px)] min-h-[400px] sm:min-h-[540px] lg:h-[650px]">
             {/* CỘT TRÁI: Danh sách kênh & hội thoại */}
             <aside
               className={`${

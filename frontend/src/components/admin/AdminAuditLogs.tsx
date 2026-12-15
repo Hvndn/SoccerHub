@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { ScrollText, RefreshCw, ShieldCheck, Search, Filter } from "lucide-react";
+import { ScrollText, RefreshCw, ShieldCheck, Search, Filter, Cloud, Archive, Loader2 } from "lucide-react";
 import AdminTable, { type AdminColumn } from "./AdminTable";
 import { SectionCard } from "./AdminUI";
 import { apiRequest } from "@/lib/api";
@@ -16,6 +16,23 @@ interface AuditRow {
   target?: string;
   detail?: string;
   createdAt: string;
+}
+
+interface ArchiveRecord {
+  id: number;
+  fileName: string;
+  recordCount: number;
+  sizeBytes: number;
+  storageProvider: string;
+  cloudUrl?: string | null;
+  archivedAt: string;
+}
+
+interface ArchiveStatus {
+  pendingOlderThan30Days: number;
+  cloudConfigured: boolean;
+  bucket: string;
+  records: ArchiveRecord[];
 }
 
 /** Nhãn tiếng Việt cho từng hành động quản trị */
@@ -33,6 +50,7 @@ const ACTION_LABEL: Record<string, string> = {
   DELETE_CHAT_MESSAGE: "Xóa tin nhắn",
   ADMIN_CANCEL_BOOKING: "Trọng tài huỷ & hoàn cọc",
   VERIFY_PITCH: "Xác thực tọa độ sân",
+  ARCHIVE_LOGS: "Lưu trữ log > 30 ngày lên Cloud",
 };
 
 const GROUP_LABEL: Record<string, string> = {
@@ -72,6 +90,18 @@ export default function AdminAuditLogs({
   const [rows, setRows] = useState<AuditRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [group, setGroup] = useState("");
+  const [archiveInfo, setArchiveInfo] = useState<ArchiveStatus | null>(null);
+  const [archiving, setArchiving] = useState(false);
+  const [showArchiveHistory, setShowArchiveHistory] = useState(false);
+
+  const loadArchives = useCallback(async () => {
+    try {
+      const res = await apiRequest<ArchiveStatus>("/api/v1/admin/audit-logs/archives");
+      setArchiveInfo(res);
+    } catch {
+      // Bỏ qua nếu backend chưa bật endpoint
+    }
+  }, []);
 
   const load = useCallback(async () => {
     try {
@@ -89,9 +119,33 @@ export default function AdminAuditLogs({
     }
   }, [group, notify]);
 
+  const handleArchiveNow = async () => {
+    setArchiving(true);
+    try {
+      const res = await apiRequest<{ archived: boolean; message?: string; record?: ArchiveRecord }>(
+        "/api/v1/admin/audit-logs/archive-now",
+        { method: "POST" }
+      );
+      if (res.archived && res.record) {
+        notify(
+          "ok",
+          `Đã nén ${res.record.recordCount} log quá 30 ngày (${res.record.fileName}) lên ${res.record.storageProvider}.`
+        );
+      } else {
+        notify("ok", res.message || "Chưa có log nào quá 30 ngày.");
+      }
+      await Promise.all([load(), loadArchives()]);
+    } catch (err: any) {
+      notify("err", err?.message || "Không thể đẩy log lên Cloud.");
+    } finally {
+      setArchiving(false);
+    }
+  };
+
   useEffect(() => {
     load();
-  }, [load]);
+    loadArchives();
+  }, [load, loadArchives]);
 
   const columns: AdminColumn<AuditRow>[] = [
     {
@@ -107,7 +161,7 @@ export default function AdminAuditLogs({
       sortable: true,
       sortValue: (r) => r.actionGroup,
       render: (r) => (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[12px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 whitespace-nowrap">
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[13px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 whitespace-nowrap">
           {GROUP_LABEL[r.actionGroup] ?? r.actionGroup}
         </span>
       ),
@@ -197,6 +251,67 @@ export default function AdminAuditLogs({
           </button>
         </div>
       </div>
+
+      {archiveInfo && (
+        <div className="mb-4 rounded-xl border border-slate-200 bg-slate-50/80 p-3.5 space-y-2.5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+              <Cloud className={`w-4 h-4 shrink-0 mt-0.5 sm:mt-0 ${archiveInfo.cloudConfigured ? "text-emerald-600" : "text-slate-500"}`} />
+              <div className="text-[13px] text-slate-700 leading-snug">
+                <span className="font-bold text-slate-900">Tự động lưu trữ log &gt; 30 ngày: </span>
+                <span>
+                  {archiveInfo.cloudConfigured
+                    ? `Đã kết nối Supabase Storage (${archiveInfo.bucket})`
+                    : "Đang lưu dự phòng cục bộ (chưa gắn SUPABASE_URL / SUPABASE_SERVICE_KEY)"}
+                </span>
+                <span className="ml-2 font-mono font-semibold text-[#0369a1]">
+                  · Chờ dọn: {archiveInfo.pendingOlderThan30Days} dòng
+                </span>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {archiveInfo.records.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setShowArchiveHistory((v) => !v)}
+                  className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-[13px] font-semibold text-slate-700 cursor-pointer"
+                >
+                  {showArchiveHistory ? "Ẩn lịch sử" : `Lịch sử (${archiveInfo.records.length})`}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={handleArchiveNow}
+                disabled={archiving}
+                className="px-3 py-1.5 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-white text-[13px] font-semibold flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+              >
+                {archiving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Archive className="w-3.5 h-3.5" />}
+                <span>Đẩy Log &gt; 30 ngày lên Cloud</span>
+              </button>
+            </div>
+          </div>
+
+          {showArchiveHistory && archiveInfo.records.length > 0 && (
+            <div className="pt-2 border-t border-slate-200 space-y-1.5 max-h-44 overflow-y-auto">
+              {archiveInfo.records.map((rec) => (
+                <div
+                  key={rec.id}
+                  className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-[13px]"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="font-mono font-semibold text-slate-800 truncate">{rec.fileName}</span>
+                    <span className="text-slate-500">({rec.recordCount} dòng · {Math.max(1, Math.round(rec.sizeBytes / 1024))} KB)</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-[13px] text-slate-600">
+                    <span className="px-2 py-0.5 rounded bg-slate-100 font-semibold">{rec.storageProvider}</span>
+                    <span className="font-mono text-slate-500">{fmtDate(rec.archivedAt)}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       <AdminTable
         rows={rows}

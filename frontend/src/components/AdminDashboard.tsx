@@ -2796,7 +2796,7 @@ const handleConfirmCheckin = async (slot: any) => {
         </div>
 
         {/* ==================== 3. SUB TAB NAVIGATION TOOLBAR (Segmented Bar) ==================== */}
-        <div className={hasAdminSubPage ? "hidden" : "p-1 sm:p-1.5 rounded-2xl bg-slate-100/90 border border-slate-200/80 flex items-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar"}>
+        <div className={hasAdminSubPage ? "hidden" : "p-1 sm:p-1.5 rounded-2xl bg-slate-100/90 border border-slate-200/80 flex flex-wrap items-center gap-1 sm:gap-1.5"}>
           {siteConfig.roles.OWNER.ownerTabs.matrix && (
           <button
             type="button"
@@ -3775,7 +3775,7 @@ const handleConfirmCheckin = async (slot: any) => {
             <button
               type="button"
               onClick={() => handleRemoveCourtImage(pitch.pitchName, iIdx)}
-              className="absolute top-1 right-1 p-1 rounded bg-rose-600/90 text-white opacity-0 group-hover:opacity-100 transition-opacity hover:bg-rose-700"
+              className="absolute top-1 right-1 p-1 rounded bg-rose-600/90 text-white opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity hover:bg-rose-700"
               title="Xóa ảnh này"
             >
               <X className="w-3 h-3" />
@@ -4102,7 +4102,7 @@ const handleConfirmCheckin = async (slot: any) => {
         return (
           <div key={idx} className="relative group rounded-lg overflow-hidden border border-slate-300 bg-slate-900 h-24 shadow-2xs">
             <img src={img} alt="Ảnh cụm sân" className="w-full h-full object-cover" />
-            <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1.5 p-1">
+            <div className="absolute inset-0 bg-black/40 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1.5 p-1">
               {!isMain && (
                 <button
                   type="button"

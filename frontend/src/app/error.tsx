@@ -73,7 +73,7 @@ export default function GlobalError({
               {error?.stack && (
                 <details className="mt-2 text-slate-400">
                   <summary className="cursor-pointer text-[12px] text-slate-300 hover:text-white">Xem dấu vết ngăn xếp (Stack Trace)</summary>
-                  <pre className="mt-2 text-[12px] text-slate-400 whitespace-pre-wrap overflow-x-auto">{error.stack}</pre>
+                  <pre className="mt-2 text-[13px] text-slate-400 whitespace-pre-wrap overflow-x-auto">{error.stack}</pre>
                 </details>
               )}
             </div>

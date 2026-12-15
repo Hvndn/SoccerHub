@@ -714,7 +714,7 @@ export default function CommunityChat({
               {formatTime(m.createdAt)}
               {m.editedAt ? " · đã sửa" : ""}
             </span>
-            <div className="hidden group-hover:flex group-focus-within:flex items-center gap-0.5">
+            <div className="flex sm:hidden sm:group-hover:flex sm:group-focus-within:flex items-center gap-0.5">
               {mode === "public" && (
                 <button
                   type="button"
@@ -769,7 +769,7 @@ export default function CommunityChat({
   };
 
   return (
-    <div className="flex flex-col flex-1 min-w-0 min-h-[520px] h-full rounded-2xl border border-slate-200 bg-white overflow-hidden">
+    <div className="flex flex-col flex-1 min-w-0 min-h-[360px] sm:min-h-[520px] h-full rounded-2xl border border-slate-200 bg-white overflow-hidden">
       {/* Input ẩn dùng chung để chọn ảnh/tệp */}
       <input
         ref={fileInputRef}

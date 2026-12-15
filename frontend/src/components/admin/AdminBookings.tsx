@@ -429,7 +429,7 @@ export default function AdminBookings({
         </div>
 
         {/* Thanh lọc trạng thái nhanh */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-2 scrollbar-thin">
+        <div className="flex flex-wrap items-center gap-1.5 pb-1">
           {[
             { id: "ALL", label: "Tất Cả Đơn" },
             { id: "BOOKED", label: "Đã Cọc (BOOKED)" },

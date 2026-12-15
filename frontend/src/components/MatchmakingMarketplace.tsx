@@ -1347,7 +1347,7 @@ export default function MatchmakingMarketplace({
 
         {/* TAB SWITCHER & FILTERS */}
         <div className="pt-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 max-w-full no-scrollbar scroll-smooth">
+          <div className="flex flex-wrap items-center gap-2 pb-1 max-w-full">
             <button
               type="button"
               onClick={() => {

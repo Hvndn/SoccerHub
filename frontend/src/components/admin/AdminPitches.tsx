@@ -492,7 +492,7 @@ export default function AdminPitches({
         </div>
 
         {/* Thanh lọc theo Quận / Khu vực */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-2 scrollbar-thin mb-3">
+        <div className="flex flex-wrap items-center gap-1.5 pb-1 mb-3">
           {AREAS.map((area) => (
             <button
               key={area}

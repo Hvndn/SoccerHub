@@ -315,7 +315,7 @@ export default function AdminModeration({
         </div>
 
         {/* Thanh lọc trạng thái tin */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-2 scrollbar-thin mb-3">
+        <div className="flex flex-wrap items-center gap-1.5 pb-1 mb-3">
           {[
             { id: "ALL", label: "Tất Cả Tin" },
             { id: "OPEN", label: "Đang Mở (OPEN)" },

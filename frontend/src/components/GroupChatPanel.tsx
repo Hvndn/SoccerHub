@@ -784,7 +784,7 @@ export default function GroupChatPanel({ user, myEmail }: { user?: any; myEmail?
                       {formatTime(m.createdAt)}
                       {m.editedAt ? " · đã sửa" : ""}
                     </span>
-                    <div className="hidden group-hover:flex group-focus-within:flex items-center gap-0.5">
+                    <div className="flex sm:hidden sm:group-hover:flex sm:group-focus-within:flex items-center gap-0.5">
                       <button
                         type="button"
                         onClick={() => setReplyTo(m)}

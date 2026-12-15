@@ -36,6 +36,7 @@ public class AdminController {
     private final MatchResultRepository matchResultRepository;
     private final GoalEventRepository goalEventRepository;
     private final com.turfzone.service.AdminAuditService auditService;
+    private final com.turfzone.service.LogArchiveService logArchiveService;
 
     /** Ghi nhật ký thao tác của admin (không ném exception để không chặn thao tác chính). */
     private void audit(User me, String group, String action, String target, String detail) {
@@ -64,6 +65,39 @@ public class AdminController {
             return m;
         }).toList();
         return ResponseEntity.ok(rows);
+    }
+
+    /** Trạng thái & lịch sử đẩy log quá 30 ngày lên Cloud Storage (Supabase miễn phí). */
+    @GetMapping("/audit-logs/archives")
+    public ResponseEntity<Map<String, Object>> listLogArchives() {
+        Map<String, Object> res = new LinkedHashMap<>();
+        res.put("pendingOlderThan30Days", logArchiveService.countPendingLogs());
+        res.put("cloudConfigured", logArchiveService.isCloudConfigured());
+        res.put("bucket", logArchiveService.getBucketName());
+        res.put("records", logArchiveService.recentArchives());
+        return ResponseEntity.ok(res);
+    }
+
+    /** Kích hoạt nén & đẩy log quá 30 ngày lên Cloud ngay lập tức. */
+    @PostMapping("/audit-logs/archive-now")
+    public ResponseEntity<?> archiveOldLogsNow(@AuthenticationPrincipal User me) {
+        try {
+            com.turfzone.model.LogArchiveRecord record = logArchiveService.archiveOldLogs(30);
+            if (record == null) {
+                return ResponseEntity.ok(Map.of(
+                        "archived", false,
+                        "message", "Hiện chưa có log nào quá 30 ngày cần đẩy lên Cloud."
+                ));
+            }
+            audit(me, "SYSTEM", "ARCHIVE_LOGS", record.getFileName(),
+                    "Đã lưu trữ " + record.getRecordCount() + " log quá 30 ngày lên " + record.getStorageProvider());
+            return ResponseEntity.ok(Map.of(
+                    "archived", true,
+                    "record", record
+            ));
+        } catch (Exception e) {
+            return ResponseEntity.status(500).body(Map.of("message", "Không archive được log: " + e.getMessage()));
+        }
     }
 
     /** Tổng quan: các con số KPI cho dashboard admin. */
