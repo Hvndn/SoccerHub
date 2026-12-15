@@ -757,25 +757,16 @@ export const TournamentLeaderboard: React.FC<TournamentLeaderboardProps> = ({
                       <SafeImage
                         src={(t as any).imageUrl || (t as any).bannerUrl || "/images/copa-action.png"}
                         alt={t.title}
-                        className="w-full h-full object-cover group- transition-transform duration-500 brightness-90"
+                        className="w-full h-full object-cover transition-transform duration-500 brightness-90"
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/30 to-transparent" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/25 to-transparent" />
 
-                      {/* Huy hiệu trên ảnh */}
-                      <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-1.5">
-                          <span className="px-2.5 py-1 rounded-md bg-black/60 backdrop-blur-md text-white font-bold text-[13px] border border-white/15">
-                            {sportLabel(t.sportType)}
-                          </span>
-                          <span className="px-2.5 py-1 rounded-md bg-black/60 backdrop-blur-md text-white font-medium text-[13px] border border-white/15">
-                            {formatLabel(t.format)}
-                          </span>
-                        </div>
-
+                      {/* Trạng thái duy nhất ở góc trên phải */}
+                      <div className="absolute top-2.5 right-2.5">
                         <span
-                          className={`px-2.5 py-1 rounded-md font-bold text-[13px] backdrop-blur-md shadow-xs ${
+                          className={`px-2.5 py-1 rounded-md font-semibold text-[13px] backdrop-blur-md ${
                             ended
-                              ? "bg-slate-700/80 text-slate-200"
+                              ? "bg-slate-800/85 text-slate-200"
                               : t.status === "ONGOING"
                               ? "bg-sky-600/90 text-white"
                               : full
@@ -787,128 +778,92 @@ export const TournamentLeaderboard: React.FC<TournamentLeaderboardProps> = ({
                         </span>
                       </div>
 
-                      {/* Tiền thưởng nổi bật ở góc dưới ảnh */}
-                      <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-white">
-                        {showPrize ? (
-                          <span className="text-[13px] font-semibold text-amber-300 flex items-center gap-1">
+                      {/* Tiền thưởng nổi bật ở góc dưới trái */}
+                      {showPrize && (
+                        <div className="absolute bottom-2.5 left-3 right-3 flex items-center text-white">
+                          <span className="text-[13px] font-semibold text-amber-300 flex items-center gap-1 tabular-nums">
                             <Trophy className="w-3.5 h-3.5" />
                             <span>Thưởng: {formatMoney(t.prizePool)}</span>
                           </span>
-                        ) : <span />}
-                        {showTeamCount && (
-                          <span className="text-[13px] text-slate-200 font-medium">
-                            {reg}/{cap || "—"} đội
-                          </span>
-                        )}
-                      </div>
+                        </div>
+                      )}
                     </div>
 
                     <div className="p-4 sm:p-5 space-y-3 flex-1 flex flex-col justify-between">
-                      <div className="space-y-3">
-                        {/* Hình thức đăng ký & Đơn vị tổ chức */}
-                        <div className="flex items-center justify-between gap-2">
-                          {siteConfig.microUi.showTournamentJoinMode ? (
-                            t.joinMode === "INVITE_ONLY" ? (
-                              <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-300 font-bold text-[13px] inline-flex items-center gap-1">
-                                <Lock className="w-3 h-3" />
-                                Mời qua email
-                              </span>
-                            ) : (
-                              <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold text-[13px] inline-flex items-center gap-1">
-                                <Unlock className="w-3 h-3" />
-                                Đăng ký tự do
-                              </span>
-                            )
-                          ) : <span />}
-
-                          <span className="text-slate-400 group-hover:text-[#0369a1] shrink-0 flex items-center gap-1 text-[13px] font-semibold">
-                            <span>Vào xem</span>
-                            <ChevronRight className="w-4 h-4" />
-                          </span>
-                        </div>
-
-                        {/* Tên giải & Địa điểm */}
+                      <div className="space-y-2.5">
+                        {/* Tên giải & Meta phẳng */}
                         <div>
+                          {siteConfig.microUi.showTournamentJoinMode && t.joinMode === "INVITE_ONLY" && (
+                            <span className="mb-1.5 px-2 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-200 font-semibold text-[13px] inline-flex items-center gap-1">
+                              <Lock className="w-3 h-3" />
+                              Mời riêng qua email
+                            </span>
+                          )}
                           <h3 className="text-lg font-bold text-slate-900 leading-snug group-hover:text-[#0369a1] transition-colors line-clamp-2">
                             {t.title}
                           </h3>
-                          <div className="flex flex-wrap items-center gap-3 text-[14px] text-slate-600 mt-1">
+                          <p className="text-[13px] font-medium text-slate-500 mt-1">
+                            {sportLabel(t.sportType)} · {formatLabel(t.format)}
+                          </p>
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-slate-600 mt-1.5">
                             <span className="flex items-center gap-1">
-                              <MapPin className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                              <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                               <span className="line-clamp-1">{t.pitchName || t.location || "Đà Nẵng"}</span>
                             </span>
-                            <span className="flex items-center gap-1">
-                              <Calendar className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                            <span className="flex items-center gap-1 tabular-nums">
+                              <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                               <span>{formatDate(t.startDate)}</span>
                             </span>
                           </div>
                         </div>
 
-                        {/* Thông số chi phí & giải thưởng */}
+                        {/* Thông số lệ phí & tiến độ (không đóng khung hộp lồng) */}
                         {(siteConfig.microUi.showTournamentEntryFee || showTeamCount) && (
-                        <div className="grid grid-cols-2 gap-2 p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-[13px]">
-                          {siteConfig.microUi.showTournamentEntryFee && (
-                          <div>
-                            <span className="text-slate-500 block">Lệ phí giải</span>
-                            <strong className="text-slate-900 font-mono text-[14px]">
-                              {formatMoney(t.entryFee)}
-                            </strong>
+                          <div className="pt-2 border-t border-slate-100 space-y-2">
+                            <div className="flex items-center justify-between gap-3 text-[13px]">
+                              {siteConfig.microUi.showTournamentEntryFee && (
+                                <div className="tabular-nums">
+                                  <span className="text-slate-500">Lệ phí: </span>
+                                  <strong className="text-slate-900 font-mono text-[14px]">
+                                    {formatMoney(t.entryFee)}
+                                  </strong>
+                                </div>
+                              )}
+                              {showTeamCount && (
+                                <div className="tabular-nums">
+                                  <span className="text-slate-500">Ghi danh: </span>
+                                  <strong className="text-[#0369a1] font-mono text-[14px]">
+                                    {reg}/{cap || "—"} đội
+                                  </strong>
+                                </div>
+                              )}
+                            </div>
+                            <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                              <div
+                                className="h-full bg-[#0369a1]"
+                                style={{ width: `${Math.min(percentage, 100)}%` }}
+                              />
+                            </div>
                           </div>
-                          )}
-                          {showTeamCount && (
-                          <div>
-                            <span className="text-slate-500 block">Tiến độ ghi danh</span>
-                            <strong className="text-[#0369a1] font-mono text-[14px]">
-                              {reg}/{cap || "—"} đội
-                            </strong>
-                          </div>
-                          )}
-                        </div>
                         )}
 
-                      {/* Danh sách đội đã đăng ký */}
-                      {siteConfig.microUi.showTournamentTeamList && t.teams && t.teams.length > 0 && (
-                        <div className="text-[14px] space-y-1">
-                          <span className="font-semibold text-slate-600 block">
-                            Các đội đã ghi danh ({t.teams.length}):
-                          </span>
-                          <div className="flex flex-wrap gap-1.5">
-                            {t.teams.slice(0, 5).map((tm: any, idx: number) => {
-                              const teamTitle = typeof tm === "string" ? tm : (tm?.teamName || `Đội ${idx + 1}`);
-                              return (
-                                <span
-                                  key={idx}
-                                  className="px-2 py-0.5 rounded bg-slate-100 text-slate-800 text-[14px] font-medium border border-slate-200"
-                                >
-                                  {teamTitle}
-                                </span>
-                              );
-                            })}
-                            {t.teams.length > 5 && (
-                              <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[14px] font-semibold border border-slate-200">
-                                +{t.teams.length - 5} đội khác
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Thanh tiến độ & Nút thao tác */}
-                    <div className="pt-3 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <div className="flex items-center gap-2">
-                        <div className="w-28 h-2 bg-slate-200 rounded-full overflow-hidden">
-                          <div
-                            className="h-full bg-[#0369a1]"
-                            style={{ width: `${Math.min(percentage, 100)}%` }}
-                          />
-                        </div>
-                        <span className="text-[14px] text-slate-600 font-mono font-semibold">
-                          {percentage}%
-                        </span>
+                        {/* Tóm tắt đội đã đăng ký dạng 1 dòng gọn */}
+                        {siteConfig.microUi.showTournamentTeamList && t.teams && t.teams.length > 0 && (
+                          <p className="text-[13px] text-slate-600 line-clamp-1">
+                            <span className="font-semibold text-slate-700">Đã ghi danh: </span>
+                            {t.teams
+                              .slice(0, 3)
+                              .map((tm: any, idx: number) =>
+                                typeof tm === "string" ? tm : tm?.teamName || `Đội ${idx + 1}`
+                              )
+                              .join(", ")}
+                            {t.teams.length > 3 ? ` và ${t.teams.length - 3} đội khác` : ""}
+                          </p>
+                        )}
                       </div>
 
-                      <div className="flex items-center gap-2 justify-end">
+                      {/* Nút thao tác */}
+                      <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-end gap-2">
                         <button
                           type="button"
                           onClick={(e) => {
@@ -916,48 +871,45 @@ export const TournamentLeaderboard: React.FC<TournamentLeaderboardProps> = ({
                             setBracketTargetId(t.id);
                             setActiveTab("bracket");
                           }}
-                          className="px-3.5 py-2 rounded-md text-[14px] font-bold bg-white text-slate-800 border border-slate-300 hover:bg-slate-50 flex items-center gap-1.5 cursor-pointer"
+                          className="px-3.5 py-2 rounded-md text-[13px] font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 flex items-center gap-1.5 cursor-pointer"
                         >
                           <Trophy className="w-4 h-4 text-[#0369a1]" />
                           <span>Xem Nhánh Đấu</span>
                         </button>
 
-                        {ended ? (
-                          <span className="px-3.5 py-2 rounded-md text-[14px] font-bold bg-slate-100 text-slate-500 border border-slate-300">
-                            Đã kết thúc
-                          </span>
-                        ) : Boolean(authUser && t.teams && t.teams.some((tm: any) => {
+                        {!ended && (
+                          Boolean(authUser && t.teams && t.teams.some((tm: any) => {
                             const e = (authUser.email || "").toLowerCase().trim();
                             const p = (authUser.phone || "").trim();
                             const tmE = (tm.captainEmail || "").toLowerCase().trim();
                             const tmP = (tm.captainPhone || "").trim();
                             return (e && tmE === e) || (p && tmP === p);
                           })) ? (
-                          <span className="px-3.5 py-2 rounded-md text-[13px] font-bold bg-sky-100 text-sky-900 border border-sky-300 flex items-center gap-1 shadow-2xs">
-                            <CheckCircle2 className="w-4 h-4 text-sky-700" />
-                            <span>Đã Đăng Ký</span>
-                          </span>
-                        ) : full ? (
-                          <span className="px-3.5 py-2 rounded-md text-[14px] font-bold bg-slate-100 text-slate-500 border border-slate-300">
-                            Đã đủ đội
-                          </span>
-                        ) : !canJoinTournament ? (
-                          <span className="px-3.5 py-2 rounded-md text-[13px] font-semibold bg-slate-100 text-slate-500 border border-slate-200">
-                            Đang tạm khoá ghi danh
-                          </span>
-                        ) : (
-                          <Link
-                            onClick={(e) => e.stopPropagation()}
-                            href={`/tournaments/register?tournamentId=${t.id}`}
-                            className="px-4 py-2 rounded-md text-[14px] font-bold bg-[#0369a1] hover:bg-[#075985] text-white flex items-center gap-1"
-                          >
-                            <span>Đăng Ký Đội</span>
-                            <ChevronRight className="w-4 h-4" />
-                          </Link>
+                            <span className="px-3.5 py-2 rounded-md text-[13px] font-semibold bg-sky-50 text-sky-900 border border-sky-200 flex items-center gap-1">
+                              <CheckCircle2 className="w-4 h-4 text-sky-700" />
+                              <span>Đã Đăng Ký</span>
+                            </span>
+                          ) : full ? (
+                            <span className="px-3.5 py-2 rounded-md text-[13px] font-semibold bg-slate-100 text-slate-500 border border-slate-200">
+                              Đã đủ đội
+                            </span>
+                          ) : !canJoinTournament ? (
+                            <span className="px-3.5 py-2 rounded-md text-[13px] font-semibold bg-slate-100 text-slate-500 border border-slate-200">
+                              Tạm khoá ghi danh
+                            </span>
+                          ) : (
+                            <Link
+                              onClick={(e) => e.stopPropagation()}
+                              href={`/tournaments/register?tournamentId=${t.id}`}
+                              className="px-4 py-2 rounded-md text-[13px] font-semibold bg-[#0369a1] hover:bg-[#075985] text-white flex items-center gap-1"
+                            >
+                              <span>Đăng Ký Đội</span>
+                              <ChevronRight className="w-4 h-4" />
+                            </Link>
+                          )
                         )}
                       </div>
                     </div>
-                  </div>
                 </article>
               );
             })}
