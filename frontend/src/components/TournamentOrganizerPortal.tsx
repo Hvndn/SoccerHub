@@ -1871,17 +1871,11 @@ setVarNotice('Đã tạo giải test và bốc thăm thành công.');
       {/* 2. DESKTOP FULL HEADER (>= sm) */}
       <div className="hidden sm:flex sm:items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-50 border border-sky-200/80 text-[#0369a1] text-[13px] font-bold mb-2">
-            <Trophy className="w-4 h-4 text-[#0369a1] shrink-0" />
-            <span>Hệ Thống Điều Hành & Bốc Thăm Giải Đấu</span>
-            <span className="w-1.5 h-1.5 rounded-full bg-[#0369a1]" />
-            <span className="font-mono">{loadingDb ? "Đang tải…" : `${dbTournaments.length} giải đang quản lý`}</span>
-          </div>
-          <h1 className="text-2xl lg:text-3xl font-bold tracking-tight text-slate-900 flex items-center gap-2.5">
-            <span>Quản Lý Giải Đấu</span>
+          <h1 className="text-2xl lg:text-3xl font-bold tracking-tight text-slate-900">
+            Quản Lý Giải Đấu
           </h1>
           <p className="text-[13px] text-slate-500 mt-1">
-            Bốc thăm chia nhánh, duyệt hồ sơ đội bóng tham gia và điều hành kết quả thi đấu thời gian thực.
+            {loadingDb ? "Đang tải danh sách giải..." : `${dbTournaments.length} giải đang quản lý · Bốc thăm, duyệt đội và điều hành kết quả.`}
           </p>
         </div>
 
@@ -1932,11 +1926,11 @@ setVarNotice('Đã tạo giải test và bốc thăm thành công.');
     <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 shadow-xs p-3.5 sm:p-4 space-y-3">
       {/* Hàng 1: Quick Status Tabs Pills + Bộ đếm kết quả */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-2.5 border-b border-slate-100">
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        <div className="flex flex-wrap items-center gap-1.5">
           {[
             { id: "ALL", label: "Tất Cả Trạng Thái" },
             { id: "OPEN", label: "Đang Mở Đăng Ký" },
-            { id: "ONGOING", label: "Đang Diễn Ra (Live)" },
+            { id: "ONGOING", label: "Đang Diễn Ra" },
             { id: "COMPLETED", label: "Đã Kết Thúc" },
           ].map((tab) => (
             <button
@@ -2124,46 +2118,27 @@ setVarNotice('Đã tạo giải test và bốc thăm thành công.');
                   </div>
                 </div>
 
-                {/* Hàng 2: Tên giải đấu & Phân loại môn sân */}
+                {/* Hàng 2: Tên giải đấu & Meta phẳng */}
                 <div>
-                  <h3 className="text-lg font-bold tracking-tight text-slate-900 group-hover:text-[#0369a1] transition-colors leading-snug line-clamp-1">
+                  <h3 className="text-lg font-bold tracking-tight text-slate-900 group-hover:text-[#0369a1] transition-colors leading-snug line-clamp-2">
                     {t.title}
                   </h3>
-                  <div className="flex flex-wrap items-center gap-1.5 mt-1">
-                    <span className="px-2.5 py-0.5 rounded-lg bg-sky-50 text-sky-800 text-[12px] font-bold border border-sky-100">
-                      {t.sportName || "Bóng Đá"}
-                    </span>
-                    <span className="px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-700 text-[12px] font-bold">
-                      {t.formatName || "Loại trực tiếp"}
-                    </span>
-                  </div>
+                  <p className="text-[13px] font-medium text-slate-500 mt-1">
+                    {t.sportName || "Bóng Đá"} · {t.formatName || "Loại trực tiếp"}
+                  </p>
                 </div>
 
-                {/* Hàng 3: Hộp Bento thông số Đội tham gia & Quỹ giải thưởng */}
-                <div className="grid grid-cols-2 gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-[13px]">
-                  <div>
-                    <div className="text-slate-500 font-medium text-[12px]">Số đội tham gia</div>
-                    <div className="font-semibold text-slate-900 mt-0.5 flex items-center gap-1">
-                      <Users className="w-3.5 h-3.5 text-[#0369a1] shrink-0" />
-                      <span>{t.teamsCount ?? 0}{t.cap ? `/${t.cap}` : ""} đội</span>
-                    </div>
+                {/* Hàng 3: Thông số gọn & thanh tiến độ (không đóng hộp lồng, không lặp) */}
+                <div className="pt-2 border-t border-slate-100 space-y-2">
+                  <div className="flex items-center justify-between gap-2 text-[13px]">
+                    <span className="text-slate-500 tabular-nums">
+                      Ghi danh: <strong className="font-mono text-slate-900">{t.teamsCount ?? 0}{t.cap ? `/${t.cap}` : ""} đội</strong>
+                    </span>
+                    <span className="text-slate-500 tabular-nums truncate">
+                      Thưởng: <strong className="font-mono text-[#0369a1]">{t.prizeFormatted || "0đ"}</strong>
+                    </span>
                   </div>
-                  <div>
-                    <div className="text-slate-500 font-medium text-[12px]">Quỹ giải thưởng</div>
-                    <div className="font-bold text-[#0369a1] mt-0.5 flex items-center gap-1">
-                      <Trophy className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                      <span className="truncate">{t.prizeFormatted || "0đ"}</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Hàng 4: Tiến độ đăng ký / lấp đầy giải */}
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between text-[12px] font-bold text-slate-500">
-                    <span>Tỷ lệ lấp đầy ({t.teamsCount ?? 0}/{t.cap || "∞"} đội)</span>
-                    <span className="font-mono text-slate-800">{t.progress}%</span>
-                  </div>
-                  <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                  <div className="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
                     <div
                       className={`h-full transition-colors duration-500 rounded-full ${
                         t.progress >= 100 ? "bg-emerald-500" : "bg-[#0369a1]"
