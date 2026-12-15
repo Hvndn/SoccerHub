@@ -67,6 +67,43 @@ const WELCOME_MESSAGE: ChatMessage = {
 export default function TurfzoneAiAssistant() {
   const router = useRouter();
   const { user } = useAuth();
+
+  const navigateFromAi = (href: string) => {
+    if (!href) return;
+    if (href.startsWith("/admin") || href.startsWith("/notifications") || href.startsWith("/register") || href.startsWith("/tournaments")) {
+      router.push(href);
+      return;
+    }
+    const [rawPath, rawQuery] = href.split("?");
+    const SLUG_TO_TAB: Record<string, string> = {
+      "/": "home",
+      "/trang-chu": "home",
+      "/dat-san": "booking",
+      "/cho-keo": "matchmaking",
+      "/cong-dong": "community",
+      "/giai-dau": "tournaments",
+      "/cau-lac-bo": "club",
+      "/ho-so": "profile",
+      "/hoat-dong": "my-activities",
+    };
+    const tab = SLUG_TO_TAB[rawPath];
+    if (!tab) {
+      router.push(href);
+      return;
+    }
+    const params = new URLSearchParams(rawQuery || "");
+    const tidRaw = params.get("tournamentId");
+    const tournamentId = tidRaw && !isNaN(Number(tidRaw)) ? Number(tidRaw) : null;
+    const currentPath = typeof window !== "undefined" ? window.location.pathname : "/";
+    const isOnHomeShell = currentPath === "/" || Boolean(SLUG_TO_TAB[currentPath]);
+    if (isOnHomeShell && !params.get("pitchId")) {
+      window.dispatchEvent(new CustomEvent("turfzone:navigate-tab", { detail: { tab, tournamentId } }));
+    } else {
+      const nextParams = new URLSearchParams(rawQuery || "");
+      nextParams.set("tab", tab);
+      window.location.assign(`/?${nextParams.toString()}`);
+    }
+  };
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -602,7 +639,7 @@ export default function TurfzoneAiAssistant() {
                     key={idx}
                     type="button"
                     onClick={() => {
-                      router.push(c.href);
+                      navigateFromAi(c.href);
                       setOpen(false);
                     }}
                     className="w-full text-left p-2.5 rounded-xl bg-white hover:bg-sky-50/70 border border-slate-200 hover:border-sky-300 transition-colors cursor-pointer flex items-center justify-between gap-2 shadow-2xs"

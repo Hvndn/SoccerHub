@@ -498,6 +498,17 @@ const handleTabChange = (newTab: string, tournamentId?: number | null) => {
   }, 280);
   };
 
+  React.useEffect(() => {
+    const onNavigateTab = (e: Event) => {
+      const detail = (e as CustomEvent<{ tab?: string; tournamentId?: number | null }>)?.detail;
+      if (detail?.tab) {
+        handleTabChange(detail.tab, detail.tournamentId ?? null);
+      }
+    };
+    window.addEventListener("turfzone:navigate-tab", onNavigateTab);
+    return () => window.removeEventListener("turfzone:navigate-tab", onNavigateTab);
+  });
+
  const handleOpenAuth = (
  mode: "login" | "register",
  role: "PLAYER" | "OWNER" | "ORGANIZER" = "PLAYER"
