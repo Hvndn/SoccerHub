@@ -1193,7 +1193,7 @@ export default function MatchmakingMarketplace({
                           onChange={(e) => setCreateMatchStyle(e.target.value as any)}
                           className="w-full bg-white px-2.5 py-1.5 rounded border border-slate-300 font-semibold focus:outline-none focus:border-[#0369a1]"
                         >
-                          <option value="DUONG_SINH">🧘 Văn phòng dưỡng sinh</option>
+                          <option value="DUONG_SINH">Văn phòng dưỡng sinh</option>
                           <option value="NHIET_HUYET">Cọ xát nhiệt huyết</option>
                         </CustomSelect>
                       </div>
@@ -1232,7 +1232,7 @@ export default function MatchmakingMarketplace({
                           className="w-full bg-white px-2.5 py-1.5 rounded border border-slate-300 font-semibold focus:outline-none focus:border-[#0369a1]"
                         >
                           <option value="TU_BAT">Hai bên tự bắt Fairplay</option>
-                          <option value="THUE_TRONG_TAI">⚖️ Thuê trọng tài (Cưa đôi)</option>
+                          <option value="THUE_TRONG_TAI">Thuê trọng tài (Cưa đôi)</option>
                         </CustomSelect>
                       </div>
                     </div>
@@ -1630,62 +1630,51 @@ export default function MatchmakingMarketplace({
                       </div>
                     )}
                     <div className="space-y-3">
-                      {/* Top row: badges & form */}
-                      <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-200">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          {isUrgent(post) && (
-                            <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-300 font-bold text-[13px] flex items-center gap-1 shadow-2xs">
-                              <Flame className="w-3.5 h-3.5 text-amber-600 fill-amber-500" />
-                              <span>Kèo gấp</span>
-                            </span>
-                          )}
+                      {/* Top row: 1 status badge + quiet meta */}
+                      <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+                        <div className="flex items-center gap-2 flex-wrap text-[13px]">
                           {isSos ? (
                             <>
-                              <span className="px-2.5 py-0.5 rounded bg-rose-50 text-rose-800 border border-rose-300 font-bold text-[13px] flex items-center gap-1">
-                                <AlertTriangle className="w-3.5 h-3.5 text-rose-600" />
-                                <span>🚨 SOS Mượn Chân Giờ Chót</span>
+                              <span className="px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 font-semibold inline-flex items-center gap-1">
+                                <AlertTriangle className="w-3.5 h-3.5" />
+                                <span>SOS Thiếu Chân</span>
                               </span>
-                              <span className="px-2.5 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-300 font-bold text-[13px]">
-                                Cần: {positionLabel(post.neededPosition)} ({neededSlots} người)
+                              <span className="font-medium text-slate-600">
+                                Cần {positionLabel(post.neededPosition)} ({neededSlots} người)
                               </span>
                             </>
+                          ) : isUrgent(post) ? (
+                            <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-semibold inline-flex items-center gap-1">
+                              <Flame className="w-3.5 h-3.5 text-amber-600" />
+                              <span>Kèo gấp</span>
+                            </span>
                           ) : (
-                            <>
-                              <span className="px-2.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold text-[13px]">
-                                Đang tìm đối
-                              </span>
-                              <span className="px-2.5 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-200 font-bold text-[13px]">
-                                {pitchLabel(post.pitchType)}
-                              </span>
-                              {/* ELO Rating & Rank (Mục 3) */}
-                              {showMatchmakingElo && (
-                              <span className={`px-2.5 py-0.5 rounded border text-[13px] font-bold inline-flex items-center gap-1 ${postRank.badgeClass}`}>
-                                <span>{postRank.badge}</span>
-                                <span>{postElo} ELO</span>
-                                <span className="text-[12px] opacity-75 font-semibold">• {postRank.name}</span>
-                              </span>
-                              )}
-                              {/* Kèo mời đích danh (Mục 5) */}
-                              {Boolean(post.isDirectInvite && post.invitedContact) && (
-                                <span className="px-2.5 py-0.5 rounded bg-indigo-50 text-indigo-800 border border-indigo-200 font-bold text-[13px] flex items-center gap-1">
-                                  <span>Mời riêng:</span>
-                                  <span className="font-mono text-indigo-900">{post.invitedContact}</span>
-                                </span>
-                              )}
-                            </>
+                            <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold">
+                              Đang tìm đối
+                            </span>
+                          )}
+                          {!isSos && (
+                            <span className="text-slate-500 font-medium tabular-nums">
+                              {pitchLabel(post.pitchType)}
+                              {showMatchmakingElo ? ` · ${postElo} ELO (${postRank.name})` : ""}
+                            </span>
+                          )}
+                          {!isSos && Boolean(post.isDirectInvite && post.invitedContact) && (
+                            <span className="text-indigo-700 font-medium font-mono">
+                              · Mời: {post.invitedContact}
+                            </span>
                           )}
                         </div>
-                        {!isSos && (
-                          <div className="flex items-center gap-1.5 text-[13px] font-semibold text-slate-600">
+                        {!isSos ? (
+                          <div className="flex items-center gap-1.5 text-[13px] font-medium text-slate-600 tabular-nums">
                             <FormDots form={post.form} size="sm" />
                             <span>
-                              {post.record && post.record !== "0-0-0" ? `${post.record} • ` : ""}
+                              {post.record && post.record !== "0-0-0" ? `${post.record} · ` : ""}
                               Thắng {post.winRate ?? 50}%
                             </span>
                           </div>
-                        )}
-                        {isSos && (
-                          <span className="text-[13px] font-bold text-rose-700">
+                        ) : (
+                          <span className="text-[13px] font-semibold text-rose-700">
                             Cần gấp hôm nay
                           </span>
                         )}
@@ -1700,14 +1689,14 @@ export default function MatchmakingMarketplace({
                               {aiMatchDetails[String(post.id)].winRateDiff <= 5 && (aiMatchDetails[String(post.id)].eloDiff ?? 0) <= 60
                                 ? "Kèo Đồng Banh • Rất Cân Sức"
                                 : aiMatchDetails[String(post.id)].winRateDiff <= 15 && (aiMatchDetails[String(post.id)].eloDiff ?? 0) <= 150
-                                ? "⚖️ Kèo Cân Sức • Chênh Nhẹ"
-                                : "⚔️ Kèo Thử Thách"}
+                                ? "Kèo Cân Sức · Chênh Nhẹ"
+                                : "Kèo Thử Thách"}
                             </span>
                             <span className="text-amber-800 font-semibold text-[13px]">
                               (Lệch {aiMatchDetails[String(post.id)].winRateDiff}% tỷ lệ thắng • Lệch {aiMatchDetails[String(post.id)].eloDiff ?? Math.abs(postElo - myElo)} ELO)
                             </span>
                           </div>
-                          <span className="text-[12px] font-bold text-amber-900 bg-amber-200/60 px-2 py-0.5 rounded shrink-0">
+                          <span className="text-[13px] font-bold text-amber-900 bg-amber-200/60 px-2 py-0.5 rounded shrink-0">
                             Trùng {aiMatchDetails[String(post.id)].formScore}/{(aiMatchDetails[String(post.id)].matchWindow ?? 5) > 0 ? aiMatchDetails[String(post.id)].matchWindow : "toàn bộ"} trận phong độ
                           </span>
                         </div>
@@ -1736,7 +1725,7 @@ export default function MatchmakingMarketplace({
                         <div className="text-right shrink-0">
                           <div className="text-base font-bold text-slate-900 font-mono">
                             {post.paymentModel === "HOST_COVER" ? (
-                              <span className="text-emerald-700">Miễn phí 0đ</span>
+                              <span className="text-emerald-700">Miễn phí</span>
                             ) : (
                               <>
                                 {(post.estimatedFee || 50000).toLocaleString("vi-VN")}đ
@@ -1752,16 +1741,16 @@ export default function MatchmakingMarketplace({
                         </div>
                       </div>
 
-                      {/* Info Grid */}
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-2.5 rounded-md bg-slate-50 border border-slate-200 text-[13px]">
-                        <div className="flex items-center gap-1.5 text-slate-800 font-semibold truncate">
+                      {/* Info Row (không đóng khung hộp lồng) */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5 text-[13px]">
+                        <div className="flex items-center gap-1.5 text-slate-700 font-medium truncate">
                           <MapPin className="w-4 h-4 text-[#0369a1] shrink-0" />
                           <span className="truncate">
                             {post.pitchName}
                             {post.address ? ` (${post.address})` : ""}
                           </span>
                         </div>
-                        <div className="flex items-center gap-1.5 text-slate-800 font-mono font-bold">
+                        <div className="flex items-center gap-1.5 text-slate-800 font-mono font-semibold tabular-nums">
                           <Clock className="w-4 h-4 text-[#0369a1] shrink-0" />
                           <span>{post.matchTime}</span>
                         </div>
@@ -1769,38 +1758,25 @@ export default function MatchmakingMarketplace({
 
                       {post.note && (
                         <p className="text-[13px] text-slate-600 line-clamp-2">
-                          <strong className="text-slate-700">Lời nhắn:</strong> {post.note}
+                          <span className="font-semibold text-slate-700">Lời nhắn:</span> {post.note}
                         </p>
                       )}
 
                       {!isSos && (
-                        <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[13px]">
-                          <span
-                            className={`px-2 py-0.5 rounded font-bold border ${
-                              post.matchStyle === "NHIET_HUYET"
-                                ? "bg-rose-50 text-rose-800 border-rose-200"
-                                : "bg-emerald-50 text-emerald-800 border-emerald-200"
-                            }`}
-                          >
-                            {post.matchStyle === "NHIET_HUYET" ? "Cọ xát nhiệt huyết" : "🧘 Dưỡng sinh văn phòng"}
-                          </span>
-
-                          <span className="px-2 py-0.5 rounded font-bold bg-slate-100 text-slate-800 border border-slate-200">
+                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-slate-600">
+                          <span>{post.matchStyle === "NHIET_HUYET" ? "Cọ xát nhiệt huyết" : "Dưỡng sinh văn phòng"}</span>
+                          <span className="text-slate-300">·</span>
+                          <span>
                             {post.ageGroup === "U20_U25"
                               ? "U20 - U25"
                               : post.ageGroup === "U35_PLUS"
                               ? "U35+ Lão tướng"
                               : "U25 - U35"}
                           </span>
-
-                          <span className="px-2 py-0.5 rounded font-bold bg-white text-slate-800 border border-slate-300 flex items-center gap-1">
-                            <span>Áo chủ nhà:</span>
-                            <strong className="text-[#0369a1]">{post.homeKitColor || "Đỏ"}</strong>
-                          </span>
-
-                          <span className="px-2 py-0.5 rounded font-bold bg-amber-50 text-amber-900 border border-amber-200">
-                            {post.refereeOption === "THUE_TRONG_TAI" ? "⚖️ Thuê trọng tài" : "Tự bắt Fairplay"}
-                          </span>
+                          <span className="text-slate-300">·</span>
+                          <span>Áo: <strong className="text-slate-800">{post.homeKitColor || "Đỏ"}</strong></span>
+                          <span className="text-slate-300">·</span>
+                          <span>{post.refereeOption === "THUE_TRONG_TAI" ? "Thuê trọng tài" : "Tự bắt Fairplay"}</span>
                         </div>
                       )}
                     </div>
