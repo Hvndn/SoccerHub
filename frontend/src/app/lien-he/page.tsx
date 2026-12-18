@@ -4,9 +4,9 @@ import { ArrowLeft, Mail, MapPin, Phone, Clock } from "lucide-react";
 import ContactFormClient from "./ContactFormClient";
 
 export const metadata: Metadata = {
-  title: "Liên Hệ",
+  title: "Liên Hệ Hỗ Trợ Đặt Sân & Hợp Tác Cụm Sân Đà Nẵng",
   description:
-    "Liên hệ đội ngũ Turfzone tại Đà Nẵng để được hỗ trợ đặt sân, hợp tác cụm sân đối tác và tổ chức giải đấu.",
+    "Liên hệ đội ngũ Turfzone tại Đà Nẵng để được hỗ trợ đặt sân, đối soát cọc VietQR, hợp tác cụm sân đối tác và tổ chức giải đấu.",
   alternates: {
     canonical: "/lien-he",
   },
@@ -70,6 +70,30 @@ export default function ContactPage() {
           <h2 className="text-lg font-bold text-slate-900">Gửi thông tin liên hệ</h2>
           <ContactFormClient />
         </div>
+
+        <section className="lg:col-span-12 bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+          <h2 className="text-lg font-bold text-slate-900">Câu hỏi thường gặp khi liên hệ Turfzone</h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-[14px]">
+            <div className="p-4 rounded-lg bg-slate-50 border border-slate-200 space-y-1.5">
+              <h3 className="font-bold text-slate-900">Làm sao đăng ký cụm sân lên Turfzone?</h3>
+              <p className="text-slate-600 leading-relaxed">
+                Chủ sân tại Đà Nẵng chọn mục Hợp tác mở cụm sân đối tác ở biểu mẫu trên hoặc đăng ký tài khoản Chủ sân để cấu hình sơ đồ sân, bảng giá và tài khoản nhận cọc VietQR.
+              </p>
+            </div>
+            <div className="p-4 rounded-lg bg-slate-50 border border-slate-200 space-y-1.5">
+              <h3 className="font-bold text-slate-900">Thời gian đối soát &amp; hoàn cọc khi trời mưa?</h3>
+              <p className="text-slate-600 leading-relaxed">
+                Khi cụm sân xác nhận tạm hoãn do thời tiết hoặc khách hủy trước 24 giờ, hệ thống ghi nhận hoàn 100% tiền cọc VietQR và hỗ trợ dời lịch sang khung giờ khác.
+              </p>
+            </div>
+            <div className="p-4 rounded-lg bg-slate-50 border border-slate-200 space-y-1.5">
+              <h3 className="font-bold text-slate-900">Hỗ trợ tổ chức giải đấu như thế nào?</h3>
+              <p className="text-slate-600 leading-relaxed">
+                Ban tổ chức được cấp cổng quản lý riêng: mở đăng ký đội, bốc thăm chia nhánh công khai, xếp lịch tránh trùng ca sân và cập nhật bảng xếp hạng trực tiếp.
+              </p>
+            </div>
+          </div>
+        </section>
       </main>
     </div>
   );

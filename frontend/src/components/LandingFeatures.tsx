@@ -583,6 +583,47 @@ export default function LandingFeatures({ onExplore, onNavigateTab }: LandingFea
           })}
         </div>
       </section>
+
+      {/* PHẦN 4: ĐÁNH GIÁ TỪ ĐỘI BÓNG & CHỦ SÂN ĐỐI TÁC TẠI ĐÀ NẴNG */}
+      <section className="bg-white rounded-2xl p-6 sm:p-7 border border-slate-200 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <h3 className="text-lg sm:text-xl font-bold text-slate-900">
+            Đánh giá từ đội bóng &amp; cụm sân đối tác Đà Nẵng
+          </h3>
+          <span className="text-[13px] font-semibold text-slate-500">
+            Cụm Sân Đại Nắng · Tuyên Sơn Sport · Hải Châu Arena
+          </span>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <p className="text-[14px] text-slate-700 leading-relaxed">
+              &ldquo;Đặt sân theo giờ thực và cọc VietQR rất minh bạch, không còn cảnh trùng ca hay mất cọc khi đổi lịch mưa.&rdquo;
+            </p>
+            <div className="text-[13px]">
+              <p className="font-bold text-slate-900">Nguyễn Văn An</p>
+              <p className="text-slate-500">Đội trưởng FC Phù Đổng Hải Châu</p>
+            </div>
+          </div>
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <p className="text-[14px] text-slate-700 leading-relaxed">
+              &ldquo;Ma trận ca sân giúp quầy kiểm soát tiền cọc và bàn giao ca đúng giờ dễ dàng hơn hẳn sổ tay trước đây.&rdquo;
+            </p>
+            <div className="text-[13px]">
+              <p className="font-bold text-slate-900">Trần Thị Lan</p>
+              <p className="text-slate-500">Quản lý Cụm Sân Đại Nắng</p>
+            </div>
+          </div>
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <p className="text-[14px] text-slate-700 leading-relaxed">
+              &ldquo;Bốc thăm chia nhánh và cập nhật tỷ số trực tiếp giúp các đội theo dõi bảng xếp hạng rất rõ ràng.&rdquo;
+            </p>
+            <div className="text-[13px]">
+              <p className="font-bold text-slate-900">Lê Văn Minh</p>
+              <p className="text-slate-500">Ban Tổ Chức Cúp Đà Nẵng</p>
+            </div>
+          </div>
+        </div>
+      </section>
       </SeoReveal>
     </div>
   );
