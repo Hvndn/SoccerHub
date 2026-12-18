@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import {
   MapPin,
   Trophy,
@@ -18,8 +19,17 @@ import {
   Radio,
 } from "lucide-react";
 import { API_BASE_URL, fetchWithTimeout } from "@/lib/api";
-import PitchInteractiveMap, { type PitchMapItem } from "./PitchInteractiveMap";
+import type { PitchMapItem } from "./PitchInteractiveMap";
 import { useSiteConfig } from "@/components/SiteConfigContext";
+
+const PitchInteractiveMap = dynamic(() => import("./PitchInteractiveMap"), {
+  ssr: false,
+  loading: () => (
+    <div className="h-[330px] w-full rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-[13px] text-slate-500">
+      Đang tải bản đồ sân Đà Nẵng...
+    </div>
+  ),
+});
 import CustomSelect from "@/components/CustomSelect";
 
 interface LandingHeroProps {
@@ -85,6 +95,7 @@ export default function LandingHero({ onOpenAuth, onNavigateTab, onQuickSearch }
   >([]);
   const [mapPitches, setMapPitches] = useState<PitchMapItem[]>([]);
   const [selectedMapPitchId, setSelectedMapPitchId] = useState<string | number | null>(null);
+  const [showMobileMap, setShowMobileMap] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -389,22 +400,54 @@ export default function LandingHero({ onOpenAuth, onNavigateTab, onQuickSearch }
                 </button>
               </div>
 
-              <PitchInteractiveMap
-                pitches={mapPitches}
-                selectedPitchId={selectedMapPitchId}
-                onSelectPitch={(pitch) => {
-                  setSelectedMapPitchId(pitch.id);
-                  if (typeof window !== "undefined") {
-                    const url = new URL(window.location.href);
-                    url.searchParams.set("pitchId", String(pitch.id));
-                    window.history.replaceState({}, "", url.toString());
-                  }
-                  if (onNavigateTab) onNavigateTab("booking");
-                  else onOpenAuth("login", "PLAYER");
-                }}
-                pinOnly
-                height="330px"
-              />
+              <div className="hidden lg:block">
+                <PitchInteractiveMap
+                  pitches={mapPitches}
+                  selectedPitchId={selectedMapPitchId}
+                  onSelectPitch={(pitch) => {
+                    setSelectedMapPitchId(pitch.id);
+                    if (typeof window !== "undefined") {
+                      const url = new URL(window.location.href);
+                      url.searchParams.set("pitchId", String(pitch.id));
+                      window.history.replaceState({}, "", url.toString());
+                    }
+                    if (onNavigateTab) onNavigateTab("booking");
+                    else onOpenAuth("login", "PLAYER");
+                  }}
+                  pinOnly
+                  height="330px"
+                />
+              </div>
+
+              <div className="lg:hidden">
+                {showMobileMap ? (
+                  <PitchInteractiveMap
+                    pitches={mapPitches}
+                    selectedPitchId={selectedMapPitchId}
+                    onSelectPitch={(pitch) => {
+                      setSelectedMapPitchId(pitch.id);
+                      if (typeof window !== "undefined") {
+                        const url = new URL(window.location.href);
+                        url.searchParams.set("pitchId", String(pitch.id));
+                        window.history.replaceState({}, "", url.toString());
+                      }
+                      if (onNavigateTab) onNavigateTab("booking");
+                      else onOpenAuth("login", "PLAYER");
+                    }}
+                    pinOnly
+                    height="260px"
+                  />
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setShowMobileMap(true)}
+                    className="w-full py-3 px-4 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-[13px] font-semibold text-[#0369a1] flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <MapPin className="w-4 h-4" />
+                    <span>Mở bản đồ vị trí cụm sân Đà Nẵng</span>
+                  </button>
+                )}
+              </div>
             </div>
           </div>
           )}

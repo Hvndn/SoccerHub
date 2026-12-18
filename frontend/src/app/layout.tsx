@@ -33,7 +33,7 @@ const jetbrainsMono = JetBrains_Mono({
  fallback: ["ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
 });
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://soccer-hub-wheat.vercel.app";
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://turfzonedn.vercel.app";
 
 export const metadata: Metadata = {
  metadataBase: new URL(SITE_URL),

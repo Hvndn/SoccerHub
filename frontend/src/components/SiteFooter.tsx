@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import { MapPin, Phone, Mail, FileText, ShieldCheck, ChevronUp } from "lucide-react";
 import { useSiteConfig } from "@/components/SiteConfigContext";
 
@@ -116,6 +117,15 @@ export default function SiteFooter({
                   {config.navbarLabels.tournaments}
                 </button>
               )}
+              <Link href="/gioi-thieu" className="hover:text-[#0369a1] font-medium">
+                Giới thiệu doanh nghiệp
+              </Link>
+              <Link href="/lien-he" className="hover:text-[#0369a1] font-medium">
+                Liên hệ hỗ trợ
+              </Link>
+              <Link href="/chinh-sach" className="hover:text-[#0369a1] font-medium">
+                Chính sách &amp; điều khoản
+              </Link>
             </div>
           </div>
 
@@ -123,12 +133,12 @@ export default function SiteFooter({
           <div className="md:col-span-4 space-y-2.5">
             <h4 className="text-[14px] font-bold text-slate-900">Liên Hệ & Chính Sách</h4>
             <div className="space-y-1.5 text-[14px] text-slate-600">
-              {config.footer.address && (
-                <p className="flex items-center gap-2">
-                  <MapPin className="w-4 h-4 text-[#0369a1] shrink-0" />
-                  <span>{config.footer.address}</span>
-                </p>
-              )}
+              <p className="flex items-start gap-2">
+                <MapPin className="w-4 h-4 text-[#0369a1] shrink-0 mt-0.5" />
+                <span>
+                  Địa chỉ: {config.footer.address || "12 Phan Đăng Lưu, Hòa Cường Nam, Hải Châu, Đà Nẵng"}
+                </span>
+              </p>
               {config.theme.hotline && (
                 <p className="flex items-center gap-2">
                   <Phone className="w-4 h-4 text-[#0369a1] shrink-0" />
