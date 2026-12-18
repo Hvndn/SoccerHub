@@ -1588,7 +1588,7 @@ const mobileNav = rawMobileNav.filter((item) => {
                 <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${activeTab === "matchmaking" ? "bg-white/20 text-white" : "bg-rose-50 text-rose-600"}`}>
                   <Flame className="w-4 h-4 fill-rose-500" />
                 </div>
-                <span className="font-bold text-[14px] truncate">Chợ Kèo & SOS Mượn Chân</span>
+                <span className="font-bold text-[14px] truncate">Chợ Kèo &amp; SOS Bổ Sung Người</span>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
                 <span className="px-1.5 py-0.5 rounded text-[13px] font-bold bg-rose-600 text-white leading-none">

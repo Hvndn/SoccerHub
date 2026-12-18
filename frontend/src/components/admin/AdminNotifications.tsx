@@ -458,7 +458,7 @@ export default function AdminNotifications({
                   badge: "Giải Đấu Cúp",
                   badgeColor: "blue",
                   message:
-                    "Chính thức mở đăng ký giải đấu Turfzone Championship Cup 2026: Tranh cúp bóng đá phủi sân 7 tại Cụm Sân Đại Nẵng",
+                    "Chính thức mở đăng ký giải đấu Turfzone Championship Cup 2026: Tranh cúp bóng đá phong trào sân 7 tại Cụm Sân Đại Nẵng",
                   linkText: "Xem Giải Đấu",
                   linkUrl: "/?tab=tournaments",
                 })

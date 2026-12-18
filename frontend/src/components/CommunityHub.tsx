@@ -165,7 +165,7 @@ export default function CommunityHub({
     kind: "public",
     slug: "general",
     name: "Phòng Chat Chung",
-    desc: "Kênh trao đổi cộng đồng bóng đá phủi Đà Nẵng",
+    desc: "Kênh trao đổi cộng đồng bóng đá phong trào Đà Nẵng",
   });
   const [mobileRoomOpen, setMobileRoomOpen] = useState(false);
   const [search, setSearch] = useState("");

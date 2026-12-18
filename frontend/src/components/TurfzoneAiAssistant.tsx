@@ -439,7 +439,7 @@ export default function TurfzoneAiAssistant() {
             "Để đặt cọc VietQR: Bạn chọn cụm sân tại mục Đặt Sân → chọn ngày & ca trống → bấm Đặt Ca & Thanh Toán → quét mã VietQR bằng app ngân hàng. Hệ thống sẽ giữ chỗ tức thì trong 15 phút.";
         } else if (qNorm.includes("luat") || qNorm.includes("futsal") || qNorm.includes("the do") || qNorm.includes("the vang")) {
           fallbackText =
-            "Tóm tắt luật bóng đá phủi Turfzone: Sân 5/Futsal (5 người, không việt vị, thay người không giới hạn, đá biên); Sân 7 (7 người, ném/đá biên theo điều lệ giải); 2 thẻ vàng = 1 thẻ đỏ gián tiếp.";
+            "Tóm tắt luật bóng đá phong trào Turfzone: Sân 5/Futsal (5 người, không việt vị, thay người không giới hạn, đá biên); Sân 7 (7 người, ném/đá biên theo điều lệ giải); 2 thẻ vàng = 1 thẻ đỏ gián tiếp.";
         } else if (qNorm.includes("clb") || qNorm.includes("cau lac bo")) {
           fallbackText =
             `Hệ thống hiện có ${clubs.length} Câu Lạc Bộ đang hoạt động. Bạn có thể vào mục Câu Lạc Bộ để tạo đội, quản lý quỹ đội và rủ kèo giao hữu.`;
@@ -473,7 +473,7 @@ export default function TurfzoneAiAssistant() {
                   .slice(0, 2)
                   .map((m: any) => `${m.teamName || "Đội bóng"} tại ${m.pitchName || "Đà Nẵng"}`)
                   .join(", ")}).`
-              : "Hiện Chợ Kèo chưa có tin mới, bạn có thể vào mục Chợ Kèo để tự đăng tin tìm đối hoặc SOS mượn chân.";
+              : "Hiện Chợ Kèo chưa có tin mới, bạn có thể vào mục Chợ Kèo để tự đăng tin tìm đối hoặc SOS bổ sung người.";
         } else {
           const matchedPitches = pitches.filter(
             (p: any) =>

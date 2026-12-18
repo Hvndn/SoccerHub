@@ -833,7 +833,7 @@ Nội dung: ${code} - ${court.bookingData?.customerName || "Tien San"}`;
  <div>
  <h2 className="text-xl font-bold text-slate-900 flex items-center space-x-2">
  <Zap className="w-5 h-5 text-amber-700" />
- <span>Sàn Ghép Kèo Đội Bóng Đá Phủi</span>
+ <span>Sàn Ghép Kèo Bóng Đá Phong Trào</span>
  </h2>
  <p className="text-[14px] sm:text-sm text-slate-500 mt-1 hidden sm:block">
  
@@ -1248,7 +1248,7 @@ Nội dung: ${code} - ${court.bookingData?.customerName || "Tien San"}`;
                   {/* Phụ phí tùy chỉnh khác */}
                   <div className="pt-2 border-t border-slate-100 space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="font-bold text-slate-700">3. Phụ phí khác / Lố giờ:</span>
+                      <span className="font-bold text-slate-700">3. Phụ phí khác / Quá giờ:</span>
                       <input
                         type="number"
                         min="0"
@@ -1263,8 +1263,8 @@ Nội dung: ${code} - ${court.bookingData?.customerName || "Tien San"}`;
                       type="text"
                       value={invoiceCustomNote}
                       onChange={(e) => setInvoiceCustomNote(e.target.value)}
-                      placeholder="Ghi chú phụ phí (VD: Đá lố 15p, hỏng bóng...)"
-                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-[12px] text-slate-700 bg-white"
+                      placeholder="Ghi chú phụ phí (VD: Quá giờ 15 phút, hỏng bóng)"
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-[13px] text-slate-700 bg-white"
                     />
                   </div>
                 </div>

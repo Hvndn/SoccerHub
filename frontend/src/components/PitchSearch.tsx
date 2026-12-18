@@ -1397,7 +1397,7 @@ export default function PitchSearch({ user, onOpenAuth, initialQuickFilter }: Pi
                       {isFav && (
                         <span className="px-2 py-0.5 rounded bg-rose-50 text-rose-700 font-bold text-[13px] border border-rose-200 flex items-center gap-1">
                           <Heart className="w-3 h-3 fill-rose-500 text-rose-500" />
-                          <span>Sân ruột</span>
+                          <span>Sân yêu thích</span>
                         </span>
                       )}
                     </div>
@@ -1535,7 +1535,7 @@ export default function PitchSearch({ user, onOpenAuth, initialQuickFilter }: Pi
                     {isFav && (
                       <span className="px-2 py-0.5 rounded bg-rose-600 text-white font-bold text-[13px] flex items-center gap-1 shadow-xs">
                         <Heart className="w-3 h-3 fill-white text-white" />
-                        <span>Sân ruột</span>
+                        <span>Sân yêu thích</span>
                       </span>
                     )}
                   </div>

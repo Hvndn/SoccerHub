@@ -492,9 +492,9 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
     msg += `Khung giờ: ${timeStr}\n`;
     if (codeStr) msg += `🎟️ Mã vé giữ chỗ: ${codeStr}\n`;
     if (addOnNames.length > 0) msg += `🎒 Dịch vụ kèm: ${addOnNames.join(", ")}\n`;
-    msg += `Tiền sân: ${totalFormatted}đ (~${perPlayer}đ / người, chia ${splitCount} anh em)\n`;
-    if (venueData.address) msg += `🗺️ Địa chỉ: ${venueData.address}\n`;
-    msg += `👉 Anh em có mặt trước 15 phút khởi động nhé! 🔥`;
+    msg += `Tiền sân: ${totalFormatted}đ (~${perPlayer}đ / người, chia ${splitCount} người)\n`;
+    if (venueData.address) msg += `Địa chỉ: ${venueData.address}\n`;
+    msg += `Vui lòng có mặt trước 15 phút để khởi động.`;
     return msg;
   };
 

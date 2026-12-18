@@ -168,7 +168,7 @@ export default function LandingFeatures({ onExplore, onNavigateTab }: LandingFea
       icon: Users,
       ctaLabel: "Tìm Đối Giao Hữu",
       image: "/images/copa-players-art.png",
-      visualTag: "Kèo cáp & SOS mượn chân",
+      visualTag: "Ghép kèo & SOS bổ sung người",
       onAction: () => (onNavigateTab ? onNavigateTab("matchmaking") : onExplore("PLAYER")),
       points: [
         "Đăng tin tìm đối thủ giao lưu theo trình độ và giờ đá",
@@ -290,7 +290,7 @@ export default function LandingFeatures({ onExplore, onNavigateTab }: LandingFea
                     Cụm Sân Thân Quen Của Bạn ({myFavoritePitches.length} sân đã lưu)
                   </p>
                   <p className="text-[13px] text-slate-500">
-                    Hệ thống ưu tiên hiển thị sân ruột để bạn kiểm tra ca trống và cọc sân nhanh nhất.
+                    Hệ thống ưu tiên hiển thị sân yêu thích để bạn kiểm tra ca trống và cọc sân nhanh nhất.
                   </p>
                 </div>
               </div>
@@ -341,7 +341,7 @@ export default function LandingFeatures({ onExplore, onNavigateTab }: LandingFea
                           {isFav && (
                             <span className="px-2.5 py-1 rounded-lg bg-rose-50/95 backdrop-blur-xs text-rose-700 border border-rose-200 font-bold text-[13px] flex items-center gap-1 shadow-2xs">
                               <Heart className="w-3.5 h-3.5 fill-rose-500 text-rose-500" />
-                              <span>Sân ruột</span>
+                              <span>Sân yêu thích</span>
                             </span>
                           )}
                         </div>

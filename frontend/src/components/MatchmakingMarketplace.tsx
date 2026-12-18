@@ -710,7 +710,7 @@ export default function MatchmakingMarketplace({
       setIsDirectInvite(false);
       setDirectOpponentContact("");
       fetchPosts();
-      toastOk(createPostType === "SOS_GUEST" ? "Đã phát tin SOS mượn chân thành công" : "Đã đăng kèo thành công");
+      toastOk(createPostType === "SOS_GUEST" ? "Đã phát tin SOS bổ sung người thành công" : "Đã đăng kèo thành công");
     } catch (err: any) {
       toastErr(err?.message || "Lỗi kết nối máy chủ khi tạo bài đăng.");
     } finally {
@@ -829,8 +829,8 @@ export default function MatchmakingMarketplace({
               <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
               <span>
                 {lastAcceptedPost.postType === "SOS_GUEST"
-                  ? "Đã nhận chân viện binh thành công"
-                  : "Đã bắt kèo giao hữu thành công"}
+                  ? "Đã đăng ký tham gia bổ sung thành công"
+                  : "Đã ghép kèo giao hữu thành công"}
               </span>
             </div>
             <p className="text-[13px] text-emerald-800">
@@ -874,7 +874,7 @@ export default function MatchmakingMarketplace({
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-200">
           <div>
             <h1 className="text-xl sm:text-2xl font-bold text-slate-900">
-              Chợ Kèo & SOS Mượn Chân Giờ Chót
+              Chợ Kèo &amp; SOS Bổ Sung Người Giờ Chót
             </h1>
             <p className="text-[14px] text-slate-600 mt-1">
               Ghép đối giao lưu hoặc tìm người đá thế giờ chót.
@@ -888,7 +888,7 @@ export default function MatchmakingMarketplace({
               type="button"
               onClick={() => {
                 if (!user) {
-                  toastErr("Vui lòng đăng nhập để phát tin SOS mượn chân.");
+                  toastErr("Vui lòng đăng nhập để phát tin SOS bổ sung người.");
                   onOpenAuth?.("login", "PLAYER");
                   return;
                 }
@@ -898,8 +898,8 @@ export default function MatchmakingMarketplace({
               className="px-3 sm:px-3.5 py-2 rounded-md bg-rose-600 hover:bg-rose-700 text-white font-bold text-[13px] sm:text-[14px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer shadow-xs"
             >
               {user ? <AlertTriangle className="w-4 h-4 shrink-0" /> : <Lock className="w-4 h-4 shrink-0" />}
-              <span>🚨 Báo SOS</span>
-              <span className="hidden sm:inline">Thiếu Chân</span>
+              <span>Báo SOS</span>
+              <span className="hidden sm:inline">Thiếu Người</span>
             </button>
             )}
             <button
@@ -946,7 +946,7 @@ export default function MatchmakingMarketplace({
               <div className="flex items-center gap-2">
                 <span className="font-bold text-slate-900 text-base">
                   {createPostType === "SOS_GUEST"
-                    ? "🚨 Đăng Tin SOS Mượn Chân / Tìm Viện Binh Giờ Chót"
+                    ? "Đăng Tin SOS Bổ Sung Người Giờ Chót"
                     : "Đăng Tin Tìm Đối Giao Hữu"}
                 </span>
               </div>
@@ -968,7 +968,7 @@ export default function MatchmakingMarketplace({
                       createPostType === "SOS_GUEST" ? "bg-rose-600 text-white" : "text-slate-700 hover:bg-slate-50"
                     }`}
                   >
-                    🚨 SOS Mượn Chân
+                    SOS Bổ Sung Người
                   </button>
                 </div>
                 <button
@@ -1179,7 +1179,7 @@ export default function MatchmakingMarketplace({
                   onChange={(e) => setCreatePaymentModel(e.target.value)}
                   className="w-full bg-white px-3 py-2 rounded-md border border-slate-300 font-semibold focus:outline-none focus:border-[#0369a1]"
                 >
-                  <option value="HOST_COVER">Đội bao sân (0đ - Miễn phí viện binh)</option>
+                  <option value="HOST_COVER">Đội bao sân (Miễn phí)</option>
                   <option value="SPLIT_EQUAL">Cưa đôi / Đóng góp nhỏ</option>
                   <option value="LOSER_PAYS">Đội thua trả 100%</option>
                 </CustomSelect>
@@ -1237,7 +1237,7 @@ export default function MatchmakingMarketplace({
                         >
                           <option value="U25_U35">U25 - U35 (Đi làm/Công sở)</option>
                           <option value="U20_U25">U20 - U25 (Sinh viên/Trẻ)</option>
-                          <option value="U35_PLUS">U35+ (Lão tướng U35+)</option>
+                          <option value="U35_PLUS">U35+ (Trung niên U35+)</option>
                         </CustomSelect>
                       </div>
 
@@ -1418,7 +1418,7 @@ export default function MatchmakingMarketplace({
                   : "bg-rose-50 text-rose-800 border-rose-300 hover:bg-rose-100"
               }`}
             >
-              🚨 SOS Mượn Chân ({posts.filter((p) => p.postType === "SOS_GUEST").length})
+              SOS Bổ Sung ({posts.filter((p) => p.postType === "SOS_GUEST").length})
             </button>
             <button
               type="button"
@@ -1456,7 +1456,7 @@ export default function MatchmakingMarketplace({
                     ? "bg-rose-50 text-rose-700 border-rose-300 ring-1 ring-rose-200"
                     : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50"
                 }`}
-                title="Lọc chỉ các kèo tại cụm sân ruột của bạn"
+                title="Lọc chỉ các kèo tại cụm sân yêu thích của bạn"
               >
                 <Heart className={`w-3.5 h-3.5 ${onlyFavoritePitches ? "fill-rose-500 text-rose-500" : "text-rose-400"}`} />
                 <span>Sân yêu thích {favoriteIds.length > 0 ? `(${favoriteIds.length})` : ""}</span>
@@ -1490,7 +1490,7 @@ export default function MatchmakingMarketplace({
           <div className="pt-3 border-t border-slate-200 flex flex-wrap items-center gap-2 text-[13px] animate-fade-in">
             {postTypeFilter === "SOS_GUEST" && (
               <CustomSelect
-                aria-label="Lọc theo vị trí viện binh"
+                aria-label="Lọc theo vị trí cần tuyển"
                 value={selectedPosition}
                 onChange={(e) => setSelectedPosition(e.target.value)}
                 className="px-3 py-1.5 rounded-md border border-rose-300 bg-white font-semibold text-rose-900 focus:outline-none focus:border-rose-500"
@@ -1667,7 +1667,7 @@ export default function MatchmakingMarketplace({
                             <>
                               <span className="px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 font-semibold inline-flex items-center gap-1">
                                 <AlertTriangle className="w-3.5 h-3.5" />
-                                <span>SOS Thiếu Chân</span>
+                                <span>SOS Thiếu Người</span>
                               </span>
                               <span className="font-medium text-slate-600">
                                 Cần {positionLabel(post.neededPosition)} ({neededSlots} người)
@@ -1887,8 +1887,8 @@ export default function MatchmakingMarketplace({
                         <div className="flex items-center justify-between font-bold text-slate-900">
                           <span>
                             {isSos
-                              ? `Xác nhận nhận chân viện binh cho ${post.teamName}`
-                              : `Xác nhận bắt kèo với ${post.teamName}`}
+                              ? `Xác nhận tham gia bổ sung cho ${post.teamName}`
+                              : `Xác nhận ghép kèo với ${post.teamName}`}
                           </span>
                           <button
                             type="button"
@@ -2021,7 +2021,7 @@ export default function MatchmakingMarketplace({
                             type="button"
                             onClick={() => {
                               if (!user) {
-                                toastErr("Vui lòng đăng nhập để nhận kèo giao lưu hoặc báo đi viện binh.");
+                                toastErr("Vui lòng đăng nhập để nhận kèo giao lưu hoặc tham gia bổ sung.");
                                 onOpenAuth?.("login", "PLAYER");
                                 return;
                               }
@@ -2407,7 +2407,7 @@ export default function MatchmakingMarketplace({
                               onChange={(e) => setReviewSportsmanship(e.target.checked)}
                               className="w-4 h-4 accent-[#0369a1]"
                             />
-                            Chơi đẹp
+                            Fairplay
                           </label>
                         </div>
                         <input

@@ -384,7 +384,7 @@ export const ActivitySchedule: React.FC<ActivityScheduleProps> = ({
       const teamName = b.customerName ? `FC ${b.customerName}` : (user?.fullName || "FC Đội Nhà");
       const pitchName = pitchTypeLabel(b.courtName) || b.courtType || "Sân bóng";
       const matchTime = `${b.timeSlot} ngày ${prettyDate(b.bookingDate)}`;
-      const note = sosNote.trim() || `Đội cần mượn chân gấp cho ca đá ${b.timeSlot} tại ${pitchName}. Anh em đam mê vào giao lưu nhé!`;
+      const note = sosNote.trim() || `Cần bổ sung người cho ca đấu ${b.timeSlot} tại ${pitchName}.`;
 
       await apiRequest<any>("/api/v1/community/matchmaking-posts", {
         method: "POST",
@@ -406,7 +406,7 @@ export const ActivitySchedule: React.FC<ActivityScheduleProps> = ({
       });
 
       setSosSuccessId(b.id);
-      setNotice(`✓ Đã phát tin SOS mượn chân lên Chợ Kèo thành công cho ca ${b.timeSlot}!`);
+      setNotice(`Đã phát tin SOS bổ sung người lên Chợ Kèo cho ca ${b.timeSlot}.`);
       setTimeout(() => setNotice(null), 4000);
       setSosBookingId(null);
     } catch (err: any) {
@@ -421,7 +421,7 @@ export const ActivitySchedule: React.FC<ActivityScheduleProps> = ({
       setSendingReminderId(b.id);
       await sendHandoverReminderApi(b.id);
       setReminderSent(true);
-      setNotice("✓ Đã gửi lời nhắc bàn giao sân văn minh đến đội và chủ sân");
+      setNotice("Đã gửi lời nhắc bàn giao sân đến đội và chủ sân.");
       setTimeout(() => {
         setNotice(null);
         setReminderSent(false);
@@ -596,7 +596,7 @@ export const ActivitySchedule: React.FC<ActivityScheduleProps> = ({
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 shrink-0">
               <div className="text-left sm:text-right">
                 <span className="text-[13px] font-bold text-slate-500 block">
-                  {countdownData.isUpcoming ? "Thời gian đếm ngược:" : countdownData.isPlaying ? "Thời gian ca còn lại:" : "Đã lố giờ:"}
+                  {countdownData.isUpcoming ? "Thời gian đếm ngược:" : countdownData.isPlaying ? "Thời gian ca còn lại:" : "Đã quá giờ:"}
                 </span>
                 <strong className={`font-mono text-2xl sm:text-3xl font-bold ${
                   countdownData.isNearEnd
@@ -613,10 +613,10 @@ export const ActivitySchedule: React.FC<ActivityScheduleProps> = ({
                 <button
                   type="button"
                   onClick={() => {
-                    const msg = `LỜI NHẮC BÀN GIAO SÂN VĂN MINH:\nSân: ${pitchTypeLabel(countdownData.booking.courtName) || countdownData.booking.courtName}\nCa thi đấu: ${countdownData.booking.timeSlot} (${prettyDate(countdownData.booking.bookingDate)})\n👉 Đội ca sau đã có mặt sẵn sàng khởi động. Nhờ anh em thu dọn đồ đạc để bàn giao sân đúng giờ nhé! Cảm ơn anh em! 🤝`;
+                    const msg = `LỜI NHẮC BÀN GIAO SÂN:\nSân: ${pitchTypeLabel(countdownData.booking.courtName) || countdownData.booking.courtName}\nCa thi đấu: ${countdownData.booking.timeSlot} (${prettyDate(countdownData.booking.bookingDate)})\nĐội ca sau đã có mặt chuẩn bị thi đấu. Quý khách vui lòng thu dọn và bàn giao sân đúng giờ. Xin cảm ơn.`;
                     if (typeof navigator !== "undefined" && navigator.clipboard && navigator.clipboard.writeText) {
                       navigator.clipboard.writeText(msg);
-                      setNotice("✓ Đã sao chép lời nhắc trả sân văn minh để gửi Zalo / Messenger");
+                      setNotice("Đã sao chép lời nhắc bàn giao sân.");
                       setTimeout(() => setNotice(null), 3500);
                     }
                   }}
@@ -757,10 +757,10 @@ export const ActivitySchedule: React.FC<ActivityScheduleProps> = ({
                           onClick={() => {
                             const splitAmt = Math.round((b.totalPrice || 350000) / 14).toLocaleString("vi-VN");
                             const totalAmt = (b.totalPrice || 350000).toLocaleString("vi-VN");
-                            const msg = `THÔNG BÁO CA ĐÁ TUẦN NÀY\nSân: ${pitchTypeLabel(b.courtName) || b.courtType || "Sân bóng"}\nNgày đá: ${prettyDate(b.bookingDate)}\nKhung giờ: ${b.timeSlot}\n🎟️ Mã vé: ${b.code}\nTiền sân: ${totalAmt}đ (~${splitAmt}đ / người, chia 14 anh em)\n👉 Anh em có mặt trước 15 phút khởi động nhé! 🔥`;
+                            const msg = `THÔNG BÁO LỊCH THI ĐẤU\nSân: ${pitchTypeLabel(b.courtName) || b.courtType || "Sân bóng"}\nNgày: ${prettyDate(b.bookingDate)}\nKhung giờ: ${b.timeSlot}\nMã vé: ${b.code}\nTiền sân: ${totalAmt}đ (~${splitAmt}đ / người, chia 14 người)\nVui lòng có mặt trước 15 phút để khởi động.`;
                             if (typeof navigator !== "undefined" && navigator.clipboard && navigator.clipboard.writeText) {
                               navigator.clipboard.writeText(msg);
-                              setNotice("✓ Đã sao chép tin nhắn ca đá để gửi nhóm Zalo / Messenger");
+                              setNotice("Đã sao chép thông tin ca đấu.");
                               setTimeout(() => setNotice(null), 3000);
                             }
                           }}
@@ -797,7 +797,7 @@ export const ActivitySchedule: React.FC<ActivityScheduleProps> = ({
                           }`}
                         >
                           <AlertTriangle className="w-3.5 h-3.5" />
-                          <span>{sosBookingId === b.id ? "Đóng SOS" : "Báo SOS Thiếu Chân"}</span>
+                          <span>{sosBookingId === b.id ? "Đóng SOS" : "Báo SOS Thiếu Người"}</span>
                         </button>
 
                         {/* Nút Điểm Danh Quân Số */}
@@ -873,12 +873,12 @@ export const ActivitySchedule: React.FC<ActivityScheduleProps> = ({
                                     `🔴 BÁO BẬN (${absentList.length}):`,
                                     ...(absentList.length > 0 ? absentList.map((p) => `- ${p.playerName}`) : ["(Không có)"]),
                                     ``,
-                                    `👉 Anh em vào điểm danh hoặc báo bận sớm để chốt quân số nhé!`,
+                                    `Vui lòng điểm danh hoặc báo bận sớm để chốt quân số.`,
                                   ];
                                   const msg = lines.join("\n");
                                   if (typeof navigator !== "undefined" && navigator.clipboard && navigator.clipboard.writeText) {
                                     navigator.clipboard.writeText(msg);
-                                    setNotice("✓ Đã sao chép danh sách điểm danh định dạng Zalo chuẩn");
+                                    setNotice("Đã sao chép danh sách điểm danh.");
                                     setTimeout(() => setNotice(null), 3000);
                                   }
                                 }}
@@ -933,7 +933,7 @@ export const ActivitySchedule: React.FC<ActivityScheduleProps> = ({
                                 className="px-3 py-1 rounded bg-rose-600 hover:bg-rose-700 text-white font-bold text-[13px] flex items-center gap-1 self-start sm:self-auto cursor-pointer shadow-xs transition-colors"
                               >
                                 <AlertTriangle className="w-3.5 h-3.5" />
-                                <span>Báo SOS Mượn {Math.min(4, missingCount)} Chân Viện Binh</span>
+                                <span>Báo SOS Bổ Sung {Math.min(4, missingCount)} Người</span>
                               </button>
                             </div>
                           )}
@@ -1124,7 +1124,7 @@ export const ActivitySchedule: React.FC<ActivityScheduleProps> = ({
                       <div className="p-3.5 rounded-md bg-rose-50/60 border border-rose-300 space-y-3 mt-2 text-[13px] animate-fade-in">
                         <div className="flex items-center justify-between border-b border-rose-200 pb-2">
                           <span className="font-bold text-rose-950 text-[14px]">
-                            🚨 Phát Tin SOS Mượn Viện Binh Cho Ca {b.timeSlot}
+                            Phát Tin SOS Bổ Sung Người Cho Ca {b.timeSlot}
                           </span>
                           <button
                             type="button"
@@ -1166,7 +1166,7 @@ export const ActivitySchedule: React.FC<ActivityScheduleProps> = ({
                           </div>
 
                           <div>
-                            <label className="block font-bold text-slate-700 mb-1">Chi phí cho viện binh:</label>
+                            <label className="block font-bold text-slate-700 mb-1">Chi phí cho người tham gia:</label>
                             <CustomSelect
                               value={sosFeeModel}
                               onChange={(e) => setSosFeeModel(e.target.value)}
@@ -1184,7 +1184,7 @@ export const ActivitySchedule: React.FC<ActivityScheduleProps> = ({
                             type="text"
                             value={sosNote}
                             onChange={(e) => setSosNote(e.target.value)}
-                            placeholder="Ví dụ: Đội đá giao lưu vui vẻ, anh em văn phòng, thiếu 1 gôn nhiệt tình"
+                            placeholder="Ví dụ: Đội giao lưu văn phòng, cần 1 thủ môn đúng giờ"
                             className="w-full bg-white px-2.5 py-1.5 rounded border border-slate-300 focus:outline-none focus:border-rose-500"
                           />
                         </div>
@@ -1212,7 +1212,7 @@ export const ActivitySchedule: React.FC<ActivityScheduleProps> = ({
 
                     {sosSuccessId === b.id && (
                       <p className="p-2.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 text-[13px] font-bold animate-fade-in">
-                        ✓ Đã phát tin SOS mượn chân lên Chợ Kèo! Các viện binh tự do sẽ thấy tin và liên hệ với bạn.
+                        Đã phát tin SOS bổ sung người lên Chợ Kèo. Người chơi tự do sẽ thấy tin và liên hệ với bạn.
                       </p>
                     )}
 

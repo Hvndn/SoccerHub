@@ -474,7 +474,7 @@ Khung giờ: ${timeStr} | Ngày: ${dateStr}
 ${receiptExtraCost > 0 ? `🥤 Phụ phí (${receiptExtraNote || "Nước / Thiết bị"}): ${receiptExtraCost.toLocaleString("vi-VN")}đ\n` : ""}${deposit > 0 ? `🎟️ Tiền cọc đã trừ: -${deposit.toLocaleString("vi-VN")}đ\n` : ""}👉 TỔNG CẦN THANH TOÁN: ${total.toLocaleString("vi-VN")}đ
 ───────────────────
 Chia đều ${receiptSplitCount} người: ${perPerson.toLocaleString("vi-VN")}đ / người
-${activePitch?.bankAccount ? `📲 STK Sân: ${activePitch.bankAccount} (${activePitch.bankCode || "Vietinbank"} - ${activePitch.accountName || ""})\n` : ""}Cảm ơn anh em đã thi đấu hết mình!`;
+${activePitch?.bankAccount ? `STK Sân: ${activePitch.bankAccount} (${activePitch.bankCode || "Vietinbank"} - ${activePitch.accountName || ""})\n` : ""}Cảm ơn quý khách đã sử dụng dịch vụ!`;
 
     if (typeof navigator !== "undefined" && navigator.clipboard) {
       navigator.clipboard.writeText(billText);
@@ -1273,7 +1273,7 @@ setIsSavingInfo(false);
 
   const handleOwnerSendReminder = async (item: any) => {
     try {
-      const msg = `Lời nhắc từ quản lý cụm sân: Ca đá [${item.slot.time}] tại [${pitchTypeLabel(item.courtName) || item.courtName}] sắp kết thúc. Đề nghị quý khách thu dọn đồ đạc để bàn giao sân cho ca tiếp theo. Xin cảm ơn quý khách! 🤝`;
+      const msg = `Lời nhắc từ quản lý cụm sân: Ca đấu [${item.slot.time}] tại [${pitchTypeLabel(item.courtName) || item.courtName}] sắp kết thúc. Quý khách vui lòng chuẩn bị bàn giao sân đúng giờ cho ca tiếp theo. Xin cảm ơn.`;
       if (item.slot.id) {
         await apiRequest(`/api/v1/pitches/bookings/${item.slot.id}/remind-handover`, {
           method: "POST",
@@ -2899,7 +2899,7 @@ const handleConfirmCheckin = async (slot: any) => {
             }`}
           >
             <Crown className={`w-4 h-4 shrink-0 ${activeSubTab === "vip" ? "text-[#0369a1]" : "text-slate-400"}`} />
-            <span>Đội Ruột & VIP</span>
+            <span>Đội Thân Thiết &amp; VIP</span>
             <span className="px-1.5 py-0.5 rounded-full text-[13px] font-mono font-semibold bg-slate-200/70 text-slate-700">
               {vipTeams.length}
             </span>
@@ -3594,11 +3594,11 @@ const handleConfirmCheckin = async (slot: any) => {
         <div className="flex items-center gap-2">
           <Clock className="w-4 h-4 text-amber-700" />
           <span className="font-bold text-slate-900 text-[14px]">
-            Đồng Hồ Trực Ca Sân Hiện Tại ({activeLiveSlots.length} ca đang thi đấu)
+            Các ca đang diễn ra ({activeLiveSlots.length})
           </span>
         </div>
         <span className="text-[13px] text-amber-800 font-semibold">
-          Chống đá lố giờ & Bàn giao ca đúng giờ
+          Theo dõi giờ ca &amp; bàn giao đúng giờ
         </span>
       </div>
 
@@ -3630,7 +3630,7 @@ const handleConfirmCheckin = async (slot: any) => {
                     : "bg-emerald-100 text-emerald-900"
                 }`}>
                   {item.isOverdue
-                    ? `Đã lố ${item.remainingFormatted}`
+                    ? `Quá giờ ${item.remainingFormatted}`
                     : `Còn ${item.remainingFormatted}`}
                 </span>
               </div>
@@ -5154,7 +5154,7 @@ const handleConfirmCheckin = async (slot: any) => {
               </div>
               <div>
                 <h2 className="text-base sm:text-lg font-bold text-slate-900 leading-snug">
-                  Đội Bóng Ruột & Hội Viên Thân Thiết
+                  Đội Bóng Thân Thiết &amp; Hội Viên VIP
                 </h2>
                 <p className="text-[13px] text-slate-500 font-medium">
                   Tự động tổng hợp từ đơn đặt sân thật (khách đặt từ 2 trận trở lên: Bạc ≥2, Vàng ≥5, Kim Cương ≥10).
@@ -5167,7 +5167,7 @@ const handleConfirmCheckin = async (slot: any) => {
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
             <div className="p-3.5 sm:p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-1">
               <div className="flex items-center justify-between text-slate-500 text-[13px] font-semibold">
-                <span>Tổng Đội Ruột</span>
+                <span>Tổng Đội Thân Thiết</span>
                 <Users className="w-4 h-4 text-slate-400" />
               </div>
               <p className="text-xl sm:text-2xl font-bold text-slate-900 font-mono">
@@ -5273,7 +5273,7 @@ const handleConfirmCheckin = async (slot: any) => {
             if (filteredVips.length === 0) {
               return (
                 <div className="py-12 text-center text-slate-500 text-[14px]">
-                  Không tìm thấy đội bóng ruột nào phù hợp với điều kiện tìm kiếm.
+                  Không tìm thấy đội bóng thân thiết nào phù hợp với điều kiện tìm kiếm.
                 </div>
               );
             }

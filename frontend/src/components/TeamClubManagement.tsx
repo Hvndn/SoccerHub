@@ -507,7 +507,7 @@ export default function TeamClubManagement({
   const [newMatchTime, setNewMatchTime] = useState("18:00 - 19:30");
   const [newMatchPitch, setNewMatchPitch] = useState("");
   const [newMatchFormat, setNewMatchFormat] = useState<"Sân 5" | "Sân 7" | "Sân 11">("Sân 5");
-  const [newMatchNote, setNewMatchNote] = useState("Kèo giao lưu nhẹ nhàng vui vẻ");
+  const [newMatchNote, setNewMatchNote] = useState("Trận giao hữu thân thiện");
 
   // Sponsor state variables
   const [showAddSponsorForm, setShowAddSponsorForm] = useState(false);
@@ -598,7 +598,7 @@ export default function TeamClubManagement({
             id: idStr,
             name: c.name,
             slug: c.slug || c.name.toLowerCase().replace(/\s+/g, "-"),
-            slogan: c.description || local?.slogan || "Chơi hết mình, giao lưu hết sức",
+            slogan: c.description || local?.slogan || "Đoàn kết, giao lưu và fairplay",
             inviteCode:
               c.inviteCode ||
               local?.inviteCode ||
@@ -942,7 +942,7 @@ export default function TeamClubManagement({
       slug: createdSlug,
       inviteCode: createdInviteCode,
       canManage: true,
-      slogan: newClubSlogan.trim() || "Chơi hết mình, giao lưu hết sức",
+      slogan: newClubSlogan.trim() || "Đoàn kết, giao lưu và fairplay",
       homePitch: newClubHomePitch.trim() || "Chưa chọn sân nhà",
       primaryColor: "#0284c7",
       secondaryColor: "#ffffff",
@@ -2589,7 +2589,7 @@ export default function TeamClubManagement({
                     {clubHomePitchError}
                   </p>
                 ) : (
-                  <p className="text-[13px] text-slate-500 mt-1">Sân ruột tập luyện / bắt kèo</p>
+                  <p className="text-[13px] text-slate-500 mt-1">Sân tập luyện &amp; thi đấu chính</p>
                 )}
               </div>
 

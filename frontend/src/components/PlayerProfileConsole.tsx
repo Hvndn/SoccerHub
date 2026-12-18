@@ -1003,7 +1003,7 @@ export default function PlayerProfileConsole({
             <div className="space-y-1">
               <h3 className="text-[15px] font-bold text-slate-900">Bạn chưa lưu cụm sân yêu thích nào</h3>
               <p className="text-[13px] text-slate-500 max-w-md mx-auto">
-                Bấm vào biểu tượng trái tim ❤️ ở trang Danh Sách Sân hoặc Trang Chủ để đánh dấu cụm sân ruột, hệ thống sẽ ưu tiên hiển thị giờ trống cho bạn.
+                Bấm vào biểu tượng trái tim ở trang Danh Sách Sân hoặc Trang Chủ để đánh dấu cụm sân yêu thích, hệ thống sẽ ưu tiên hiển thị giờ trống cho bạn.
               </p>
             </div>
             {onNavigateTab && (
@@ -1034,7 +1034,7 @@ export default function PlayerProfileConsole({
                     <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
                       <span className="px-2 py-0.5 rounded bg-rose-600 text-white font-bold text-[13px] flex items-center gap-1 shadow-xs">
                         <Heart className="w-3 h-3 fill-white text-white" />
-                        <span>Sân ruột</span>
+                        <span>Sân yêu thích</span>
                       </span>
                     </div>
 

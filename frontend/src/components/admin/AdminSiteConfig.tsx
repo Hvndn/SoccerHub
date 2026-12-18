@@ -1499,7 +1499,7 @@ export default function AdminSiteConfig({
                 }
               />
               <ToggleRow
-                label="Hiện Nút 'Báo SOS Thiếu Chân' ở Chợ Kèo"
+                label="Hiện Nút 'Báo SOS Thiếu Người' ở Chợ Kèo"
                 desc="Tắt nếu chỉ muốn giữ nút Đăng Kèo Giao Lưu tiêu chuẩn."
                 checked={draft.microUi.showMatchmakingSosBtn}
                 onChange={(checked) =>
