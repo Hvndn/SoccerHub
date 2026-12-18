@@ -541,7 +541,7 @@ export default function TurfzoneAiAssistant() {
         aria-hidden={open}
         tabIndex={open ? -1 : 0}
         style={{ backgroundColor: siteConfig.theme.accentColor || "#0369a1" }}
-        className={`fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] ${isLeftAi ? "left-4 sm:left-5" : "right-4 sm:right-5"} z-40 px-4 py-2.5 min-h-[44px] inline-flex items-center gap-2 rounded-full hover:opacity-90 text-white shadow-lg border border-sky-400/40 cursor-pointer transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-95 ${
+        className={`fixed bottom-20 lg:bottom-5 ${isLeftAi ? "left-4 sm:left-5" : "right-4 sm:right-5"} z-40 px-4 py-2.5 min-h-[44px] inline-flex items-center gap-2 rounded-full hover:opacity-90 text-white shadow-lg border border-sky-400/40 cursor-pointer transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-95 ${
           open
             ? "scale-75 opacity-0 pointer-events-none translate-y-2"
             : "scale-100 opacity-100 pointer-events-auto translate-y-0"
@@ -557,7 +557,7 @@ export default function TurfzoneAiAssistant() {
 
       <div
         aria-hidden={!open}
-        className={`fixed bottom-[max(1rem,env(safe-area-inset-bottom))] ${isLeftAi ? "left-3 sm:left-4 origin-bottom-left" : "right-3 sm:right-4 origin-bottom-right"} z-40 w-[calc(100vw-1.5rem)] sm:w-[390px] md:w-[410px] h-[min(590px,calc(100dvh-5.5rem))] flex flex-col rounded-3xl bg-white border border-slate-200/90 shadow-2xl overflow-hidden transition-colors duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform ${
+        className={`fixed bottom-20 lg:bottom-4 ${isLeftAi ? "left-3 sm:left-4 origin-bottom-left" : "right-3 sm:right-4 origin-bottom-right"} z-40 w-[calc(100vw-1.5rem)] sm:w-[390px] md:w-[410px] h-[min(590px,calc(100dvh_-_7.5rem))] lg:h-[min(590px,calc(100dvh_-_5.5rem))] flex flex-col rounded-3xl bg-white border border-slate-200/90 shadow-2xl overflow-hidden transition-colors duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform ${
           open
             ? "scale-100 translate-y-0 opacity-100 pointer-events-auto"
             : "scale-90 translate-y-4 opacity-0 pointer-events-none"
