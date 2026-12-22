@@ -706,7 +706,7 @@ public class ClubController {
                         "Yêu cầu gia nhập CLB: " + clubNameFinal,
                         requesterName + " đã gửi yêu cầu gia nhập CLB \"" + clubNameFinal + "\". Vui lòng vào mục Duyệt thành viên để xét duyệt.",
                         "CLUB",
-                        clubIdFinal
+                        "/cau-lac-bo"
                 ));
 
         return ResponseEntity.ok(Map.of(
@@ -750,7 +750,7 @@ public class ClubController {
                 "Đã được duyệt vào CLB: " + club.getName(),
                 "Đội trưởng đã chấp nhận yêu cầu gia nhập CLB \"" + club.getName() + "\" của bạn.",
                 "CLUB",
-                club.getId()
+                "/cau-lac-bo"
         );
         return ResponseEntity.ok(Map.of(
                 "message", "Đã duyệt " + (cm.getMemberName() != null ? cm.getMemberName() : target) + " vào CLB.",
@@ -777,7 +777,7 @@ public class ClubController {
                 "Yêu cầu gia nhập CLB bị từ chối: " + club.getName(),
                 "Yêu cầu gia nhập CLB \"" + club.getName() + "\" của bạn chưa được chấp nhận.",
                 "CLUB",
-                club.getId()
+                "/cau-lac-bo"
         );
         return ResponseEntity.ok(Map.of(
                 "message", "Đã từ chối yêu cầu gia nhập của " + target + ".",

@@ -1190,19 +1190,23 @@ public class PitchBookingController {
         }
 
         // Gửi thông báo 2 chiều khi vừa tạo đơn giữ chỗ 15 phút.
-        if (pitch.getOwnerEmail() != null && !pitch.getOwnerEmail().isBlank()) {
-            notificationService.notify("OWNER", pitch.getOwnerEmail(),
-                    "Có đơn đặt sân mới chờ cọc: " + effectiveCourtName,
-                    customerName + " (" + customerPhone + ") vừa giữ chỗ " + effectiveCourtName
-                            + " ngày " + bookingDate + " (" + effectiveTimeSlot + "). Mã đơn: " + code + ".",
-                    "BOOKING", saved.getId());
+        if (pitch.getOwnerId() != null) {
+            userRepository.findById(pitch.getOwnerId()).ifPresent(ownerUser -> {
+                if (ownerUser.getEmail() != null && !ownerUser.getEmail().isBlank()) {
+                    notificationService.notify("OWNER", ownerUser.getEmail(),
+                            "Có đơn đặt sân mới chờ cọc: " + effectiveCourtName,
+                            customerName + " (" + customerPhone + ") vừa giữ chỗ " + effectiveCourtName
+                                    + " ngày " + bookingDate + " (" + effectiveTimeSlot + "). Mã đơn: " + code + ".",
+                            "BOOKING", "/dat-san?pitchId=" + id);
+                }
+            });
         }
         if (me != null && me.getEmail() != null && !me.getEmail().isBlank()) {
             notificationService.notify("PLAYER", me.getEmail(),
                     "Đã giữ chỗ 15 phút: " + pitch.getName(),
                     "Đơn " + code + " (" + effectiveCourtName + " • " + bookingDate + " " + effectiveTimeSlot
                             + "). Vui lòng chuyển khoản cọc " + String.format("%,d", depositPaid) + "đ trong 15 phút để khóa ca.",
-                    "BOOKING", saved.getId());
+                    "BOOKING", "/dat-san?pitchId=" + id);
         }
 
         return ResponseEntity.status(HttpStatus.CREATED).body(saved);

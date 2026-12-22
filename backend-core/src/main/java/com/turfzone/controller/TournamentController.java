@@ -3819,7 +3819,7 @@ public class TournamentController {
                     "Đội trưởng " + (me.getFullName() != null ? me.getFullName() : myEmail)
                             + " đã hủy đăng ký đội " + removedName + " khỏi giải \"" + t.getTitle() + "\".",
                     "TOURNAMENT",
-                    t.getId()
+                    "/giai-dau"
             );
         }
         return ResponseEntity.ok(Map.of(

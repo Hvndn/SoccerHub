@@ -565,6 +565,8 @@ public class CommunityController {
         matchResultRepository.save(mr);
 
         // Cập nhật ELO và gửi thông báo cho đội đăng kèo nếu có tài khoản
+        final int finalScoreA = scoreA;
+        final int finalScoreB = scoreB;
         if (!capPhone.isEmpty()) {
             final int deltaA = eloChangeA;
             userRepository.findByPhone(capPhone).ifPresent(u -> {
@@ -572,7 +574,7 @@ public class CommunityController {
                 u.setEloRating(Math.max(800, currentElo + deltaA));
                 userRepository.save(u);
                 notificationService.notify("PLAYER", u.getEmail(),
-                        "Kết quả kèo: " + post.getTeamName() + " " + scoreA + "-" + scoreB + " " + teamBName,
+                        "Kết quả kèo: " + post.getTeamName() + " " + finalScoreA + "-" + finalScoreB + " " + teamBName,
                         "Trận giao hữu đã kết toán ELO (" + (deltaA >= 0 ? "+" + deltaA : deltaA) + " ELO). Bạn có thể đánh giá Fair-play đối thủ.",
                         "MATCHMAKING", null);
             });
@@ -586,7 +588,7 @@ public class CommunityController {
                 u.setEloRating(Math.max(800, currentElo + deltaB));
                 userRepository.save(u);
                 notificationService.notify("PLAYER", u.getEmail(),
-                        "Kết quả kèo: " + post.getTeamName() + " " + scoreA + "-" + scoreB + " " + teamBName,
+                        "Kết quả kèo: " + post.getTeamName() + " " + finalScoreA + "-" + finalScoreB + " " + teamBName,
                         "Trận giao hữu đã kết toán ELO (" + (deltaB >= 0 ? "+" + deltaB : deltaB) + " ELO). Bạn có thể đánh giá Fair-play đối thủ.",
                         "MATCHMAKING", null);
             });
