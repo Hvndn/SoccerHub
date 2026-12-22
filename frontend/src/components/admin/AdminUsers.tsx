@@ -50,7 +50,7 @@ export default function AdminUsers({ notify }: { notify: (type: "ok" | "err", te
  useEffect(() => {
   if (!confirm) return;
   const raf = requestAnimationFrame(() => {
-   document.getElementById("admin-users-confirm-inline")?.scrollIntoView({ behavior: "smooth", block: "center" });
+   document.getElementById("admin-users-confirm-inline")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   });
   return () => cancelAnimationFrame(raf);
  }, [confirm]);
@@ -181,7 +181,12 @@ export default function AdminUsers({ notify }: { notify: (type: "ok" | "err", te
  setConfirm(null);
  await load();
  } catch (err: any) {
- notify("err", err?.message || "Thao tác thất bại.");
+ const msg = err?.message || "Thao tác thất bại.";
+ notify("err", msg);
+ if (/không tìm thấy/i.test(msg)) {
+ setConfirm(null);
+ await load();
+ }
  } finally {
  setBusyId(null);
  }
@@ -465,6 +470,46 @@ export default function AdminUsers({ notify }: { notify: (type: "ok" | "err", te
     </div>
   )}
 
+  <div id="admin-users-confirm-inline" className={confirm ? "mb-4" : ""}>
+  <ConfirmModal
+  open={confirm !== null}
+  inline
+  title={
+  confirm?.kind === "status"
+  ? (confirm.user.enabled ? "Khóa tài khoản?" : "Mở khóa tài khoản?")
+  : confirm?.kind === "delete"
+  ? "Xóa tài khoản?"
+  : "Đổi vai trò?"
+  }
+  message={
+  confirm?.kind === "status" ? (
+  <>
+  {confirm.user.enabled ? (
+  <>Tài khoản <strong>{confirm.user.fullName}</strong> ({confirm.user.email}) sẽ <strong>không thể đăng nhập</strong> cho đến khi được mở khóa.</>
+  ) : (
+  <>Mở khóa cho <strong>{confirm.user.fullName}</strong> ({confirm.user.email}) để đăng nhập trở lại.</>
+  )}
+  </>
+  ) : confirm?.kind === "delete" ? (
+  <>Xóa vĩnh viễn tài khoản <strong>{confirm.user.fullName}</strong> ({confirm.user.email})? Không thể hoàn tác.</>
+  ) : confirm ? (
+  <>Chuyển <strong>{confirm.user.fullName}</strong> sang vai trò <strong>{ROLE_LABEL[confirm.role]}</strong>?</>
+  ) : null
+  }
+  confirmLabel={
+  confirm?.kind === "status"
+  ? (confirm.user.enabled ? "Khóa tài khoản" : "Mở khóa")
+  : confirm?.kind === "delete"
+  ? "Xóa vĩnh viễn"
+  : "Đổi vai trò"
+  }
+  danger={confirm?.kind === "delete" ? true : confirm?.kind === "status" ? confirm.user.enabled : false}
+  busy={busyId !== null}
+  onCancel={() => setConfirm(null)}
+  onConfirm={doConfirm}
+  />
+  </div>
+
   <AdminTable
   rows={rows}
   columns={columns}
@@ -620,45 +665,6 @@ export default function AdminUsers({ notify }: { notify: (type: "ok" | "err", te
   </div>
   </div>
   )}
- <div id="admin-users-confirm-inline">
- <ConfirmModal
- open={confirm !== null}
- inline
- title={
- confirm?.kind === "status"
- ? (confirm.user.enabled ? "Khóa tài khoản?" : "Mở khóa tài khoản?")
- : confirm?.kind === "delete"
- ? "Xóa tài khoản?"
- : "Đổi vai trò?"
- }
- message={
- confirm?.kind === "status" ? (
- <>
- {confirm.user.enabled ? (
- <>Tài khoản <strong>{confirm.user.fullName}</strong> ({confirm.user.email}) sẽ <strong>không thể đăng nhập</strong> cho đến khi được mở khóa.</>
- ) : (
- <>Mở khóa cho <strong>{confirm.user.fullName}</strong> ({confirm.user.email}) để đăng nhập trở lại.</>
- )}
- </>
- ) : confirm?.kind === "delete" ? (
- <>Xóa vĩnh viễn tài khoản <strong>{confirm.user.fullName}</strong> ({confirm.user.email})? Không thể hoàn tác.</>
- ) : confirm ? (
- <>Chuyển <strong>{confirm.user.fullName}</strong> sang vai trò <strong>{ROLE_LABEL[confirm.role]}</strong>?</>
- ) : null
- }
- confirmLabel={
- confirm?.kind === "status"
- ? (confirm.user.enabled ? "Khóa tài khoản" : "Mở khóa")
- : confirm?.kind === "delete"
- ? "Xóa vĩnh viễn"
- : "Đổi vai trò"
- }
- danger={confirm?.kind === "delete" ? true : confirm?.kind === "status" ? confirm.user.enabled : false}
- busy={busyId !== null}
- onCancel={() => setConfirm(null)}
-  onConfirm={doConfirm}
-  />
- </div>
 
   </SectionCard>
   );
