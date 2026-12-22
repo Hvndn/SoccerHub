@@ -916,7 +916,7 @@ const mobileNav = rawMobileNav.filter((item) => {
  {user.role === 'OWNER' ? 'Chủ Sân' : user.role === 'ORGANIZER' ? 'BTC' : user.role === 'ADMIN' ? 'Quản Trị' : 'Cầu Thủ'}
  </span>
  <span className="truncate">
- • {user.role === 'OWNER' ? (user.area || "Đà Nẵng") : (user.level || "Phong trào")}
+ • {user.role === 'OWNER' ? (user.area || "Đà Nẵng") : `${user.eloRating ?? 1200} ELO`}
  </span>
  </div>
  </div>

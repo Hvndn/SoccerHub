@@ -333,13 +333,19 @@ export default function AuthModal({
  favoriteSport: favoriteSport,
  level: role === "PLAYER" ? level : undefined
 });
-  // Tài khoản mới đăng ký (mọi vai trò) -> vào trang hoàn thiện thông tin cơ bản trước
-  if (newUser?.email) {
-    markPlayerSetupPending(newUser.email);
+  // Chỉ PLAYER mới chuyển sang /player-setup; OWNER & ORGANIZER vào đúng onboarding riêng.
+  if (role === "PLAYER") {
+    if (newUser?.email) {
+      markPlayerSetupPending(newUser.email);
+    }
+    onLoginSuccess({ ...newUser, isNewOwner: false });
+    onClose();
+    window.location.href = "/player-setup";
+  } else {
+    onLoginSuccess({ ...newUser, isNewOwner: role === "OWNER" });
+    onClose();
+    window.location.href = "/";
   }
-  onLoginSuccess({ ...newUser, isNewOwner: role === "OWNER" });
-  onClose();
-  window.location.href = "/player-setup";
  } catch (err: any) {
  setErrorMsg(err.message || "Đăng ký thất bại. Vui lòng thử lại.");
  } finally {

@@ -27,9 +27,9 @@ export default function SiteFooter({
         className="w-full mx-auto px-4 sm:px-6 xl:px-8 2xl:px-[50px] space-y-6"
         style={{ maxWidth: config.theme.containerWidth || "1720px" }}
       >
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
-          {/* Cột Thương hiệu */}
-          <div className="md:col-span-5 space-y-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8">
+          {/* Cột 1: Thương hiệu */}
+          <div className="sm:col-span-2 lg:col-span-4 space-y-3">
             <div className="flex items-center gap-2.5">
               {config.theme.logoUrl && (
                 <img
@@ -42,8 +42,8 @@ export default function SiteFooter({
                 {config.theme.brandName || "Turfzone"}
               </span>
             </div>
-            <p className="text-[14px] text-slate-600 leading-relaxed max-w-md">
-              {config.footer.description}
+            <p className="text-[14px] text-slate-600 leading-relaxed">
+              {(config.footer.description || "").replace(/VietQR/gi, "mã QR")}
             </p>
             <div className="flex flex-wrap items-center gap-2 pt-1">
               {config.footer.facebookUrl && (
@@ -51,7 +51,7 @@ export default function SiteFooter({
                   href={config.footer.facebookUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[13px] font-bold transition-colors"
+                  className="px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[13px] font-semibold transition-colors"
                 >
                   Facebook
                 </a>
@@ -61,7 +61,7 @@ export default function SiteFooter({
                   href={config.footer.zaloUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[13px] font-bold transition-colors"
+                  className="px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[13px] font-semibold transition-colors"
                 >
                   Zalo OA
                 </a>
@@ -71,7 +71,7 @@ export default function SiteFooter({
                   href={config.footer.tiktokUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[13px] font-bold transition-colors"
+                  className="px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[13px] font-semibold transition-colors"
                 >
                   TikTok
                 </a>
@@ -79,10 +79,10 @@ export default function SiteFooter({
             </div>
           </div>
 
-          {/* Cột Điều hướng nhanh */}
-          <div className="md:col-span-3 space-y-2.5">
-            <h4 className="text-[14px] font-bold text-slate-900">Khám Phá Nhanh</h4>
-            <div className="flex flex-col items-start gap-1.5 text-[14px] text-slate-600">
+          {/* Cột 2: Khám phá */}
+          <div className="lg:col-span-2 space-y-3">
+            <h4 className="text-[14px] font-bold text-slate-900">Khám Phá</h4>
+            <div className="flex flex-col items-start gap-2 text-[14px] text-slate-600">
               <button
                 type="button"
                 onClick={() => onNavigateTab?.("home")}
@@ -117,6 +117,13 @@ export default function SiteFooter({
                   {config.navbarLabels.tournaments}
                 </button>
               )}
+            </div>
+          </div>
+
+          {/* Cột 3: Hỗ trợ & Chính sách */}
+          <div className="lg:col-span-3 space-y-3">
+            <h4 className="text-[14px] font-bold text-slate-900">Hỗ Trợ & Pháp Lý</h4>
+            <div className="flex flex-col items-start gap-2 text-[14px] text-slate-600">
               <Link href="/gioi-thieu" className="hover:text-[#0369a1] font-medium">
                 Giới thiệu doanh nghiệp
               </Link>
@@ -127,48 +134,55 @@ export default function SiteFooter({
                 Chính sách &amp; điều khoản
               </Link>
             </div>
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setOpenPolicy((p) => (p === "terms" ? null : "terms"))}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[13px] font-semibold text-slate-700 cursor-pointer"
+              >
+                <FileText className="w-3.5 h-3.5 text-[#0369a1]" />
+                <span>Điều khoản</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setOpenPolicy((p) => (p === "refund" ? null : "refund"))}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[13px] font-semibold text-slate-700 cursor-pointer"
+              >
+                <ShieldCheck className="w-3.5 h-3.5 text-[#0369a1]" />
+                <span>Hoàn cọc</span>
+              </button>
+            </div>
           </div>
 
-          {/* Cột Liên hệ & Chính sách */}
-          <div className="md:col-span-4 space-y-2.5">
-            <h4 className="text-[14px] font-bold text-slate-900">Liên Hệ & Chính Sách</h4>
-            <div className="space-y-1.5 text-[14px] text-slate-600">
+          {/* Cột 4: Liên hệ */}
+          <div className="lg:col-span-3 space-y-3">
+            <h4 className="text-[14px] font-bold text-slate-900">Liên Hệ</h4>
+            <div className="space-y-2 text-[14px] text-slate-600">
               <p className="flex items-start gap-2">
                 <MapPin className="w-4 h-4 text-[#0369a1] shrink-0 mt-0.5" />
                 <span>
-                  Địa chỉ: {config.footer.address || "12 Phan Đăng Lưu, Hòa Cường Nam, Hải Châu, Đà Nẵng"}
+                  {config.footer.address || "12 Phan Đăng Lưu, Hòa Cường Nam, Hải Châu, Đà Nẵng"}
                 </span>
               </p>
               {config.theme.hotline && (
                 <p className="flex items-center gap-2">
                   <Phone className="w-4 h-4 text-[#0369a1] shrink-0" />
-                  <span>Hotline: {config.theme.hotline}</span>
+                  <a href={`tel:${config.theme.hotline.replace(/\s+/g, "")}`} className="hover:text-[#0369a1] font-medium">
+                    {config.theme.hotline}
+                  </a>
                 </p>
               )}
               {config.theme.contactEmail && (
                 <p className="flex items-center gap-2">
                   <Mail className="w-4 h-4 text-[#0369a1] shrink-0" />
-                  <span>{config.theme.contactEmail}</span>
+                  <a href={`mailto:${config.theme.contactEmail}`} className="hover:text-[#0369a1] font-medium break-all">
+                    {config.theme.contactEmail}
+                  </a>
                 </p>
               )}
-            </div>
-            <div className="flex flex-wrap items-center gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => setOpenPolicy((p) => (p === "terms" ? null : "terms"))}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[13px] font-bold text-slate-700 cursor-pointer"
-              >
-                <FileText className="w-3.5 h-3.5" />
-                <span>Điều khoản sử dụng</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setOpenPolicy((p) => (p === "refund" ? null : "refund"))}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[13px] font-bold text-slate-700 cursor-pointer"
-              >
-                <ShieldCheck className="w-3.5 h-3.5" />
-                <span>Chính sách hoàn cọc</span>
-              </button>
+              <p className="text-[13px] text-slate-500 pt-0.5">
+                Giờ hỗ trợ: 06:00 – 23:00 mỗi ngày
+              </p>
             </div>
           </div>
         </div>

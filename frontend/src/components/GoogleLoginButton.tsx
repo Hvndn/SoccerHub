@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { LogIn, Loader2 } from "lucide-react";
@@ -137,21 +137,21 @@ export default function GoogleLoginButton({
               if (token) {
                 setAuthToken(token, data.user?.role);
               }
-              // Mọi tài khoản mới (bất kể vai trò PLAYER / OWNER / ORGANIZER) chưa hoàn thiện
-              // thông tin cơ bản sẽ được chuyển sang trang khởi tạo hồ sơ trước.
-              const needsSetup =
-                data.user?.role !== "ADMIN" &&
+              // Chỉ PLAYER mới cần chuyển sang trang khởi tạo hồ sơ cầu thủ (/player-setup).
+              // OWNER / ORGANIZER sẽ đi thẳng vào quy trình onboarding riêng ở trang chủ.
+              const needsPlayerSetup =
+                data.user?.role === "PLAYER" &&
                 (data.user?.profileCompleted === false ||
                   !data.user?.area ||
-                  (data.user?.role === "PLAYER" && !data.user?.position));
-              if (needsSetup && data.user?.email) {
+                  !data.user?.position);
+              if (needsPlayerSetup && data.user?.email) {
                 markPlayerSetupPending(data.user.email);
               }
               onSuccess?.(data.user);
-              if (needsSetup) {
+              if (needsPlayerSetup) {
                 window.location.href = "/player-setup";
-              } else if (mode === "login") {
-                window.location.reload();
+              } else {
+                window.location.href = "/";
               }
             } catch (e: any) {
               setError(e?.message || "Đăng nhập Google thất bại.");
