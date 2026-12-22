@@ -42,6 +42,8 @@ import {
   AlertCircle,
   MessageCircle,
   ChevronRight,
+  Heart,
+  HelpCircle,
 } from "lucide-react";
 import { listMyGroups, listMyConversations, getUnreadCount } from "@/lib/groupChat";
 import { useNotifications, formatNotifTime } from "@/lib/useNotifications";
@@ -1107,29 +1109,22 @@ const mobileNav = rawMobileNav.filter((item) => {
  </a>
  </>
  ) : user.role === "PLAYER" ? (
- <>
+ <div className="space-y-0.5 py-0.5">
  <button
  type="button"
  onClick={() => {
  handleSelectSubTab("profile");
  setShowUserDropdown(false);
  }}
- className="w-full text-left px-3 py-2 rounded-xl text-[14px] font-bold text-slate-700 hover:bg-slate-100 flex items-center space-x-2 transition-colors cursor-pointer"
+ className="w-full text-left px-3 py-2.5 rounded-xl text-[14px] font-semibold text-slate-800 hover:bg-slate-100 flex items-center gap-2.5 transition-colors cursor-pointer"
  >
+ <span className="w-8 h-8 rounded-lg bg-sky-50 border border-sky-100 flex items-center justify-center shrink-0">
  <User className="w-4 h-4 text-[#0369a1]" />
- <span>Hồ Sơ Cầu Thủ & Rating</span>
- </button>
-
- <button
- type="button"
- onClick={() => {
- handleSelectSubTab("team-management");
- setShowUserDropdown(false);
- }}
- className="w-full text-left px-3 py-2 rounded-xl text-[14px] font-bold text-slate-700 hover:bg-slate-100 flex items-center space-x-2 transition-colors cursor-pointer"
- >
- <Users className="w-4 h-4 text-[#0369a1]" />
- <span>Đội Bóng Của Tôi</span>
+ </span>
+ <span className="min-w-0">
+ <span className="block leading-tight">Hồ Sơ Cầu Thủ & ELO</span>
+ <span className="block text-[13px] font-normal text-slate-500 leading-tight mt-0.5">Phong độ, vị trí & thông tin</span>
+ </span>
  </button>
 
  <button
@@ -1138,12 +1133,45 @@ const mobileNav = rawMobileNav.filter((item) => {
  handleSelectSubTab("my-activities");
  setShowUserDropdown(false);
  }}
- className="w-full text-left px-3 py-2 rounded-xl text-[14px] font-bold text-slate-700 hover:bg-slate-100 flex items-center space-x-2 transition-colors cursor-pointer"
+ className="w-full text-left px-3 py-2.5 rounded-xl text-[14px] font-semibold text-slate-800 hover:bg-slate-100 flex items-center gap-2.5 transition-colors cursor-pointer"
  >
- <Calendar className="w-4 h-4 text-emerald-600" />
- <span>Lịch Trình & Vé Đã Đặt</span>
+ <span className="w-8 h-8 rounded-lg bg-sky-50 border border-sky-100 flex items-center justify-center shrink-0">
+ <Calendar className="w-4 h-4 text-[#0369a1]" />
+ </span>
+ <span className="min-w-0">
+ <span className="block leading-tight">Lịch Trình & Vé Đã Đặt</span>
+ <span className="block text-[13px] font-normal text-slate-500 leading-tight mt-0.5">Ca sân, mã cọc & lịch giải</span>
+ </span>
  </button>
- </>
+
+ <a
+ href="/dat-san"
+ onClick={() => setShowUserDropdown(false)}
+ className="w-full text-left px-3 py-2.5 rounded-xl text-[14px] font-semibold text-slate-800 hover:bg-slate-100 flex items-center gap-2.5 transition-colors cursor-pointer"
+ >
+ <span className="w-8 h-8 rounded-lg bg-sky-50 border border-sky-100 flex items-center justify-center shrink-0">
+ <Heart className="w-4 h-4 text-[#0369a1]" />
+ </span>
+ <span className="min-w-0">
+ <span className="block leading-tight">Sân Yêu Thích</span>
+ <span className="block text-[13px] font-normal text-slate-500 leading-tight mt-0.5">Xem nhanh cụm sân đã lưu</span>
+ </span>
+ </a>
+
+ <a
+ href="/lien-he"
+ onClick={() => setShowUserDropdown(false)}
+ className="w-full text-left px-3 py-2.5 rounded-xl text-[14px] font-semibold text-slate-800 hover:bg-slate-100 flex items-center gap-2.5 transition-colors cursor-pointer"
+ >
+ <span className="w-8 h-8 rounded-lg bg-sky-50 border border-sky-100 flex items-center justify-center shrink-0">
+ <HelpCircle className="w-4 h-4 text-[#0369a1]" />
+ </span>
+ <span className="min-w-0">
+ <span className="block leading-tight">Liên Hệ & Hỗ Trợ</span>
+ <span className="block text-[13px] font-normal text-slate-500 leading-tight mt-0.5">Hỗ trợ đặt sân & hoàn cọc</span>
+ </span>
+ </a>
+ </div>
  ) : null}
 
  <div className="pt-1 border-t border-slate-100 ">
@@ -1153,9 +1181,9 @@ const mobileNav = rawMobileNav.filter((item) => {
  setShowUserDropdown(false);
  onLogout();
  }}
- className="w-full text-left px-3 py-2 rounded-xl text-[14px] font-semibold text-rose-600 hover:bg-rose-50 flex items-center space-x-2 transition-colors"
+ className="w-full text-left px-3 py-2 rounded-xl text-[14px] font-semibold text-rose-600 hover:bg-rose-50 flex items-center gap-2.5 transition-colors cursor-pointer"
  >
- <LogOut className="w-4 h-4 text-rose-600" />
+ <LogOut className="w-4 h-4 text-rose-600 shrink-0" />
  <span>Đăng Xuất</span>
  </button>
  </div>

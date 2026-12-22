@@ -6,6 +6,7 @@ import com.turfzone.model.User;
 import com.turfzone.repository.ClubMemberRepository;
 import com.turfzone.repository.ClubRepository;
 import com.turfzone.repository.UserRepository;
+import com.turfzone.service.NotificationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -36,8 +37,15 @@ public class ClubController {
     private final ClubRepository clubRepository;
     private final ClubMemberRepository clubMemberRepository;
     private final UserRepository userRepository;
+    private final NotificationService notificationService;
 
     // ---------------- Helpers ----------------
+
+    private long countApprovedMembers(Long clubId) {
+        return clubMemberRepository.findByClubId(clubId).stream()
+                .filter(m -> !"PENDING".equalsIgnoreCase(m.getStatus()) && !Boolean.FALSE.equals(m.getIsActive()))
+                .count();
+    }
 
     /** Chuẩn hoá email về chữ thường để so khớp không phân biệt hoa thường. */
     private static String norm(String email) {
@@ -661,7 +669,7 @@ public class ClubController {
             return ResponseEntity.badRequest().body(Map.of("message", "Bạn đã là thành viên của CLB \"" + club.getName() + "\"."));
         }
         if (club.getMaxMembers() != null && club.getMaxMembers() > 0
-                && clubMemberRepository.countByClubId(club.getId()) >= club.getMaxMembers()) {
+                && countApprovedMembers(club.getId()) >= club.getMaxMembers()) {
             return ResponseEntity.badRequest().body(Map.of("message", "CLB \"" + club.getName() + "\" đã đủ số thành viên tối đa."));
         }
         String pos = body.get("position") != null ? body.get("position").toString().trim() : (u.getPosition() != null ? u.getPosition() : "MF");
@@ -686,6 +694,21 @@ public class ClubController {
                 .joinNote(note)
                 .joinedAt(LocalDateTime.now())
                 .build());
+
+        final String clubNameFinal = club.getName();
+        final String requesterName = u.getFullName() != null && !u.getFullName().isBlank() ? u.getFullName() : email;
+        final Long clubIdFinal = club.getId();
+        clubMemberRepository.findByClubId(clubIdFinal).stream()
+                .filter(m -> Boolean.TRUE.equals(m.getIsRepresentative()) && m.getMemberEmail() != null && !m.getMemberEmail().isBlank())
+                .forEach(rep -> notificationService.notify(
+                        "PLAYER",
+                        rep.getMemberEmail().trim().toLowerCase(),
+                        "Yêu cầu gia nhập CLB: " + clubNameFinal,
+                        requesterName + " đã gửi yêu cầu gia nhập CLB \"" + clubNameFinal + "\". Vui lòng vào mục Duyệt thành viên để xét duyệt.",
+                        "CLUB",
+                        clubIdFinal
+                ));
+
         return ResponseEntity.ok(Map.of(
                 "message", "Đã gửi yêu cầu gia nhập CLB \"" + club.getName() + "\". Vui lòng chờ đội trưởng duyệt.",
                 "clubName", club.getName()));
@@ -707,6 +730,10 @@ public class ClubController {
         Optional<ClubMember> found = clubMemberRepository.findByClubIdAndMemberEmail(id, target);
         if (found.isEmpty()) return ResponseEntity.badRequest().body(Map.of("message", "Không tìm thấy yêu cầu gia nhập."));
         ClubMember cm = found.get();
+        if (club.getMaxMembers() != null && club.getMaxMembers() > 0
+                && countApprovedMembers(club.getId()) >= club.getMaxMembers()) {
+            return ResponseEntity.badRequest().body(Map.of("message", "CLB \"" + club.getName() + "\" đã đủ số thành viên tối đa, không thể duyệt thêm."));
+        }
         cm.setStatus("APPROVED");
         cm.setIsActive(true);
         cm.setJoinedAt(LocalDateTime.now());
@@ -717,6 +744,14 @@ public class ClubController {
                 userRepository.save(targetUser);
             }
         });
+        notificationService.notify(
+                "PLAYER",
+                target,
+                "Đã được duyệt vào CLB: " + club.getName(),
+                "Đội trưởng đã chấp nhận yêu cầu gia nhập CLB \"" + club.getName() + "\" của bạn.",
+                "CLUB",
+                club.getId()
+        );
         return ResponseEntity.ok(Map.of(
                 "message", "Đã duyệt " + (cm.getMemberName() != null ? cm.getMemberName() : target) + " vào CLB.",
                 "club", toDto(club, norm(u.getEmail()))));
@@ -736,6 +771,14 @@ public class ClubController {
         String target = norm(body != null && body.get("memberEmail") != null ? body.get("memberEmail").toString() : "");
         if (target.isEmpty()) return ResponseEntity.badRequest().body(Map.of("message", "Thiếu email thành viên."));
         clubMemberRepository.deleteByClubIdAndMemberEmail(id, target);
+        notificationService.notify(
+                "PLAYER",
+                target,
+                "Yêu cầu gia nhập CLB bị từ chối: " + club.getName(),
+                "Yêu cầu gia nhập CLB \"" + club.getName() + "\" của bạn chưa được chấp nhận.",
+                "CLUB",
+                club.getId()
+        );
         return ResponseEntity.ok(Map.of(
                 "message", "Đã từ chối yêu cầu gia nhập của " + target + ".",
                 "club", toDto(club, norm(u.getEmail()))));

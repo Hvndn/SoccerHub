@@ -257,6 +257,10 @@ public class ChatController {
         if (!isAuthor && !isAdminUser(me)) {
             return ResponseEntity.status(403).body(Map.of("message", "Chỉ tác giả mới xóa được tin nhắn."));
         }
+        List<ChatReaction> reactions = chatReactionRepository.findByMessageId(msg.getId());
+        if (!reactions.isEmpty()) {
+            chatReactionRepository.deleteAll(reactions);
+        }
         chatMessageRepository.delete(msg);
         return ResponseEntity.ok(Map.of("deleted", true));
     }
@@ -568,6 +572,10 @@ public class ChatController {
         ChatMessage msg = chatMessageRepository.findById(id).orElse(null);
         if (msg == null) {
             return ResponseEntity.status(404).body(Map.of("message", "Không tìm thấy tin nhắn."));
+        }
+        List<ChatReaction> reactions = chatReactionRepository.findByMessageId(msg.getId());
+        if (!reactions.isEmpty()) {
+            chatReactionRepository.deleteAll(reactions);
         }
         chatMessageRepository.delete(msg);
         return ResponseEntity.ok(Map.of("message", "Đã xóa tin nhắn.", "id", id));

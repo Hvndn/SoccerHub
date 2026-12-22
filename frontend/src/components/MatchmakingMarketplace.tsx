@@ -266,6 +266,9 @@ export default function MatchmakingMarketplace({
   const [scoreB, setScoreB] = useState<number>(0);
   const [submittingScore, setSubmittingScore] = useState<boolean>(false);
   const [chatPostId, setChatPostId] = useState<number | null>(null);
+  const [matchedFilter, setMatchedFilter] = useState<"ALL" | "MATCHED" | "COMPLETED">("ALL");
+  const [confirmCancelPostId, setConfirmCancelPostId] = useState<number | null>(null);
+  const [cancellingPostId, setCancellingPostId] = useState<number | null>(null);
 
   // Hồ sơ người đại diện (hiển thị inline trong card, không dùng modal)
   const [captainProfilePostId, setCaptainProfilePostId] = useState<number | null>(null);
@@ -624,7 +627,7 @@ export default function MatchmakingMarketplace({
         const data = await res.json();
         const list = Array.isArray(data) ? data : [];
         setPosts(list.filter((p: any) => p.status === "OPEN"));
-        setMatchedPosts(list.filter((p: any) => p.status === "MATCHED"));
+        setMatchedPosts(list.filter((p: any) => p.status === "MATCHED" || p.status === "COMPLETED"));
       }
     } catch (err) {
       console.error("Error fetching matchmaking posts:", err);
@@ -796,6 +799,37 @@ export default function MatchmakingMarketplace({
     } finally {
       setSubmittingScore(false);
     }
+  };
+
+  const handleCancelPost = async (post: any) => {
+    if (!ensureLoggedIn("hủy hoặc rút khỏi kèo")) return;
+    try {
+      setCancellingPostId(post.id);
+      const data = await apiRequest<any>(
+        `/api/v1/community/matchmaking-posts/${post.id}/cancel`,
+        { method: "POST" }
+      );
+      toastOk(data?.message || "Đã cập nhật trạng thái kèo.");
+      setConfirmCancelPostId(null);
+      fetchPosts();
+    } catch (err: any) {
+      toastErr(err?.message || "Không thể hủy hoặc rút khỏi kèo.");
+    } finally {
+      setCancellingPostId(null);
+    }
+  };
+
+  const parseSosParticipants = (raw?: string | null): { name: string; phone: string }[] => {
+    if (!raw) return [];
+    return raw
+      .split(";")
+      .map((item) => item.trim())
+      .filter(Boolean)
+      .map((item) => {
+        const [name, phone] = item.split("|");
+        return { name: (name || "").trim(), phone: (phone || "").trim() };
+      })
+      .filter((p) => p.name || p.phone);
   };
 
   const pitchLabel = (pt?: string) =>
@@ -2084,6 +2118,9 @@ export default function MatchmakingMarketplace({
                   (post.creatorId && user?.id && String(post.creatorId) === String(user.id)) ||
                   (myPhoneClean && String(post.captainPhone || "").replace(/\D/g, "") === myPhoneClean);
                 const isMatched = post.status === "MATCHED";
+                const isCompleted = post.isCompleted || post.status === "COMPLETED";
+                const isCancelled = post.status === "CANCELLED";
+                const oppPhoneValue = post.opponentCaptainPhone || post.opponentPhone;
 
                 return (
                   <article
@@ -2104,12 +2141,16 @@ export default function MatchmakingMarketplace({
                           </span>
                           <span
                             className={`px-2 py-0.5 rounded text-[13px] font-bold border ${
-                              isMatched
-                                ? "bg-emerald-100 text-emerald-800 border-emerald-300"
-                                : "bg-amber-50 text-amber-900 border-amber-300"
+                              isCompleted
+                                ? "bg-sky-50 text-[#0369a1] border-sky-200"
+                                : isMatched
+                                  ? "bg-emerald-100 text-emerald-800 border-emerald-300"
+                                  : isCancelled
+                                    ? "bg-slate-100 text-slate-600 border-slate-300"
+                                    : "bg-amber-50 text-amber-900 border-amber-300"
                             }`}
                           >
-                            {isMatched ? "Đã chốt kèo" : "Đang chờ đối"}
+                            {isCompleted ? "Đã xong trận" : isMatched ? "Đã chốt kèo" : isCancelled ? "Đã hủy" : "Đang chờ đối"}
                           </span>
                         </div>
 
@@ -2144,17 +2185,17 @@ export default function MatchmakingMarketplace({
                         <div>
                           Hình thức tiền sân: <strong>{post.paymentModel === "SPLIT_EQUAL" ? "Chia đôi 50/50" : post.paymentModel === "LOSER_PAYS" ? "Đội thua trả 100%" : "Chủ kèo bao sân"}</strong>
                         </div>
-                        {post.opponentPhone && (
-                          <div className="flex items-center gap-2 pt-1 border-t border-slate-200">
-                            <span>SĐT đối thủ: <strong className="font-mono text-slate-900">{post.opponentPhone}</strong></span>
+                        {oppPhoneValue && (
+                          <div className="flex items-center gap-2 pt-1 border-t border-slate-200 flex-wrap">
+                            <span>SĐT đối thủ: <strong className="font-mono text-slate-900">{oppPhoneValue}</strong></span>
                             <a
-                              href={`tel:${post.opponentPhone}`}
+                              href={`tel:${oppPhoneValue}`}
                               className="text-[#0369a1] hover:underline font-bold"
                             >
                               Gọi
                             </a>
                             <a
-                              href={`https://zalo.me/${String(post.opponentPhone).replace(/\D/g, "")}`}
+                              href={`https://zalo.me/${String(oppPhoneValue).replace(/\D/g, "")}`}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="text-[#0369a1] hover:underline font-bold"
@@ -2164,6 +2205,40 @@ export default function MatchmakingMarketplace({
                           </div>
                         )}
                       </div>
+                      {!isCompleted && !isCancelled && (
+                        <div className="pt-1 flex items-center justify-end gap-2 flex-wrap">
+                          {confirmCancelPostId === post.id ? (
+                            <>
+                              <span className="text-[13px] text-rose-700 font-semibold">
+                                {isCreator ? "Hủy bài kèo này?" : "Rút khỏi kèo này?"}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmCancelPostId(null)}
+                                className="px-2.5 py-1 rounded border border-slate-300 bg-white text-slate-700 text-[13px] font-semibold cursor-pointer"
+                              >
+                                Không
+                              </button>
+                              <button
+                                type="button"
+                                disabled={cancellingPostId === post.id}
+                                onClick={() => handleCancelPost(post)}
+                                className="px-2.5 py-1 rounded bg-rose-600 hover:bg-rose-700 text-white text-[13px] font-bold disabled:opacity-50 cursor-pointer"
+                              >
+                                {cancellingPostId === post.id ? "Đang xử lý..." : "Xác nhận"}
+                              </button>
+                            </>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setConfirmCancelPostId(post.id)}
+                              className="px-3 py-1 rounded border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[13px] font-semibold cursor-pointer"
+                            >
+                              {isCreator ? "Hủy kèo" : "Rút khỏi kèo"}
+                            </button>
+                          )}
+                        </div>
+                      )}
                     </div>
                   </article>
                 );
@@ -2175,17 +2250,59 @@ export default function MatchmakingMarketplace({
 
       {/* 3. MATCHED POSTS GRID (2 COLUMNS) */}
       {activeTab === "matched" && (
-        <section>
-          {matchedPosts.length === 0 ? (
+        <section className="space-y-4">
+          {matchedPosts.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              {([
+                { id: "ALL", label: `Tất cả (${matchedPosts.length})` },
+                { id: "MATCHED", label: `Chờ đá (${matchedPosts.filter((p: any) => p.status === "MATCHED" && !p.isCompleted).length})` },
+                { id: "COMPLETED", label: `Đã xong (${matchedPosts.filter((p: any) => p.status === "COMPLETED" || p.isCompleted).length})` },
+              ] as const).map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setMatchedFilter(f.id)}
+                  className={`px-3 py-1.5 rounded-md text-[13px] font-semibold border cursor-pointer transition-colors ${
+                    matchedFilter === f.id
+                      ? "bg-[#0369a1] text-white border-[#0369a1]"
+                      : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50"
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+          )}
+          {matchedPosts.filter((p: any) => {
+            if (matchedFilter === "MATCHED") return p.status === "MATCHED" && !p.isCompleted;
+            if (matchedFilter === "COMPLETED") return p.status === "COMPLETED" || p.isCompleted;
+            return true;
+          }).length === 0 ? (
             <div className="p-8 text-center bg-white rounded-lg border border-slate-300">
               <p className="text-[15px] text-slate-600 font-semibold">
-                Chưa có kèo nào đã chốt trên hệ thống.
+                {matchedPosts.length === 0
+                  ? "Chưa có kèo nào đã chốt trên hệ thống."
+                  : "Không có kèo nào ở trạng thái đã chọn."}
               </p>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {matchedPosts.map((post: any) => {
+              {matchedPosts
+                .filter((p: any) => {
+                  if (matchedFilter === "MATCHED") return p.status === "MATCHED" && !p.isCompleted;
+                  if (matchedFilter === "COMPLETED") return p.status === "COMPLETED" || p.isCompleted;
+                  return true;
+                })
+                .map((post: any) => {
                 const isReviewingThis = reviewPost?.id === post.id;
+                const isDone = Boolean(post.isCompleted || post.status === "COMPLETED");
+                const sosList = parseSosParticipants(post.sosParticipants);
+                const isCreator =
+                  myPhoneClean && String(post.captainPhone || "").replace(/\D/g, "") === myPhoneClean;
+                const isParticipant =
+                  isCreator ||
+                  (myPhoneClean && String(post.opponentCaptainPhone || "").replace(/\D/g, "") === myPhoneClean) ||
+                  sosList.some((p) => p.phone.replace(/\D/g, "") === myPhoneClean);
                 return (
                   <div
                     key={post.id}
@@ -2212,6 +2329,24 @@ export default function MatchmakingMarketplace({
                     </div>
 
                     <KeoPaymentInfo post={post} pitch={findPitchByName(post.pitchName)} />
+
+                    {sosList.length > 0 && (
+                      <div className="p-2.5 rounded-lg bg-rose-50/60 border border-rose-200 text-[13px] space-y-1">
+                        <p className="font-bold text-rose-900">
+                          Viện binh đã nhận chân ({sosList.length}/{post.neededCount || sosList.length}):
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                          {sosList.map((m, idx) => (
+                            <span
+                              key={`${m.phone}-${idx}`}
+                              className="px-2 py-0.5 rounded bg-white border border-rose-200 text-slate-800"
+                            >
+                              {m.name} {m.phone ? `• ${m.phone}` : ""}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
 
                     {/* HIỂN THỊ KẾT QUẢ TỶ SỐ & ELO NẾU TRẬN ĐÃ XONG */}
                     {Boolean(post.isCompleted || post.status === "COMPLETED") && (
@@ -2461,27 +2596,24 @@ export default function MatchmakingMarketplace({
                     ) : (
                       <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200">
                         <div className="flex items-center gap-2 flex-wrap">
-                          {/* Nút 1: Nhập Tỷ Số & Kết toán ELO */}
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setScoringPost(post);
-                              setScoreA(post.scoreA ?? 0);
-                              setScoreB(post.scoreB ?? 0);
-                            }}
-                            className={`px-3 py-1.5 rounded-md text-[13px] font-bold flex items-center gap-1.5 border transition-colors cursor-pointer ${
-                              post.isCompleted || post.status === "COMPLETED"
-                                ? "bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-300"
-                                : "bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-300 shadow-2xs"
-                            }`}
-                          >
-                            <span>⚽</span>
-                            <span>
-                              {post.isCompleted || post.status === "COMPLETED"
-                                ? "Cập Nhật Lại Tỷ Số"
-                                : "Nhập Tỷ Số & ELO"}
+                          {/* Nút 1: Nhập Tỷ Số & Kết toán ELO (chỉ khi chưa kết toán) */}
+                          {!isDone ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setScoringPost(post);
+                                setScoreA(post.scoreA ?? 0);
+                                setScoreB(post.scoreB ?? 0);
+                              }}
+                              className="px-3 py-1.5 rounded-md text-[13px] font-bold flex items-center gap-1.5 border transition-colors cursor-pointer bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-300 shadow-2xs"
+                            >
+                              <span>Nhập tỷ số & ELO</span>
+                            </button>
+                          ) : (
+                            <span className="px-3 py-1.5 rounded-md text-[13px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+                              Đã kết toán kết quả
                             </span>
-                          </button>
+                          )}
 
                           {/* Nút 2: Chat Nóng 2 Đội */}
                           <button
@@ -2498,22 +2630,55 @@ export default function MatchmakingMarketplace({
                           </button>
                         </div>
 
-                        {/* Nút 3: Đánh giá Fair-play */}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setReviewPost(post);
-                            setReviewStars(5);
-                            setReviewOnTime(true);
-                            setReviewFairPlay(true);
-                            setReviewSportsmanship(true);
-                            setReviewComment("");
-                          }}
-                          className="px-3 py-1.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-800 text-[13px] font-bold flex items-center gap-1.5 border border-slate-300 cursor-pointer"
-                        >
-                          <Star className="w-3.5 h-3.5 text-amber-500" />
-                          <span>Đánh giá Fair-play</span>
-                        </button>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          {/* Nút 3: Đánh giá Fair-play */}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setReviewPost(post);
+                              setReviewStars(5);
+                              setReviewOnTime(true);
+                              setReviewFairPlay(true);
+                              setReviewSportsmanship(true);
+                              setReviewComment("");
+                            }}
+                            className="px-3 py-1.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-800 text-[13px] font-bold flex items-center gap-1.5 border border-slate-300 cursor-pointer"
+                          >
+                            <Star className="w-3.5 h-3.5 text-amber-500" />
+                            <span>Đánh giá Fair-play</span>
+                          </button>
+
+                          {/* Nút 4: Hủy / Rút khỏi kèo (inline confirm, chỉ khi chưa xong trận) */}
+                          {!isDone && isParticipant && (
+                            confirmCancelPostId === post.id ? (
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmCancelPostId(null)}
+                                  className="px-2.5 py-1.5 rounded border border-slate-300 bg-white text-slate-700 text-[13px] font-semibold cursor-pointer"
+                                >
+                                  Không
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={cancellingPostId === post.id}
+                                  onClick={() => handleCancelPost(post)}
+                                  className="px-2.5 py-1.5 rounded bg-rose-600 hover:bg-rose-700 text-white text-[13px] font-bold disabled:opacity-50 cursor-pointer"
+                                >
+                                  {cancellingPostId === post.id ? "Đang xử lý..." : "Xác nhận hủy"}
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => setConfirmCancelPostId(post.id)}
+                                className="px-3 py-1.5 rounded-md border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[13px] font-semibold cursor-pointer"
+                              >
+                                {isCreator ? "Hủy kèo" : "Rút khỏi kèo"}
+                              </button>
+                            )
+                          )}
+                        </div>
                       </div>
                     )}
                   </div>

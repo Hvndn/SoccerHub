@@ -117,6 +117,18 @@ public class Booking {
     @Column(length = 30)
     private String refundStatus = "NONE";
 
+    /** Tóm tắt dịch vụ/trang bị kèm theo (áo bib, bóng, nước, găng tay) */
+    @Column(columnDefinition = "TEXT")
+    private String addOnsSummary;
+
+    /** Tổng tiền dịch vụ/trang bị kèm theo */
+    @Builder.Default
+    private Integer addOnsTotal = 0;
+
+    /** Ghi chú của khách hàng khi đặt sân */
+    @Column(length = 500)
+    private String customerNote;
+
     private LocalDateTime refundedAt;
 
     @Builder.Default

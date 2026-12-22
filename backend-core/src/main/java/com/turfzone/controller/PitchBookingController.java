@@ -1023,6 +1023,11 @@ public class PitchBookingController {
             return ResponseEntity.badRequest().body(Map.of("message",
                     "Ngày đặt không hợp lệ hoặc đã qua. Vui lòng chọn ngày từ hôm nay trở đi."));
         }
+        // Chặn đặt ca giờ đã trôi qua trong ngày hôm nay (trừ đơn bao sân cả ngày).
+        if (!fullDay && isPastSlotToday(bookingDate, timeSlot)) {
+            return ResponseEntity.badRequest().body(Map.of("message",
+                    "Khung giờ này đã bắt đầu hoặc đã qua. Vui lòng chọn ca tiếp theo hoặc ngày khác."));
+        }
         // Bao san ca ngay: tu tinh khung gio tu gio mo cua -> dong cua.
         if (fullDay) {
             String dayStart = (pitch.getOpenTime() != null && !pitch.getOpenTime().isBlank())
@@ -1059,6 +1064,39 @@ public class PitchBookingController {
         } else {
             totalPrice = computeSlotPrice(pitch, effectiveCourtName, timeSlot);
         }
+        // Tinh tien dich vu/trang bi kem theo phia Server (khong tin gia tu client).
+        Map<String, Integer> addonPrices = Map.of(
+                "bib", 30000,
+                "ball", 20000,
+                "water", 60000,
+                "gloves", 20000
+        );
+        Map<String, String> addonLabels = Map.of(
+                "bib", "2 bộ áo bib phân đội",
+                "ball", "Bóng thi đấu tiêu chuẩn",
+                "water", "Thùng nước suối ướp lạnh (24 chai)",
+                "gloves", "Găng tay thủ môn"
+        );
+        int addOnsTotal = 0;
+        List<String> addOnsNames = new ArrayList<>();
+        Object rawAddOns = req.get("addOns");
+        if (rawAddOns instanceof List<?> listAddOns) {
+            Set<String> seen = new LinkedHashSet<>();
+            for (Object item : listAddOns) {
+                if (item == null) continue;
+                String key = String.valueOf(item).trim().toLowerCase();
+                if (addonPrices.containsKey(key) && seen.add(key)) {
+                    addOnsTotal += addonPrices.get(key);
+                    addOnsNames.add(addonLabels.get(key));
+                }
+            }
+        }
+        String addOnsSummary = addOnsNames.isEmpty() ? null : String.join(", ", addOnsNames);
+        String customerNote = req.get("note") != null ? String.valueOf(req.get("note")).trim() : null;
+        if (customerNote != null && customerNote.isEmpty()) customerNote = null;
+        if (customerNote != null && customerNote.length() > 500) customerNote = customerNote.substring(0, 500);
+
+        totalPrice += addOnsTotal;
         int depositPercent = resolveDepositPercent(req.get("depositPercent"), pitch.getMinDepositPercent());
         int depositPaid = computeDeposit(totalPrice, depositPercent);
         int cashDue = totalPrice - depositPaid;
@@ -1137,6 +1175,9 @@ public class PitchBookingController {
                 .via(via)
                 .isClubBooking(isClubBooking)
                 .clubName(isClubBooking ? clubName : null)
+                .addOnsSummary(addOnsSummary)
+                .addOnsTotal(addOnsTotal)
+                .customerNote(customerNote)
                 .code(code)
                 .build();
         Booking saved;
@@ -1148,7 +1189,41 @@ public class PitchBookingController {
                     "Khung giờ này vừa được đặt. Vui lòng chọn giờ khác."));
         }
 
+        // Gửi thông báo 2 chiều khi vừa tạo đơn giữ chỗ 15 phút.
+        if (pitch.getOwnerEmail() != null && !pitch.getOwnerEmail().isBlank()) {
+            notificationService.notify("OWNER", pitch.getOwnerEmail(),
+                    "Có đơn đặt sân mới chờ cọc: " + effectiveCourtName,
+                    customerName + " (" + customerPhone + ") vừa giữ chỗ " + effectiveCourtName
+                            + " ngày " + bookingDate + " (" + effectiveTimeSlot + "). Mã đơn: " + code + ".",
+                    "BOOKING", saved.getId());
+        }
+        if (me != null && me.getEmail() != null && !me.getEmail().isBlank()) {
+            notificationService.notify("PLAYER", me.getEmail(),
+                    "Đã giữ chỗ 15 phút: " + pitch.getName(),
+                    "Đơn " + code + " (" + effectiveCourtName + " • " + bookingDate + " " + effectiveTimeSlot
+                            + "). Vui lòng chuyển khoản cọc " + String.format("%,d", depositPaid) + "đ trong 15 phút để khóa ca.",
+                    "BOOKING", saved.getId());
+        }
+
         return ResponseEntity.status(HttpStatus.CREATED).body(saved);
+    }
+
+    private boolean isPastSlotToday(String bookingDate, String timeSlot) {
+        if (bookingDate == null || timeSlot == null) return false;
+        try {
+            LocalDate date = LocalDate.parse(bookingDate.trim());
+            if (!date.equals(LocalDate.now())) {
+                return date.isBefore(LocalDate.now());
+            }
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d{1,2}):(\\d{2})").matcher(timeSlot);
+            if (!m.find()) return false;
+            int hh = Integer.parseInt(m.group(1));
+            int mm = Integer.parseInt(m.group(2));
+            java.time.LocalTime start = java.time.LocalTime.of(hh, mm);
+            return !start.isAfter(java.time.LocalTime.now());
+        } catch (Exception ignored) {
+            return false;
+        }
     }
 
     @PostMapping(value = {"/{id}/book-offline", "/{id}/offline-book"})

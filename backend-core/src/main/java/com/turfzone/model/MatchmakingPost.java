@@ -102,6 +102,10 @@ public class MatchmakingPost {
     private String opponentCaptainPhone;
     private LocalDateTime matchedAt;
 
+    // Danh sách viện binh SOS đã nhận chân (lưu dạng "Tên|SĐT;Tên2|SĐT2")
+    @Column(columnDefinition = "TEXT")
+    private String sosParticipants;
+
     // Kết quả trận đấu & Biến động ELO
     private Integer scoreA;
     private Integer scoreB;

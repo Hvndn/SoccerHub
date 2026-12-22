@@ -734,10 +734,33 @@ export const TournamentLeaderboard: React.FC<TournamentLeaderboardProps> = ({
                 const reg = confirmedCount(t);
                 const cap = t.totalTeams ?? 0;
 
+                const isDeadlinePassed = (() => {
+                  if (ended || t.status === "ONGOING") return false;
+                  const refDate = (t as any).registrationDeadline || t.startDate;
+                  if (!refDate) return false;
+                  const d = new Date(String(refDate).slice(0, 10) + "T23:59:59");
+                  return !Number.isNaN(d.getTime()) && d.getTime() < Date.now();
+                })();
+
+                const fallbackBanner = (() => {
+                  const st = String(t.sportType || "").toUpperCase();
+                  if (st.includes("FUTSAL")) return "/images/pitch-futsal.jpg";
+                  if (st.includes("11")) return "/images/pitch-11.jpg";
+                  if (st.includes("5")) return "/images/pitch-5.jpg";
+                  return "/images/pitch-7.jpg";
+                })();
+                const rawBanner = (t as any).imageUrl || (t as any).bannerUrl || "";
+                const resolvedBanner =
+                  !rawBanner || String(rawBanner).includes("copa-action")
+                    ? fallbackBanner
+                    : rawBanner;
+
                 const statusLabel = ended
                   ? "Đã kết thúc"
                   : t.status === "ONGOING"
                   ? "Đang diễn ra"
+                  : isDeadlinePassed
+                  ? "Đã qua hạn ĐK"
                   : full
                   ? "Đã đủ đội"
                   : "Đang mở đăng ký";
@@ -755,7 +778,7 @@ export const TournamentLeaderboard: React.FC<TournamentLeaderboardProps> = ({
                     {/* Ảnh Bìa Giải Đấu Trực Quan */}
                     <div className="relative h-36 sm:h-40 w-full bg-slate-900 overflow-hidden">
                       <SafeImage
-                        src={(t as any).imageUrl || (t as any).bannerUrl || "/images/copa-action.png"}
+                        src={resolvedBanner}
                         alt={t.title}
                         className="w-full h-full object-cover transition-transform duration-500 brightness-90"
                       />
@@ -765,7 +788,7 @@ export const TournamentLeaderboard: React.FC<TournamentLeaderboardProps> = ({
                       <div className="absolute top-2.5 right-2.5">
                         <span
                           className={`px-2.5 py-1 rounded-md font-semibold text-[13px] backdrop-blur-md ${
-                            ended
+                            ended || isDeadlinePassed
                               ? "bg-slate-800/85 text-slate-200"
                               : t.status === "ONGOING"
                               ? "bg-sky-600/90 text-white"
@@ -888,6 +911,10 @@ export const TournamentLeaderboard: React.FC<TournamentLeaderboardProps> = ({
                             <span className="px-3.5 py-2 rounded-md text-[13px] font-semibold bg-sky-50 text-sky-900 border border-sky-200 flex items-center gap-1">
                               <CheckCircle2 className="w-4 h-4 text-sky-700" />
                               <span>Đã Đăng Ký</span>
+                            </span>
+                          ) : isDeadlinePassed ? (
+                            <span className="px-3.5 py-2 rounded-md text-[13px] font-semibold bg-slate-100 text-slate-500 border border-slate-200">
+                              Hết hạn đăng ký
                             </span>
                           ) : full ? (
                             <span className="px-3.5 py-2 rounded-md text-[13px] font-semibold bg-slate-100 text-slate-500 border border-slate-200">

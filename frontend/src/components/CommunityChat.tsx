@@ -706,7 +706,15 @@ export default function CommunityChat({
                 </div>
               </div>
             ) : (
-              <span>{m.content}</span>
+              (() => {
+                const raw = (m.content || "").trim();
+                const isMediaPlaceholder =
+                  Boolean(m.fileUrl) && (raw === "[Hình ảnh]" || raw === "[Tệp đính kèm]");
+                const isLocationPlaceholder =
+                  Boolean(m.locationLat && m.locationLng) && (raw === "[Vị trí]" || raw.startsWith("[Vị trí] "));
+                if (isMediaPlaceholder || isLocationPlaceholder) return null;
+                return <span>{m.content}</span>;
+              })()
             )}
           </div>
           <div className={`flex items-center gap-1.5 mt-0.5 px-1 ${mine ? "flex-row-reverse" : ""}`}>

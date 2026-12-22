@@ -3114,9 +3114,6 @@ public class TournamentController {
         Tournament tournament = tournamentRepository.findById(id).orElse(null);
         if (tournament == null) return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu không tồn tại"));
         if (isTournamentClosed(tournament)) return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu này đã kết thúc hoặc hết thời gian tổ chức, chỉ có thể xem dữ liệu và không thể chỉnh sửa thêm."));
-        if (false) {
-            return ResponseEntity.badRequest().body(Map.of("error", "Giải đấu không tồn tại"));
-        }
 
         // Sức chứa tính theo DANH SÁCH đội (trường registeredTeams có thể lệch với list do seed).
         int totalTeams = tournament.getTotalTeams() != null ? tournament.getTotalTeams() : 0;
@@ -3813,6 +3810,18 @@ public class TournamentController {
                 .filter(x -> "CONFIRMED".equalsIgnoreCase(x.getRegistrationStatus()) || "SIMULATED".equalsIgnoreCase(x.getRegistrationStatus()) || Boolean.TRUE.equals(x.getSimulated()))
                 .count());
         tournamentRepository.save(t);
+        // Báo cho Ban Tổ Chức biết có đội trưởng vừa tự rút đơn trước bốc thăm.
+        if (t.getOrganizerEmail() != null && !t.getOrganizerEmail().isBlank()) {
+            notificationService.notify(
+                    "ORGANIZER",
+                    t.getOrganizerEmail().trim().toLowerCase(),
+                    "Đội rút khỏi giải: " + removedName,
+                    "Đội trưởng " + (me.getFullName() != null ? me.getFullName() : myEmail)
+                            + " đã hủy đăng ký đội " + removedName + " khỏi giải \"" + t.getTitle() + "\".",
+                    "TOURNAMENT",
+                    t.getId()
+            );
+        }
         return ResponseEntity.ok(Map.of(
                 "message", "Đã hủy đăng ký thành công cho đội " + removedName + ".",
                 "cancelledTeam", removedName

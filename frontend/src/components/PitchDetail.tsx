@@ -700,6 +700,8 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
         paymentMethod,
         isClubBooking: bookingMode === "CLUB",
         clubName: clubNameFinal,
+        addOns: selectedAddOns,
+        note: bookingNote.trim(),
         via: (() => {
           const addOnNames = selectedAddOns
             .map((id) => AVAILABLE_ADDONS.find((a) => a.id === id)?.name)
@@ -727,7 +729,7 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
           .map((id) => AVAILABLE_ADDONS.find((a) => a.id === id)?.name)
           .filter(Boolean);
         res.bookingNote = bookingNote.trim();
-        res.totalPrice = totalPrice;
+        res.totalPrice = res.totalPrice ?? totalPrice;
         setBookingConfirmed(res);
         setPaymentDone(false);
         setTxRefInput("");
@@ -1177,13 +1179,13 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
                         <div>
                           Giờ thường:{" "}
                           <strong className="text-slate-900 font-mono">
-                            {(court.basePrice / 1000).toLocaleString("vi-VN")}k/ca
+                            {(court.basePrice / 1000).toLocaleString("vi-VN")}k/giờ
                           </strong>
                         </div>
                         <div>
                           Cao điểm:{" "}
                           <strong className="text-amber-700 font-mono">
-                            {(court.peakPrice / 1000).toLocaleString("vi-VN")}k/ca
+                            {(court.peakPrice / 1000).toLocaleString("vi-VN")}k/giờ
                           </strong>
                         </div>
                       </div>

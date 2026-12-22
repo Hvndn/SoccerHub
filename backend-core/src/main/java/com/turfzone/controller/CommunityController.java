@@ -280,14 +280,35 @@ public class CommunityController {
         }
 
         if ("SOS_GUEST".equalsIgnoreCase(post.getPostType())) {
-            int currentJoined = (post.getJoinedCount() != null ? post.getJoinedCount() : 0) + 1;
+            String cleanOppPhone = opponentCaptainPhone.replaceAll("\\s+", "");
+            List<String> entries = new ArrayList<>();
+            if (post.getSosParticipants() != null && !post.getSosParticipants().isBlank()) {
+                for (String item : post.getSosParticipants().split(";")) {
+                    if (!item.isBlank()) entries.add(item.trim());
+                }
+            }
+            boolean alreadyJoined = entries.stream().anyMatch(entry -> {
+                String[] parts = entry.split("\\|");
+                return parts.length >= 2 && parts[1].replaceAll("\\s+", "").equals(cleanOppPhone);
+            });
+            if (alreadyJoined) {
+                return ResponseEntity.badRequest().body(Map.of("error", "Bạn đã nhận chân ở tin SOS này rồi."));
+            }
+
+            String safeName = (opponentCaptainName != null && !opponentCaptainName.isBlank()
+                    ? opponentCaptainName
+                    : opponentCaptainPhone).replace("|", " ").replace(";", " ").trim();
+            entries.add(safeName + "|" + cleanOppPhone);
+            post.setSosParticipants(String.join(";", entries));
+
+            int currentJoined = entries.size();
             post.setJoinedCount(currentJoined);
             int needed = post.getNeededCount() != null ? post.getNeededCount() : 1;
             if (currentJoined >= needed) {
                 post.setStatus("MATCHED");
             }
             post.setOpponentTeamName(opponentTeamName != null && !opponentTeamName.isBlank() ? opponentTeamName : "Viện Binh");
-            post.setOpponentCaptainName(opponentCaptainName != null ? opponentCaptainName : opponentCaptainPhone);
+            post.setOpponentCaptainName(safeName);
             post.setOpponentCaptainPhone(opponentCaptainPhone);
             post.setMatchedAt(LocalDateTime.now());
             matchmakingPostRepository.save(post);
@@ -300,13 +321,20 @@ public class CommunityController {
             if (ownerMail != null) {
                 notificationService.notify("PLAYER", ownerMail,
                         "Viện binh đã nhận lời đá ké: " + post.getTeamName(),
-                        post.getOpponentCaptainName() + " (" + post.getOpponentCaptainPhone() + ") đã nhận lời tham gia ca đá tại "
+                        safeName + " (" + post.getOpponentCaptainPhone() + ") đã nhận lời (" + currentJoined + "/" + needed + ") tại "
                                 + post.getPitchName() + " lúc " + post.getMatchTime() + ".",
+                        "SOS_GUEST", null);
+            }
+            if (me != null && me.getEmail() != null && !me.getEmail().isBlank()) {
+                notificationService.notify("PLAYER", me.getEmail(),
+                        "Xác nhận nhận chân SOS: " + post.getTeamName(),
+                        "Bạn đã đăng ký đá ké tại " + post.getPitchName() + " lúc " + post.getMatchTime()
+                                + ". SĐT đội trưởng: " + (post.getCaptainPhone() != null ? post.getCaptainPhone() : "Đang cập nhật") + ".",
                         "SOS_GUEST", null);
             }
 
             return ResponseEntity.ok(Map.of(
-                    "message", "Nhận chân thành công! Vui lòng liên hệ đội trưởng (" + post.getCaptainPhone() + ") để chuẩn bị ra sân.",
+                    "message", "Nhận chân thành công (" + currentJoined + "/" + needed + ")! Vui lòng liên hệ đội trưởng (" + post.getCaptainPhone() + ").",
                     "post", post));
         }
 
@@ -337,8 +365,16 @@ public class CommunityController {
         if (ownerMail != null) {
             notificationService.notify("PLAYER", ownerMail,
                     "Có đội đã nhận kèo của bạn: " + post.getTeamName(),
-                    opponentTeamName + " (Cap: " + post.getOpponentCaptainName() + ") đã nhận kèo "
+                    opponentTeamName + " (Đội trưởng: " + post.getOpponentCaptainName() + ") đã nhận kèo "
                             + post.getPitchName() + " lúc " + post.getMatchTime() + ".",
+                    "MATCHMAKING", null);
+        }
+        // Báo xác nhận ngược lại cho người nhận kèo.
+        if (me != null && me.getEmail() != null && !me.getEmail().isBlank()) {
+            notificationService.notify("PLAYER", me.getEmail(),
+                    "Xác nhận nhận kèo: " + post.getTeamName(),
+                    "Đội " + opponentTeamName + " đã chốt kèo tại " + post.getPitchName() + " lúc " + post.getMatchTime()
+                            + ". SĐT đối thủ: " + (post.getCaptainPhone() != null ? post.getCaptainPhone() : "Đang cập nhật") + ".",
                     "MATCHMAKING", null);
         }
 
@@ -348,7 +384,110 @@ public class CommunityController {
         ));
     }
 
+    @PostMapping("/matchmaking-posts/{id}/cancel")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<?> cancelMatchmakingPost(
+            @PathVariable Long id,
+            @AuthenticationPrincipal com.turfzone.model.User me) {
+        MatchmakingPost post = matchmakingPostRepository.findById(id).orElse(null);
+        if (post == null) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Kèo giao lưu không tồn tại."));
+        }
+        if ("COMPLETED".equalsIgnoreCase(post.getStatus()) || Boolean.TRUE.equals(post.getIsCompleted())) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Trận đấu đã kết thúc, không thể hủy hoặc rút kèo."));
+        }
+        if ("CANCELLED".equalsIgnoreCase(post.getStatus())) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Kèo này đã được hủy trước đó."));
+        }
+
+        String myPhone = (me != null && me.getPhone() != null) ? me.getPhone().replaceAll("\\s+", "") : "";
+        String capPhone = post.getCaptainPhone() != null ? post.getCaptainPhone().replaceAll("\\s+", "") : "";
+        String oppPhone = post.getOpponentCaptainPhone() != null ? post.getOpponentCaptainPhone().replaceAll("\\s+", "") : "";
+        boolean isAdmin = me != null && me.getRole() != null && "ADMIN".equalsIgnoreCase(me.getRole().name());
+        boolean isCreator = !myPhone.isEmpty() && myPhone.equals(capPhone);
+        boolean isOpponent = !myPhone.isEmpty() && myPhone.equals(oppPhone);
+
+        if ("SOS_GUEST".equalsIgnoreCase(post.getPostType()) && !isCreator && !isAdmin) {
+            List<String> entries = new ArrayList<>();
+            boolean removed = false;
+            if (post.getSosParticipants() != null && !post.getSosParticipants().isBlank()) {
+                for (String item : post.getSosParticipants().split(";")) {
+                    if (item.isBlank()) continue;
+                    String[] parts = item.split("\\|");
+                    if (parts.length >= 2 && !myPhone.isEmpty() && parts[1].replaceAll("\\s+", "").equals(myPhone)) {
+                        removed = true;
+                        continue;
+                    }
+                    entries.add(item.trim());
+                }
+            }
+            if (!removed && !isOpponent) {
+                return ResponseEntity.status(403).body(Map.of("error", "Bạn không nằm trong danh sách nhận chân của kèo SOS này."));
+            }
+            post.setSosParticipants(String.join(";", entries));
+            post.setJoinedCount(entries.size());
+            int needed = post.getNeededCount() != null ? post.getNeededCount() : 1;
+            if (entries.size() < needed) {
+                post.setStatus("OPEN");
+            }
+            if (!entries.isEmpty()) {
+                String[] last = entries.get(entries.size() - 1).split("\\|");
+                post.setOpponentCaptainName(last[0]);
+                post.setOpponentCaptainPhone(last.length >= 2 ? last[1] : null);
+            } else {
+                post.setOpponentTeamName(null);
+                post.setOpponentCaptainName(null);
+                post.setOpponentCaptainPhone(null);
+                post.setMatchedAt(null);
+            }
+            MatchmakingPost saved = matchmakingPostRepository.save(post);
+            attachForm(saved);
+            if (!capPhone.isEmpty()) {
+                userRepository.findByPhone(capPhone).ifPresent(u -> notificationService.notify("PLAYER", u.getEmail(),
+                        "Viện binh rút khỏi kèo SOS: " + post.getTeamName(),
+                        (me != null ? me.getFullName() : "Người chơi") + " đã rút khỏi ca đá lúc " + post.getMatchTime() + ". Tin SOS đã mở lại vị trí trống.",
+                        "SOS_GUEST", null));
+            }
+            return ResponseEntity.ok(Map.of("message", "Đã rút khỏi kèo SOS và mở lại vị trí trống.", "post", saved));
+        }
+
+        if (isCreator || isAdmin) {
+            post.setStatus("CANCELLED");
+            MatchmakingPost saved = matchmakingPostRepository.save(post);
+            attachForm(saved);
+            if (!oppPhone.isEmpty()) {
+                userRepository.findByPhone(oppPhone).ifPresent(u -> notificationService.notify("PLAYER", u.getEmail(),
+                        "Chủ kèo đã hủy kèo: " + post.getTeamName(),
+                        "Kèo tại " + post.getPitchName() + " lúc " + post.getMatchTime() + " đã bị chủ kèo hủy.",
+                        "MATCHMAKING", null));
+            }
+            return ResponseEntity.ok(Map.of("message", "Đã hủy bài đăng kèo thành công.", "post", saved));
+        }
+
+        if (isOpponent && "MATCHED".equalsIgnoreCase(post.getStatus())) {
+            String prevTeam = post.getOpponentTeamName();
+            post.setStatus("OPEN");
+            post.setOpponentTeamName(null);
+            post.setOpponentCaptainName(null);
+            post.setOpponentCaptainPhone(null);
+            post.setAwayKitColor(null);
+            post.setMatchedAt(null);
+            MatchmakingPost saved = matchmakingPostRepository.save(post);
+            attachForm(saved);
+            if (!capPhone.isEmpty()) {
+                userRepository.findByPhone(capPhone).ifPresent(u -> notificationService.notify("PLAYER", u.getEmail(),
+                        "Đối thủ đã rút kèo: " + post.getTeamName(),
+                        (prevTeam != null ? prevTeam : "Đối thủ") + " đã rút khỏi kèo lúc " + post.getMatchTime() + ". Kèo đã tự mở lại cho đội khác.",
+                        "MATCHMAKING", null));
+            }
+            return ResponseEntity.ok(Map.of("message", "Đã rút khỏi kèo. Kèo đã được mở lại trên chợ.", "post", saved));
+        }
+
+        return ResponseEntity.status(403).body(Map.of("error", "Bạn không có quyền hủy hoặc rút khỏi kèo này."));
+    }
+
     @PostMapping("/matchmaking-posts/{id}/complete")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<?> completeMatchmakingPost(
             @PathVariable Long id,
             @RequestBody Map<String, Object> req,
@@ -356,6 +495,21 @@ public class CommunityController {
         MatchmakingPost post = matchmakingPostRepository.findById(id).orElse(null);
         if (post == null) {
             return ResponseEntity.badRequest().body(Map.of("error", "Kèo giao lưu không tồn tại hoặc đã bị xóa."));
+        }
+        if (Boolean.TRUE.equals(post.getIsCompleted()) || "COMPLETED".equalsIgnoreCase(post.getStatus())) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Trận đấu này đã được chốt kết quả trước đó, không thể kết toán ELO lần hai."));
+        }
+        if (!"MATCHED".equalsIgnoreCase(post.getStatus())) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Chỉ có thể nhập tỷ số khi kèo đã chốt đối thủ."));
+        }
+
+        String myPhone = (me != null && me.getPhone() != null) ? me.getPhone().replaceAll("\\s+", "") : "";
+        String capPhone = post.getCaptainPhone() != null ? post.getCaptainPhone().replaceAll("\\s+", "") : "";
+        String oppPhone = post.getOpponentCaptainPhone() != null ? post.getOpponentCaptainPhone().replaceAll("\\s+", "") : "";
+        boolean isAdmin = me != null && me.getRole() != null && "ADMIN".equalsIgnoreCase(me.getRole().name());
+        boolean isParticipant = !myPhone.isEmpty() && (myPhone.equals(capPhone) || myPhone.equals(oppPhone));
+        if (!isParticipant && !isAdmin) {
+            return ResponseEntity.status(403).body(Map.of("error", "Chỉ đội trưởng của 2 đội trong kèo mới được nhập kết quả trận đấu."));
         }
 
         int scoreA = 0;
@@ -376,34 +530,65 @@ public class CommunityController {
         // Tính biến động ELO: Thắng +25, Thua -18, Hòa +5
         int eloChangeA;
         int eloChangeB;
+        String teamBName = (post.getOpponentTeamName() != null && !post.getOpponentTeamName().isBlank())
+                ? post.getOpponentTeamName()
+                : "Đối thủ";
+        String winner = null;
         if (scoreA > scoreB) {
             eloChangeA = 25;
             eloChangeB = -18;
+            winner = post.getTeamName();
         } else if (scoreB > scoreA) {
             eloChangeA = -18;
             eloChangeB = 25;
+            winner = teamBName;
         } else {
             eloChangeA = 5;
             eloChangeB = 5;
+            winner = "DRAW";
         }
         post.setEloChangeA(eloChangeA);
         post.setEloChangeB(eloChangeB);
 
-        // Cập nhật ELO cho đội đăng kèo nếu có tài khoản
-        if (post.getCaptainPhone() != null) {
-            userRepository.findByPhone(post.getCaptainPhone().replaceAll("\\s+", "")).ifPresent(u -> {
+        // Ghi vào bảng match_results để chuỗi phong độ (T-H-B) và hồ sơ tự cập nhật.
+        com.turfzone.model.MatchResult mr = com.turfzone.model.MatchResult.builder()
+                .tournamentId(0L)
+                .matchId("MM-" + post.getId())
+                .roundName("Giao hữu")
+                .teamA(post.getTeamName())
+                .teamB(teamBName)
+                .scoreA(scoreA)
+                .scoreB(scoreB)
+                .winner(winner)
+                .playedAt(LocalDateTime.now())
+                .build();
+        matchResultRepository.save(mr);
+
+        // Cập nhật ELO và gửi thông báo cho đội đăng kèo nếu có tài khoản
+        if (!capPhone.isEmpty()) {
+            final int deltaA = eloChangeA;
+            userRepository.findByPhone(capPhone).ifPresent(u -> {
                 int currentElo = u.getEloRating() != null ? u.getEloRating() : 1200;
-                u.setEloRating(Math.max(800, currentElo + eloChangeA));
+                u.setEloRating(Math.max(800, currentElo + deltaA));
                 userRepository.save(u);
+                notificationService.notify("PLAYER", u.getEmail(),
+                        "Kết quả kèo: " + post.getTeamName() + " " + scoreA + "-" + scoreB + " " + teamBName,
+                        "Trận giao hữu đã kết toán ELO (" + (deltaA >= 0 ? "+" + deltaA : deltaA) + " ELO). Bạn có thể đánh giá Fair-play đối thủ.",
+                        "MATCHMAKING", null);
             });
         }
 
-        // Cập nhật ELO cho đội nhận kèo nếu có tài khoản
-        if (post.getOpponentCaptainPhone() != null) {
-            userRepository.findByPhone(post.getOpponentCaptainPhone().replaceAll("\\s+", "")).ifPresent(u -> {
+        // Cập nhật ELO và gửi thông báo cho đội nhận kèo nếu có tài khoản
+        if (!oppPhone.isEmpty()) {
+            final int deltaB = eloChangeB;
+            userRepository.findByPhone(oppPhone).ifPresent(u -> {
                 int currentElo = u.getEloRating() != null ? u.getEloRating() : 1200;
-                u.setEloRating(Math.max(800, currentElo + eloChangeB));
+                u.setEloRating(Math.max(800, currentElo + deltaB));
                 userRepository.save(u);
+                notificationService.notify("PLAYER", u.getEmail(),
+                        "Kết quả kèo: " + post.getTeamName() + " " + scoreA + "-" + scoreB + " " + teamBName,
+                        "Trận giao hữu đã kết toán ELO (" + (deltaB >= 0 ? "+" + deltaB : deltaB) + " ELO). Bạn có thể đánh giá Fair-play đối thủ.",
+                        "MATCHMAKING", null);
             });
         }
 
@@ -411,7 +596,7 @@ public class CommunityController {
         attachForm(saved);
 
         return ResponseEntity.ok(Map.of(
-                "message", "Xác nhận kết quả trận đấu thành công! Đã kết toán điểm ELO cho 2 đội.",
+                "message", "Xác nhận kết quả trận đấu thành công! Đã lưu lịch sử và kết toán điểm ELO cho 2 đội.",
                 "post", saved,
                 "eloChangeA", eloChangeA,
                 "eloChangeB", eloChangeB

@@ -1172,7 +1172,15 @@ const [addCount, setAddCount] = useState("4");
  {selected && (
    <div className="relative h-44 sm:h-56 w-full rounded-2xl bg-slate-900 overflow-hidden border border-slate-200 shadow-xs">
      <SafeImage
-       src={selected?.bannerUrl || (selected as any)?.imageUrl || "/images/copa-action.png"}
+       src={(() => {
+         const raw = selected?.bannerUrl || (selected as any)?.imageUrl || "";
+         if (raw && !String(raw).includes("copa-action")) return raw;
+         const st = String(selected?.sportType || "").toUpperCase();
+         if (st.includes("FUTSAL")) return "/images/pitch-futsal.jpg";
+         if (st.includes("11")) return "/images/pitch-11.jpg";
+         if (st.includes("5")) return "/images/pitch-5.jpg";
+         return "/images/pitch-7.jpg";
+       })()}
        alt={selected?.title}
        className="w-full h-full object-cover brightness-75"
      />
