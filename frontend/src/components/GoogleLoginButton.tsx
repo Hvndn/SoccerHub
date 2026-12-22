@@ -34,6 +34,18 @@ export default function GoogleLoginButton({
 }) {
   const { login } = useAuth();
   const buttonRef = useRef<HTMLDivElement>(null);
+  const roleRef = useRef(role);
+  const modeRef = useRef(mode);
+  const onSuccessRef = useRef(onSuccess);
+  useEffect(() => {
+    roleRef.current = role;
+  }, [role]);
+  useEffect(() => {
+    modeRef.current = mode;
+  }, [mode]);
+  useEffect(() => {
+    onSuccessRef.current = onSuccess;
+  }, [onSuccess]);
   const [ready, setReady] = useState(false);
   const [loading, setLoading] = useState(false);
   const [statusText, setStatusText] = useState<string | null>(null);
@@ -65,7 +77,11 @@ export default function GoogleLoginButton({
         const r = await fetch(`${API_BASE_URL}/api/v1/auth/google`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ idToken, mode, ...(role ? { role } : {}) }),
+          body: JSON.stringify({
+            idToken,
+            mode: modeRef.current,
+            ...(roleRef.current ? { role: roleRef.current } : {}),
+          }),
         });
 
         let data: any = null;
@@ -109,7 +125,7 @@ export default function GoogleLoginButton({
     }
 
     throw lastError || new Error("Không thể kết nối tới máy chủ. Vui lòng thử lại.");
-  }, [mode, role]);
+  }, []);
 
   // Khởi tạo GSI khi component mount
   useEffect(() => {
@@ -147,7 +163,7 @@ export default function GoogleLoginButton({
               if (needsPlayerSetup && data.user?.email) {
                 markPlayerSetupPending(data.user.email);
               }
-              onSuccess?.(data.user);
+              onSuccessRef.current?.(data.user);
               if (needsPlayerSetup) {
                 window.location.href = "/player-setup";
               } else {
@@ -183,7 +199,7 @@ export default function GoogleLoginButton({
       window.clearInterval(interval);
       window.clearTimeout(timeout);
     };
-  }, [clientId, mode, onSuccess, postGoogleTokenWithRetry]);
+  }, [clientId, postGoogleTokenWithRetry]);
 
   // Render nút Google chính thức (có logo Google, đúng chuẩn branding)
   useEffect(() => {
