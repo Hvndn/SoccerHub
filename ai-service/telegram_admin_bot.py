@@ -11,19 +11,23 @@ Required environment variables (never hardcode secrets):
 
 from __future__ import annotations
 
+import hashlib
 import hmac
 import json
 import logging
 import os
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from typing import Any, Dict, List, Optional, Tuple
 
 logger = logging.getLogger("turfzone.telegram_bot")
 
 DEFAULT_BACKEND_URL = "https://turfzone-core-production.up.railway.app"
+DEFAULT_MINIAPP_URL = "https://turfzonedn.vercel.app/tg-admin"
 _HTTP_TIMEOUT_SEC = 12
+_INIT_DATA_MAX_AGE_SEC = 24 * 60 * 60
 
 # In-memory JWT cache when auto-login credentials are configured
 _jwt_cache: Dict[str, Any] = {"token": "", "expires_at": 0.0}
@@ -173,8 +177,12 @@ def answer_callback_query(callback_query_id: str, text: str = "") -> None:
 
 
 def _main_menu_keyboard() -> Dict[str, Any]:
+    miniapp_url = _env("TELEGRAM_MINIAPP_URL", DEFAULT_MINIAPP_URL)
     return {
         "inline_keyboard": [
+            [
+                {"text": "📱 Mở Mini App Quản Trị", "web_app": {"url": miniapp_url}},
+            ],
             [
                 {"text": "📊 Tổng quan", "callback_data": "cmd:overview"},
                 {"text": "🩺 Trạng thái", "callback_data": "cmd:status"},
@@ -432,3 +440,149 @@ def process_telegram_update(update: Dict[str, Any]) -> Dict[str, Any]:
     reply_text, kb = _handle_command(text)
     send_telegram_message(chat_id, reply_text, kb)
     return {"ok": True, "handled": "command", "command": text.split()[0] if text else ""}
+
+
+# ============================================================================
+# Telegram Mini App (HMAC-SHA256 initData verification + Admin API proxy)
+# ============================================================================
+
+def verify_telegram_init_data(init_data: str) -> Tuple[bool, Optional[Dict[str, Any]], str]:
+    """Validate Telegram WebApp initData signature and verify admin whitelist."""
+    bot_token = _env("TELEGRAM_BOT_TOKEN")
+    if not bot_token:
+        return False, None, "Chưa cấu hình TELEGRAM_BOT_TOKEN."
+    allowed = get_allowed_chat_ids()
+    if not allowed:
+        return False, None, "Chưa cấu hình TELEGRAM_ADMIN_CHAT_ID."
+    if not init_data or not init_data.strip():
+        return False, None, "Thiếu thông tin xác thực Telegram. Hãy mở Mini App từ bên trong bot."
+
+    try:
+        parsed = dict(urllib.parse.parse_qsl(init_data, keep_blank_values=True))
+    except Exception:
+        return False, None, "Dữ liệu initData không hợp lệ."
+
+    received_hash = parsed.pop("hash", "")
+    if not received_hash:
+        return False, None, "Thiếu chữ ký xác thực Telegram."
+
+    data_check_string = "\n".join(f"{k}={v}" for k, v in sorted(parsed.items()))
+    secret_key = hmac.new(b"WebAppData", bot_token.encode("utf-8"), hashlib.sha256).digest()
+    computed_hash = hmac.new(secret_key, data_check_string.encode("utf-8"), hashlib.sha256).hexdigest()
+
+    if not hmac.compare_digest(computed_hash, received_hash):
+        return False, None, "Chữ ký Telegram không hợp lệ."
+
+    try:
+        auth_date = int(parsed.get("auth_date") or "0")
+    except ValueError:
+        auth_date = 0
+    if auth_date <= 0 or (time.time() - auth_date) > _INIT_DATA_MAX_AGE_SEC:
+        return False, None, "Phiên Telegram đã hết hạn. Vui lòng đóng và mở lại Mini App."
+
+    try:
+        tg_user = json.loads(parsed.get("user") or "{}")
+    except Exception:
+        tg_user = {}
+
+    user_id = str(tg_user.get("id") or "")
+    if user_id not in allowed:
+        logger.warning("[TelegramMiniApp] Unauthorized access attempt user_id=%s", user_id)
+        return False, None, "Tài khoản Telegram này không có quyền quản trị TurfZone."
+
+    return True, tg_user, ""
+
+
+def fetch_miniapp_data(tab: str, search: str = "") -> Tuple[int, Dict[str, Any]]:
+    t = (tab or "overview").strip().lower()
+    q = (search or "").strip()
+
+    if t == "overview":
+        health_status, health_data = _http_json(_backend_url("/api/v1/health"), method="GET", timeout=8)
+        ov_status, ov_data = _backend_admin_call("GET", "/api/v1/admin/overview")
+        if ov_status != 200 or not isinstance(ov_data, dict):
+            return ov_status or 502, {"message": ov_data.get("message", "Không tải được tổng quan.") if isinstance(ov_data, dict) else "Không tải được tổng quan."}
+        return 200, {
+            "tab": "overview",
+            "health": {
+                "ai": "ONLINE",
+                "backend": "ONLINE" if health_status == 200 else f"OFFLINE ({health_status})",
+                "detail": health_data if isinstance(health_data, dict) else {},
+            },
+            "overview": ov_data,
+        }
+
+    if t == "pending":
+        st, data = _backend_admin_call("GET", "/api/v1/admin/pending-owners")
+        if st != 200 or not isinstance(data, list):
+            return st or 502, {"message": "Không tải được danh sách chủ sân."}
+        return 200, {"tab": "pending", "items": data}
+
+    if t == "bookings":
+        st, data = _backend_admin_call("GET", "/api/v1/admin/bookings")
+        if st != 200 or not isinstance(data, list):
+            return st or 502, {"message": "Không tải được danh sách đơn đặt sân."}
+        return 200, {"tab": "bookings", "items": data[:50]}
+
+    if t == "users":
+        qs = f"?size=30&page=0&q={urllib.parse.quote(q)}" if q else "?size=30&page=0"
+        st, data = _backend_admin_call("GET", f"/api/v1/admin/users{qs}")
+        if st != 200:
+            return st or 502, {"message": "Không tải được danh sách người dùng."}
+        items = data if isinstance(data, list) else (data.get("content") or data.get("items") or [])
+        total = data.get("totalElements", len(items)) if isinstance(data, dict) else len(items)
+        return 200, {"tab": "users", "items": items, "total": total}
+
+    if t == "logs":
+        st, data = _backend_admin_call("GET", "/api/v1/admin/audit-logs")
+        if st != 200:
+            return st or 502, {"message": "Không tải được nhật ký thao tác."}
+        items = data if isinstance(data, list) else (data.get("content") or [])
+        return 200, {"tab": "logs", "items": items[:30]}
+
+    return 400, {"message": f"Tab không hợp lệ: {t}"}
+
+
+def execute_miniapp_action(action: str, target_id: Optional[int] = None, reason: str = "") -> Tuple[int, Dict[str, Any]]:
+    act = (action or "").strip().lower()
+    if act == "archive_logs":
+        st, data = _backend_admin_call("POST", "/api/v1/admin/audit-logs/archive-now", {})
+        return st or 502, data if isinstance(data, dict) else {"message": str(data)}
+
+    if target_id is None or int(target_id) <= 0:
+        return 400, {"message": "Thiếu ID hợp lệ."}
+    tid = int(target_id)
+
+    if act == "approve_owner":
+        st, data = _backend_admin_call(
+            "PATCH",
+            f"/api/v1/admin/owners/{tid}/approval",
+            {"status": "APPROVED", "reason": reason.strip() or "Phê duyệt qua Telegram Mini App."},
+        )
+        return st or 502, data if isinstance(data, dict) else {"message": str(data)}
+
+    if act == "reject_owner":
+        st, data = _backend_admin_call(
+            "PATCH",
+            f"/api/v1/admin/owners/{tid}/approval",
+            {"status": "REJECTED", "reason": reason.strip() or "Từ chối qua Telegram Mini App."},
+        )
+        return st or 502, data if isinstance(data, dict) else {"message": str(data)}
+
+    if act == "cancel_booking":
+        st, data = _backend_admin_call(
+            "POST",
+            f"/api/v1/admin/bookings/{tid}/cancel",
+            {"reason": reason.strip() or "Admin hủy đơn qua Telegram Mini App."},
+        )
+        return st or 502, data if isinstance(data, dict) else {"message": str(data)}
+
+    if act == "lock_user":
+        st, data = _backend_admin_call("PATCH", f"/api/v1/admin/users/{tid}/status", {"enabled": False})
+        return st or 502, data if isinstance(data, dict) else {"message": str(data)}
+
+    if act == "unlock_user":
+        st, data = _backend_admin_call("PATCH", f"/api/v1/admin/users/{tid}/status", {"enabled": True})
+        return st or 502, data if isinstance(data, dict) else {"message": str(data)}
+
+    return 400, {"message": f"Hành động không hợp lệ: {act}"}

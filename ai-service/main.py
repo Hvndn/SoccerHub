@@ -7,8 +7,11 @@ from form_matchmaking import find_matchmaking_opponents
 from tournament_seeding import compute_tournament_seeding
 from assistant import answer_turfzone_query
 from telegram_admin_bot import (
+    execute_miniapp_action,
+    fetch_miniapp_data,
     is_bot_configured,
     process_telegram_update,
+    verify_telegram_init_data,
     verify_webhook_secret,
 )
 
@@ -21,7 +24,10 @@ app = FastAPI(
 # Cho phép frontend gọi trực tiếp từ trình duyệt
 import os
 
-allowed_origins = os.getenv("ALLOWED_ORIGINS", "http://localhost:3000,http://localhost:3001,https://soccer-hub-wheat.vercel.app,https://turfzone-wheat.vercel.app").split(",")
+allowed_origins = os.getenv(
+    "ALLOWED_ORIGINS",
+    "http://localhost:3000,http://localhost:3001,https://soccer-hub-wheat.vercel.app,https://turfzone-wheat.vercel.app,https://turfzonedn.vercel.app",
+).split(",")
 
 app.add_middleware(
     CORSMiddleware,
@@ -227,6 +233,41 @@ async def api_telegram_webhook(
     if not isinstance(update, dict):
         raise HTTPException(status_code=400, detail="Update must be a JSON object")
     return process_telegram_update(update)
+
+
+class MiniAppDataRequest(BaseModel):
+    initData: str
+    tab: str = "overview"
+    search: str = ""
+
+
+class MiniAppActionRequest(BaseModel):
+    initData: str
+    action: str
+    targetId: Optional[int] = None
+    reason: str = ""
+
+
+@app.post("/api/v1/telegram/miniapp/data")
+def api_telegram_miniapp_data(req: MiniAppDataRequest):
+    ok, tg_user, err = verify_telegram_init_data(req.initData)
+    if not ok:
+        raise HTTPException(status_code=403, detail=err)
+    status, data = fetch_miniapp_data(req.tab, req.search)
+    if status != 200:
+        raise HTTPException(status_code=status if 400 <= status < 600 else 502, detail=data.get("message", "Lỗi tải dữ liệu"))
+    return {"ok": True, "admin": {"id": tg_user.get("id"), "firstName": tg_user.get("first_name")}, **data}
+
+
+@app.post("/api/v1/telegram/miniapp/action")
+def api_telegram_miniapp_action(req: MiniAppActionRequest):
+    ok, _, err = verify_telegram_init_data(req.initData)
+    if not ok:
+        raise HTTPException(status_code=403, detail=err)
+    status, data = execute_miniapp_action(req.action, req.targetId, req.reason)
+    if status != 200:
+        raise HTTPException(status_code=status if 400 <= status < 600 else 502, detail=data.get("message", "Thao tác thất bại"))
+    return {"ok": True, "result": data}
 
 
 if __name__ == "__main__":
