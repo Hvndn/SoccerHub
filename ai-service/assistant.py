@@ -367,6 +367,374 @@ def _dedupe_items(items: List[Dict[str, Any]], key_fn) -> List[Dict[str, Any]]:
     return out
 
 
+_ABBREVIATIONS = {
+    "hc": "hai chau",
+    "nhs": "ngu hanh son",
+    "tk": "thanh khe",
+    "lc": "lien chieu",
+    "cl": "cam le",
+    "st": "son tra",
+    "hv": "hoa vang",
+    "s5": "san 5",
+    "s7": "san 7",
+    "s11": "san 11",
+    "sdt": "so dien thoai",
+    "bxh": "bang xep hang",
+    "clb": "cau lac bo",
+    "giai": "giai dau",
+    "tkb": "lich",
+    "ok": "ok",
+}
+
+
+def _expand_abbreviations(norm_text: str) -> str:
+    if not norm_text:
+        return ""
+    tokens = norm_text.split()
+    out: List[str] = []
+    for tok in tokens:
+        clean = re.sub(r"[^a-z0-9]", "", tok)
+        if clean in _ABBREVIATIONS:
+            out.append(_ABBREVIATIONS[clean])
+        else:
+            out.append(tok)
+    return " ".join(out)
+
+
+def _extract_hour(norm_q: str) -> Optional[int]:
+    m = re.search(r"\b(\d{1,2})\s*(?:h|gio|:00|:30)\b", norm_q)
+    if m:
+        h = int(m.group(1))
+        if 5 <= h <= 23:
+            return h
+    return None
+
+
+def _slot_matches_hour(time_slot: str, target_hour: int) -> bool:
+    if not time_slot:
+        return False
+    m = re.match(r"(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})", str(time_slot).strip())
+    if not m:
+        return str(target_hour) in str(time_slot)
+    start_h = int(m.group(1))
+    end_h = int(m.group(3))
+    if end_h <= start_h:
+        end_h = start_h + 2
+    return start_h <= target_hour < end_h
+
+
+def _format_vnd(amount: Any) -> str:
+    try:
+        n = int(amount or 0)
+        return f"{n:,}đ".replace(",", ".")
+    except Exception:
+        return "0đ"
+
+
+def _find_pitch_mentions(norm_text: str, pitches: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    hits: List[Tuple[int, int, Dict[str, Any]]] = []
+    for p in pitches:
+        name = str(p.get("name") or "").strip()
+        nn = _strip_accents(name)
+        if not nn:
+            continue
+        short_nn = re.sub(r"^(cum san|san bong|san)\s+", "", nn).strip()
+        idx = norm_text.find(nn)
+        matched_len = len(nn)
+        if idx < 0 and len(short_nn) >= 4:
+            idx = norm_text.find(short_nn)
+            matched_len = len(short_nn)
+        if idx >= 0:
+            hits.append((idx, -matched_len, p))
+    hits.sort(key=lambda x: (x[0], x[1]))
+    seen_ids = set()
+    out: List[Dict[str, Any]] = []
+    for _, _, p in hits:
+        pid = str(p.get("id") or p.get("name"))
+        if pid in seen_ids:
+            continue
+        seen_ids.add(pid)
+        out.append(p)
+    return out
+
+
+def _resolve_context_pitch(
+    norm_q: str,
+    pitches: List[Dict[str, Any]],
+    history: List[Dict[str, Any]],
+) -> Optional[Dict[str, Any]]:
+    direct = _find_pitch_mentions(norm_q, pitches)
+    if direct:
+        return direct[0]
+    for h in reversed(history or []):
+        text = _strip_accents(str(h.get("text") or ""))
+        if not text:
+            continue
+        found = _find_pitch_mentions(text, pitches)
+        if found:
+            return found[0]
+    return None
+
+
+def _answer_compare_pitches(
+    p1: Dict[str, Any],
+    p2: Dict[str, Any],
+    pitch_reviews: Dict[str, Any],
+    availability_today: Dict[str, Any],
+) -> Dict[str, Any]:
+    def _summary(p: Dict[str, Any]) -> str:
+        pid = str(p.get("id") or "")
+        rev = pitch_reviews.get(pid) or {}
+        avail = availability_today.get(pid) or {}
+        empty_count = len(avail.get("emptySlots") or [])
+        rating = float(rev.get("rating") or p.get("rating") or 5.0)
+        rc = int(rev.get("reviewCount") or p.get("reviewCount") or 0)
+        amens = ", ".join(p.get("amenities") or []) or "Cơ bản"
+        types = ", ".join(p.get("pitchTypes") or []) or "Sân tiêu chuẩn"
+        slot_txt = f"{empty_count} ca trống hôm nay" if avail else "Chưa rõ ca trống hôm nay"
+        return (
+            f"• {p.get('name')} ({p.get('area') or 'Đà Nẵng'})\n"
+            f"  Giá: {_format_vnd(p.get('avgPricePerHour'))}/h · Đánh giá: ⭐ {rating:.1f} ({rc} lượt)\n"
+            f"  Giờ mở: {p.get('openTime') or '14:00'}–{p.get('closeTime') or '22:30'} · {slot_txt}\n"
+            f"  Loại sân: {types}\n"
+            f"  Tiện ích: {amens}"
+        )
+
+    p1_price = int(p1.get("avgPricePerHour") or 0)
+    p2_price = int(p2.get("avgPricePerHour") or 0)
+    p1_rating = float((pitch_reviews.get(str(p1.get("id") or "")) or {}).get("rating") or p1.get("rating") or 0)
+    p2_rating = float((pitch_reviews.get(str(p2.get("id") or "")) or {}).get("rating") or p2.get("rating") or 0)
+
+    hints: List[str] = []
+    if p1_price and p2_price and p1_price != p2_price:
+        cheaper = p1 if p1_price < p2_price else p2
+        diff = abs(p1_price - p2_price)
+        hints.append(f"{cheaper.get('name')} rẻ hơn {_format_vnd(diff)}/h")
+    if p1_rating != p2_rating:
+        better = p1 if p1_rating > p2_rating else p2
+        hints.append(f"{better.get('name')} được đánh giá cao hơn ({max(p1_rating, p2_rating):.1f}★)")
+
+    conclusion = f"\nGợi ý nhanh: {'; '.join(hints)}." if hints else ""
+    return {
+        "intent": "COMPARE_PITCHES",
+        "answer": f"So sánh 2 cụm sân:\n{_summary(p1)}\n{_summary(p2)}{conclusion}",
+        "cards": [
+            {
+                "title": str(p.get("name") or "Cụm sân"),
+                "subtitle": f"{p.get('area') or 'Đà Nẵng'} · {_format_vnd(p.get('avgPricePerHour'))}/h",
+                "badge": f"⭐ {float(p.get('rating') or 5.0):.1f}",
+                "href": f"/dat-san?pitchId={p.get('id')}",
+            }
+            for p in (p1, p2)
+        ],
+    }
+
+
+def _answer_pitch_reviews(
+    target_pitch: Optional[Dict[str, Any]],
+    pitches: List[Dict[str, Any]],
+    pitch_reviews: Dict[str, Any],
+) -> Dict[str, Any]:
+    if target_pitch:
+        pid = str(target_pitch.get("id") or "")
+        rev_data = pitch_reviews.get(pid) or {}
+        reviews = rev_data.get("reviews") or []
+        rating = float(rev_data.get("rating") or target_pitch.get("rating") or 5.0)
+        count = int(rev_data.get("reviewCount") or len(reviews) or 0)
+        lines = [f"Đánh giá cụm sân {target_pitch.get('name')}: ⭐ {rating:.1f}/5 ({count} lượt đánh giá)"]
+        if reviews:
+            for r in reviews[:4]:
+                cmt = str(r.get("comment") or "").strip()
+                stars = int(r.get("stars") or 5)
+                who = str(r.get("reviewerName") or "Cầu thủ").strip()
+                lines.append(f"• {who} ({stars}★): {cmt if cmt else 'Đánh giá tích cực.'}")
+        else:
+            lines.append("• Chưa có nhận xét chi tiết nào bằng chữ.")
+        return {
+            "intent": "PITCH_REVIEWS",
+            "answer": "\n".join(lines),
+            "cards": [
+                {
+                    "title": str(target_pitch.get("name")),
+                    "subtitle": f"{rating:.1f}/5 ({count} đánh giá) · {target_pitch.get('area') or 'Đà Nẵng'}",
+                    "badge": "Xem đánh giá",
+                    "href": f"/dat-san?pitchId={target_pitch.get('id')}",
+                }
+            ],
+        }
+
+    ranked: List[Tuple[float, int, Dict[str, Any]]] = []
+    for p in pitches:
+        if p.get("active") is False:
+            continue
+        pid = str(p.get("id") or "")
+        rev_data = pitch_reviews.get(pid) or {}
+        rating = float(rev_data.get("rating") or p.get("rating") or 0.0)
+        count = int(rev_data.get("reviewCount") or p.get("reviewCount") or 0)
+        ranked.append((rating, count, p))
+    ranked.sort(key=lambda x: (-x[0], -x[1]))
+    top = ranked[:4]
+    lines = ["Top cụm sân được đánh giá cao nhất:"]
+    cards: List[Dict[str, Any]] = []
+    for rating, count, p in top:
+        lines.append(f"• {p.get('name')} ({p.get('area') or 'Đà Nẵng'}) — ⭐ {rating:.1f} ({count} lượt)")
+        cards.append({
+            "title": str(p.get("name")),
+            "subtitle": f"{p.get('area') or 'Đà Nẵng'} · {_format_vnd(p.get('avgPricePerHour'))}/h",
+            "badge": f"⭐ {rating:.1f}",
+            "href": f"/dat-san?pitchId={p.get('id')}",
+        })
+    return {
+        "intent": "PITCH_REVIEWS",
+        "answer": "\n".join(lines) if top else "Hiện chưa có dữ liệu đánh giá sân.",
+        "cards": cards,
+    }
+
+
+def _answer_availability(
+    norm_q: str,
+    pitches: List[Dict[str, Any]],
+    availability_today: Dict[str, Any],
+    context_pitch: Optional[Dict[str, Any]],
+) -> Dict[str, Any]:
+    area = _detect_area(norm_q)
+    pitch_type = _detect_pitch_type(norm_q)
+    max_budget = _extract_budget(norm_q)
+    target_hour = _extract_hour(norm_q)
+    want_evening = any(k in norm_q for k in ["toi nay", "buoi toi", "toi", "dem", "khuya"])
+
+    candidate_pitches = [context_pitch] if (context_pitch and not area and not pitch_type) else pitches
+    hits: List[Tuple[Dict[str, Any], List[Dict[str, Any]]]] = []
+    for p in candidate_pitches:
+        if not p or p.get("active") is False:
+            continue
+        p_loc = _strip_accents(f"{p.get('area') or ''} {p.get('address') or ''} {p.get('name') or ''}")
+        if area and _strip_accents(area) not in p_loc:
+            continue
+        pid = str(p.get("id") or "")
+        avail = availability_today.get(pid) or {}
+        empty_slots = avail.get("emptySlots") or []
+        filtered_slots: List[Dict[str, Any]] = []
+        for s in empty_slots:
+            court = str(s.get("court") or "")
+            t_slot = str(s.get("time") or "")
+            price = int(s.get("price") or 0)
+            if pitch_type == "SAN_5" and "5" not in court:
+                continue
+            if pitch_type == "SAN_7" and "7" not in court:
+                continue
+            if pitch_type == "SAN_11" and "11" not in court:
+                continue
+            if max_budget > 0 and price > max_budget:
+                continue
+            if target_hour is not None and not _slot_matches_hour(t_slot, target_hour):
+                continue
+            if target_hour is None and want_evening:
+                m = re.match(r"(\d{1,2}):", t_slot)
+                if m and int(m.group(1)) < 17:
+                    continue
+            filtered_slots.append(s)
+        if filtered_slots:
+            hits.append((p, filtered_slots))
+
+    if not hits:
+        if not availability_today:
+            return {
+                "intent": "AVAILABILITY",
+                "answer": "Hiện chưa nạp được dữ liệu lịch trống theo thời gian thực. Bạn bấm vào Ma trận Đặt sân để xem ca trống mới nhất nhé.",
+                "cards": [{"title": "Mở Ma Trận Đặt Sân", "subtitle": "Xem lịch trống trực tiếp theo ngày", "badge": "Đặt sân", "href": "/?tab=booking"}],
+            }
+        return {
+            "intent": "AVAILABILITY",
+            "answer": "Hôm nay chưa thấy ca trống khớp đúng bộ lọc bạn hỏi (khu vực/giờ/giá). Bạn thử nới rộng khung giờ hoặc mở Ma trận Đặt sân xem các ngày khác nhé.",
+            "cards": [{"title": "Mở Ma Trận Đặt Sân", "subtitle": "Kiểm tra ca trống ngày mai & tuần này", "badge": "Đặt sân", "href": "/?tab=booking"}],
+        }
+
+    cond_parts: List[str] = []
+    if target_hour is not None:
+        cond_parts.append(f"quanh {target_hour}h")
+    elif want_evening:
+        cond_parts.append("buổi tối")
+    if area:
+        cond_parts.append(f"tại {area}")
+    if max_budget > 0:
+        cond_parts.append(f"dưới {_format_vnd(max_budget)}")
+    cond_txt = f" ({', '.join(cond_parts)})" if cond_parts else ""
+
+    lines = [f"Ca trống hôm nay{cond_txt}:"]
+    cards: List[Dict[str, Any]] = []
+    for p, slots in hits[:4]:
+        sample = ", ".join(f"{s.get('court')} ({s.get('time')} · {_format_vnd(s.get('price'))})" for s in slots[:3])
+        more = f" +{len(slots) - 3} ca khác" if len(slots) > 3 else ""
+        lines.append(f"• {p.get('name')}: {sample}{more}")
+        cards.append({
+            "title": str(p.get("name")),
+            "subtitle": f"Còn {len(slots)} ca trống hôm nay · {p.get('area') or 'Đà Nẵng'}",
+            "badge": "Đặt ngay",
+            "href": f"/dat-san?pitchId={p.get('id')}",
+        })
+    return {
+        "intent": "AVAILABILITY",
+        "answer": "\n".join(lines),
+        "cards": cards,
+    }
+
+
+def _answer_leaderboard(leaderboard: List[Dict[str, Any]]) -> Dict[str, Any]:
+    if not leaderboard:
+        return {
+            "intent": "LEADERBOARD",
+            "answer": "Hiện chưa có dữ liệu bảng xếp hạng phong độ đội bóng. Hãy theo dõi mục Giải Đấu & Cộng Đồng để xem khi có kết quả mới.",
+            "cards": [{"title": "Mở Cộng Đồng", "subtitle": "Xem BXH & phong độ đội bóng", "badge": "BXH", "href": "/?tab=community"}],
+        }
+    lines = ["Bảng xếp hạng phong độ đội bóng hàng đầu:"]
+    for row in leaderboard[:6]:
+        rank = row.get("rank") or "-"
+        team = row.get("teamName") or "Đội bóng"
+        win_rate = int(row.get("winRate") or 0)
+        played = int(row.get("played") or 0)
+        record = row.get("record") or ""
+        form = row.get("form") or ""
+        extra = f" · Phong độ: {form}" if form else ""
+        lines.append(f"{rank}. {team} — Thắng {win_rate}% ({played} trận{f', {record}' if record else ''}){extra}")
+    return {
+        "intent": "LEADERBOARD",
+        "answer": "\n".join(lines),
+        "cards": [{"title": "Xem BXH Phong Độ", "subtitle": "Theo dõi chuỗi thắng 5 trận gần nhất", "badge": "BXH", "href": "/?tab=community"}],
+    }
+
+
+def _answer_urgent_market(urgent_market: List[Dict[str, Any]]) -> Dict[str, Any]:
+    if not urgent_market:
+        return {
+            "intent": "URGENT_MARKET",
+            "answer": "Hiện chưa có kèo khẩn cấp nào đang chờ đối thủ trên Chợ Kèo.",
+            "cards": [{"title": "Mở Chợ Kèo", "subtitle": "Đăng kèo giao hữu hoặc nhận kèo mới", "badge": "Chợ kèo", "href": "/cho-keo"}],
+        }
+    lines = [f"Hiện có {len(urgent_market)} kèo giao hữu đang cần đối thủ gấp:"]
+    cards: List[Dict[str, Any]] = []
+    for item in urgent_market[:4]:
+        team = str(item.get("teamName") or "Đội bóng")
+        time_txt = str(item.get("time") or "Chờ chốt giờ")
+        loc = str(item.get("location") or "Đà Nẵng")
+        wr = item.get("winRate")
+        rec = item.get("record") or ""
+        fee = item.get("fee")
+        stat = f"Tỷ lệ thắng {wr}% ({rec})" if wr is not None and rec else ""
+        lines.append(f"• {team} — {time_txt} tại {loc}{f' · {stat}' if stat else ''}")
+        cards.append({
+            "title": str(item.get("matchTitle") or f"{team} cần đối thủ"),
+            "subtitle": f"{time_txt} · {loc}{f' · {_format_vnd(fee)}' if fee else ''}",
+            "badge": f"Thắng {wr}%" if wr is not None else "Kèo gấp",
+            "href": "/cho-keo",
+        })
+    return {
+        "intent": "URGENT_MARKET",
+        "answer": "\n".join(lines),
+        "cards": cards,
+    }
+
+
 def answer_turfzone_query(
     query: str,
     pitches: List[Dict[str, Any]],
@@ -377,13 +745,21 @@ def answer_turfzone_query(
     top_scorers: Optional[List[Dict[str, Any]]] = None,
     my_bookings: Optional[List[Dict[str, Any]]] = None,
     history: Optional[List[Dict[str, Any]]] = None,
+    leaderboard: Optional[List[Dict[str, Any]]] = None,
+    urgent_market: Optional[List[Dict[str, Any]]] = None,
+    pitch_reviews: Optional[Dict[str, Any]] = None,
+    availability_today: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     raw_q = (query or "").strip()
-    norm_q = _strip_accents(raw_q)
+    norm_q = _expand_abbreviations(_strip_accents(raw_q))
     clubs = clubs or []
     top_scorers = top_scorers or []
     my_bookings = my_bookings or []
     history = history or []
+    leaderboard = leaderboard or []
+    urgent_market = urgent_market or []
+    pitch_reviews = pitch_reviews or {}
+    availability_today = availability_today or {}
 
     # Khử trùng lặp dữ liệu đầu vào để AI không bao giờ trả về các mục trùng tên
     pitches = _dedupe_items(pitches or [], lambda p: p.get("name"))
@@ -394,13 +770,40 @@ def answer_turfzone_query(
     )
     clubs = _dedupe_items(clubs, lambda c: c.get("name"))
 
+    # Nhớ thực thể sân từ lịch sử hội thoại cho các câu hỏi nối tiếp ("sân đó review sao?", "còn trống không?")
+    context_pitch = _resolve_context_pitch(norm_q, pitches, history)
+
     # Nếu câu hỏi quá ngắn mang tính hỏi tiếp nối ("giá bao nhiêu", "ở đâu", "mấy giờ"),
     # ghép thêm ngữ cảnh từ câu trả lời gần nhất của trợ lý để suy luận chính xác.
-    follow_up_triggers = ("gia bao nhieu", "o dau", "may gio", "con trong", "dia chi", "sdt", "so dien thoai")
-    if len(norm_q.split()) <= 5 and any(t in norm_q for t in follow_up_triggers) and history:
+    follow_up_triggers = ("gia bao nhieu", "o dau", "may gio", "con trong", "dia chi", "so dien thoai", "san do", "review", "danh gia")
+    if len(norm_q.split()) <= 6 and any(t in norm_q for t in follow_up_triggers) and history:
         last_assistant = next((h for h in reversed(history) if h.get("role") == "assistant" and h.get("text")), None)
-        if last_assistant:
+        if last_assistant and not _find_pitch_mentions(norm_q, pitches):
             norm_q = f"{norm_q} {_strip_accents(str(last_assistant.get('text') or ''))[:180]}"
+
+    # 0a. So sánh trực tiếp 2 cụm sân
+    if any(k in norm_q for k in ["so sanh", "khac gi", "chon cai nao", "cai nao tot hon", "nen chon"]):
+        mentioned_pitches = _find_pitch_mentions(norm_q, pitches)
+        if len(mentioned_pitches) >= 2:
+            return _answer_compare_pitches(mentioned_pitches[0], mentioned_pitches[1], pitch_reviews, availability_today)
+
+    # 0b. Hỏi ca trống thực tế hôm nay (ưu tiên trước lọc sân chung)
+    if any(k in norm_q for k in ["con trong", "ca trong", "lich trong", "dat duoc khong", "trong toi nay", "trong hom nay"]):
+        return _answer_availability(norm_q, pitches, availability_today, context_pitch)
+
+    # 0c. Hỏi đánh giá / review thật của sân
+    if any(k in norm_q for k in ["review", "danh gia", "nhan xet", "co tot khong", "chat luong san", "sao cao nhat", "uy tin nhat"]):
+        mentioned = _find_pitch_mentions(norm_q, pitches)
+        target_p = mentioned[0] if mentioned else (context_pitch if any(w in norm_q for w in ["san do", "nay", "do"]) else None)
+        return _answer_pitch_reviews(target_p, pitches, pitch_reviews)
+
+    # 0d. Bảng xếp hạng phong độ đội bóng thật
+    if any(k in norm_q for k in ["bang xep hang", "phong do doi", "doi manh nhat", "top doi", "ty le thang"]):
+        return _answer_leaderboard(leaderboard)
+
+    # 0e. Kèo giao hữu khẩn cấp đang mở
+    if any(k in norm_q for k in ["khan cap", "keo gap", "da ngay", "can doi gap", "cho keo khan"]):
+        return _answer_urgent_market(urgent_market)
 
     if not raw_q:
         return {

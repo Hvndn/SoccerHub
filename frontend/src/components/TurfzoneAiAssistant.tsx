@@ -52,11 +52,13 @@ function stripHeavyFields<T extends Record<string, any>>(items: T[]): T[] {
 }
 
 const QUICK_PROMPTS = [
-  "Tìm sân ở Hải Châu",
-  "Giải đang mở đăng ký",
+  "Sân nào còn trống tối nay?",
+  "BXH phong độ đội bóng",
   "Tìm kèo giao hữu sân 7",
   "Cách đặt cọc VietQR",
 ];
+
+const CONTEXT_CACHE_TTL_MS = 3 * 60 * 1000;
 
 const WELCOME_MESSAGE: ChatMessage = {
   id: "welcome",
@@ -114,13 +116,31 @@ export default function TurfzoneAiAssistant() {
 
   const contextRef = useRef<{
     loaded: boolean;
+    loadedAt: number;
     pitches: any[];
     tournaments: any[];
     posts: any[];
     clubs: any[];
     topScorers: any[];
     myBookings: any[];
-  }>({ loaded: false, pitches: [], tournaments: [], posts: [], clubs: [], topScorers: [], myBookings: [] });
+    leaderboard: any[];
+    urgentMarket: any[];
+    pitchReviews: Record<string, any>;
+    availabilityToday: Record<string, any>;
+  }>({
+    loaded: false,
+    loadedAt: 0,
+    pitches: [],
+    tournaments: [],
+    posts: [],
+    clubs: [],
+    topScorers: [],
+    myBookings: [],
+    leaderboard: [],
+    urgentMarket: [],
+    pitchReviews: {},
+    availabilityToday: {},
+  });
 
   const listEndRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -172,30 +192,87 @@ export default function TurfzoneAiAssistant() {
   }, []);
 
   const loadContextData = async () => {
-    const [pitchesRes, toursRes, postsRes, clubsRes, scorersRes, bookingsRes] = await Promise.all([
+    const todayIso = new Date().toISOString().slice(0, 10);
+    const [pitchesRes, toursRes, postsRes, clubsRes, scorersRes, bookingsRes, leaderboardRes, urgentRes] = await Promise.all([
       apiRequest<any[]>("/api/v1/pitches").catch(() => []),
       apiRequest<any[]>("/api/v1/tournaments").catch(() => []),
-      apiRequest<any[]>("/api/v1/matchmaking/posts").catch(() => []),
+      apiRequest<any[]>("/api/v1/community/matchmaking-posts").catch(() => []),
       apiRequest<any[]>("/api/v1/clubs").catch(() => []),
       apiRequest<any[]>("/api/v1/tournaments/top-scorers?limit=20").catch(() => []),
       user
         ? apiRequest<any[]>("/api/v1/pitches/bookings/my-bookings").catch(() => [])
         : Promise.resolve([]),
+      apiRequest<any[]>("/api/v1/community/players/leaderboard").catch(() => []),
+      apiRequest<any[]>("/api/v1/community/urgent-market").catch(() => []),
     ]);
+
+    const cleanPitches = stripHeavyFields(Array.isArray(pitchesRes) ? pitchesRes : []);
+    const activePitches = cleanPitches.filter((p: any) => p && p.active !== false && p.id != null).slice(0, 6);
+
+    const pitchReviews: Record<string, any> = {};
+    const availabilityToday: Record<string, any> = {};
+
+    await Promise.all(
+      activePitches.map(async (p: any) => {
+        const pid = String(p.id);
+        const [revRes, matrixRes] = await Promise.all([
+          apiRequest<any>(`/api/v1/pitches/${pid}/reviews`).catch(() => null),
+          apiRequest<any[]>(`/api/v1/pitches/${pid}/matrix?date=${todayIso}`).catch(() => null),
+        ]);
+        if (revRes && typeof revRes === "object") {
+          pitchReviews[pid] = {
+            rating: revRes.rating ?? p.rating ?? 5.0,
+            reviewCount: revRes.reviewCount ?? 0,
+            reviews: Array.isArray(revRes.reviews)
+              ? revRes.reviews.slice(0, 4).map((r: any) => ({
+                  reviewerName: r?.reviewerName || "Cầu thủ",
+                  stars: r?.stars || 5,
+                  comment: String(r?.comment || "").slice(0, 180),
+                }))
+              : [],
+          };
+        }
+        if (Array.isArray(matrixRes)) {
+          const emptySlots: Array<{ court: string; time: string; price: number }> = [];
+          for (const court of matrixRes) {
+            const courtName = String(court?.pitchName || court?.type || "Sân");
+            for (const slot of Array.isArray(court?.slots) ? court.slots : []) {
+              if (slot?.status === "empty") {
+                emptySlots.push({
+                  court: courtName,
+                  time: String(slot?.time || ""),
+                  price: Number(slot?.priceValue || 0),
+                });
+              }
+            }
+          }
+          availabilityToday[pid] = {
+            date: todayIso,
+            emptySlots: emptySlots.slice(0, 16),
+          };
+        }
+      })
+    );
+
     contextRef.current = {
       loaded: true,
-      pitches: stripHeavyFields(Array.isArray(pitchesRes) ? pitchesRes : []),
+      loadedAt: Date.now(),
+      pitches: cleanPitches,
       tournaments: stripHeavyFields(Array.isArray(toursRes) ? toursRes : []),
       posts: stripHeavyFields(Array.isArray(postsRes) ? postsRes : []),
       clubs: stripHeavyFields(Array.isArray(clubsRes) ? clubsRes : []),
       topScorers: Array.isArray(scorersRes) ? scorersRes : [],
       myBookings: Array.isArray(bookingsRes) ? bookingsRes : [],
+      leaderboard: Array.isArray(leaderboardRes) ? leaderboardRes : [],
+      urgentMarket: Array.isArray(urgentRes) ? urgentRes : [],
+      pitchReviews,
+      availabilityToday,
     };
   };
 
   useEffect(() => {
     if (!open) return;
-    if (!contextRef.current.loaded) {
+    if (!contextRef.current.loaded || Date.now() - contextRef.current.loadedAt > CONTEXT_CACHE_TTL_MS) {
       loadContextData();
     }
     const focusTimer = setTimeout(() => inputRef.current?.focus(), 120);
@@ -233,7 +310,7 @@ export default function TurfzoneAiAssistant() {
 
     try {
       const startedAt = Date.now();
-      if (!contextRef.current.loaded) {
+      if (!contextRef.current.loaded || Date.now() - contextRef.current.loadedAt > CONTEXT_CACHE_TTL_MS) {
         await loadContextData();
       }
 
@@ -252,6 +329,10 @@ export default function TurfzoneAiAssistant() {
         top_scorers: contextRef.current.topScorers,
         my_bookings: contextRef.current.myBookings,
         history: recentHistory,
+        leaderboard: contextRef.current.leaderboard,
+        urgent_market: contextRef.current.urgentMarket,
+        pitch_reviews: contextRef.current.pitchReviews,
+        availability_today: contextRef.current.availabilityToday,
       });
 
       const elapsed = Date.now() - startedAt;

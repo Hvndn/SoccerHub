@@ -190,6 +190,10 @@ export async function queryAiAssistant(payload: {
   top_scorers?: any[];
   my_bookings?: any[];
   history?: Array<{ role: string; text: string }>;
+  leaderboard?: any[];
+  urgent_market?: any[];
+  pitch_reviews?: Record<string, any>;
+  availability_today?: Record<string, any>;
 }): Promise<AiAssistantResult | null> {
   return postAi<AiAssistantResult>("/assistant-query", payload);
 }
