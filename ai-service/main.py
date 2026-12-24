@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from typing import List, Optional, Dict, Any
@@ -6,6 +6,11 @@ from recommendation import recommend_pitches
 from form_matchmaking import find_matchmaking_opponents
 from tournament_seeding import compute_tournament_seeding
 from assistant import answer_turfzone_query
+from telegram_admin_bot import (
+    is_bot_configured,
+    process_telegram_update,
+    verify_webhook_secret,
+)
 
 app = FastAPI(
     title="Turfzone AI Recommendation & Form Matchmaking API",
@@ -198,6 +203,30 @@ def api_assistant_query(req: AssistantQueryRequest):
         "status": "SUCCESS",
         **result,
     }
+
+
+@app.get("/api/v1/telegram/status")
+def api_telegram_status():
+    return {
+        "status": "CONFIGURED" if is_bot_configured() else "NOT_CONFIGURED",
+        "webhook_path": "/api/v1/telegram/webhook",
+    }
+
+
+@app.post("/api/v1/telegram/webhook")
+async def api_telegram_webhook(
+    request: Request,
+    x_telegram_bot_api_secret_token: Optional[str] = Header(default=None),
+):
+    if not verify_webhook_secret(x_telegram_bot_api_secret_token):
+        raise HTTPException(status_code=403, detail="Invalid Telegram webhook secret")
+    try:
+        update = await request.json()
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid JSON update")
+    if not isinstance(update, dict):
+        raise HTTPException(status_code=400, detail="Update must be a JSON object")
+    return process_telegram_update(update)
 
 
 if __name__ == "__main__":
