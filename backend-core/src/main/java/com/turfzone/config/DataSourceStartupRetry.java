@@ -26,8 +26,19 @@ import java.sql.SQLException;
 @Slf4j
 public class DataSourceStartupRetry implements BeanPostProcessor {
 
-    private static final int MAX_PRIMARY_ATTEMPTS = 2;
-    private static final long RETRY_DELAY_MS = 1_500L;
+    private static final int MAX_PRIMARY_ATTEMPTS = 6;
+    private static final long RETRY_DELAY_MS = 3_000L;
+
+    private static boolean hasCloudMySqlEnv() {
+        String[] keys = {"MYSQLHOST", "MYSQL_URL", "SPRING_DATASOURCE_URL"};
+        for (String k : keys) {
+            String v = System.getenv(k);
+            if (v != null && !v.isBlank()) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     @Override
     public Object postProcessAfterInitialization(Object bean, String beanName) {
@@ -55,7 +66,13 @@ public class DataSourceStartupRetry implements BeanPostProcessor {
             }
         }
 
-        log.warn("[DataSource] Không kết nối được MySQL ({}). Tự động chuyển sang H2 In-Memory (MODE=MySQL) để máy chủ hoạt động không gián đoạn!",
+        if (hasCloudMySqlEnv()) {
+            log.error("[DataSource] Không kết nối được MySQL Cloud sau {} lần thử ({}). Giữ nguyên MySQL DataSource (không chuyển sang H2 tạm để tránh mất hiển thị dữ liệu thật).",
+                    MAX_PRIMARY_ATTEMPTS, lastError != null ? lastError.getMessage() : "timeout");
+            return primary;
+        }
+
+        log.warn("[DataSource] Không kết nối được MySQL local ({}). Tự động chuyển sang H2 In-Memory (MODE=MySQL) cho môi trường local.",
                 lastError != null ? lastError.getMessage() : "timeout");
 
         if (primary instanceof AutoCloseable closeable) {

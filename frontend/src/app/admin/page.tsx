@@ -217,8 +217,6 @@ function AdminConsole() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const params = new URLSearchParams(window.location.search);
-    const sec = params.get("sec") as Section | null;
     const validSections: Section[] = [
       "overview",
       "users",
@@ -230,9 +228,22 @@ function AdminConsole() {
       "notifications",
       "audit",
       "maintenance",
+      "site-config",
     ];
-    if (sec && validSections.includes(sec)) {
-      setSection(sec);
+    const params = new URLSearchParams(window.location.search);
+    const urlSec = params.get("sec") as Section | null;
+    const savedSec = window.sessionStorage.getItem("turfzone_admin_section") as Section | null;
+    const target = urlSec && validSections.includes(urlSec)
+      ? urlSec
+      : savedSec && validSections.includes(savedSec)
+      ? savedSec
+      : null;
+    if (target) {
+      setSection(target);
+      const nextUrl = target === "overview" ? "/admin" : `/admin?sec=${target}`;
+      if (window.location.pathname + window.location.search !== nextUrl) {
+        window.history.replaceState(null, "", nextUrl);
+      }
     }
   }, []);
 
@@ -244,6 +255,9 @@ function AdminConsole() {
     setSection(key);
     setMobileMenuOpen(false);
     if (typeof window !== "undefined") {
+      window.sessionStorage.setItem("turfzone_admin_section", key);
+      const nextUrl = key === "overview" ? "/admin" : `/admin?sec=${key}`;
+      window.history.replaceState(null, "", nextUrl);
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
   };

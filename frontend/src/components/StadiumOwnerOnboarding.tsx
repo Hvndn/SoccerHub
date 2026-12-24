@@ -54,6 +54,114 @@ export default function StadiumOwnerOnboarding({
 
  const [loadingPitches, setLoadingPitches] = useState(false);
  const [submittingPitch, setSubmittingPitch] = useState(false);
+ const [step1Errors, setStep1Errors] = useState<Record<string, string>>({});
+ const [pitchErrors, setPitchErrors] = useState<Record<string, string>>({});
+ const [step2Error, setStep2Error] = useState<string>("");
+ const [policyAccepted, setPolicyAccepted] = useState<boolean>(false);
+ const [step3Error, setStep3Error] = useState<string>("");
+
+ const validateStep1 = (): boolean => {
+   const errs: Record<string, string> = {};
+   const name = stadiumProfile.name.trim();
+   const cleanPhone = stadiumProfile.phone.replace(/\s+/g, "");
+   const address = stadiumProfile.address.trim();
+   const latStr = stadiumProfile.lat.trim();
+   const lngStr = stadiumProfile.lng.trim();
+
+   if (!name) errs.name = "Vui lòng nhập tên cụm sân.";
+   else if (name.length < 3 || name.length > 100) errs.name = "Tên cụm sân phải từ 3 đến 100 ký tự.";
+
+   if (!cleanPhone) errs.phone = "Vui lòng nhập số điện thoại quản lý / hotline.";
+   else if (!/^0\d{9,10}$/.test(cleanPhone)) errs.phone = "Số điện thoại phải gồm 10–11 chữ số và bắt đầu bằng 0.";
+
+   if (!address) errs.address = "Vui lòng nhập địa chỉ chi tiết của cụm sân.";
+   else if (address.length < 6) errs.address = "Địa chỉ quá ngắn (tối thiểu 6 ký tự).";
+
+   if (latStr || lngStr) {
+     if (!latStr) errs.lat = "Vui lòng nhập cả Vĩ độ (Lat) khi đã nhập Kinh độ.";
+     if (!lngStr) errs.lng = "Vui lòng nhập cả Kinh độ (Lng) khi đã nhập Vĩ độ.";
+     if (latStr) {
+       const latNum = Number(latStr);
+       if (!Number.isFinite(latNum) || latNum < -90 || latNum > 90) {
+         errs.lat = "Vĩ độ phải là số hợp lệ trong khoảng -90 đến 90.";
+       }
+     }
+     if (lngStr) {
+       const lngNum = Number(lngStr);
+       if (!Number.isFinite(lngNum) || lngNum < -180 || lngNum > 180) {
+         errs.lng = "Kinh độ phải là số hợp lệ trong khoảng -180 đến 180.";
+       }
+     }
+   }
+
+   setStep1Errors(errs);
+   return Object.keys(errs).length === 0;
+ };
+
+ const validateNewPitch = (): boolean => {
+   const errs: Record<string, string> = {};
+   const name = newPitchName.trim();
+   if (!name) errs.name = "Vui lòng nhập tên sân con.";
+   else if (name.length < 2) errs.name = "Tên sân con tối thiểu 2 ký tự.";
+   else if (pitches.some((p) => String(p.name || "").trim().toLowerCase() === name.toLowerCase())) {
+     errs.name = "Tên sân này đã tồn tại trong danh sách.";
+   }
+
+   if (!Number.isFinite(newNormalPrice) || newNormalPrice < 50000) {
+     errs.normalPrice = "Giá giờ thường tối thiểu 50.000đ.";
+   }
+   if (!Number.isFinite(newPeakPrice) || newPeakPrice < 50000) {
+     errs.peakPrice = "Giá giờ vàng tối thiểu 50.000đ.";
+   } else if (newPeakPrice < newNormalPrice) {
+     errs.peakPrice = "Giá giờ vàng phải lớn hơn hoặc bằng giá giờ thường.";
+   }
+
+   setPitchErrors(errs);
+   return Object.keys(errs).length === 0;
+ };
+
+ const validateStep2 = (): boolean => {
+   if (pitches.length === 0) {
+     setStep2Error("Vui lòng khai báo ít nhất 1 sân trước khi sang bước tiếp theo.");
+     return false;
+   }
+   setStep2Error("");
+   return true;
+ };
+
+ const validateStep3 = (): boolean => {
+   if (!policyAccepted) {
+     setStep3Error("Vui lòng tích xác nhận đã nắm rõ cơ chế thanh toán & tiền cọc.");
+     return false;
+   }
+   setStep3Error("");
+   return true;
+ };
+
+ const goToStep = (targetStep: number) => {
+   if (targetStep <= currentStep) {
+     setCurrentStep(targetStep);
+     return;
+   }
+   for (let s = 1; s < targetStep; s++) {
+     if (s === 1 && !validateStep1()) {
+       setCurrentStep(1);
+       toastErr("Vui lòng hoàn thiện đầy đủ & đúng định dạng ở Bước 1.");
+       return;
+     }
+     if (s === 2 && !validateStep2()) {
+       setCurrentStep(2);
+       toastErr("Vui lòng thêm ít nhất 1 sân ở Bước 2.");
+       return;
+     }
+     if (s === 3 && !validateStep3()) {
+       setCurrentStep(3);
+       toastErr("Vui lòng xác nhận cơ chế thanh toán ở Bước 3.");
+       return;
+     }
+   }
+   setCurrentStep(targetStep);
+ };
 
  // Fetch real pitches from API on mount
  useEffect(() => {
@@ -108,7 +216,10 @@ export default function StadiumOwnerOnboarding({
  const [newPeakPrice, setNewPeakPrice] = useState(600000);
 
  const handleAddPitch = async () => {
- if (!newPitchName) return;
+ if (!validateNewPitch()) {
+ toastErr("Vui lòng kiểm tra lại thông tin sân con.");
+ return;
+ }
  setSubmittingPitch(true);
  try {
  const created = await createPitchApi({
@@ -135,6 +246,8 @@ export default function StadiumOwnerOnboarding({
  }
  ]);
  setNewPitchName("");
+ setPitchErrors({});
+ setStep2Error("");
  setShowAddModal(false);
  } catch (err: any) {
  toastErr(
@@ -149,9 +262,19 @@ export default function StadiumOwnerOnboarding({
  const [isFinalSubmitting, setIsFinalSubmitting] = useState(false);
 
  const handleFinalSubmit = async () => {
- if (!stadiumProfile.name.trim()) {
- toastErr("Bạn chưa nhập tên cụm sân ở Bước 1.");
+ if (!validateStep1()) {
+ toastErr("Vui lòng kiểm tra lại thông tin cụm sân ở Bước 1.");
  setCurrentStep(1);
+ return;
+ }
+ if (!validateStep2()) {
+ toastErr("Vui lòng thêm ít nhất 1 sân ở Bước 2.");
+ setCurrentStep(2);
+ return;
+ }
+ if (!validateStep3()) {
+ toastErr("Vui lòng xác nhận cơ chế thanh toán ở Bước 3.");
+ setCurrentStep(3);
  return;
  }
  setIsFinalSubmitting(true);
@@ -229,10 +352,14 @@ export default function StadiumOwnerOnboarding({
        <input
         type="text"
         value={newPitchName}
-        onChange={(e) => setNewPitchName(e.target.value)}
+        onChange={(e) => {
+          setNewPitchName(e.target.value);
+          if (pitchErrors.name) setPitchErrors((prev) => ({ ...prev, name: "" }));
+        }}
         placeholder="VD: Sân 7C, Sân PB-03"
-        className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-bold text-slate-900"
+        className={`w-full p-2.5 rounded-xl border bg-slate-50 font-bold text-slate-900 ${pitchErrors.name ? "border-rose-500 ring-1 ring-rose-300" : "border-slate-200"}`}
        />
+       {pitchErrors.name && <p className="text-[13px] text-rose-600 font-semibold">{pitchErrors.name}</p>}
       </div>
       <div className="space-y-1">
        <label className="font-bold text-slate-700">Bộ Môn Thể Thao:</label>
@@ -252,19 +379,29 @@ export default function StadiumOwnerOnboarding({
         <label className="font-bold text-slate-700">Giá Giờ Thường:</label>
         <input
          type="number"
+         min={50000}
          value={newNormalPrice}
-         onChange={(e) => setNewNormalPrice(Number(e.target.value))}
-         className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-mono font-bold text-slate-900"
+         onChange={(e) => {
+           setNewNormalPrice(Number(e.target.value));
+           if (pitchErrors.normalPrice) setPitchErrors((prev) => ({ ...prev, normalPrice: "" }));
+         }}
+         className={`w-full p-2.5 rounded-xl border bg-slate-50 font-mono font-bold text-slate-900 ${pitchErrors.normalPrice ? "border-rose-500 ring-1 ring-rose-300" : "border-slate-200"}`}
         />
+        {pitchErrors.normalPrice && <p className="text-[13px] text-rose-600 font-semibold">{pitchErrors.normalPrice}</p>}
        </div>
        <div className="space-y-1">
         <label className="font-bold text-slate-700">Giá Giờ Vàng:</label>
         <input
          type="number"
+         min={50000}
          value={newPeakPrice}
-         onChange={(e) => setNewPeakPrice(Number(e.target.value))}
-         className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-mono font-bold text-emerald-600"
+         onChange={(e) => {
+           setNewPeakPrice(Number(e.target.value));
+           if (pitchErrors.peakPrice) setPitchErrors((prev) => ({ ...prev, peakPrice: "" }));
+         }}
+         className={`w-full p-2.5 rounded-xl border bg-slate-50 font-mono font-bold text-emerald-600 ${pitchErrors.peakPrice ? "border-rose-500 ring-1 ring-rose-300" : "border-slate-200"}`}
         />
+        {pitchErrors.peakPrice && <p className="text-[13px] text-rose-600 font-semibold">{pitchErrors.peakPrice}</p>}
        </div>
       </div>
      </div>
@@ -342,7 +479,7 @@ export default function StadiumOwnerOnboarding({
  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2">
  <button
  type="button"
- onClick={() => setCurrentStep(1)}
+ onClick={() => goToStep(1)}
  className={`p-3.5 rounded-2xl border text-left transition-colors flex items-center space-x-3 ${
  currentStep === 1
  ? "bg-[#0369a1] text-white border-[#0369a1] shadow-md"
@@ -364,7 +501,7 @@ export default function StadiumOwnerOnboarding({
 
  <button
  type="button"
- onClick={() => setCurrentStep(2)}
+ onClick={() => goToStep(2)}
  className={`p-3.5 rounded-2xl border text-left transition-colors flex items-center space-x-3 ${
  currentStep === 2
  ? "bg-[#0369a1] text-white border-[#0369a1] shadow-md"
@@ -386,7 +523,7 @@ export default function StadiumOwnerOnboarding({
 
  <button
  type="button"
- onClick={() => setCurrentStep(3)}
+ onClick={() => goToStep(3)}
  className={`p-3.5 rounded-2xl border text-left transition-colors flex items-center space-x-3 ${
  currentStep === 3
  ? "bg-[#0369a1] text-white border-[#0369a1] shadow-md"
@@ -408,7 +545,7 @@ export default function StadiumOwnerOnboarding({
 
  <button
  type="button"
- onClick={() => setCurrentStep(4)}
+ onClick={() => goToStep(4)}
  className={`p-3.5 rounded-2xl border text-left transition-colors flex items-center space-x-3 ${
  currentStep === 4
  ? "bg-[#0369a1] text-white border-[#0369a1] shadow-md"
@@ -436,56 +573,84 @@ export default function StadiumOwnerOnboarding({
 
  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-6 text-[14px]">
  <div className="space-y-1.5">
- <label className="font-semibold text-slate-700 ">Tên Cụm Sân Thể Thao:</label>
+ <label className="font-semibold text-slate-700 ">Tên Cụm Sân Thể Thao: <span className="text-rose-500">*</span></label>
  <input
  type="text"
  value={stadiumProfile.name}
- onChange={(e) => setStadiumProfile({ ...stadiumProfile, name: e.target.value })}
- className="w-full p-3 rounded-xl border border-slate-200 bg-white text-slate-900 font-bold focus:ring-2 focus:ring-[#0369a1]"
+ onChange={(e) => {
+ setStadiumProfile({ ...stadiumProfile, name: e.target.value });
+ if (step1Errors.name) setStep1Errors((prev) => ({ ...prev, name: "" }));
+ }}
+ placeholder="VD: Cụm Sân Thể Thao Hải Châu"
+ className={`w-full p-3 rounded-xl border bg-white text-slate-900 font-bold focus:ring-2 focus:ring-[#0369a1] ${step1Errors.name ? "border-rose-500 ring-1 ring-rose-300" : "border-slate-200"}`}
  />
+ {step1Errors.name && <p className="text-[13px] text-rose-600 font-semibold">{step1Errors.name}</p>}
  </div>
 
  <div className="space-y-1.5">
- <label className="font-semibold text-slate-700 ">Số Điện Thoại Quản Lý / Hotline:</label>
+ <label className="font-semibold text-slate-700 ">Số Điện Thoại Quản Lý / Hotline: <span className="text-rose-500">*</span></label>
  <input
  type="text"
  value={stadiumProfile.phone}
- onChange={(e) => setStadiumProfile({ ...stadiumProfile, phone: e.target.value })}
- className="w-full p-3 rounded-xl border border-slate-200 bg-white text-slate-900 font-bold focus:ring-2 focus:ring-[#0369a1]"
+ onChange={(e) => {
+ setStadiumProfile({ ...stadiumProfile, phone: e.target.value });
+ if (step1Errors.phone) setStep1Errors((prev) => ({ ...prev, phone: "" }));
+ }}
+ placeholder="VD: 0905123456"
+ className={`w-full p-3 rounded-xl border bg-white text-slate-900 font-bold focus:ring-2 focus:ring-[#0369a1] ${step1Errors.phone ? "border-rose-500 ring-1 ring-rose-300" : "border-slate-200"}`}
  />
+ {step1Errors.phone && <p className="text-[13px] text-rose-600 font-semibold">{step1Errors.phone}</p>}
  </div>
 
  <div className="md:col-span-2 space-y-1.5">
- <label className="font-semibold text-slate-700 ">Địa Chỉ Địa Lý Chi Tiết:</label>
+ <label className="font-semibold text-slate-700 ">Địa Chỉ Địa Lý Chi Tiết: <span className="text-rose-500">*</span></label>
  <input
  type="text"
  value={stadiumProfile.address}
- onChange={(e) => setStadiumProfile({ ...stadiumProfile, address: e.target.value })}
- className="w-full p-3 rounded-xl border border-slate-200 bg-white text-slate-900 font-bold focus:ring-2 focus:ring-[#0369a1]"
+ onChange={(e) => {
+ setStadiumProfile({ ...stadiumProfile, address: e.target.value });
+ if (step1Errors.address) setStep1Errors((prev) => ({ ...prev, address: "" }));
+ }}
+ placeholder="VD: 12 Phan Đăng Lưu, Hòa Cường Nam, Hải Châu, Đà Nẵng"
+ className={`w-full p-3 rounded-xl border bg-white text-slate-900 font-bold focus:ring-2 focus:ring-[#0369a1] ${step1Errors.address ? "border-rose-500 ring-1 ring-rose-300" : "border-slate-200"}`}
  />
+ {step1Errors.address && <p className="text-[13px] text-rose-600 font-semibold">{step1Errors.address}</p>}
  </div>
 
  <div className="space-y-1.5">
  <label className="font-semibold text-slate-700 flex items-center justify-between">
  <span>Tọa Độ GPS (Vĩ Độ - Lat):</span>
- <span className="text-[14px] text-slate-500 font-bold">Tùy chọn</span>
+ <span className="text-[13px] text-slate-500 font-semibold">Tùy chọn</span>
  </label>
  <input
  type="text"
  value={stadiumProfile.lat}
- onChange={(e) => setStadiumProfile({ ...stadiumProfile, lat: e.target.value })}
- className="w-full p-3 rounded-xl border border-slate-200 bg-white font-mono font-bold text-slate-900 "
+ onChange={(e) => {
+ setStadiumProfile({ ...stadiumProfile, lat: e.target.value });
+ if (step1Errors.lat) setStep1Errors((prev) => ({ ...prev, lat: "" }));
+ }}
+ placeholder="VD: 16.0544"
+ className={`w-full p-3 rounded-xl border bg-white font-mono font-bold text-slate-900 ${step1Errors.lat ? "border-rose-500 ring-1 ring-rose-300" : "border-slate-200"}`}
  />
+ {step1Errors.lat && <p className="text-[13px] text-rose-600 font-semibold">{step1Errors.lat}</p>}
  </div>
 
  <div className="space-y-1.5">
- <label className="font-semibold text-slate-700 ">Tọa Độ GPS (Kinh Độ - Lng):</label>
+ <label className="font-semibold text-slate-700 flex items-center justify-between">
+ <span>Tọa Độ GPS (Kinh Độ - Lng):</span>
+ <span className="text-[13px] text-slate-500 font-semibold">Tùy chọn</span>
+ </label>
  <input
  type="text"
  value={stadiumProfile.lng}
- onChange={(e) => setStadiumProfile({ ...stadiumProfile, lng: e.target.value })}
- className="w-full p-3 rounded-xl border border-slate-200 bg-white font-mono font-bold text-slate-900 "
+ onChange={(e) => {
+ setStadiumProfile({ ...stadiumProfile, lng: e.target.value });
+ if (step1Errors.lng) setStep1Errors((prev) => ({ ...prev, lng: "" }));
+ }}
+ placeholder="VD: 108.2022"
+ className={`w-full p-3 rounded-xl border bg-white font-mono font-bold text-slate-900 ${step1Errors.lng ? "border-rose-500 ring-1 ring-rose-300" : "border-slate-200"}`}
  />
+ {step1Errors.lng && <p className="text-[13px] text-rose-600 font-semibold">{step1Errors.lng}</p>}
  </div>
  </div>
  </div>
@@ -515,6 +680,11 @@ export default function StadiumOwnerOnboarding({
  </div>
 
  {/* COURT MATRIX TABLE */}
+ {step2Error && (
+ <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-[13px] font-semibold">
+ {step2Error}
+ </div>
+ )}
  <div className="overflow-x-auto">
  <table className="w-full text-left text-[14px] divide-y divide-slate-100 ">
  <thead>
@@ -612,6 +782,19 @@ export default function StadiumOwnerOnboarding({
  <p className="text-[14px] text-sky-700 font-bold pt-2 border-t border-slate-100 ">
  Mọi thay đổi giá và cọc được lưu ngay vào hệ thống.
  </p>
+ <label className="flex items-start gap-2.5 pt-2 cursor-pointer text-[14px] text-slate-800 font-semibold">
+ <input
+ type="checkbox"
+ checked={policyAccepted}
+ onChange={(e) => {
+ setPolicyAccepted(e.target.checked);
+ if (e.target.checked) setStep3Error("");
+ }}
+ className="w-4 h-4 mt-0.5 accent-[#0369a1] shrink-0"
+ />
+ <span>Tôi đã đọc và nắm rõ cơ chế thanh toán &amp; tiền cọc của Turfzone. <span className="text-rose-500">*</span></span>
+ </label>
+ {step3Error && <p className="text-[13px] text-rose-600 font-semibold">{step3Error}</p>}
  </div>
  </div>
  </div>
@@ -679,7 +862,7 @@ export default function StadiumOwnerOnboarding({
  <button
  type="button"
  onClick={() => {
- if (currentStep < 4) setCurrentStep(currentStep + 1);
+ if (currentStep < 4) goToStep(currentStep + 1);
  else handleFinalSubmit();
  }}
  disabled={isFinalSubmitting}
