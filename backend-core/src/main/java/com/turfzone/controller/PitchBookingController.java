@@ -365,9 +365,8 @@ public class PitchBookingController {
 
         List<String> courtList = pitch.getPitchTypes();
         if (courtList == null || courtList.isEmpty()) {
+            // Không ghi DB bên trong HTTP GET; chỉ dùng danh sách mặc định để hiển thị tạm
             courtList = new ArrayList<>(List.of("Sân 7A Cỏ Nhân Tạo", "Sân 5B Futsal"));
-            pitch.setPitchTypes(courtList);
-            pitchRepository.save(pitch);
         }
 
         int base = pitch.getAvgPricePerHour() != null ? pitch.getAvgPricePerHour() : 350000;
@@ -381,10 +380,17 @@ public class PitchBookingController {
         List<String> standardSlots = generateTimeSlots(pitch.getOpenTime(), pitch.getCloseTime(), slotDuration);
 
         // Lấy tất cả booking trong ngày để kiểm tra chống trùng giờ linh hoạt.
-        // Đơn đã hủy (CANCELLED) vẫn giữ trong CSDL để khách xem lịch sử,
-        // nhưng KHÔNG được coi là đã chiếm khung giờ.
+        // Loại bỏ cả đơn CANCELLED lẫn đơn PENDING_PAYMENT + UNPAID đã hết hạn giữ chỗ 15 phút.
+        LocalDateTime nowCheck = LocalDateTime.now();
         List<Booking> dayBookings = bookingRepository.findByPitchIdAndBookingDate(id, targetDate).stream()
-                .filter(b -> !"CANCELLED".equals(b.getStatus()))
+                .filter(b -> !"CANCELLED".equalsIgnoreCase(b.getStatus()))
+                .filter(b -> {
+                    boolean isExpiredPending = "PENDING_PAYMENT".equalsIgnoreCase(b.getStatus())
+                            && "UNPAID".equalsIgnoreCase(b.getPaymentStatus() != null ? b.getPaymentStatus() : "UNPAID")
+                            && b.getPaymentExpiresAt() != null
+                            && b.getPaymentExpiresAt().isBefore(nowCheck);
+                    return !isExpiredPending;
+                })
                 .collect(java.util.stream.Collectors.toList());
 
         List<Map<String, Object>> matrix = new ArrayList<>();
@@ -440,21 +446,24 @@ public class PitchBookingController {
                     slotObj.put("paymentMethod", b.getPaymentMethod());
                     slotObj.put("paymentStatus", b.getPaymentStatus());
                     slotObj.put("paymentExpiresAt", b.getPaymentExpiresAt() != null ? b.getPaymentExpiresAt().toString() : null);
-                    slotObj.put("transactionRef", b.getTransactionRef());
-                    slotObj.put("paymentProofUrl", b.getPaymentProofUrl());
-                    slotObj.put("paymentNote", b.getPaymentNote());
-                      boolean isMyBooking = me != null && (
-                              (me.getPhone() != null && !me.getPhone().isBlank() && b.getCustomerPhone() != null && me.getPhone().replaceAll("\\s", "").equals(b.getCustomerPhone().replaceAll("\\s", "")))
-                              || (me.getFullName() != null && !me.getFullName().isBlank() && b.getCustomerName() != null && me.getFullName().trim().equalsIgnoreCase(b.getCustomerName().trim()))
-                      );
-                      slotObj.put("isMyBooking", isMyBooking);
-                      slotObj.put("depositPaid", b.getDepositPaid());
-                      slotObj.put("totalPrice", b.getTotalPrice());
-                    // Ten khach la PII — an voi nguoi xem khong phai chu san.
-                    slotObj.put("customer", fullAccess ? b.getCustomerName() : maskName(b.getCustomerName()));
-                    slotObj.put("phone", fullAccess ? b.getCustomerPhone() : maskPhone(b.getCustomerPhone()));
+                    boolean isMyBooking = me != null && (
+                            (me.getPhone() != null && !me.getPhone().isBlank() && b.getCustomerPhone() != null && me.getPhone().replaceAll("[\\s.-]", "").equals(b.getCustomerPhone().replaceAll("[\\s.-]", "")))
+                            || (me.getFullName() != null && !me.getFullName().isBlank() && b.getCustomerName() != null && me.getFullName().trim().equalsIgnoreCase(b.getCustomerName().trim()))
+                    );
+                    boolean canSeePrivate = fullAccess || isMyBooking;
+                    String displayCustomer = fullAccess ? b.getCustomerName() : maskName(b.getCustomerName());
+
+                    slotObj.put("isMyBooking", isMyBooking);
+                    slotObj.put("transactionRef", canSeePrivate ? b.getTransactionRef() : null);
+                    slotObj.put("paymentProofUrl", canSeePrivate ? b.getPaymentProofUrl() : null);
+                    slotObj.put("paymentNote", canSeePrivate ? b.getPaymentNote() : null);
+                    slotObj.put("depositPaid", canSeePrivate ? b.getDepositPaid() : null);
+                    slotObj.put("totalPrice", canSeePrivate ? b.getTotalPrice() : null);
+                    // Ten khach / SDT / ma don la PII — an voi nguoi xem khong phai chu san hoac chu don.
+                    slotObj.put("customer", displayCustomer);
+                    slotObj.put("phone", canSeePrivate ? b.getCustomerPhone() : maskPhone(b.getCustomerPhone()));
                     slotObj.put("via", b.getVia());
-                    slotObj.put("code", b.getCode());
+                    slotObj.put("code", canSeePrivate ? b.getCode() : "ĐÃ ĐẶT");
                     slotObj.put("isClubBooking", Boolean.TRUE.equals(b.getIsClubBooking()));
                     slotObj.put("clubName", b.getClubName());
                     // Danh dau don BAO SAN CA NGAY (timeSlot phu kin gio mo -> dong cua)
@@ -472,21 +481,21 @@ public class PitchBookingController {
                     if (isContinuation) {
                         slotObj.put("id", "booking-" + b.getId() + "-cont-" + sIdx);
                         slotObj.put("price", "Đã gộp đơn");
-                        slotObj.put("depositPaid", "Đã thu ca trước");
-                        slotObj.put("cashDue", "0k");
-                        slotObj.put("note", "Ca nối dài của " + b.getCustomerName() + " (" + b.getTimeSlot() + ")");
+                        slotObj.put("depositPaid", canSeePrivate ? "Đã thu ca trước" : null);
+                        slotObj.put("cashDue", canSeePrivate ? "0k" : null);
+                        slotObj.put("note", "Ca nối dài của " + displayCustomer + " (" + b.getTimeSlot() + ")");
                     } else {
                         slotObj.put("id", "booking-" + b.getId());
-                        slotObj.put("price", (b.getTotalPrice() != null ? (b.getTotalPrice() / 1000) : (slotPrice / 1000)) + "k");
-                        slotObj.put("priceValue", b.getTotalPrice() != null ? b.getTotalPrice() : slotPrice);
-                        slotObj.put("depositPaid", (b.getDepositPaid() != null ? (b.getDepositPaid() / 1000) : 0) + "k");
-                        slotObj.put("cashDue", (b.getCashDue() != null ? (b.getCashDue() / 1000) : 0) + "k");
+                        slotObj.put("price", canSeePrivate ? ((b.getTotalPrice() != null ? (b.getTotalPrice() / 1000) : (slotPrice / 1000)) + "k") : (slotPrice / 1000) + "k");
+                        slotObj.put("priceValue", canSeePrivate ? (b.getTotalPrice() != null ? b.getTotalPrice() : slotPrice) : slotPrice);
+                        slotObj.put("depositPaid", canSeePrivate ? ((b.getDepositPaid() != null ? (b.getDepositPaid() / 1000) : 0) + "k") : null);
+                        slotObj.put("cashDue", canSeePrivate ? ((b.getCashDue() != null ? (b.getCashDue() / 1000) : 0) + "k") : null);
                         slotObj.put("note", isFullDayBooking
                                 ? "Bao sân cả ngày (" + b.getTimeSlot() + ")"
                                 : "Đơn chính (" + b.getTimeSlot() + ")");
                     }
                 } else {
-                    String tConflict = findTournamentSlotConflict(pitch, courtName, date, timeSlot);
+                    String tConflict = findTournamentSlotConflict(pitch, courtName, targetDate, timeSlot);
                     if (tConflict != null) {
                         slotObj.put("id", "tournament-" + id + "-" + i + "-" + sIdx);
                         slotObj.put("bookingId", null);
@@ -535,7 +544,7 @@ public class PitchBookingController {
             courtObj.put("type", courtType);
             courtObj.put("basePrice", courtBaseForDuration);
             courtObj.put("peakPrice", courtPeakForDuration);
-            courtObj.put("status", "ACTIVE");
+            courtObj.put("status", Boolean.FALSE.equals(pitch.getActive()) ? "INACTIVE" : "ACTIVE");
             courtObj.put("slots", slotsData);
 
             matrix.add(courtObj);
