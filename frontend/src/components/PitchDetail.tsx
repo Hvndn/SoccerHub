@@ -29,6 +29,7 @@ import {
   Heart,
   Send,
   MessageCircle,
+  X,
 } from "lucide-react";
 import PitchInteractiveMap from "./PitchInteractiveMap";
 import { apiRequest, ensureLoggedIn } from "@/lib/api";
@@ -181,8 +182,21 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
   const [showQrModal, setShowQrModal] = useState(false);
 
   const [pendingSlotItem, setPendingSlotItem] = useState<{ court: any; slot: any } | null>(null);
+  const [confirmCancelHold, setConfirmCancelHold] = useState(false);
   const [waitlistPhone, setWaitlistPhone] = useState(user?.phone || "");
   const [isProcessingPending, setIsProcessingPending] = useState(false);
+
+  const isCurrentPitchOwner = useMemo(() => {
+    if (!user) return false;
+    const role = String(user.role || "").toUpperCase();
+    if (role !== "OWNER" && role !== "ADMIN") return false;
+    if (role === "ADMIN") return true;
+    const pitchOwnerId = pitchDetails?.ownerId ?? pitchDetails?.owner?.id ?? pitch?.ownerId ?? pitch?.owner?.id;
+    const pitchOwnerEmail = pitchDetails?.ownerEmail ?? pitchDetails?.owner?.email ?? pitch?.ownerEmail ?? pitch?.owner?.email;
+    if (pitchOwnerId != null && user.id != null) return String(pitchOwnerId) === String(user.id);
+    if (pitchOwnerEmail && user.email) return String(pitchOwnerEmail).toLowerCase() === String(user.email).toLowerCase();
+    return false;
+  }, [user, pitchDetails, pitch]);
 
   const [bookingConfirmed, setBookingConfirmed] = useState<any | null>(null);
   const [paymentDone, setPaymentDone] = useState(false);
@@ -543,11 +557,25 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
       pendingSlotItem?.court?.pitchName === court.pitchName
     ) {
       setPendingSlotItem(null);
+      setConfirmCancelHold(false);
     } else {
+      setConfirmCancelHold(false);
       setPendingSlotItem({ court, slot });
       if (user?.phone) setWaitlistPhone(user.phone);
     }
   };
+
+  useEffect(() => {
+    if (!pendingSlotItem) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setPendingSlotItem(null);
+        setConfirmCancelHold(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [pendingSlotItem]);
 
   const handleCustomerCancelHold = async (bookingId: number | string) => {
     if (!bookingId) return;
@@ -565,8 +593,8 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
   };
 
   const handleJoinWaitlistForPending = async (court: any, slot: any) => {
-    if (!waitlistPhone.trim()) {
-      showToast("Vui lòng nhập số điện thoại để đăng ký nhận ca trống.");
+    if (!user) {
+      onOpenAuth?.("login", "PLAYER");
       return;
     }
     setIsProcessingPending(true);
@@ -577,8 +605,9 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
         bookingDate: selectedDate,
         timeSlot: slot.time,
       });
-      showToast("Đã đăng ký vào hàng chờ. Hệ thống sẽ ưu tiên cho bạn khi ca được mở lại.");
+      showToast("Đã đăng ký vào hàng chờ. Hệ thống sẽ thông báo khi ca được mở lại.");
       setPendingSlotItem(null);
+      setConfirmCancelHold(false);
     } catch (err: any) {
       showToast(err?.message || "Không thể đăng ký hàng chờ");
     } finally {
@@ -1243,17 +1272,12 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
                         }
 
                         if (isBooked) {
-                          const isOwner = user?.role === "OWNER";
+                          const isOwner = isCurrentPitchOwner;
                           const isClub = Boolean(slot.isClubBooking || slot.clubName);
                           const isPending = String(slot.status || "").toLowerCase() === "pending_payment";
 
                           if (isPending) {
-                            const isMyBooking = Boolean(
-                              slot.isMyBooking ||
-                                (user?.phone &&
-                                  slot.phone &&
-                                  slot.phone.includes(user.phone.slice(-4)))
-                            );
+                            const isMyBooking = Boolean(slot.isMyBooking);
                             const isThisActive =
                               pendingSlotItem?.court?.pitchName === court.pitchName &&
                               pendingSlotItem?.slot?.time === slot.time;
@@ -1325,122 +1349,6 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
                         );
                       })}
                     </div>
-
-                    {/* KHUNG TÁC ĐỘNG INLINE CHO CA CHỜ KHÓA */}
-                    {pendingSlotItem && pendingSlotItem.court.pitchName === court.pitchName && (
-                      <div className="mt-3 p-4 rounded-md bg-amber-50 border border-amber-300 text-slate-800 space-y-3">
-                        <div className="flex items-center justify-between border-b border-amber-200 pb-2">
-                          <h4 className="font-bold text-[15px] text-amber-950">
-                            Ca chờ khóa: {pendingSlotItem.slot.time} ({court.pitchName})
-                          </h4>
-                          <button
-                            type="button"
-                            onClick={() => setPendingSlotItem(null)}
-                            className="text-[14px] font-bold text-slate-600 hover:text-slate-900 cursor-pointer"
-                          >
-                            Đóng
-                          </button>
-                        </div>
-
-                        {Boolean(
-                          pendingSlotItem.slot.isMyBooking ||
-                            (user?.phone &&
-                              pendingSlotItem.slot.phone &&
-                              pendingSlotItem.slot.phone.includes(user.phone.slice(-4)))
-                        ) ? (
-                          <div className="space-y-2.5">
-                            <p className="text-[14px] text-amber-900">
-                              Bạn đang giữ chỗ ca này. Bạn có thể hủy chọn ca để nhường lại hoặc xem thông tin đặt cọc.
-                            </p>
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <button
-                                type="button"
-                                disabled={isProcessingPending}
-                                onClick={() =>
-                                  handleCustomerCancelHold(pendingSlotItem.slot.bookingId)
-                                }
-                                className="px-4 py-2 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-[14px] font-bold disabled:opacity-50 cursor-pointer"
-                              >
-                                {isProcessingPending ? "Đang xử lý..." : "Hủy Chọn Ca Này"}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setBookingConfirmed({
-                                    id: pendingSlotItem.slot.bookingId,
-                                    code: pendingSlotItem.slot.code || "VS-HOLD",
-                                    courtName: court.pitchName,
-                                    timeSlot: pendingSlotItem.slot.time,
-                                    totalPrice: pendingSlotItem.slot.totalPrice || 350000,
-                                    depositPaid: pendingSlotItem.slot.depositPaid || 175000,
-                                  });
-                                  setTxRefInput("");
-        setProofImageInput("");
-        setProofNoteInput("");
-        setShowQrModal(true);
-                                }}
-                                className="px-4 py-2 rounded-md bg-[#0369a1] hover:bg-[#075985] text-white text-[14px] font-bold cursor-pointer"
-                              >
-                                Xem Mã Giữ Chỗ
-                              </button>
-                            </div>
-                          </div>
-                        ) : user?.role === "OWNER" ? (
-                          <div className="space-y-2.5">
-                            <p className="text-[14px] text-slate-700">
-                              Khách đặt: <strong>{pendingSlotItem.slot.customer || "Khách"}</strong> •
-                              SĐT: <strong className="font-mono">{pendingSlotItem.slot.phone || "N/A"}</strong>
-                            </p>
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <button
-                                type="button"
-                                disabled={isProcessingPending}
-                                onClick={() =>
-                                  handleOwnerConfirmDeposit(pendingSlotItem.slot.bookingId)
-                                }
-                                className="px-4 py-2 rounded-md bg-emerald-700 hover:bg-emerald-800 text-white text-[14px] font-bold disabled:opacity-50 cursor-pointer"
-                              >
-                                Xác Nhận Đã Thu Cọc
-                              </button>
-                              <button
-                                type="button"
-                                disabled={isProcessingPending}
-                                onClick={() => handleOwnerCancelHold(pendingSlotItem.slot.bookingId)}
-                                className="px-4 py-2 rounded-md bg-white border border-slate-300 hover:bg-rose-50 text-rose-700 text-[14px] font-bold disabled:opacity-50 cursor-pointer"
-                              >
-                                Hủy Giữ Chỗ / Mở Lại Ca
-                              </button>
-                            </div>
-                          </div>
-                        ) : (
-                          <div className="space-y-2">
-                            <div className="flex items-center gap-1.5 text-[13px] font-bold text-amber-900">
-                              <span>⏳</span>
-                              <span>Ca đang giữ cọc • Nhận ca nếu khách trước hủy:</span>
-                            </div>
-                            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                              <input
-                                type="text"
-                                placeholder="Nhập số điện thoại nhận ca"
-                                value={waitlistPhone}
-                                onChange={(e) => setWaitlistPhone(e.target.value)}
-                                className="px-3 py-1.5 rounded-md border border-slate-300 text-[13px] bg-white font-semibold focus:outline-none focus:border-[#0369a1] sm:w-64"
-                              />
-                              <button
-                                type="button"
-                                disabled={isProcessingPending}
-                                onClick={() =>
-                                  handleJoinWaitlistForPending(court, pendingSlotItem.slot)
-                                }
-                                className="px-3.5 py-1.5 rounded-md bg-[#0369a1] hover:bg-[#075985] text-white text-[13px] font-bold disabled:opacity-50 cursor-pointer"
-                              >
-                                {isProcessingPending ? "Đang gửi..." : "Đăng Ký Chờ"}
-                              </button>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    )}
                   </div>
                 );
               })
@@ -2257,6 +2165,225 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
           </div>
         )}
       </section>
+
+      {/* POPUP XỬ LÝ CA ĐANG GIỮ CHỖ (PENDING_PAYMENT) */}
+      {pendingSlotItem && (() => {
+        const pCourt = pendingSlotItem.court;
+        const pSlot = pendingSlotItem.slot;
+        const isMyBooking = Boolean(pSlot.isMyBooking);
+        const parsedRawPrice =
+          Number(pSlot.totalPrice) ||
+          Number(pSlot.rawPrice) ||
+          Number(String(pSlot.price || "").replace(/[^\d]/g, "")) * (String(pSlot.price || "").toLowerCase().includes("k") ? 1000 : 1) ||
+          0;
+        const depositAmt =
+          Number(pSlot.depositPaid) ||
+          Math.round(parsedRawPrice * (minDepositPercent / 100));
+        const closePopup = () => {
+          setPendingSlotItem(null);
+          setConfirmCancelHold(false);
+        };
+
+        return (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-4"
+            onClick={closePopup}
+          >
+            <div
+              className="w-full max-w-md rounded-xl bg-white border border-slate-200 shadow-2xl overflow-hidden"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Header */}
+              <div className="flex items-start justify-between gap-3 px-5 py-4 bg-amber-50 border-b border-amber-200">
+                <div className="space-y-0.5">
+                  <div className="inline-flex items-center gap-1.5 text-[12px] font-bold text-amber-800 uppercase tracking-wide">
+                    <Clock className="w-3.5 h-3.5" />
+                    <span>{isMyBooking ? "Ca bạn đang giữ chỗ" : "Ca đang chờ xác nhận cọc"}</span>
+                  </div>
+                  <h3 className="text-base font-bold text-slate-900">
+                    {pCourt.pitchName} • <span className="font-mono">{pSlot.time}</span>
+                  </h3>
+                  <p className="text-[13px] text-slate-600">
+                    Ngày đá: <strong className="font-mono">{selectedDate}</strong>
+                    {pSlot.code ? <> • Mã đơn: <strong className="font-mono">{pSlot.code}</strong></> : null}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={closePopup}
+                  aria-label="Đóng"
+                  className="p-1 rounded-md text-slate-500 hover:text-slate-900 hover:bg-amber-100 cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* Body */}
+              <div className="p-5 space-y-4">
+                {(isMyBooking || isCurrentPitchOwner) && parsedRawPrice > 0 && (
+                  <div className="grid grid-cols-2 gap-2.5 p-3 rounded-lg bg-slate-50 border border-slate-200 text-[13px]">
+                    <div>
+                      <span className="text-slate-500 block">Tổng tiền ca</span>
+                      <strong className="font-mono text-slate-900 text-[14px]">
+                        {parsedRawPrice.toLocaleString("vi-VN")}đ
+                      </strong>
+                    </div>
+                    <div>
+                      <span className="text-slate-500 block">Tiền cọc giữ chỗ</span>
+                      <strong className="font-mono text-[#0369a1] text-[14px]">
+                        {depositAmt.toLocaleString("vi-VN")}đ
+                      </strong>
+                    </div>
+                  </div>
+                )}
+
+                {isMyBooking ? (
+                  <div className="space-y-3">
+                    <p className="text-[14px] text-slate-600 leading-relaxed">
+                      Ca này đang được giữ tối đa <strong>15 phút</strong> để chờ chuyển khoản cọc. Bạn có thể mở lại mã VietQR hoặc hủy chọn ca để nhường người khác.
+                    </p>
+                    {confirmCancelHold ? (
+                      <div className="p-3.5 rounded-lg bg-rose-50 border border-rose-200 space-y-2.5">
+                        <p className="text-[13px] font-semibold text-rose-900">
+                          Bạn chắc chắn muốn hủy giữ ca <span className="font-mono">{pSlot.time}</span> ({pCourt.pitchName})? Ca sẽ được mở lại cho người khác đặt ngay.
+                        </p>
+                        <div className="flex items-center gap-2 justify-end">
+                          <button
+                            type="button"
+                            disabled={isProcessingPending}
+                            onClick={() => setConfirmCancelHold(false)}
+                            className="px-3.5 py-2 rounded-md border border-slate-300 bg-white text-slate-700 text-[13px] font-bold hover:bg-slate-50 cursor-pointer"
+                          >
+                            Giữ lại
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isProcessingPending}
+                            onClick={() => handleCustomerCancelHold(pSlot.bookingId)}
+                            className="px-3.5 py-2 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-[13px] font-bold disabled:opacity-50 cursor-pointer"
+                          >
+                            {isProcessingPending ? "Đang hủy..." : "Xác nhận hủy ca"}
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-2.5 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => setConfirmCancelHold(true)}
+                          className="flex-1 py-2.5 px-3 rounded-md border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[14px] font-bold cursor-pointer"
+                        >
+                          Hủy Chọn Ca Này
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setBookingConfirmed({
+                              id: pSlot.bookingId,
+                              code: pSlot.code || "",
+                              courtName: pCourt.pitchName,
+                              timeSlot: pSlot.time,
+                              totalPrice: parsedRawPrice,
+                              depositPaid: depositAmt,
+                              paymentStatus: pSlot.paymentStatus || "UNPAID",
+                            });
+                            setTxRefInput("");
+                            setProofImageInput("");
+                            setProofNoteInput("");
+                            setShowQrModal(true);
+                            closePopup();
+                          }}
+                          className="flex-1 py-2.5 px-3 rounded-md bg-[#0369a1] hover:bg-[#075985] text-white text-[14px] font-bold cursor-pointer"
+                        >
+                          Xem Mã Giữ Chỗ
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ) : isCurrentPitchOwner ? (
+                  <div className="space-y-3">
+                    <div className="text-[14px] text-slate-700 space-y-1">
+                      <p>Khách đặt: <strong>{pSlot.customer || "Khách"}</strong></p>
+                      <p>SĐT: <strong className="font-mono">{pSlot.phone || "N/A"}</strong></p>
+                    </div>
+                    {confirmCancelHold ? (
+                      <div className="p-3.5 rounded-lg bg-rose-50 border border-rose-200 space-y-2.5">
+                        <p className="text-[13px] font-semibold text-rose-900">
+                          Xác nhận hủy giữ chỗ và mở lại ca <span className="font-mono">{pSlot.time}</span> cho khách khác?
+                        </p>
+                        <div className="flex items-center gap-2 justify-end">
+                          <button
+                            type="button"
+                            disabled={isProcessingPending}
+                            onClick={() => setConfirmCancelHold(false)}
+                            className="px-3.5 py-2 rounded-md border border-slate-300 bg-white text-slate-700 text-[13px] font-bold cursor-pointer"
+                          >
+                            Quay lại
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isProcessingPending}
+                            onClick={() => handleOwnerCancelHold(pSlot.bookingId)}
+                            className="px-3.5 py-2 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-[13px] font-bold disabled:opacity-50 cursor-pointer"
+                          >
+                            {isProcessingPending ? "Đang xử lý..." : "Xác nhận mở lại ca"}
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-2.5 pt-1">
+                        <button
+                          type="button"
+                          disabled={isProcessingPending}
+                          onClick={() => setConfirmCancelHold(true)}
+                          className="flex-1 py-2.5 px-3 rounded-md bg-white border border-slate-300 hover:bg-rose-50 text-rose-700 text-[14px] font-bold disabled:opacity-50 cursor-pointer"
+                        >
+                          Hủy / Mở Lại Ca
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isProcessingPending}
+                          onClick={() => handleOwnerConfirmDeposit(pSlot.bookingId)}
+                          className="flex-1 py-2.5 px-3 rounded-md bg-emerald-700 hover:bg-emerald-800 text-white text-[14px] font-bold disabled:opacity-50 cursor-pointer"
+                        >
+                          {isProcessingPending ? "Đang duyệt..." : "Xác Nhận Thu Cọc"}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    <p className="text-[14px] text-slate-600 leading-relaxed">
+                      Ca này đang có khách giữ chỗ chờ chuyển khoản cọc. Bạn có thể đăng ký vào <strong>hàng chờ</strong> — nếu ca quá 15 phút hoặc khách hủy, hệ thống sẽ ưu tiên thông báo cho tài khoản của bạn.
+                    </p>
+                    {user ? (
+                      <button
+                        type="button"
+                        disabled={isProcessingPending}
+                        onClick={() => handleJoinWaitlistForPending(pCourt, pSlot)}
+                        className="w-full py-2.5 px-4 rounded-md bg-[#0369a1] hover:bg-[#075985] text-white text-[14px] font-bold disabled:opacity-50 cursor-pointer"
+                      >
+                        {isProcessingPending ? "Đang đăng ký..." : "Đăng Ký Hàng Chờ"}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          closePopup();
+                          onOpenAuth?.("login", "PLAYER");
+                        }}
+                        className="w-full py-2.5 px-4 rounded-md bg-amber-600 hover:bg-amber-700 text-white text-[14px] font-bold cursor-pointer"
+                      >
+                        Đăng Nhập Để Đăng Ký Hàng Chờ
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }
