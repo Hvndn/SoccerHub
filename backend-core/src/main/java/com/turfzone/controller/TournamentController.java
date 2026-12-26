@@ -462,9 +462,13 @@ public class TournamentController {
     /** Cập nhật chính sách duyệt đội (AUTO_APPROVE, MANUAL_REVIEW, LEVEL_BASED, INVITE_ONLY). */
     @PatchMapping("/{id}/approval-policy")
     @PreAuthorize("hasAnyRole('ADMIN', 'ORGANIZER', 'OWNER')")
-    public ResponseEntity<?> updateApprovalPolicy(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+    public ResponseEntity<?> updateApprovalPolicy(@PathVariable Long id, @RequestBody Map<String, Object> body, @AuthenticationPrincipal User me) {
         Tournament t = tournamentRepository.findById(id).orElse(null);
         if (t == null) return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu không tồn tại"));
+        if (!canManageTournament(t, me)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("message", "Bạn không có quyền thao tác trên giải đấu do Ban Tổ Chức khác quản lý."));
+        }
         if (isTournamentClosed(t)) return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu này đã kết thúc, không thể chỉnh sửa."));
 
         String policy = str(body.get("approvalPolicy"));
@@ -490,9 +494,13 @@ public class TournamentController {
     @PostMapping("/{id}/teams/batch-approve-level")
     @org.springframework.transaction.annotation.Transactional
     @PreAuthorize("hasAnyRole('ORGANIZER', 'OWNER', 'ADMIN')")
-    public ResponseEntity<?> batchApproveByLevel(@PathVariable Long id, @RequestBody(required = false) Map<String, Object> body) {
+    public ResponseEntity<?> batchApproveByLevel(@PathVariable Long id, @RequestBody(required = false) Map<String, Object> body, @AuthenticationPrincipal User me) {
         Tournament t = tournamentRepository.findById(id).orElse(null);
         if (t == null) return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu không tồn tại"));
+        if (!canManageTournament(t, me)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("message", "Bạn không có quyền thao tác trên giải đấu do Ban Tổ Chức khác quản lý."));
+        }
         if (isTournamentClosed(t)) return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu này đã kết thúc, không thể chỉnh sửa."));
 
         int minWinRate = 0;
@@ -764,9 +772,13 @@ public class TournamentController {
     @org.springframework.transaction.annotation.Transactional
     @PostMapping("/{id}/fill-teams")
     @PreAuthorize("hasAnyRole('ADMIN','ORGANIZER','OWNER')")
-    public ResponseEntity<?> fillTeams(@PathVariable Long id, @RequestBody(required = false) Map<String, Object> body) {
+    public ResponseEntity<?> fillTeams(@PathVariable Long id, @RequestBody(required = false) Map<String, Object> body, @AuthenticationPrincipal User me) {
         Tournament tournament = tournamentRepository.findById(id).orElse(null);
         if (tournament == null) return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu không tồn tại"));
+        if (!canManageTournament(tournament, me)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("message", "Bạn không có quyền thao tác trên giải đấu do Ban Tổ Chức khác quản lý."));
+        }
         if (isTournamentClosed(tournament)) return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu này đã kết thúc hoặc hết thời gian tổ chức, chỉ có thể xem dữ liệu và không thể chỉnh sửa thêm."));
         if (false) {
             return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu không tồn tại"));
@@ -1549,9 +1561,13 @@ public class TournamentController {
     @org.springframework.transaction.annotation.Transactional
     @DeleteMapping("/{id}/simulated-teams")
     @PreAuthorize("hasAnyRole('ADMIN','ORGANIZER','OWNER')")
-    public ResponseEntity<?> clearSimulatedTeams(@PathVariable Long id) {
+    public ResponseEntity<?> clearSimulatedTeams(@PathVariable Long id, @AuthenticationPrincipal User me) {
         Tournament tournament = tournamentRepository.findById(id).orElse(null);
         if (tournament == null) return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu không tồn tại"));
+        if (!canManageTournament(tournament, me)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("message", "Bạn không có quyền thao tác trên giải đấu do Ban Tổ Chức khác quản lý."));
+        }
         if (isTournamentClosed(tournament)) return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu này đã kết thúc hoặc hết thời gian tổ chức, chỉ có thể xem dữ liệu và không thể chỉnh sửa thêm."));
         if (false) {
             return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu không tồn tại"));
@@ -1879,9 +1895,13 @@ public class TournamentController {
     @PostMapping("/{id}/matches")
     @org.springframework.transaction.annotation.Transactional
     @PreAuthorize("hasAnyRole('ADMIN','ORGANIZER','OWNER')")
-    public ResponseEntity<?> saveMatchResult(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+    public ResponseEntity<?> saveMatchResult(@PathVariable Long id, @RequestBody Map<String, Object> body, @AuthenticationPrincipal User me) {
         Tournament tournament = tournamentRepository.findById(id).orElse(null);
         if (tournament == null) return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu không tồn tại"));
+        if (!canManageTournament(tournament, me)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("message", "Bạn không có quyền thao tác trên giải đấu do Ban Tổ Chức khác quản lý."));
+        }
         if (isTournamentClosed(tournament)) return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu này đã kết thúc hoặc hết thời gian tổ chức, chỉ có thể xem dữ liệu và không thể chỉnh sửa thêm."));
         if (false) {
             return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu không tồn tại"));
@@ -2103,9 +2123,13 @@ public class TournamentController {
     @DeleteMapping("/{id}/matches/{matchId}")
     @org.springframework.transaction.annotation.Transactional
     @PreAuthorize("hasAnyRole('ADMIN','ORGANIZER','OWNER')")
-    public ResponseEntity<?> undoMatchResult(@PathVariable Long id, @PathVariable String matchId) {
+    public ResponseEntity<?> undoMatchResult(@PathVariable Long id, @PathVariable String matchId, @AuthenticationPrincipal User me) {
         Tournament tournament = tournamentRepository.findById(id).orElse(null);
         if (tournament == null) return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu không tồn tại"));
+        if (!canManageTournament(tournament, me)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("message", "Bạn không có quyền thao tác trên giải đấu do Ban Tổ Chức khác quản lý."));
+        }
         if (isTournamentClosed(tournament)) return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu này đã kết thúc hoặc hết thời gian tổ chức, chỉ có thể xem dữ liệu và không thể chỉnh sửa thêm."));
         if (false) {
             return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu không tồn tại"));
@@ -2388,9 +2412,14 @@ public class TournamentController {
     @PreAuthorize("hasAnyRole('ADMIN','ORGANIZER','OWNER')")
     public ResponseEntity<?> simulateResults(
             @PathVariable Long id,
-            @RequestParam(required = false, defaultValue = "false") boolean nextStageOnly) {
+            @RequestParam(required = false, defaultValue = "false") boolean nextStageOnly,
+            @AuthenticationPrincipal User me) {
         Tournament tournament = tournamentRepository.findById(id).orElse(null);
         if (tournament == null) return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu không tồn tại"));
+        if (!canManageTournament(tournament, me)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("message", "Bạn không có quyền thao tác trên giải đấu do Ban Tổ Chức khác quản lý."));
+        }
         if (isTournamentClosed(tournament)) return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu này đã kết thúc hoặc hết thời gian tổ chức, chỉ có thể xem dữ liệu và không thể chỉnh sửa thêm."));
 
         // 1. Kiểm tra quân số & danh sách đội
@@ -2828,9 +2857,13 @@ public class TournamentController {
      */
     @PostMapping("/{id}/schedule")
     @PreAuthorize("hasAnyRole('ADMIN','ORGANIZER','OWNER')")
-    public ResponseEntity<?> generateSchedule(@PathVariable Long id, @RequestBody(required = false) Map<String, Object> body) {
+    public ResponseEntity<?> generateSchedule(@PathVariable Long id, @RequestBody(required = false) Map<String, Object> body, @AuthenticationPrincipal User me) {
         Tournament tournament = tournamentRepository.findById(id).orElse(null);
         if (tournament == null) return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu không tồn tại"));
+        if (!canManageTournament(tournament, me)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("message", "Bạn không có quyền thao tác trên giải đấu do Ban Tổ Chức khác quản lý."));
+        }
         if (isTournamentClosed(tournament)) return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu này đã kết thúc hoặc hết thời gian tổ chức, chỉ có thể xem dữ liệu và không thể chỉnh sửa thêm."));
         if (false) {
             return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu không tồn tại"));
@@ -3389,9 +3422,13 @@ public class TournamentController {
      */
     @PutMapping("/{id}/access")
     @PreAuthorize("hasAnyRole('ADMIN','ORGANIZER','OWNER')")
-    public ResponseEntity<?> setJoinAccess(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+    public ResponseEntity<?> setJoinAccess(@PathVariable Long id, @RequestBody Map<String, Object> body, @AuthenticationPrincipal User me) {
         Tournament tournament = tournamentRepository.findById(id).orElse(null);
         if (tournament == null) return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu không tồn tại"));
+        if (!canManageTournament(tournament, me)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("message", "Bạn không có quyền thao tác trên giải đấu do Ban Tổ Chức khác quản lý."));
+        }
         if (isTournamentClosed(tournament)) return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu này đã kết thúc hoặc hết thời gian tổ chức, chỉ có thể xem dữ liệu và không thể chỉnh sửa thêm."));
         if (false) {
             return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu không tồn tại"));
@@ -3433,6 +3470,10 @@ public class TournamentController {
             @AuthenticationPrincipal com.turfzone.model.User me) {
         Tournament tournament = tournamentRepository.findById(id).orElse(null);
         if (tournament == null) return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu không tồn tại"));
+        if (!canManageTournament(tournament, me)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("message", "Bạn không có quyền thao tác trên giải đấu do Ban Tổ Chức khác quản lý."));
+        }
         if (isTournamentClosed(tournament)) {
             return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu này đã kết thúc hoặc hết thời gian tổ chức, chỉ có thể xem dữ liệu và không thể chỉnh sửa thêm."));
         }
@@ -3530,9 +3571,13 @@ public class TournamentController {
     /** BTC / chủ sân xóa 1 email khỏi danh sách mời. */
     @DeleteMapping("/{id}/invites/{email}")
     @PreAuthorize("hasAnyRole('ADMIN','ORGANIZER','OWNER')")
-    public ResponseEntity<?> removeInvite(@PathVariable Long id, @PathVariable String email) {
+    public ResponseEntity<?> removeInvite(@PathVariable Long id, @PathVariable String email, @AuthenticationPrincipal User me) {
         Tournament tournament = tournamentRepository.findById(id).orElse(null);
         if (tournament == null) return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu không tồn tại"));
+        if (!canManageTournament(tournament, me)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("message", "Bạn không có quyền thao tác trên giải đấu do Ban Tổ Chức khác quản lý."));
+        }
         if (isTournamentClosed(tournament)) return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu này đã kết thúc hoặc hết thời gian tổ chức, chỉ có thể xem dữ liệu và không thể chỉnh sửa thêm."));
         if (false) {
             return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu không tồn tại"));
@@ -3559,9 +3604,13 @@ public class TournamentController {
     @PostMapping("/{id}/teams/manual")
     @org.springframework.transaction.annotation.Transactional
     @PreAuthorize("hasAnyRole('ADMIN','ORGANIZER','OWNER')")
-    public ResponseEntity<?> addManualTeam(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+    public ResponseEntity<?> addManualTeam(@PathVariable Long id, @RequestBody Map<String, Object> body, @AuthenticationPrincipal User me) {
         Tournament tournament = tournamentRepository.findById(id).orElse(null);
         if (tournament == null) return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu không tồn tại"));
+        if (!canManageTournament(tournament, me)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("message", "Bạn không có quyền thao tác trên giải đấu do Ban Tổ Chức khác quản lý."));
+        }
         if (isTournamentClosed(tournament)) return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu này đã kết thúc hoặc hết thời gian tổ chức, chỉ có thể xem dữ liệu và không thể chỉnh sửa thêm."));
         if (false) {
             return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu không tồn tại"));
@@ -3647,9 +3696,13 @@ public class TournamentController {
     @PostMapping("/{id}/teams/confirm-payment")
     @org.springframework.transaction.annotation.Transactional
     @PreAuthorize("hasAnyRole('ADMIN','ORGANIZER','OWNER')")
-    public ResponseEntity<?> confirmTeamPayment(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+    public ResponseEntity<?> confirmTeamPayment(@PathVariable Long id, @RequestBody Map<String, Object> body, @AuthenticationPrincipal User me) {
         Tournament tournament = tournamentRepository.findById(id).orElse(null);
         if (tournament == null) return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu không tồn tại"));
+        if (!canManageTournament(tournament, me)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("message", "Bạn không có quyền thao tác trên giải đấu do Ban Tổ Chức khác quản lý."));
+        }
         if (isTournamentClosed(tournament)) return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu này đã kết thúc hoặc hết thời gian tổ chức, chỉ có thể xem dữ liệu và không thể chỉnh sửa thêm."));
         if (false) {
             return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu không tồn tại"));
@@ -3881,9 +3934,14 @@ public class TournamentController {
     public ResponseEntity<?> updateTeamRoster(
             @PathVariable Long id,
             @PathVariable String teamName,
-            @RequestBody Map<String, Object> body) {
+            @RequestBody Map<String, Object> body,
+            @AuthenticationPrincipal User me) {
         Tournament t = tournamentRepository.findById(id).orElse(null);
         if (t == null) return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu không tồn tại"));
+        if (!canManageTournament(t, me)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("message", "Bạn không có quyền thao tác trên giải đấu do Ban Tổ Chức khác quản lý."));
+        }
         if (isTournamentClosed(t)) {
             return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu đã kết thúc, không thể sửa danh sách cầu thủ."));
         }
@@ -3935,9 +3993,14 @@ public class TournamentController {
     public ResponseEntity<?> updateSingleMatchSchedule(
             @PathVariable Long id,
             @PathVariable String matchId,
-            @RequestBody Map<String, Object> body) {
+            @RequestBody Map<String, Object> body,
+            @AuthenticationPrincipal User me) {
         Tournament tournament = tournamentRepository.findById(id).orElse(null);
         if (tournament == null) return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu không tồn tại"));
+        if (!canManageTournament(tournament, me)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("message", "Bạn không có quyền thao tác trên giải đấu do Ban Tổ Chức khác quản lý."));
+        }
         if (isTournamentClosed(tournament)) {
             return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu đã kết thúc, không thể đổi lịch trận đấu."));
         }
@@ -4050,9 +4113,14 @@ public class TournamentController {
     @PreAuthorize("hasAnyRole('ORGANIZER', 'OWNER', 'ADMIN')")
     public ResponseEntity<?> broadcastAnnouncement(
             @PathVariable Long id,
-            @RequestBody Map<String, Object> body) {
+            @RequestBody Map<String, Object> body,
+            @AuthenticationPrincipal User me) {
         Tournament tournament = tournamentRepository.findById(id).orElse(null);
         if (tournament == null) return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu không tồn tại"));
+        if (!canManageTournament(tournament, me)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("message", "Bạn không có quyền thao tác trên giải đấu do Ban Tổ Chức khác quản lý."));
+        }
 
         String title = body.get("title") != null ? body.get("title").toString().trim() : "";
         String content = body.get("content") != null ? body.get("content").toString().trim() : "";
@@ -4157,9 +4225,13 @@ public class TournamentController {
     /** Thêm trọng tài vào giải. */
     @PostMapping("/{id}/referees")
     @PreAuthorize("hasAnyRole('ORGANIZER', 'OWNER', 'ADMIN')")
-    public ResponseEntity<?> addReferee(@PathVariable Long id, @RequestBody Map<String, Object> req) {
+    public ResponseEntity<?> addReferee(@PathVariable Long id, @RequestBody Map<String, Object> req, @AuthenticationPrincipal User me) {
         Tournament t = tournamentRepository.findById(id).orElse(null);
         if (t == null) return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu không tồn tại"));
+        if (!canManageTournament(t, me)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("message", "Bạn không có quyền thao tác trên giải đấu do Ban Tổ Chức khác quản lý."));
+        }
         if (isTournamentClosed(t)) return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu này đã kết thúc hoặc hết thời gian tổ chức, chỉ có thể xem dữ liệu và không thể chỉnh sửa thêm."));
         if (false) return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu không tồn tại"));
 
@@ -4192,9 +4264,13 @@ public class TournamentController {
     /** Xóa trọng tài khỏi giải. */
     @DeleteMapping("/{id}/referees/{refId}")
     @PreAuthorize("hasAnyRole('ORGANIZER', 'OWNER', 'ADMIN')")
-    public ResponseEntity<?> removeReferee(@PathVariable Long id, @PathVariable Long refId) {
+    public ResponseEntity<?> removeReferee(@PathVariable Long id, @PathVariable Long refId, @AuthenticationPrincipal User me) {
         Tournament t = tournamentRepository.findById(id).orElse(null);
         if (t == null) return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu không tồn tại"));
+        if (!canManageTournament(t, me)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("message", "Bạn không có quyền thao tác trên giải đấu do Ban Tổ Chức khác quản lý."));
+        }
         if (isTournamentClosed(t)) return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu này đã kết thúc hoặc hết thời gian tổ chức, chỉ có thể xem dữ liệu và không thể chỉnh sửa thêm."));
         if (false) return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu không tồn tại"));
 
