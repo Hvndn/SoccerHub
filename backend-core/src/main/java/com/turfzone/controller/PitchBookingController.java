@@ -91,7 +91,14 @@ public class PitchBookingController {
             @RequestBody Map<String, Object> body) {
         try {
             Object raw = body != null ? body.get("active") : null;
-            boolean active = raw instanceof Boolean ? (Boolean) raw : Boolean.parseBoolean(String.valueOf(raw));
+            boolean active;
+            if (raw instanceof Boolean b) {
+                active = b;
+            } else if (raw instanceof String s && ("true".equalsIgnoreCase(s.trim()) || "false".equalsIgnoreCase(s.trim()))) {
+                active = Boolean.parseBoolean(s.trim());
+            } else {
+                return ResponseEntity.badRequest().body(Map.of("message", "Vui lòng truyền trạng thái active hợp lệ (true/false)."));
+            }
             Pitch updated = pitchService.setPitchActive(id, active, currentUser);
             scopedActivityNotifyService.notifyPitchUpcomingCustomers(
                     id, currentUser,
@@ -223,9 +230,17 @@ public class PitchBookingController {
         String closeTime = (String) req.get("closeTime");
         // KHONG gui thieu -> GIU nguyen thoi luong hien tai (truoc day mac dinh 90 phut
         // => cap nhat gio mo cua don bi doi ca 120 phut thanh 90 phut, doi gia moi don).
-        Integer duration = req.get("slotDurationMinutes") != null
-                ? Integer.valueOf(req.get("slotDurationMinutes").toString())
-                : null;
+        Integer duration = null;
+        if (req.get("slotDurationMinutes") != null && !req.get("slotDurationMinutes").toString().isBlank()) {
+            try {
+                duration = Integer.valueOf(req.get("slotDurationMinutes").toString().trim());
+                if (duration <= 0) {
+                    return ResponseEntity.badRequest().body(Map.of("message", "Thời lượng ca phải lớn hơn 0 phút."));
+                }
+            } catch (NumberFormatException e) {
+                return ResponseEntity.badRequest().body(Map.of("message", "Thời lượng ca không hợp lệ."));
+            }
+        }
         try {
             Pitch updated = pitchService.updateOperatingHours(id, openTime, closeTime, duration, me);
             // Sinh ca theo ĐÚNG slotDurationMinutes vừa lưu (trước đây hardcode 90)
@@ -297,12 +312,18 @@ public class PitchBookingController {
             @RequestBody Map<String, Object> req,
             @AuthenticationPrincipal com.turfzone.model.User me
     ) {
-        Integer avgPrice = req.get("avgPricePerHour") != null
-                ? Integer.valueOf(req.get("avgPricePerHour").toString())
-                : null;
-        Integer peakPrice = req.get("peakPricePerHour") != null
-                ? Integer.valueOf(req.get("peakPricePerHour").toString())
-                : null;
+        Integer avgPrice = null;
+        Integer peakPrice = null;
+        try {
+            if (req.get("avgPricePerHour") != null && !req.get("avgPricePerHour").toString().isBlank()) {
+                avgPrice = Integer.valueOf(req.get("avgPricePerHour").toString().trim());
+            }
+            if (req.get("peakPricePerHour") != null && !req.get("peakPricePerHour").toString().isBlank()) {
+                peakPrice = Integer.valueOf(req.get("peakPricePerHour").toString().trim());
+            }
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Giá thuê sân không hợp lệ (cần là số nguyên)."));
+        }
 
         try {
             Pitch updated = pitchService.updatePrice(id, avgPrice, peakPrice, me);
@@ -1495,11 +1516,16 @@ Booking saved = bookingRepository.save(booking);
         Pitch pitch;
         try {
             pitch = pitchService.getPitchById(id);
-            assertOwnsPitch(pitch, me);
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
         }
+        try {
+            assertOwnsPitch(pitch, me);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", e.getMessage()));
+        }
 
+        String trimmedCourt = courtName.trim();
         List<String> types = pitch.getPitchTypes();
         if (types == null) {
             types = new ArrayList<>();
@@ -1507,24 +1533,33 @@ Booking saved = bookingRepository.save(booking);
             types = new ArrayList<>(types);
         }
 
-        if (types.contains(courtName.trim())) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Sân con này đã tồn tại trong cụm sân."));
+        boolean dupCourt = types.stream().anyMatch(t -> t != null && t.trim().equalsIgnoreCase(trimmedCourt));
+        if (dupCourt) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Sân con \"" + trimmedCourt + "\" đã tồn tại trong cụm sân."));
         }
 
-        types.add(courtName.trim());
+        types.add(trimmedCourt);
         pitch.setPitchTypes(types);
 
-        // Luu gia rieng cua san con (chu san nhap) — truoc day 2 o gia bi bo qua hoan toan.
+        // Luu gia rieng cua san con (chu san nhap) — chan gia am hoac <= 0 neu co truyen.
         Integer courtBasePrice = readPrice(req.get("basePrice"));
         Integer courtPeakPrice = readPrice(req.get("peakPrice"));
+        if (req.get("basePrice") != null && !req.get("basePrice").toString().isBlank()
+                && (courtBasePrice == null || courtBasePrice <= 0)) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Giá thường của sân con phải lớn hơn 0."));
+        }
+        if (req.get("peakPrice") != null && !req.get("peakPrice").toString().isBlank()
+                && (courtPeakPrice == null || courtPeakPrice <= 0)) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Giá giờ vàng của sân con phải lớn hơn 0."));
+        }
         if (courtBasePrice != null) {
             Map<String, Integer> baseMap = new HashMap<>(pitch.getCourtBasePrices());
-            baseMap.put(courtName.trim(), courtBasePrice);
+            baseMap.put(trimmedCourt, courtBasePrice);
             pitch.setCourtBasePrices(baseMap);
         }
         if (courtPeakPrice != null) {
             Map<String, Integer> peakMap = new HashMap<>(pitch.getCourtPeakPrices());
-            peakMap.put(courtName.trim(), courtPeakPrice);
+            peakMap.put(trimmedCourt, courtPeakPrice);
             pitch.setCourtPeakPrices(peakMap);
         }
         Pitch updated = pitchRepository.save(pitch);

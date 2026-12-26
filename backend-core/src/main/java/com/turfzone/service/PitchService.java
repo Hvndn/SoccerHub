@@ -178,7 +178,26 @@ public class PitchService {
         if (lng != null) pitch.setLongitude(lng);
 
         List<String> types = strList(body.get("pitchTypes"));
-        if (types != null && !types.isEmpty()) pitch.setPitchTypes(new ArrayList<>(types));
+        if (types != null && !types.isEmpty()) {
+            // Chặn xoá / đổi tên sân con đang còn đơn đặt sân chưa hoàn tất
+            var existingBookings = bookingRepository.findByPitchId(id);
+            if (existingBookings != null && !existingBookings.isEmpty()) {
+                for (var b : existingBookings) {
+                    String st = b.getStatus() == null ? "" : b.getStatus().toUpperCase();
+                    if (!"PENDING_PAYMENT".equals(st) && !"BOOKED".equals(st) && !"PLAYING".equals(st)) {
+                        continue;
+                    }
+                    String court = b.getCourtName() == null ? "" : b.getCourtName().trim();
+                    if (court.isEmpty()) continue;
+                    boolean stillExists = types.stream().anyMatch(t -> t != null && t.trim().equalsIgnoreCase(court));
+                    if (!stillExists) {
+                        throw new IllegalArgumentException(
+                                "Không thể xóa hoặc đổi tên sân con \"" + court + "\" vì đang có đơn đặt sân hoạt động (" + b.getCode() + ").");
+                    }
+                }
+            }
+            pitch.setPitchTypes(new ArrayList<>(types));
+        }
         List<String> amenities = strList(body.get("amenities"));
         if (amenities != null && !amenities.isEmpty()) pitch.setAmenities(new ArrayList<>(amenities));
 
