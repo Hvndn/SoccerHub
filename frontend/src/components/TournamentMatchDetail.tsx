@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
+import PublicProfileCard, { type PublicProfileData } from "@/components/PublicProfileCard";
 import {
   ChevronLeft,
   Trophy,
@@ -98,6 +100,58 @@ export default function TournamentMatchDetail({
   >("overview");
   const [data, setData] = useState<MatchDetailResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const [selectedPlayerProfile, setSelectedPlayerProfile] = useState<PublicProfileData | null>(null);
+
+  const openPlayerProfile = async (
+    name: string,
+    clubName: string,
+    jerseyNumber?: number | string | null
+  ) => {
+    const cleanName = (name || "").trim();
+    if (!cleanName) return;
+    // Show immediate card while enriching with real TurfZone user profile if registered
+    setSelectedPlayerProfile({
+      fullName: cleanName,
+      currentClub: clubName,
+      jerseyNumber: jerseyNumber ?? null,
+      role: "PLAYER",
+      isRosterOnly: true,
+    });
+    try {
+      const res = await fetchWithTimeout(
+        `${API_BASE_URL}/api/v1/chat/users?discover=true&query=${encodeURIComponent(cleanName)}`,
+        {},
+        6000
+      );
+      if (res.ok) {
+        const list = await res.json();
+        if (Array.isArray(list) && list.length > 0) {
+          const exact =
+            list.find(
+              (u: any) =>
+                String(u?.fullName || u?.name || "").trim().toLowerCase() === cleanName.toLowerCase()
+            ) || list[0];
+          setSelectedPlayerProfile({
+            ...exact,
+            currentClub: exact.currentClub || clubName,
+            jerseyNumber: exact.jerseyNumber ?? jerseyNumber ?? null,
+            isRosterOnly: false,
+          });
+        }
+      }
+    } catch {
+      /* keep roster-only fallback card */
+    }
+  };
+
+  useEffect(() => {
+    if (!selectedPlayerProfile) return;
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key === "Escape") setSelectedPlayerProfile(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [selectedPlayerProfile]);
 
   const teamAName = match.teamA?.name || "Đội A";
   const teamBName = match.teamB?.name || "Đội B";
@@ -681,9 +735,19 @@ export default function TournamentMatchDetail({
             <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-[13px] space-y-1">
               <p className="font-bold text-slate-800">
                 Đội Trưởng:{" "}
-                <span className="text-[#0369a1]">
+                <button
+                  type="button"
+                  onClick={() =>
+                    openPlayerProfile(
+                      formatNormalPlayerName(entryA?.captainName || parsedPlayersA[0]?.name, 0),
+                      teamAName,
+                      parsedPlayersA[0]?.number
+                    )
+                  }
+                  className="text-[#0369a1] hover:underline cursor-pointer font-bold"
+                >
                   {formatNormalPlayerName(entryA?.captainName || parsedPlayersA[0]?.name, 0)}
-                </span>
+                </button>
               </p>
               {entryA?.captainPhone && (
                 <p className="text-slate-500">Liên hệ: {entryA.captainPhone}</p>
@@ -695,15 +759,23 @@ export default function TournamentMatchDetail({
               {parsedPlayersA.length > 0 ? (
                 <div className="grid grid-cols-1 gap-1.5">
                   {parsedPlayersA.map((p: any, idx: number) => (
-                    <div
+                    <button
                       key={idx}
-                      className="px-3 py-2 bg-slate-50 rounded-lg border border-slate-200/80 text-[13px] font-semibold text-slate-800 flex items-center justify-between"
+                      type="button"
+                      onClick={() =>
+                        openPlayerProfile(
+                          p.name || p.fullName || `Cầu thủ ${idx + 1}`,
+                          teamAName,
+                          p.number || idx + 1
+                        )
+                      }
+                      className="w-full text-left px-3 py-2 bg-slate-50 hover:bg-sky-50 hover:border-[#0369a1]/50 rounded-lg border border-slate-200/80 text-[13px] font-semibold text-slate-800 hover:text-[#0369a1] flex items-center justify-between cursor-pointer transition-colors"
                     >
                       <span>{p.name || p.fullName || `Cầu thủ ${idx + 1}`}</span>
                       <span className="text-slate-400 font-mono text-[13px]">
                         #{p.number || idx + 1}
                       </span>
-                    </div>
+                    </button>
                   ))}
                 </div>
               ) : (
@@ -731,9 +803,19 @@ export default function TournamentMatchDetail({
             <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-[13px] space-y-1">
               <p className="font-bold text-slate-800">
                 Đội Trưởng:{" "}
-                <span className="text-indigo-700">
+                <button
+                  type="button"
+                  onClick={() =>
+                    openPlayerProfile(
+                      formatNormalPlayerName(entryB?.captainName || parsedPlayersB[0]?.name, 12),
+                      teamBName,
+                      parsedPlayersB[0]?.number
+                    )
+                  }
+                  className="text-indigo-700 hover:underline cursor-pointer font-bold"
+                >
                   {formatNormalPlayerName(entryB?.captainName || parsedPlayersB[0]?.name, 12)}
-                </span>
+                </button>
               </p>
               {entryB?.captainPhone && (
                 <p className="text-slate-500">Liên hệ: {entryB.captainPhone}</p>
@@ -745,15 +827,23 @@ export default function TournamentMatchDetail({
               {parsedPlayersB.length > 0 ? (
                 <div className="grid grid-cols-1 gap-1.5">
                   {parsedPlayersB.map((p: any, idx: number) => (
-                    <div
+                    <button
                       key={idx}
-                      className="px-3 py-2 bg-slate-50 rounded-lg border border-slate-200/80 text-[13px] font-semibold text-slate-800 flex items-center justify-between"
+                      type="button"
+                      onClick={() =>
+                        openPlayerProfile(
+                          p.name || p.fullName || `Cầu thủ ${idx + 1}`,
+                          teamBName,
+                          p.number || idx + 1
+                        )
+                      }
+                      className="w-full text-left px-3 py-2 bg-slate-50 hover:bg-indigo-50 hover:border-indigo-400/60 rounded-lg border border-slate-200/80 text-[13px] font-semibold text-slate-800 hover:text-indigo-700 flex items-center justify-between cursor-pointer transition-colors"
                     >
                       <span>{p.name || p.fullName || `Cầu thủ ${idx + 1}`}</span>
                       <span className="text-slate-400 font-mono text-[13px]">
                         #{p.number || idx + 1}
                       </span>
-                    </div>
+                    </button>
                   ))}
                 </div>
               ) : (
@@ -1007,6 +1097,27 @@ export default function TournamentMatchDetail({
           </div>
         </div>
       )}
+
+      {/* Popup xem nhanh hồ sơ cầu thủ từ đội hình thi đấu */}
+      {selectedPlayerProfile &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[120] flex items-center justify-center p-4 sm:p-6 bg-slate-950/60 backdrop-blur-xs overflow-y-auto t-backdrop-in"
+            onClick={() => setSelectedPlayerProfile(null)}
+          >
+            <div
+              onClick={(ev) => ev.stopPropagation()}
+              className="w-full max-w-xl t-modal-in"
+            >
+              <PublicProfileCard
+                profile={selectedPlayerProfile}
+                onClose={() => setSelectedPlayerProfile(null)}
+              />
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

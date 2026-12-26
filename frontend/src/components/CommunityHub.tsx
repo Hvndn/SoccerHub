@@ -24,6 +24,7 @@ import {
 import { apiRequest, ensureLoggedIn } from "@/lib/api";
 import { fetchTournaments, type Tournament } from "@/lib/tournamentService";
 import CommunityChat from "./CommunityChat";
+import PublicProfileCard from "./PublicProfileCard";
 import PageSpinner from "./PageSpinner";
 import { triggerRouteLoading } from "@/components/GlobalRouteTransition";
 import GroupChatPanel from "./GroupChatPanel";
@@ -1159,112 +1160,24 @@ export default function CommunityHub({
             </div>
           )}
 
-          {/* Chi tiết Trang cá nhân User công khai (inline) */}
+          {/* Chi tiết Trang cá nhân User công khai (Sports Card) */}
           {selectedPublicUser && (
-            <div className="rounded-xl border border-sky-200 bg-sky-50/50 p-4 space-y-3">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-full bg-[#0369a1] text-white text-base font-bold flex items-center justify-center shrink-0">
-                    {(selectedPublicUser.fullName || selectedPublicUser.name || "?").charAt(0).toUpperCase()}
-                  </div>
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-base font-bold text-slate-900">
-                        {selectedPublicUser.fullName || selectedPublicUser.name}
-                      </h3>
-                      <span className="px-2 py-0.5 rounded bg-white border border-slate-200 text-[13px] font-bold text-[#0369a1]">
-                        {selectedPublicUser.role === "OWNER"
-                          ? "Chủ sân"
-                          : selectedPublicUser.role === "ORGANIZER"
-                          ? "Ban tổ chức"
-                          : selectedPublicUser.role === "ADMIN"
-                          ? "Quản trị viên"
-                          : "Cầu thủ"}
-                      </span>
-                      {selectedPublicUser.role === "PLAYER" && typeof selectedPublicUser.eloRating === "number" && (
-                        <span className={`px-2 py-0.5 rounded border text-[13px] font-bold ${getEloRankInfo(selectedPublicUser.eloRating).badgeClass}`}>
-                          {getEloRankInfo(selectedPublicUser.eloRating).name} ({selectedPublicUser.eloRating})
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-[13px] text-slate-500">{selectedPublicUser.email}</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  {user && selectedPublicUser.email?.toLowerCase() !== myEmail && (
-                    <button
-                      type="button"
-                      onClick={() => openDm(selectedPublicUser.email, selectedPublicUser.fullName || selectedPublicUser.name)}
-                      className="px-3.5 py-1.5 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-white text-[13px] font-bold cursor-pointer"
-                    >
-                      Nhắn tin
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() =>
-                      navigateDiscoverWithDelay("Đang quay lại danh sách…", () => {
-                        setSelectedPublicUser(null);
-                      })
-                    }
-                    className="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-[13px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <ArrowLeft className="w-4 h-4" />
-                    <span>Quay lại</span>
-                  </button>
-                </div>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 pt-1">
-                <div className="p-3 rounded-xl bg-white border border-slate-200">
-                  <p className="text-[13px] text-slate-500 font-semibold">Vị trí sở trường</p>
-                  <p className="text-[14px] font-bold text-slate-900 mt-0.5">
-                    {selectedPublicUser.position || "Chưa khai báo"}
-                  </p>
-                </div>
-                <div className="p-3 rounded-xl bg-white border border-slate-200">
-                  <p className="text-[13px] text-slate-500 font-semibold">Trình độ &amp; Bậc Rank</p>
-                  <p className="text-[14px] font-bold text-slate-900 mt-0.5">
-                    {selectedPublicUser.role === "PLAYER" && typeof selectedPublicUser.eloRating === "number"
-                      ? `${getEloRankInfo(selectedPublicUser.eloRating).name} (${selectedPublicUser.eloRating} ELO)`
-                      : selectedPublicUser.level || "Chưa khai báo"}
-                  </p>
-                </div>
-                <div className="p-3 rounded-xl bg-white border border-slate-200">
-                  <p className="text-[13px] text-slate-500 font-semibold">Chân thuận &amp; Số áo</p>
-                  <p className="text-[14px] font-bold text-slate-900 mt-0.5">
-                    {selectedPublicUser.dominantFoot || "Chưa rõ"}
-                    {selectedPublicUser.jerseyNumber ? ` · Áo #${selectedPublicUser.jerseyNumber}` : ""}
-                  </p>
-                </div>
-                <div className="p-3 rounded-xl bg-white border border-slate-200">
-                  <p className="text-[13px] text-slate-500 font-semibold">Chiều cao / Cân nặng</p>
-                  <p className="text-[14px] font-bold text-slate-900 mt-0.5">
-                    {selectedPublicUser.height ? `${selectedPublicUser.height} cm` : "—"} /{" "}
-                    {selectedPublicUser.weight ? `${selectedPublicUser.weight} kg` : "—"}
-                  </p>
-                </div>
-                <div className="p-3 rounded-xl bg-white border border-slate-200">
-                  <p className="text-[13px] text-slate-500 font-semibold">Khung giờ thường đá</p>
-                  <p className="text-[14px] font-bold text-slate-900 mt-0.5">
-                    {selectedPublicUser.preferredTime || "Chưa khai báo"}
-                  </p>
-                </div>
-                <div className="p-3 rounded-xl bg-white border border-slate-200">
-                  <p className="text-[13px] text-slate-500 font-semibold">Khu vực &amp; CLB hiện tại</p>
-                  <p className="text-[14px] font-bold text-slate-900 mt-0.5">
-                    {selectedPublicUser.area || "Đà Nẵng"}
-                    {selectedPublicUser.currentClub ? ` · ${selectedPublicUser.currentClub}` : ""}
-                  </p>
-                </div>
-                {selectedPublicUser.favoriteSport && (
-                  <div className="p-3 rounded-xl bg-white border border-slate-200 sm:col-span-2 lg:col-span-3">
-                    <p className="text-[13px] text-slate-500 font-semibold">Môn thể thức yêu thích</p>
-                    <p className="text-[14px] font-bold text-slate-900 mt-0.5">
-                      {selectedPublicUser.favoriteSport}
-                    </p>
-                  </div>
-                )}
-              </div>
+            <div className="t-tab-enter">
+              <PublicProfileCard
+                profile={selectedPublicUser}
+                canMessage={Boolean(user && selectedPublicUser.email?.toLowerCase() !== myEmail)}
+                onMessage={() =>
+                  openDm(
+                    selectedPublicUser.email,
+                    selectedPublicUser.fullName || selectedPublicUser.name
+                  )
+                }
+                onBack={() =>
+                  navigateDiscoverWithDelay("Đang quay lại danh sách…", () => {
+                    setSelectedPublicUser(null);
+                  })
+                }
+              />
             </div>
           )}
 
