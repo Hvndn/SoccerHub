@@ -86,7 +86,9 @@ public class ChatGroupController {
         row.put("createdAt", g.getCreatedAt());
 
         ChatGroupMember me = memberRepository.findByGroupIdAndMemberEmail(g.getId(), email).orElse(null);
-        LocalDateTime since = me != null ? me.getLastReadAt() : LocalDateTime.now();
+        LocalDateTime since = (me != null && me.getLastReadAt() != null)
+                ? me.getLastReadAt()
+                : LocalDateTime.of(2000, 1, 1, 0, 0);
         row.put("unread", messageRepository.countUnreadInGroup(g.getId(), since, email));
 
         // Tin mới nhất để hiển thị preview
@@ -158,7 +160,7 @@ public class ChatGroupController {
                 .lastReadAt(LocalDateTime.now())
                 .build());
 
-        // Thêm các thành viên ban đầu (nếu có)
+        // Thêm các thành viên ban đầu (chỉ nhận tài khoản có thật trong hệ thống)
         if (req.get("memberEmails") instanceof Collection<?> raw) {
             int added = 0;
             for (Object o : raw) {
@@ -167,11 +169,16 @@ public class ChatGroupController {
                 if (mEmail.isEmpty() || mEmail.equals(email)) continue;
                 if (isMember(group.getId(), mEmail)) continue;
                 if (memberRepository.countByGroupId(group.getId()) >= MAX_MEMBERS) break;
+                User memberUser = userRepository.findByEmail(mEmail).orElse(null);
+                if (memberUser == null) continue;
+                String memberName = memberUser.getFullName() != null && !memberUser.getFullName().isBlank()
+                        ? memberUser.getFullName() : mEmail;
                 memberRepository.save(ChatGroupMember.builder()
                         .groupId(group.getId())
                         .memberEmail(mEmail)
-                        .memberName(displayNameOf(mEmail))
+                        .memberName(memberName)
                         .isOwner(false)
+                        .lastReadAt(LocalDateTime.now())
                         .build());
                 added++;
             }
@@ -181,10 +188,8 @@ public class ChatGroupController {
     }
 
     private String displayNameOf(String email) {
-        return userRepository.findAll().stream()
-                .filter(u -> u.getEmail() != null && u.getEmail().equalsIgnoreCase(email))
+        return userRepository.findByEmail(email)
                 .map(u -> u.getFullName() != null && !u.getFullName().isBlank() ? u.getFullName() : email)
-                .findFirst()
                 .orElse(email);
     }
 
@@ -415,21 +420,24 @@ public class ChatGroupController {
         if (memberRepository.countByGroupId(id) >= MAX_MEMBERS) {
             return ResponseEntity.badRequest().body(Map.of("message", "Nhóm đã đủ " + MAX_MEMBERS + " thành viên."));
         }
-        boolean userExists = userRepository.findAll().stream()
-                .anyMatch(u -> u.getEmail() != null && u.getEmail().equalsIgnoreCase(target));
-        if (!userExists) return ResponseEntity.badRequest().body(Map.of("message", "Không tìm thấy tài khoản này."));
+        User targetUser = userRepository.findByEmail(target).orElse(null);
+        if (targetUser == null) return ResponseEntity.badRequest().body(Map.of("message", "Không tìm thấy tài khoản này."));
+        String targetName = targetUser.getFullName() != null && !targetUser.getFullName().isBlank()
+                ? targetUser.getFullName() : target;
 
         memberRepository.save(ChatGroupMember.builder()
                 .groupId(id)
                 .memberEmail(target)
-                .memberName(displayNameOf(target))
+                .memberName(targetName)
                 .isOwner(false)
+                .lastReadAt(LocalDateTime.now())
                 .build());
 
         return ResponseEntity.ok(Map.of("message", "Đã thêm thành viên.", "email", target));
     }
 
     @DeleteMapping("/{id}/members/{targetEmail}")
+    @org.springframework.transaction.annotation.Transactional
     public ResponseEntity<?> removeMember(@PathVariable Long id,
                                           @PathVariable String targetEmail,
                                           @AuthenticationPrincipal User me) {
@@ -449,13 +457,19 @@ public class ChatGroupController {
     }
 
     @DeleteMapping("/{id}")
+    @org.springframework.transaction.annotation.Transactional
     public ResponseEntity<?> deleteGroup(@PathVariable Long id, @AuthenticationPrincipal User me) {
         String email = emailOf(me);
         ResponseEntity<?> forbidden = requireOwner(id, email);
         if (forbidden != null) return forbidden;
 
         memberRepository.deleteAll(memberRepository.findByGroupId(id));
-        messageRepository.deleteAll(messageRepository.findTopMessagesByGroupId(id));
+        // Xóa theo lô cho đến khi hết toàn bộ tin nhắn trong nhóm (không chỉ 50 tin đầu)
+        List<ChatMessage> batch;
+        while (!(batch = messageRepository.findTopMessagesByGroupId(id)).isEmpty()) {
+            messageRepository.deleteAll(batch);
+            messageRepository.flush();
+        }
         groupRepository.deleteById(id);
         return ResponseEntity.ok(Map.of("message", "Đã xóa nhóm.", "id", id));
     }
