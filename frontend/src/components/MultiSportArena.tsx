@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { 
   Trophy, 
   Users, 
@@ -131,14 +132,7 @@ export default function MultiSportArena({
     return () => clearInterval(timer);
   }, []);
 
- // Form hien INLINE (khong popup) -> tu cuon toi khi mo.
- useEffect(() => {
-  if (!bookingCourt && !joiningMatch) return;
-  const raf = requestAnimationFrame(() => {
-   document.querySelector('[id^="inline-bookingcourt"], [id^="inline-checkoutcourt"], [id^="inline-joiningmatch"]')?.scrollIntoView({ behavior: "smooth", block: "center" });
-  });
-  return () => cancelAnimationFrame(raf);
- }, [bookingCourt, joiningMatch]);
+ // Các form bookingCourt / checkoutCourt / joiningMatch mở dạng popup portal (z-[120]), không cần tự cuộn trang.
  const [successToast, setSuccessToast] = useState<string | null>(null);
 
  // ---- Dữ liệu thật  ----
@@ -962,10 +956,16 @@ Nội dung: ${code} - ${court.bookingData?.customerName || "Tien San"}`;
 
  </div>
 
- {/* Form Đăng Ký Ca Sân Trực Tiếp Cho Chủ Sân (Inline 100%, Không modal che màn hình) */}
-  {bookingCourt && (
-  <div id="inline-bookingcourt" className="w-full animate-fade-in my-6">
-    <div className="bg-white border-2 border-sky-400 rounded-2xl max-w-2xl w-full p-4 sm:p-6 shadow-md space-y-4">
+ {/* Popup Đăng Ký Ca Sân Trực Tiếp Cho Chủ Sân (Portal ra body, z-[120]) */}
+  {bookingCourt && typeof document !== "undefined" && createPortal(
+  <div
+    id="inline-bookingcourt"
+    className="fixed inset-0 z-[120] flex items-center justify-center p-4 sm:p-6 bg-slate-950/60 backdrop-blur-xs animate-fade-in overflow-y-auto"
+    onMouseDown={(e) => {
+      if (e.target === e.currentTarget && !isSubmittingDirect) setBookingCourt(null);
+    }}
+  >
+    <div className="bg-white border border-slate-200 rounded-2xl max-w-xl w-full p-5 sm:p-6 shadow-2xl space-y-4 my-auto max-h-[88vh] overflow-y-auto animate-modal-pop">
       <div className="flex items-center justify-between border-b border-slate-200 pb-3">
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 rounded-lg bg-sky-100 text-[#0369a1] flex items-center justify-center font-bold">
@@ -1124,7 +1124,8 @@ Nội dung: ${code} - ${court.bookingData?.customerName || "Tien San"}`;
         </div>
       </form>
     </div>
-  </div>
+  </div>,
+  document.body
   )}
 
       {/* ========================================================================= */}
@@ -1146,12 +1147,12 @@ Nội dung: ${code} - ${court.bookingData?.customerName || "Tien San"}`;
         const splitPerPerson = invoiceSplitCount > 0 ? Math.ceil(totalDue / invoiceSplitCount) : totalDue;
         const bookingCode = checkoutCourt.bookingData?.bookingCode || checkoutCourt.id;
 
-        return (
+        return typeof document !== "undefined" ? createPortal(
           <div 
             onClick={(e) => { if (e.target === e.currentTarget) setCheckoutCourt(null); }}
-            className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in overflow-y-auto"
+            className="fixed inset-0 z-[120] flex items-center justify-center p-4 sm:p-6 bg-slate-950/60 backdrop-blur-xs animate-fade-in overflow-y-auto"
           >
-            <div className="bg-white border border-slate-200 rounded-2xl max-w-3xl w-full p-4 sm:p-6 shadow-2xl space-y-4 my-auto max-h-[92vh] flex flex-col">
+            <div className="bg-white border border-slate-200 rounded-2xl max-w-3xl w-full p-4 sm:p-6 shadow-2xl space-y-4 my-auto max-h-[88vh] flex flex-col animate-modal-pop">
               {/* Header Phiếu Thu */}
               <div className="flex items-center justify-between border-b border-slate-200 pb-3 shrink-0">
                 <div className="flex items-center gap-3">
@@ -1383,15 +1384,22 @@ Nội dung: ${code} - ${court.bookingData?.customerName || "Tien San"}`;
                 </div>
               </div>
             </div>
-          </div>
-        );
+          </div>,
+          document.body
+        ) : null;
       })()}
 
 
- {/* Match Joining Modal */}
- {joiningMatch && (
- <div id="inline-joiningmatch" className="w-full animate-fade-in">
- <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-4 sm:p-6 shadow-sm space-y-3 sm:space-y-5">
+ {/* Match Joining Modal (Portal ra body, z-[120]) */}
+ {joiningMatch && typeof document !== "undefined" && createPortal(
+ <div
+   id="inline-joiningmatch"
+   className="fixed inset-0 z-[120] flex items-center justify-center p-4 sm:p-6 bg-slate-950/60 backdrop-blur-xs animate-fade-in overflow-y-auto"
+   onMouseDown={(e) => {
+     if (e.target === e.currentTarget && !accepting) setJoiningMatch(null);
+   }}
+ >
+ <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4 my-auto max-h-[88vh] overflow-y-auto animate-modal-pop">
  <div className="flex items-center justify-between border-b border-slate-200 pb-3">
  <h3 className="font-semibold text-lg text-slate-900 ">
  Gia Nhập Kèo {joiningMatch.category}
@@ -1436,7 +1444,8 @@ Nội dung: ${code} - ${court.bookingData?.customerName || "Tien San"}`;
  </button>
  </div>
  </div>
- </div>
+ </div>,
+ document.body
  )}
  </div>
  );
