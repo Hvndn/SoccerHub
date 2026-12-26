@@ -925,17 +925,17 @@ const mobileNav = rawMobileNav.filter((item) => {
  </button>
 
  {showUserDropdown && (
- <div className="absolute right-0 mt-2 w-64 bg-white rounded-2xl shadow-2xl border border-slate-200 p-2 space-y-1.5 z-50 animate-modal-pop">
- <div className="px-3 py-2.5 border-b border-slate-100 bg-slate-50/80 rounded-xl">
- <div className="flex items-center justify-between">
- <p className="font-semibold text-[14px] text-slate-900 truncate max-w-[140px]">
+ <div className="absolute right-0 mt-2 w-72 bg-white rounded-2xl shadow-2xl border border-slate-200 p-2 space-y-1 z-50 animate-modal-pop">
+ <div className="px-3 py-2.5 border-b border-slate-100 bg-slate-50/80 rounded-xl mb-1">
+ <div className="flex items-center justify-between gap-2">
+ <p className="font-bold text-[14px] text-slate-900 truncate min-w-0">
  {user.fullName || user.name || "Người Dùng"}
  </p>
- <span className="text-[14px] font-bold px-1.5 py-0.5 rounded bg-[#0369a1]/10 text-[#0b4f6c] ">
+ <span className="text-[12px] font-bold px-2 py-0.5 rounded-md bg-[#0369a1]/10 text-[#0369a1] shrink-0 whitespace-nowrap">
  {user.role === 'OWNER' ? 'Chủ Sân' : user.role === 'ORGANIZER' ? 'Ban Tổ Chức' : user.role === 'ADMIN' ? 'Quản Trị' : 'Cầu Thủ'}
  </span>
  </div>
- <p className="text-[14px] font-mono text-slate-500 truncate mt-0.5">
+ <p className="text-[13px] font-mono text-slate-500 truncate mt-0.5">
  {user.email || user.phone || ""}
  </p>
  
@@ -949,17 +949,6 @@ const mobileNav = rawMobileNav.filter((item) => {
  )}
  </div>
 
- {user.role === "ADMIN" && (
- <a
- href="/admin"
- onClick={() => setShowUserDropdown(false)}
- className="w-full text-left px-3 py-2 rounded-xl text-[14px] font-bold text-white bg-rose-600 hover:bg-rose-700 flex items-center space-x-2 transition-colors active:scale-95 shadow-md"
- >
- <ShieldCheck className="w-4 h-4" />
- <span>Quản Trị Hệ Thống</span>
- </a>
- )}
-
  {user.role === "OWNER" ? (
  <>
  <button
@@ -968,11 +957,71 @@ const mobileNav = rawMobileNav.filter((item) => {
  handleSelectSubTab("admin");
  setShowUserDropdown(false);
  }}
- className="w-full text-left px-3 py-2 rounded-xl text-[14px] font-bold text-slate-700 hover:bg-slate-100 flex items-center space-x-2 transition-colors"
+ className={`w-full text-left px-3 py-2 rounded-xl text-[13.5px] font-semibold flex items-center gap-2.5 transition-colors cursor-pointer whitespace-nowrap ${
+ activeTab === "admin"
+ ? "bg-sky-50 text-[#0369a1]"
+ : "text-slate-700 hover:bg-slate-100"
+ }`}
  >
- <ShieldCheck className="w-4 h-4 text-emerald-500" />
- <span>Bảng Điều Hành Cụm Sân</span>
+ <ShieldCheck className="w-4 h-4 text-[#0369a1] shrink-0" />
+ <span>Quản Lý Cụm Sân</span>
  </button>
+
+ {config.roles.OWNER.ownerTabs.multiSport !== false && (
+ <button
+ type="button"
+ onClick={() => {
+ handleSelectSubTab("multi-sport");
+ setShowUserDropdown(false);
+ }}
+ className={`w-full text-left px-3 py-2 rounded-xl text-[13.5px] font-semibold flex items-center gap-2.5 transition-colors cursor-pointer whitespace-nowrap ${
+ activeTab === "multi-sport"
+ ? "bg-sky-50 text-[#0369a1]"
+ : "text-slate-700 hover:bg-slate-100"
+ }`}
+ >
+ <Clock className="w-4 h-4 text-[#0369a1] shrink-0" />
+ <span>Sơ Đồ Sân</span>
+ </button>
+ )}
+
+ {config.roles.OWNER.ownerTabs.organizer && (
+ <button
+ type="button"
+ onClick={() => {
+ handleSelectSubTab("organizer");
+ setShowUserDropdown(false);
+ }}
+ className={`w-full text-left px-3 py-2 rounded-xl text-[13.5px] font-semibold flex items-center gap-2.5 transition-colors cursor-pointer whitespace-nowrap ${
+ activeTab === "organizer"
+ ? "bg-sky-50 text-[#0369a1]"
+ : "text-slate-700 hover:bg-slate-100"
+ }`}
+ >
+ <Trophy className="w-4 h-4 text-[#0369a1] shrink-0" />
+ <span>Điều Hành Giải Đấu</span>
+ </button>
+ )}
+
+ {config.roles.OWNER.ownerTabs.community && (
+ <button
+ type="button"
+ onClick={() => {
+ handleSelectSubTab("community");
+ setShowUserDropdown(false);
+ }}
+ className={`w-full text-left px-3 py-2 rounded-xl text-[13.5px] font-semibold flex items-center gap-2.5 transition-colors cursor-pointer whitespace-nowrap ${
+ activeTab === "community"
+ ? "bg-sky-50 text-[#0369a1]"
+ : "text-slate-700 hover:bg-slate-100"
+ }`}
+ >
+ <MessageCircle className="w-4 h-4 text-[#0369a1] shrink-0" />
+ <span>Cộng Đồng</span>
+ </button>
+ )}
+
+ <div className="my-1 border-t border-slate-100" />
 
  <button
  type="button"
@@ -980,48 +1029,27 @@ const mobileNav = rawMobileNav.filter((item) => {
  handleSelectSubTab("owner-onboarding");
  setShowUserDropdown(false);
  }}
- className="w-full text-left px-3 py-2 rounded-xl text-[14px] font-bold text-indigo-600 bg-indigo-50/60 hover:bg-indigo-100 flex items-center space-x-2 transition-colors"
+ className="w-full text-left px-3 py-2 rounded-xl text-[13.5px] font-semibold text-[#0369a1] bg-sky-50/70 hover:bg-sky-100 flex items-center gap-2.5 transition-colors cursor-pointer whitespace-nowrap"
  >
- <Plus className="w-4 h-4 text-indigo-500" />
- <span>Thiết Lập / Khởi Tạo Sân Mới</span>
+ <Plus className="w-4 h-4 text-[#0369a1] shrink-0" />
+ <span>Khởi Tạo Cụm Sân Mới</span>
  </button>
 
  <button
  type="button"
  onClick={() => {
- handleSelectSubTab("multi-sport");
+ handleSelectSubTab("profile");
  setShowUserDropdown(false);
  }}
- className="w-full text-left px-3 py-2 rounded-xl text-[14px] font-bold text-slate-700 hover:bg-slate-100 flex items-center space-x-2 transition-colors"
+ className={`w-full text-left px-3 py-2 rounded-xl text-[13.5px] font-semibold flex items-center gap-2.5 transition-colors cursor-pointer whitespace-nowrap ${
+ activeTab === "profile"
+ ? "bg-sky-50 text-[#0369a1]"
+ : "text-slate-700 hover:bg-slate-100"
+ }`}
  >
- <Clock className="w-4 h-4 text-[#0369a1]" />
- <span>Sơ Đồ Sân</span>
+ <User className="w-4 h-4 text-slate-500 shrink-0" />
+ <span>Hồ Sơ Chủ Sân</span>
  </button>
-  <button
-  type="button"
-  onClick={() => {
-  handleSelectSubTab("organizer");
-  setShowUserDropdown(false);
-  }}
-  className="w-full text-left px-3 py-2 rounded-xl text-[14px] font-bold text-slate-700 hover:bg-slate-100 flex items-center space-x-2 transition-colors"
-  >
-  <Trophy className="w-4 h-4 text-sky-700" />
-  <span>Điều Hành Giải Đấu</span>
-  </button>
-
-
-
-  <button
-  type="button"
-  onClick={() => {
-  handleSelectSubTab("profile");
-  setShowUserDropdown(false);
-  }}
-  className="w-full text-left px-3 py-2 rounded-xl text-[14px] font-bold text-slate-700 hover:bg-slate-100 flex items-center space-x-2 transition-colors"
-  >
-  <User className="w-4 h-4 text-[#0369a1]" />
-  <span>Hồ Sơ Cá Nhân</span>
-  </button>
  </>
  ) : user.role === "ORGANIZER" ? (
  <>
