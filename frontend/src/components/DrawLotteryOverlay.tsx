@@ -256,7 +256,7 @@ export default function DrawLotteryOverlay({
       }
       playTone(440 + tick * 24, 520 + tick * 24, 0.05);
       tick++;
-    }, 85);
+    }, 75);
 
     const t1 = setTimeout(() => {
       clearInterval(shuffleInterval);
@@ -272,11 +272,11 @@ export default function DrawLotteryOverlay({
           return next;
         });
 
-        const t3 = setTimeout(() => setPhase("idle"), 320);
+        const t3 = setTimeout(() => setPhase("idle"), 350);
         timersRef.current.push(t3);
       }, 650);
       timersRef.current.push(t2);
-    }, 600);
+    }, 1150);
 
     timersRef.current.push(t1);
   }, [lockedSteps, totalSteps, isBusy, remainingTeams, allTeamsList, clearAllTimers, playTone]);
@@ -413,27 +413,26 @@ export default function DrawLotteryOverlay({
       <div className="p-5 space-y-5">
         {!isDone ? (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-            {/* LEFT: REDESIGNED GLASS DRAW BOWL */}
-            <div className="lg:col-span-4 rounded-2xl bg-gradient-to-b from-slate-900 via-[#0c4a6e] to-[#082f49] p-5 flex flex-col items-center justify-between gap-4 text-white">
+            {/* LEFT: WHITE TURFZONE GLASS DRAW BOWL */}
+            <div className="lg:col-span-4 rounded-2xl bg-white border border-slate-200 p-5 flex flex-col items-center justify-between gap-4 text-slate-900">
               <div className="w-full flex items-center justify-between text-[13px]">
-                <span className="font-semibold text-sky-100">Bể bốc thăm</span>
-                <span className="px-2.5 py-0.5 rounded-full bg-white/15 text-white font-semibold tabular-nums">
+                <span className="font-bold text-[#0369a1]">Bể bốc thăm</span>
+                <span className="px-2.5 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-[#0369a1] font-semibold tabular-nums">
                   Còn {remainingTeams.length} bóng
                 </span>
               </div>
 
-              {/* Glass sphere + base stand */}
+              {/* Glass sphere + clean light stand */}
               <div className="flex flex-col items-center py-1">
                 <div
                   className={`relative w-48 h-48 rounded-full border-2 flex flex-wrap items-center justify-center content-center gap-2 p-4 overflow-hidden transition-all duration-300 ${
                     phase === "mixing"
-                      ? "border-amber-300 shadow-[0_0_28px_rgba(251,191,36,0.35)] bg-white/10"
-                      : "border-white/35 bg-white/8 shadow-[inset_0_10px_28px_rgba(255,255,255,0.18)]"
+                      ? "border-[#0369a1] shadow-[0_0_24px_rgba(3,105,161,0.18)] bg-sky-50/70"
+                      : "border-sky-200 bg-sky-50/35 shadow-[inset_0_8px_22px_rgba(255,255,255,0.9)]"
                   }`}
                 >
-                  {/* Glass highlight arcs */}
-                  <div className="pointer-events-none absolute top-2.5 left-6 w-20 h-5 rounded-full bg-white/35 blur-[2px] -rotate-12" />
-                  <div className="pointer-events-none absolute bottom-3 right-5 w-14 h-3 rounded-full bg-sky-300/20 blur-[3px]" />
+                  {/* Soft glass highlight */}
+                  <div className="pointer-events-none absolute top-2.5 left-6 w-20 h-5 rounded-full bg-white/90 blur-[2px] -rotate-12" />
 
                   {remainingTeams.slice(0, 16).map((teamName, idx) => (
                     <div
@@ -445,25 +444,32 @@ export default function DrawLotteryOverlay({
                             ? `tzBowlSwirl ${0.42 + (idx % 3) * 0.1}s ease-in-out infinite`
                             : `tzBowlFloat ${2.2 + (idx % 4) * 0.35}s ease-in-out ${idx * 0.12}s infinite`,
                       }}
-                      className={`w-9 h-9 rounded-full bg-gradient-to-br ${getBallStyle(teamName, idx)} border flex items-center justify-center font-mono font-bold text-[13px] shadow-md select-none`}
+                      className="w-10 h-10 rounded-full bg-white border border-slate-300 flex items-center justify-center shadow-sm overflow-hidden p-0.5 select-none"
                     >
-                      {getBallNumber(teamName, idx)}
+                      <img
+                        src="/turfzone-logo.png"
+                        alt="TurfZone"
+                        className="w-full h-full object-contain"
+                        draggable={false}
+                      />
                     </div>
                   ))}
 
                   {remainingTeams.length > 16 && (
-                    <span className="px-2 py-0.5 rounded-full bg-white/20 text-white text-[13px] font-bold">
+                    <span className="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[13px] font-bold">
                       +{remainingTeams.length - 16}
                     </span>
                   )}
                 </div>
                 {/* Bowl stand */}
-                <div className="w-24 h-2.5 -mt-1 rounded-full bg-gradient-to-r from-slate-700 via-slate-300 to-slate-700 shadow-lg" />
-                <div className="w-32 h-2 mt-0.5 rounded-b-xl bg-slate-900/70 border-t border-white/15" />
+                <div className="w-24 h-2 -mt-1 rounded-full bg-gradient-to-r from-slate-300 via-slate-100 to-slate-300 border border-slate-300 shadow-xs" />
+                <div className="w-32 h-2 mt-0.5 rounded-b-xl bg-slate-100 border border-t-0 border-slate-200" />
               </div>
 
-              <p className="text-[13px] text-sky-100/90 text-center">
-                Số trên bóng là thứ tự hạt giống · rê chuột để xem tên đội
+              <p className="text-[13px] text-slate-500 text-center">
+                {phase === "mixing"
+                  ? "Đang trộn ngẫu nhiên các đội..."
+                  : "Rê chuột vào bóng để xem tên đội"}
               </p>
             </div>
 
@@ -506,24 +512,34 @@ export default function DrawLotteryOverlay({
                   <div
                     key={`g-ball-${currentIdx}-${phase}`}
                     style={showRealTeams ? { animation: "tzCardReveal 0.35s ease-out both" } : undefined}
-                    className={`flex-1 w-full rounded-xl border px-5 py-4 bg-white flex items-center gap-3.5 ${
-                      showRealTeams ? "border-[#0369a1] shadow-sm" : "border-slate-200"
+                    className={`flex-1 w-full rounded-xl border px-5 py-5 bg-white flex flex-col items-center justify-center text-center gap-2.5 transition-colors ${
+                      showRealTeams
+                        ? "border-[#0369a1] shadow-sm"
+                        : phase === "mixing"
+                        ? "border-amber-300 bg-amber-50/40"
+                        : "border-slate-200"
                     }`}
                   >
                     <div
-                      className={`w-12 h-12 rounded-full shrink-0 flex items-center justify-center font-mono font-bold text-base border ${
-                        stageTeamA
-                          ? `bg-gradient-to-br ${getBallStyle(stageTeamA, currentIdx)}`
-                          : "bg-slate-100 border-slate-200 text-slate-400"
+                      className={`w-14 h-14 rounded-full bg-white border-2 shrink-0 flex items-center justify-center p-1 shadow-sm overflow-hidden ${
+                        showRealTeams
+                          ? "border-[#0369a1]"
+                          : phase === "mixing"
+                          ? "border-amber-400 animate-spin"
+                          : "border-slate-200"
                       }`}
                     >
-                      {stageTeamA ? getBallNumber(stageTeamA, currentIdx) : "?"}
+                      <img src="/turfzone-logo.png" alt="TurfZone" className="w-full h-full object-contain" />
                     </div>
-                    <div className="min-w-0">
+                    <div className="min-w-0 w-full space-y-0.5">
                       <div className="text-[13px] text-slate-500">
-                        {phase === "mixing" ? "Đang rút bóng" : showRealTeams ? "Đội vừa bốc" : "Chờ bốc"}
+                        {phase === "mixing" ? "Đang quay chọn đội..." : showRealTeams ? "Đội vừa bốc" : "Chờ bốc"}
                       </div>
-                      <div className="text-base sm:text-lg font-bold text-slate-900 truncate">
+                      <div
+                        className={`text-base sm:text-lg font-bold truncate ${
+                          phase === "mixing" ? "text-[#0369a1]" : "text-slate-900"
+                        }`}
+                      >
                         {stageTeamA || "—"}
                       </div>
                     </div>
@@ -544,22 +560,34 @@ export default function DrawLotteryOverlay({
                   <div
                     key={`k-a-${currentIdx}-${phase}`}
                     style={showRealTeams ? { animation: "tzCardReveal 0.35s ease-out both" } : undefined}
-                    className={`rounded-xl border bg-white px-4 py-4 flex items-center gap-3 ${
-                      showRealTeams ? "border-[#0369a1] shadow-sm" : "border-slate-200"
+                    className={`rounded-xl border bg-white px-4 py-5 flex flex-col items-center justify-center text-center gap-2.5 transition-colors ${
+                      showRealTeams
+                        ? "border-[#0369a1] shadow-sm"
+                        : phase === "mixing"
+                        ? "border-amber-300 bg-amber-50/40"
+                        : "border-slate-200"
                     }`}
                   >
                     <div
-                      className={`w-11 h-11 rounded-full shrink-0 flex items-center justify-center font-mono font-bold text-[14px] border ${
-                        stageTeamA
-                          ? `bg-gradient-to-br ${getBallStyle(stageTeamA, currentIdx)}`
-                          : "bg-slate-100 border-slate-200 text-slate-400"
+                      className={`w-12 h-12 rounded-full bg-white border-2 shrink-0 flex items-center justify-center p-1 shadow-xs overflow-hidden ${
+                        showRealTeams
+                          ? "border-[#0369a1]"
+                          : phase === "mixing"
+                          ? "border-amber-400 animate-spin"
+                          : "border-slate-200"
                       }`}
                     >
-                      {stageTeamA ? getBallNumber(stageTeamA, currentIdx) : "?"}
+                      <img src="/turfzone-logo.png" alt="TurfZone" className="w-full h-full object-contain" />
                     </div>
-                    <div className="min-w-0">
-                      <div className="text-[13px] text-slate-500">Đội nhà</div>
-                      <div className="text-base font-bold text-slate-900 truncate">
+                    <div className="min-w-0 w-full space-y-0.5">
+                      <div className="text-[13px] text-slate-500">
+                        {phase === "mixing" ? "Đang quay chọn đội..." : "Đội nhà"}
+                      </div>
+                      <div
+                        className={`text-base font-bold truncate ${
+                          phase === "mixing" ? "text-[#0369a1]" : "text-slate-900"
+                        }`}
+                      >
                         {stageTeamA || "Chờ bốc"}
                       </div>
                     </div>
@@ -574,22 +602,34 @@ export default function DrawLotteryOverlay({
                   <div
                     key={`k-b-${currentIdx}-${phase}`}
                     style={showRealTeams ? { animation: "tzCardReveal 0.35s ease-out both" } : undefined}
-                    className={`rounded-xl border bg-white px-4 py-4 flex items-center gap-3 ${
-                      showRealTeams ? "border-emerald-500 shadow-sm" : "border-slate-200"
+                    className={`rounded-xl border bg-white px-4 py-5 flex flex-col items-center justify-center text-center gap-2.5 transition-colors ${
+                      showRealTeams
+                        ? "border-emerald-500 shadow-sm"
+                        : phase === "mixing"
+                        ? "border-amber-300 bg-amber-50/40"
+                        : "border-slate-200"
                     }`}
                   >
                     <div
-                      className={`w-11 h-11 rounded-full shrink-0 flex items-center justify-center font-mono font-bold text-[14px] border ${
-                        stageTeamB
-                          ? `bg-gradient-to-br ${getBallStyle(stageTeamB, currentIdx + 1)}`
-                          : "bg-slate-100 border-slate-200 text-slate-400"
+                      className={`w-12 h-12 rounded-full bg-white border-2 shrink-0 flex items-center justify-center p-1 shadow-xs overflow-hidden ${
+                        showRealTeams
+                          ? "border-emerald-500"
+                          : phase === "mixing"
+                          ? "border-amber-400 animate-spin"
+                          : "border-slate-200"
                       }`}
                     >
-                      {stageTeamB ? getBallNumber(stageTeamB, currentIdx + 1) : "?"}
+                      <img src="/turfzone-logo.png" alt="TurfZone" className="w-full h-full object-contain" />
                     </div>
-                    <div className="min-w-0">
-                      <div className="text-[13px] text-slate-500">Đội khách</div>
-                      <div className="text-base font-bold text-slate-900 truncate">
+                    <div className="min-w-0 w-full space-y-0.5">
+                      <div className="text-[13px] text-slate-500">
+                        {phase === "mixing" ? "Đang quay chọn đội..." : "Đội khách"}
+                      </div>
+                      <div
+                        className={`text-base font-bold truncate ${
+                          phase === "mixing" ? "text-emerald-700" : "text-slate-900"
+                        }`}
+                      >
                         {stageTeamB || "Chờ bốc"}
                       </div>
                     </div>
