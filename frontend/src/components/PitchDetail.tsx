@@ -621,10 +621,11 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
       showToast(`Ca [${slot.time}] đã qua giờ trong ngày hôm nay, không thể đặt.`);
       return;
     }
+    const slotStatusLower = String(slot.status || "").toLowerCase();
     if (
-      slot.status === "booked" ||
-      slot.status === "playing" ||
-      slot.status === "pending_payment"
+      slotStatusLower === "booked" ||
+      slotStatusLower === "playing" ||
+      slotStatusLower === "pending_payment"
     ) {
       showToast(`Ca [${slot.time}] của ${court.pitchName} đã có người giữ hoặc đặt.`);
       return;
@@ -1202,10 +1203,11 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
                         const isSelected =
                           selectedSlot?.courtName === court.pitchName &&
                           selectedSlot?.time === slot.time;
+                        const sLower = String(slot.status || "").toLowerCase();
                         const isBooked =
-                          slot.status === "booked" ||
-                          slot.status === "playing" ||
-                          slot.status === "pending_payment";
+                          sLower === "booked" ||
+                          sLower === "playing" ||
+                          sLower === "pending_payment";
                         const isPeak = isPeakSlot(slot.time);
                         const isExpired = isSlotExpired(slot.time, selectedDate);
 
@@ -1243,7 +1245,7 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
                         if (isBooked) {
                           const isOwner = user?.role === "OWNER";
                           const isClub = Boolean(slot.isClubBooking || slot.clubName);
-                          const isPending = slot.status === "pending_payment";
+                          const isPending = String(slot.status || "").toLowerCase() === "pending_payment";
 
                           if (isPending) {
                             const isMyBooking = Boolean(

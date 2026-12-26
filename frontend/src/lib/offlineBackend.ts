@@ -1095,20 +1095,25 @@ export async function handleOfflineApi(urlStr: string, options: RequestInit = {}
           (b) =>
             Number(b.pitchId) === pid &&
             b.bookingDate === dateStr &&
-            (b.courtName === c.name || b.timeSlot === time) &&
-            b.timeSlot === time &&
-            b.status !== 'CANCELLED'
+            String(b.courtName || '').trim().toLowerCase() === c.name.trim().toLowerCase() &&
+            String(b.timeSlot || '').trim().toLowerCase() === time.trim().toLowerCase() &&
+            String(b.status || '').toUpperCase() !== 'CANCELLED'
         );
+        const normalizedStatus = existing
+          ? String(existing.status || 'booked').toLowerCase()
+          : 'empty';
         return {
           id: `${c.id}-${idx}`,
           time,
           durationMinutes: dur,
           bookingId: existing ? existing.id : null,
           bookingTimeSlot: existing ? existing.timeSlot : null,
-          status: existing ? existing.status || 'BOOKED' : 'AVAILABLE',
+          status: normalizedStatus,
+          isPendingPayment: normalizedStatus === 'pending_payment',
           customer: existing?.customerName || undefined,
           phone: existing?.customerPhone || undefined,
           price: `${Math.round(priceNum / 1000)}k`,
+          priceValue: priceNum,
           depositPaid: existing?.depositPaid ? `${Math.round(existing.depositPaid / 1000)}k` : undefined,
           cashDue: existing?.cashDue ? `${Math.round(existing.cashDue / 1000)}k` : undefined,
           via: existing?.via || undefined,
