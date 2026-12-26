@@ -1801,10 +1801,18 @@ const [addCount, setAddCount] = useState("4");
  </div>
 
   {/* THANH ĐIỀU HƯỚNG CON (SUB-NAVBAR) DÀNH CHO CẦU THỦ & KHÁN GIẢ */}
-  {selected && (
-    <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar scroll-smooth">
-      {/* 1. Sơ Đồ & Nhánh Đấu (Chỉ hiện khi KO phải giải Vòng Tròn) */}
-      {selected?.format !== "ROUND_ROBIN" && (
+  {selected && (() => {
+    const isRoundRobin = selected?.format === "ROUND_ROBIN";
+    const isKnockoutOnly =
+      selected?.format === "KNOCKOUT" || selected?.format === "SINGLE_ELIMINATION";
+    const isGroupFormat =
+      selected?.format === "GROUP_STAGE" ||
+      Boolean((bracket as any)?.groups?.length);
+
+    return (
+    <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-2 flex flex-wrap items-center gap-1.5">
+      {/* 1. Nhánh Đấu / Bảng Đấu & Nhánh Đấu (Ẩn với giải Vòng Tròn) */}
+      {!isRoundRobin && (
         <button
           type="button"
           onClick={() => { setSelectedMatchDetail(null); setActiveTab("bracket"); }}
@@ -1815,12 +1823,12 @@ const [addCount, setAddCount] = useState("4");
           }`}
         >
           <Trophy className="w-4 h-4" />
-          <span>Sơ Đồ & Nhánh Đấu</span>
+          <span>{isGroupFormat ? "Bảng Đấu & Nhánh Đấu" : "Nhánh Đấu"}</span>
         </button>
       )}
 
-      {/* 1b. Lịch Đấu Từng Vòng (Dành riêng cho thể thức Vòng Tròn) */}
-      {selected?.format === "ROUND_ROBIN" && (
+      {/* 1b. Lịch Đấu Từng Vòng (Thể thức Vòng Tròn) */}
+      {isRoundRobin && (
         <button
           type="button"
           onClick={() => { setSelectedMatchDetail(null); setActiveTab("rounds"); }}
@@ -1831,40 +1839,44 @@ const [addCount, setAddCount] = useState("4");
           }`}
         >
           <Layers className="w-4 h-4" />
-          <span>Lịch Đấu Từng Vòng</span>
+          <span>Lịch Thi Đấu ({allScheduledMatches.length})</span>
         </button>
       )}
 
-      {/* 2. Lịch Thi Đấu & Kết Quả */}
-      <button
-        type="button"
-        onClick={() => { setSelectedMatchDetail(null); setActiveTab("schedule"); }}
-        className={`px-3.5 py-2 rounded-xl text-[13px] font-bold transition-colors flex items-center gap-1.5 cursor-pointer shrink-0 ${
-          activeTab === "schedule"
-            ? "bg-[#0369a1] text-white shadow-xs"
-            : "bg-slate-50 text-slate-700 hover:bg-slate-100 border border-slate-200"
-        }`}
-      >
-        <Calendar className="w-4 h-4" />
-        <span>Lịch Thi Đấu ({allScheduledMatches.length})</span>
-      </button>
+      {/* 2. Lịch Thi Đấu & Kết Quả (Ẩn với Vòng Tròn để tránh trùng với Lịch Đấu Từng Vòng) */}
+      {!isRoundRobin && (
+        <button
+          type="button"
+          onClick={() => { setSelectedMatchDetail(null); setActiveTab("schedule"); }}
+          className={`px-3.5 py-2 rounded-xl text-[13px] font-bold transition-colors flex items-center gap-1.5 cursor-pointer shrink-0 ${
+            activeTab === "schedule"
+              ? "bg-[#0369a1] text-white shadow-xs"
+              : "bg-slate-50 text-slate-700 hover:bg-slate-100 border border-slate-200"
+          }`}
+        >
+          <Calendar className="w-4 h-4" />
+          <span>Lịch Thi Đấu ({allScheduledMatches.length})</span>
+        </button>
+      )}
 
-      {/* 3. Bảng Xếp Hạng & Vua Phá Lưới */}
-      <button
-        type="button"
-        onClick={() => { setSelectedMatchDetail(null); setActiveTab("standings"); }}
-        className={`px-3.5 py-2 rounded-xl text-[13px] font-bold transition-colors flex items-center gap-1.5 cursor-pointer shrink-0 ${
-          activeTab === "standings"
-            ? "bg-[#0369a1] text-white shadow-xs"
-            : "bg-slate-50 text-slate-700 hover:bg-slate-100 border border-slate-200"
-        }`}
-      >
-        <ListOrdered className="w-4 h-4" />
-        <span>Bảng Xếp Hạng</span>
-      </button>
+      {/* 3. Bảng Xếp Hạng (Chỉ hiện cho Vòng Tròn / Chia Bảng, ẩn với Loại Trực Tiếp) */}
+      {!isKnockoutOnly && (
+        <button
+          type="button"
+          onClick={() => { setSelectedMatchDetail(null); setActiveTab("standings"); }}
+          className={`px-3.5 py-2 rounded-xl text-[13px] font-bold transition-colors flex items-center gap-1.5 cursor-pointer shrink-0 ${
+            activeTab === "standings"
+              ? "bg-[#0369a1] text-white shadow-xs"
+              : "bg-slate-50 text-slate-700 hover:bg-slate-100 border border-slate-200"
+          }`}
+        >
+          <ListOrdered className="w-4 h-4" />
+          <span>Bảng Xếp Hạng</span>
+        </button>
+      )}
 
-      {/* 4. Đội Bóng Của Tôi (Chỉ hiển thị cho Cầu thủ / Đội trưởng / Khách, ẩn với OWNER/ORGANIZER/ADMIN) */}
-      {!(authUser?.role === "OWNER" || authUser?.role === "ORGANIZER" || authUser?.role === "ADMIN") && (
+      {/* 4. Đội Bóng Của Tôi (Chỉ hiển thị khi đã đăng nhập với vai trò Cầu thủ / Đội trưởng) */}
+      {Boolean(authUser) && !(authUser?.role === "OWNER" || authUser?.role === "ORGANIZER" || authUser?.role === "ADMIN") && (
       <button
         type="button"
         onClick={() => { setSelectedMatchDetail(null); setActiveTab("my_team"); }}
@@ -1939,7 +1951,8 @@ const [addCount, setAddCount] = useState("4");
         </button>
       )}
     </div>
-  )}
+    );
+  })()}
 
   {/* Nhắc nhở nộp lệ phí 1 dòng nhẹ nhàng khi đang ở tab khác */}
   {myTeam && myTeam.registrationStatus === "PENDING_PAYMENT" && activeTab !== "my_team" && (

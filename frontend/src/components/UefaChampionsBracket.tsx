@@ -42,17 +42,61 @@ export default function UefaChampionsBracket({
   setScore,
   setConfirmUndo,
 }: UefaChampionsBracketProps) {
-  const numRounds = bracket.rounds?.length || 0;
+  // Tách riêng các vòng Vòng Bảng (không nối cây SVG) và các vòng Knockout (cây đối xứng)
+  const { groupRounds, knockoutRounds, hasBestRunnerUp } = useMemo(() => {
+    const all = bracket.rounds || [];
+    const gRounds: typeof all = [];
+    const kRounds: typeof all = [];
+    let bestRunner = false;
+    for (const r of all) {
+      const isGrp =
+        Boolean((r as any).groupStage) ||
+        String(r.name || "").startsWith("Vòng Bảng");
+      if (isGrp) {
+        gRounds.push(r);
+      } else {
+        kRounds.push(r);
+        for (const m of r.matches || []) {
+          if (
+            String(m.teamA?.name || "").includes("Nhì Xuất Sắc") ||
+            String(m.teamB?.name || "").includes("Nhì Xuất Sắc")
+          ) {
+            bestRunner = true;
+          }
+        }
+      }
+    }
+    return {
+      groupRounds: gRounds,
+      knockoutRounds: kRounds,
+      hasBestRunnerUp: bestRunner,
+    };
+  }, [bracket.rounds]);
+
+  // Gom các trận vòng bảng theo từng bảng (Bảng A, B, C...) nếu có groupName
+  const matchesByGroup = useMemo(() => {
+    const map = new Map<string, Array<{ match: BracketMatch; roundName: string }>>();
+    for (const r of groupRounds) {
+      for (const m of r.matches || []) {
+        const gKey = String((m as any).groupName || r.name || "Vòng Bảng");
+        if (!map.has(gKey)) map.set(gKey, []);
+        map.get(gKey)!.push({ match: m, roundName: r.name });
+      }
+    }
+    return Array.from(map.entries());
+  }, [groupRounds]);
+
+  const numRounds = knockoutRounds.length;
 
   // Trận chung kết ở trung tâm
-  const finalRound = numRounds > 0 ? bracket.rounds[numRounds - 1] : null;
+  const finalRound = numRounds > 0 ? knockoutRounds[numRounds - 1] : null;
   const finalMatch = finalRound?.matches?.[0] || null;
 
-  // Các vòng đấu dẫn tới chung kết (ngoài chung kết)
+  // Các vòng Knockout dẫn tới chung kết (ngoài chung kết)
   const leadRounds = useMemo(() => {
     if (numRounds <= 1) return [];
-    return bracket.rounds.slice(0, numRounds - 1);
-  }, [bracket.rounds, numRounds]);
+    return knockoutRounds.slice(0, numRounds - 1);
+  }, [knockoutRounds, numRounds]);
 
   // Chia đều linh hoạt theo số đội tham gia: Cánh Trái (Left Wing) và Cánh Phải (Right Wing)
   const { leftRounds, rightRounds } = useMemo(() => {
@@ -74,7 +118,7 @@ export default function UefaChampionsBracket({
 
   // Chiều cao tự động co giãn theo số lượng trận ở vòng đầu tiên
   const baseOuterMatches = Math.max(leftRounds[0]?.matches?.length || 1, 1);
-  const canvasMinHeight = Math.max(baseOuterMatches * 145, 520);
+  const canvasMinHeight = Math.max(baseOuterMatches * 145, 380);
 
   // Render thẻ đội bóng chuẩn thanh lịch
   const renderTeamRow = (
@@ -299,25 +343,75 @@ export default function UefaChampionsBracket({
       <div className="absolute inset-0 bg-slate-50/60 pointer-events-none" />
 
       {/* Header Gọn Gàng & Thanh Lịch */}
-      <div className="relative z-10 pt-6 pb-4 text-center px-4 space-y-1 border-b border-slate-100">
+      <div className="relative z-10 pt-5 pb-4 text-center px-4 space-y-1 border-b border-slate-100">
         <p className="text-[13px] font-bold text-[#0369a1] flex items-center justify-center gap-1.5">
           <Trophy className="w-4 h-4 text-[#0369a1]" />
-          <span>SƠ ĐỒ NHÁNH ĐẤU ĐỐI XỨNG</span>
+          <span>
+            {groupRounds.length > 0
+              ? "Bảng Đấu & Nhánh Đấu Loại Trực Tiếp"
+              : "Sơ Đồ Nhánh Đấu Đối Xứng"}
+          </span>
         </p>
         <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
           {tournament.title}
         </h2>
         <p className="text-[13px] font-medium text-slate-500">
           {bracket.drawnAt
-            ? `Bốc thăm chính thức lúc ${bracket.drawnAt.slice(0, 16).replace("T", " ")} • Sơ đồ linh hoạt ${bracket.teamCount || (bracket.rounds[0]?.matches?.length || 1) * 2} đội`
+            ? `Bốc thăm lúc ${bracket.drawnAt.slice(0, 16).replace("T", " ")} • ${bracket.teamCount || (knockoutRounds[0]?.matches?.length || 1) * 2} đội`
             : "Sơ đồ thi đấu trực tiếp"}
         </p>
+        {hasBestRunnerUp && (
+          <p className="text-[13px] text-sky-800 font-medium pt-0.5">
+            Suất <strong>Nhì Xuất Sắc</strong> dành cho đội nhì có điểm/hiệu số cao nhất trong các bảng.
+          </p>
+        )}
       </div>
 
-      {/* KHUNG CUỘN CHỨA CÂY NHÁNH ĐẤU ĐỐI XỨNG */}
+      {/* VÒNG BẢNG (hiển thị tách biệt theo từng bảng, không nối mũi tên loại trực tiếp) */}
+      {matchesByGroup.length > 0 && (
+        <div className="relative z-10 p-4 sm:p-5 border-b border-slate-200 bg-slate-50/40 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm sm:text-base font-bold text-slate-900">
+              Vòng Bảng ({matchesByGroup.length} bảng)
+            </h3>
+            <span className="text-[13px] text-slate-500">
+              Đá vòng tròn tính điểm trong từng bảng để chọn đội vào vòng loại trực tiếp
+            </span>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            {matchesByGroup.map(([gName, items]) => (
+              <div
+                key={gName}
+                className="rounded-2xl bg-white border border-slate-200 p-3.5 space-y-3"
+              >
+                <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+                  <span className="text-sm font-bold text-[#0369a1]">{gName}</span>
+                  <span className="text-[13px] text-slate-500">{items.length} trận</span>
+                </div>
+                <div className="space-y-2.5 flex flex-col items-stretch">
+                  {items.map(({ match: m, roundName }, idx) => (
+                    <div key={m.matchId || idx} className="w-full [&>div]:max-w-none [&>div]:min-w-0">
+                      {renderUefaMatchCard(m, roundName, m.matchId || `${gName}-${idx + 1}`)}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* KHUNG CUỘN CHỨA CÂY NHÁNH ĐẤU ĐỐI XỨNG (CHỈ VÒNG KNOCKOUT) */}
       <div className="relative z-10 p-4 sm:p-6 overflow-x-auto select-none">
+        {groupRounds.length > 0 && knockoutRounds.length > 0 && (
+          <div className="mb-3 text-center">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-50 border border-sky-200 text-[#0369a1] text-[13px] font-bold">
+              Vòng Loại Trực Tiếp
+            </span>
+          </div>
+        )}
         <div
-          className="flex items-center justify-between min-w-[980px] lg:min-w-[1180px] gap-2 sm:gap-4 mx-auto"
+          className="flex items-center justify-center min-w-[820px] xl:min-w-0 gap-2 sm:gap-4 mx-auto"
           style={{ minHeight: `${canvasMinHeight}px` }}
         >
           {/* ======================================================== */}
@@ -340,16 +434,16 @@ export default function UefaChampionsBracket({
                     {/* Danh sách trận */}
                     <div className="flex-1 flex flex-col justify-around gap-6">
                       {lr.matches.map((m, mIdx) => {
-                        const totalRoundMatches = (bracket.rounds[lr.roundIdx]?.matches?.length || 1);
-                        const badgeLabel =
+                        const totalRoundMatches = (knockoutRounds[lr.roundIdx]?.matches?.length || 1);
+                        const fallbackLabel =
                           totalRoundMatches >= 8
                             ? `R16-${mIdx + 1}`
                             : totalRoundMatches >= 4
                             ? `QF-${mIdx + 1}`
-                            : `SF-1`;
+                            : `BK${mIdx + 1}`;
                         return (
                           <div key={m.matchId || mIdx} className="w-full">
-                            {renderUefaMatchCard(m, lr.name, badgeLabel)}
+                            {renderUefaMatchCard(m, lr.name, m.matchId || fallbackLabel)}
                           </div>
                         );
                       })}
@@ -592,22 +686,22 @@ export default function UefaChampionsBracket({
                       {/* Danh sách trận */}
                       <div className="flex-1 flex flex-col justify-around gap-6">
                         {rr.matches.map((m, mIdx) => {
-                          const totalRoundMatches = (bracket.rounds[rr.roundIdx]?.matches?.length || 1);
+                          const totalRoundMatches = (knockoutRounds[rr.roundIdx]?.matches?.length || 1);
                           const baseIdx =
                             totalRoundMatches >= 8
                               ? 4 + mIdx + 1
                               : totalRoundMatches >= 4
                               ? 2 + mIdx + 1
                               : 2;
-                          const badgeLabel =
+                          const fallbackLabel =
                             totalRoundMatches >= 8
                               ? `R16-${baseIdx}`
                               : totalRoundMatches >= 4
                               ? `QF-${baseIdx}`
-                              : `SF-2`;
+                              : `BK${baseIdx}`;
                           return (
                             <div key={m.matchId || mIdx} className="w-full">
-                              {renderUefaMatchCard(m, rr.name, badgeLabel)}
+                              {renderUefaMatchCard(m, rr.name, m.matchId || fallbackLabel)}
                             </div>
                           );
                         })}
