@@ -1778,8 +1778,6 @@ const mobileNav = rawMobileNav.filter((item) => {
  </div>
  </nav>
  )}
- {/* Height spacer so content does not get hidden under fixed navbar */}
- <div className="h-[52px] sm:h-16 shrink-0 pointer-events-none" />
  </>
  );
 }
