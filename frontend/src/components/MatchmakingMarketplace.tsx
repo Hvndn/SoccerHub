@@ -421,15 +421,17 @@ export default function MatchmakingMarketplace({
   const [accepting, setAccepting] = useState(false);
   const [lastAcceptedPost, setLastAcceptedPost] = useState<any | null>(null);
 
-  // Close accept popup on Escape key
+  // Close accept or create popups on Escape key
   useEffect(() => {
-    if (!acceptingPost) return;
+    if (!acceptingPost && !showCreateForm) return;
     const onKeyDown = (ev: KeyboardEvent) => {
-      if (ev.key === "Escape" && !accepting) setAcceptingPost(null);
+      if (ev.key !== "Escape") return;
+      if (acceptingPost && !accepting) setAcceptingPost(null);
+      else if (showCreateForm && !creating) setShowCreateForm(false);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [acceptingPost, accepting]);
+  }, [acceptingPost, accepting, showCreateForm, creating]);
 
   // Real-time validation cho Form Bắt Kèo
   const acceptErrors = useMemo(() => {
@@ -986,20 +988,14 @@ export default function MatchmakingMarketplace({
                   return;
                 }
                 setCreatePostType("MATCH");
-                setShowCreateForm((v) => !v);
+                setShowCreateForm(true);
               }}
               className="px-3 sm:px-4 py-2 rounded-md bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[13px] sm:text-[14px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
             >
               {user ? <PlusCircle className="w-4 h-4 shrink-0" /> : <Lock className="w-4 h-4 shrink-0" />}
               <span>
-                {showCreateForm && createPostType === "MATCH" ? (
-                  "Đóng Form"
-                ) : (
-                  <>
-                    <span>+ Đăng Kèo</span>
-                    <span className="hidden sm:inline"> Giao Lưu</span>
-                  </>
-                )}
+                <span>+ Đăng Kèo</span>
+                <span className="hidden sm:inline"> Giao Lưu</span>
               </span>
             </button>
             </>
@@ -1007,54 +1003,61 @@ export default function MatchmakingMarketplace({
           </div>
         </div>
 
-        {/* INLINE CREATE FORM */}
-        {showCreateForm && (
-          <form
-            onSubmit={handleCreatePost}
-            className={`mt-4 p-4 rounded-lg border space-y-3.5 text-[14px] transition-colors ${
-              createPostType === "SOS_GUEST"
-                ? "bg-rose-50/40 border-rose-300"
-                : "bg-slate-50 border-slate-300"
-            }`}
-          >
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
-              <div className="flex items-center gap-2">
-                <span className="font-bold text-slate-900 text-base">
-                  {createPostType === "SOS_GUEST"
-                    ? "Đăng Tin SOS Bổ Sung Người Giờ Chót"
-                    : "Đăng Tin Tìm Đối Giao Hữu"}
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="inline-flex rounded-md border border-slate-300 bg-white p-0.5 text-[13px] font-bold">
-                  <button
-                    type="button"
-                    onClick={() => setCreatePostType("MATCH")}
-                    className={`px-2.5 py-1 rounded transition-colors cursor-pointer ${
-                      createPostType === "MATCH" ? "bg-[#0369a1] text-white" : "text-slate-700 hover:bg-slate-50"
-                    }`}
-                  >
-                    Kèo Giao Hữu
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setCreatePostType("SOS_GUEST")}
-                    className={`px-2.5 py-1 rounded transition-colors cursor-pointer ${
-                      createPostType === "SOS_GUEST" ? "bg-rose-600 text-white" : "text-slate-700 hover:bg-slate-50"
-                    }`}
-                  >
-                    SOS Bổ Sung Người
-                  </button>
+        {/* CREATE MATCHMAKING / SOS POPUP (portal to body, z-[120]) */}
+        {showCreateForm &&
+          typeof document !== "undefined" &&
+          createPortal(
+            <div
+              className="fixed inset-0 z-[120] flex items-center justify-center p-4 sm:p-6 bg-slate-950/60 backdrop-blur-xs overflow-y-auto t-backdrop-in"
+              onClick={() => !creating && setShowCreateForm(false)}
+            >
+              <form
+                onSubmit={handleCreatePost}
+                onClick={(ev) => ev.stopPropagation()}
+                className="bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-3xl max-h-[88vh] flex flex-col overflow-hidden text-[14px] t-modal-in"
+              >
+                <div className="shrink-0 bg-white border-b border-slate-100 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="font-bold text-slate-900 text-base sm:text-lg">
+                      {createPostType === "SOS_GUEST"
+                        ? "Đăng tin SOS bổ sung người"
+                        : "Đăng kèo giao lưu tìm đối"}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-[13px] font-bold">
+                      <button
+                        type="button"
+                        onClick={() => setCreatePostType("MATCH")}
+                        className={`px-3 py-1 rounded-md transition-colors cursor-pointer ${
+                          createPostType === "MATCH" ? "bg-[#0369a1] text-white" : "text-slate-700 hover:bg-white"
+                        }`}
+                      >
+                        Kèo Giao Hữu
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setCreatePostType("SOS_GUEST")}
+                        className={`px-3 py-1 rounded-md transition-colors cursor-pointer ${
+                          createPostType === "SOS_GUEST" ? "bg-rose-600 text-white" : "text-slate-700 hover:bg-white"
+                        }`}
+                      >
+                        SOS Thiếu Người
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={creating}
+                      onClick={() => setShowCreateForm(false)}
+                      aria-label="Đóng"
+                      className="text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg p-1.5 cursor-pointer disabled:opacity-50"
+                    >
+                      <X className="w-5 h-5" />
+                    </button>
+                  </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setShowCreateForm(false)}
-                  className="text-slate-500 hover:text-slate-800 p-1"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
+
+                <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div>
@@ -1420,35 +1423,40 @@ export default function MatchmakingMarketplace({
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setShowCreateForm(false)}
-                className="px-4 py-2 rounded-md bg-white border border-slate-300 hover:bg-slate-100 font-bold text-slate-700 cursor-pointer"
-              >
-                Hủy
-              </button>
-              <button
-                type="submit"
-                disabled={creating || !isCreateValid}
-                className={`px-5 py-2 rounded-md text-white font-bold text-[14px] flex items-center gap-1.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
-                  createPostType === "SOS_GUEST"
-                    ? "bg-rose-600 hover:bg-rose-700"
-                    : "bg-[#0369a1] hover:bg-[#075985]"
-                }`}
-              >
-                {creating && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
-                <span>
-                  {creating
-                    ? "Đang phát tin..."
-                    : createPostType === "SOS_GUEST"
-                    ? "🚨 Phát Tin SOS Lên Chợ Kèo"
-                    : "Đăng Kèo Lên Sàn"}
-                </span>
-              </button>
-            </div>
-          </form>
-        )}
+                </div>
+
+                <div className="shrink-0 bg-white border-t border-slate-100 px-5 py-3.5 flex justify-end gap-2.5">
+                  <button
+                    type="button"
+                    disabled={creating}
+                    onClick={() => setShowCreateForm(false)}
+                    className="px-4 py-2 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 font-semibold text-[13px] text-slate-700 cursor-pointer disabled:opacity-50"
+                  >
+                    Hủy
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={creating || !isCreateValid}
+                    className={`px-5 py-2 rounded-lg text-white font-bold text-[14px] flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+                      createPostType === "SOS_GUEST"
+                        ? "bg-rose-600 hover:bg-rose-700"
+                        : "bg-[#0369a1] hover:bg-[#075985]"
+                    }`}
+                  >
+                    {creating && <RefreshCw className="w-4 h-4 animate-spin" />}
+                    <span>
+                      {creating
+                        ? "Đang phát tin..."
+                        : createPostType === "SOS_GUEST"
+                        ? "Phát Tin SOS Lên Chợ Kèo"
+                        : "Đăng Kèo Lên Sàn"}
+                    </span>
+                  </button>
+                </div>
+              </form>
+            </div>,
+            document.body
+          )}
 
         {/* TAB SWITCHER & FILTERS */}
         <div className="pt-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -1669,7 +1677,7 @@ export default function MatchmakingMarketplace({
 
       {/* 2. OPEN MATCHES GRID (2 COLUMNS) */}
       {activeTab === "open" && (
-        <section>
+        <section className="t-tab-enter">
           {loadingPosts ? (
             <div className="p-8 text-center bg-white rounded-lg border border-slate-300">
               <RefreshCw className="w-6 h-6 animate-spin text-[#0369a1] mx-auto mb-2" />
@@ -2027,7 +2035,7 @@ export default function MatchmakingMarketplace({
 
       {/* 4. MY POSTS TAB (KÈO CỦA TÔI) */}
       {activeTab === "my_posts" && (
-        <section className="space-y-4">
+        <section className="space-y-4 t-tab-enter">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
               <Users className="w-4.5 h-4.5 text-[#0369a1]" />
@@ -2168,7 +2176,7 @@ export default function MatchmakingMarketplace({
 
       {/* 3. MATCHED POSTS GRID (2 COLUMNS) */}
       {activeTab === "matched" && (
-        <section className="space-y-4">
+        <section className="space-y-4 t-tab-enter">
           {matchedPosts.length > 0 && (
             <div className="flex flex-wrap items-center gap-2">
               {([

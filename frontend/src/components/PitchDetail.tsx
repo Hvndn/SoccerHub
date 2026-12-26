@@ -2186,11 +2186,11 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
 
         return (
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-4"
+            className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-4 t-backdrop-in"
             onClick={closePopup}
           >
             <div
-              className="w-full max-w-md rounded-xl bg-white border border-slate-200 shadow-2xl overflow-hidden"
+              className="w-full max-w-md rounded-xl bg-white border border-slate-200 shadow-2xl overflow-hidden t-modal-in"
               onClick={(e) => e.stopPropagation()}
             >
               {/* Header */}

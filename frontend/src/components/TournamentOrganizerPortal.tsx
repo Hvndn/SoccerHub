@@ -2537,7 +2537,7 @@ setVarNotice('Đã tạo giải test và bốc thăm thành công.');
 
           {/* ================= TAB 1: SƠ ĐỒ NHÁNH ĐẤU (BRACKET) ================= */}
           {bottomTab === "bracket" && activeTournament && (
-            <div className="space-y-4 animate-fade-in">
+            <div className="space-y-4 t-tab-enter">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pb-2 border-b border-slate-100">
                 <div className="min-w-0">
                   <span className="text-[14px] font-bold text-[#0b4f6c]">
@@ -3591,7 +3591,7 @@ setVarNotice('Đã tạo giải test và bốc thăm thành công.');
 
           {/* ================= TAB 0: TỔNG QUAN & THÔNG TIN GIẢI ĐẤU ================= */}
           {bottomTab === "info" && activeTournament && (
-            <div className="space-y-6 animate-fade-in">
+            <div className="space-y-6 t-tab-enter">
               {/* Hero Banner / Header Thông Tin */}
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 p-5 rounded-xl bg-slate-50 border border-slate-200">
                 <div className="flex items-start gap-4">
@@ -3837,7 +3837,7 @@ setVarNotice('Đã tạo giải test và bốc thăm thành công.');
           )}
           {/* ================= TAB 1: DUYỆT ĐỘI & ĐĂNG KÝ ================= */}
   {bottomTab === "teams" && activeTournament && (
-  <div className="space-y-5">
+  <div className="space-y-5 t-tab-enter">
     {/* Header & Quick stats */}
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded-lg p-3.5">
       <div className="flex items-center gap-2.5">
@@ -4543,7 +4543,7 @@ setVarNotice('Đã tạo giải test và bốc thăm thành công.');
 
 {/* ================= TAB 2: MỜI GIẢI QUA EMAIL ================= */}
 {bottomTab === "invites" && activeTournament && (
-  <div className="space-y-5">
+  <div className="space-y-5 t-tab-enter">
     {/* Header Tab */}
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded-lg p-3.5">
       <div className="flex items-center gap-2.5">
@@ -4736,7 +4736,7 @@ setVarNotice('Đã tạo giải test và bốc thăm thành công.');
 
 {/* TAB CONTENT: TỔ TRỌNG TÀI */}
  {bottomTab === "referees" && (
- <div className="space-y-4">
+ <div className="space-y-4 t-tab-enter">
  {!activeTournament ? (
  <p className="text-sm text-slate-500 py-4 text-center">Vui lòng chọn một giải đấu để quản lý tổ trọng tài.</p>
  ) : (
@@ -4847,7 +4847,7 @@ setVarNotice('Đã tạo giải test và bốc thăm thành công.');
 
  {/* TAB CONTENT: THÔNG BÁO BAN TỔ CHỨC (BROADCAST) */}
  {bottomTab === "broadcast" && (
- <div className="space-y-4">
+ <div className="space-y-4 t-tab-enter">
  {!activeTournament ? (
  <p className="text-sm text-slate-500 py-4 text-center">Vui lòng chọn một giải đấu để gửi thông báo.</p>
  ) : (
@@ -4962,7 +4962,7 @@ setVarNotice('Đã tạo giải test và bốc thăm thành công.');
 
 {/* TAB CONTENT: KẾT QUẢ & VUA PHÁ LƯỚI (đọc từ goal_events) */}
  {bottomTab === "var_logs" && (
- <div className="space-y-5">
+ <div className="space-y-5 t-tab-enter">
  {/* KHỐI NHẬP KẾT QUẢ THỦ CÔNG INLINE */}
  {(activeTournament?.status || "").toUpperCase() !== "COMPLETED" && (
    <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-4">
@@ -5453,7 +5453,7 @@ setVarNotice('Đã tạo giải test và bốc thăm thành công.');
 
  {/* ================= TAB 6: SỬA THÔNG TIN GIẢI ĐẤU (INLINE) ================= */}
 {bottomTab === "edit" && activeTournament && (
-  <div className="space-y-4 animate-fade-in">
+  <div className="space-y-4 t-tab-enter">
     <div className="flex items-center justify-between border-b border-slate-200 pb-3">
       <div className="flex items-center gap-2">
         <div className="w-8 h-8 rounded-lg bg-[#0369a1]/10 text-[#0369a1] flex items-center justify-center font-bold">
@@ -5718,7 +5718,7 @@ setVarNotice('Đã tạo giải test và bốc thăm thành công.');
 
 {/* TAB CONTENT: THỐNG KÊ TÀI CHÍNH GIẢI (BTC) */}
  {bottomTab === "finance" && (
- <div className="space-y-4">
+ <div className="space-y-4 t-tab-enter">
  {!activeTournament ? (
  <p className="text-sm text-slate-500 py-4 sm:py-6 text-center">
  Chưa chọn giải để xem thống kê tài chính.
@@ -5799,7 +5799,7 @@ setVarNotice('Đã tạo giải test và bốc thăm thành công.');
 
  {/* TAB CONTENT: LỊCH THI ĐẤU THẬT */}
  {bottomTab === "schedule" && (
- <div className="space-y-4">
+ <div className="space-y-4 t-tab-enter">
  {!activeBracket ? (
  <p className="text-sm text-slate-500 py-4 text-center">
  Giải đấu chưa bốc thăm chia nhánh. Hãy bốc thăm nhánh đấu ở mục "Duyệt Đội & Đăng Ký" trước khi xếp lịch thi đấu.

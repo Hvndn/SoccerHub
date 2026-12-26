@@ -507,7 +507,7 @@ export default function CommunityHub({
             </div>
           </div>
 
-          <div className="bg-white">
+          <div key={view.kind === "public" ? `pub-${view.slug}` : view.kind === "dm" ? `dm-${view.partnerEmail}` : view.kind} className="bg-white t-tab-enter">
             {view.kind === "public" && (
               <CommunityChat
                 user={user}

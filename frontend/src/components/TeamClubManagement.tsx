@@ -2723,7 +2723,7 @@ export default function TeamClubManagement({
 
       {/* SUB-TAB 1: ROSTER (Đội hình & Số áo) */}
       {activeSubTab === "roster" && (
-        <div className="space-y-4">
+        <div className="space-y-4 t-tab-enter">
           {/* Inline Add Member Form with Realtime Validations */}
           {showAddMemberForm && (
             <form
@@ -3204,7 +3204,7 @@ export default function TeamClubManagement({
 
       {/* SUB-TAB 2: TREASURY & PITCH EXPENSES (Quỹ đội & Tiền sân) */}
       {activeSubTab === "treasury" && (
-        <div className="space-y-4">
+        <div className="space-y-4 t-tab-enter">
           {/* Fund Metric Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="bg-white rounded-lg border border-slate-300 p-4 space-y-1">
@@ -3657,7 +3657,7 @@ export default function TeamClubManagement({
 
       {/* SUB-TAB 3: MATCH SCHEDULE & RSVP (Lịch đá & Điểm danh) */}
       {activeSubTab === "rsvp" && (
-        <div className="space-y-4">
+        <div className="space-y-4 t-tab-enter">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="text-base font-bold text-slate-900">
@@ -4066,7 +4066,7 @@ export default function TeamClubManagement({
 
       {/* SUB-TAB 5: SPONSORS & BRAND PARTNERSHIPS (Nhà Tài Trợ & Quyền Lợi Thương Hiệu) */}
       {activeSubTab === "sponsors" && (
-        <div className="space-y-4">
+        <div className="space-y-4 t-tab-enter">
           {/* Toast Notification */}
           {sponsorToast && (
             <div className="p-3 bg-emerald-50 border border-emerald-300 rounded-lg text-emerald-800 text-[14px] font-bold flex items-center justify-between animate-fade-in shadow-xs">
@@ -4530,7 +4530,7 @@ export default function TeamClubManagement({
 
       {/* SUB-TAB 4: TOURNAMENTS & OFFICIAL BRACKETS (Giải đấu & Thành tích) */}
       {activeSubTab === "tournament" && (
-        <div className="space-y-4">
+        <div className="space-y-4 t-tab-enter">
           <div className="bg-white rounded-lg border border-slate-300 overflow-hidden">
             <div className="p-4 bg-slate-50 border-b border-slate-200">
               <h3 className="font-bold text-slate-900 text-[15px]">
@@ -4681,7 +4681,7 @@ export default function TeamClubManagement({
 
       {/* 6. TAB PHÒNG CHAT CLB */}
       {activeSubTab === "chat" && currentClub && (
-        <div className="bg-white rounded-lg border border-slate-300 p-4 sm:p-6 space-y-4 animate-fade-in shadow-xs">
+        <div className="bg-white rounded-lg border border-slate-300 p-4 sm:p-6 space-y-4 t-tab-enter shadow-xs">
           <div className="flex items-center gap-3 pb-3 border-b border-slate-200">
             <div className="w-10 h-10 rounded-xl bg-sky-50 text-[#0369a1] flex items-center justify-center border border-sky-200 shrink-0">
               <MessageSquare className="w-5 h-5" />

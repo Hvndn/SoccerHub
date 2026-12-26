@@ -363,7 +363,7 @@ export default function AuthModal({
 
  return (
  <div
- className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-2.5 sm:p-6 bg-slate-950/70 backdrop-blur-sm overflow-y-auto"
+ className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-2.5 sm:p-6 bg-slate-950/70 backdrop-blur-sm overflow-y-auto t-backdrop-in"
  onMouseDown={(e) => {
  if (e.target === e.currentTarget) onClose();
  }}
@@ -373,7 +373,7 @@ export default function AuthModal({
  role="dialog"
  aria-modal="true"
  aria-labelledby="auth-title"
- className="animate-modal-pop relative w-full max-w-[880px] my-auto grid md:grid-cols-[2fr,3fr] rounded-2xl sm:rounded-3xl overflow-y-auto md:overflow-hidden bg-white shadow-2xl max-h-[92vh] transition-colors"
+ className="t-modal-in relative w-full max-w-[880px] my-auto grid md:grid-cols-[2fr,3fr] rounded-2xl sm:rounded-3xl overflow-y-auto md:overflow-hidden bg-white shadow-2xl max-h-[92vh] transition-colors"
  >
  {/* Nút đóng */}
  <button

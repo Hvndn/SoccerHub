@@ -3167,7 +3167,7 @@ const handleConfirmCheckin = async (slot: any) => {
       
  {/* --- SUB-TAB CONTENT 5: DOANH THU & XUAT BAO CAO (rieng biet, khong gop voi cac tab khac) --- */}
  {!hasAdminSubPage && activeSubTab === "reports" && (
- <div className="space-y-3 sm:space-y-6">
+ <div className="space-y-3 sm:space-y-6 t-tab-enter">
  {/* === BIỂU ĐỒ THỐNG KÊ CHỦ SÂN (recharts) === */}
  <OwnerCharts activePitch={activePitch} />
 
@@ -3432,7 +3432,7 @@ const handleConfirmCheckin = async (slot: any) => {
 
         {/* --- SUB-TAB CONTENT 1: LIVE MATRIX VIEW --- */}
  {!hasAdminSubPage && activeSubTab === "matrix" && (
- <div className="space-y-3 sm:space-y-6">
+ <div className="space-y-3 sm:space-y-6 t-tab-enter">
  <div className="glass-panel p-4 sm:p-6 rounded-lg border border-slate-200 space-y-3 sm:space-y-5">
  <div className="space-y-4 pb-4 border-b border-slate-200">
  {/* HÀNG TIÊU ĐỀ & NÚT XÓA BỘ LỌC */}
@@ -4024,7 +4024,7 @@ const handleConfirmCheckin = async (slot: any) => {
 
  {/* --- SUB-TAB CONTENT 2: PITCH INVENTORY & MANAGEMENT --- */}
  {activeSubTab === "pitches" && (!hasAdminSubPage || showEditInfoModal) && (
- <div className="space-y-3 sm:space-y-6">
+ <div className="space-y-3 sm:space-y-6 t-tab-enter">
  <div className={hasAdminSubPage ? "space-y-4" : "glass-panel p-4 sm:p-6 rounded-lg border border-slate-200 space-y-3 sm:space-y-5"}>
  {!hasAdminSubPage && (
  <>
@@ -4465,7 +4465,7 @@ const handleConfirmCheckin = async (slot: any) => {
 
  {/* --- SUB-TAB CONTENT 3: GIÁ THUÊ SÂN (ghi vào bảng pitches qua API) --- */}
  {!hasAdminSubPage && activeSubTab === "pricing" && (
- <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-6">
+ <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-6 t-tab-enter">
  <div className="glass-panel p-4 sm:p-6 rounded-lg border border-slate-200 space-y-3 sm:space-y-5">
  <div className="flex items-center justify-between border-b border-slate-100 pb-3">
  <div className="flex items-center space-x-2">
@@ -4604,7 +4604,7 @@ const handleConfirmCheckin = async (slot: any) => {
 
  {/* --- SUB-TAB CONTENT 4: QUẢN LÝ KHO VẬT TƯ & CANTEEN SÂN BÓNG --- */}
       {activeSubTab === "canteen" && (!hasAdminSubPage || showAddWarehouseForm || Boolean(canteenEditingId)) && (
-        <div className={hasAdminSubPage ? "space-y-4" : "glass-panel p-3.5 sm:p-6 rounded-2xl border border-slate-200 space-y-4 sm:space-y-6"}>
+        <div className={hasAdminSubPage ? "space-y-4 t-tab-enter" : "glass-panel p-3.5 sm:p-6 rounded-2xl border border-slate-200 space-y-4 sm:space-y-6 t-tab-enter"}>
           {!hasAdminSubPage && (
           <>
           {/* HEADER TO RÕ + NÚT CHỨC NĂNG */}
@@ -5184,7 +5184,7 @@ const handleConfirmCheckin = async (slot: any) => {
 
       {/* --- SUB-TAB CONTENT 6: QUẢN LÝ ĐỘI BÓNG RUỘT & THẺ VIP --- */}
       {!hasAdminSubPage && activeSubTab === "vip" && (
-        <div className="glass-panel p-3.5 sm:p-6 rounded-2xl border border-slate-200 space-y-4 sm:space-y-6">
+        <div className="glass-panel p-3.5 sm:p-6 rounded-2xl border border-slate-200 space-y-4 sm:space-y-6 t-tab-enter">
           {/* HEADER VÀ NÚT THÊM */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-100 pb-4">
             <div className="flex items-center space-x-3">
