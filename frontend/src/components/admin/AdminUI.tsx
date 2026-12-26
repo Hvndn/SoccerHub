@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { createPortal } from "react-dom";
 import { AlertTriangle, CheckCircle2, Search } from "lucide-react";
 
 /* ---------- Modal xác nhận hành động nguy hiểm (xóa / khóa) ---------- */
@@ -38,7 +39,7 @@ export function ConfirmModal({
  }, [open, onCancel]);
 
  if (!open) return null;
- return (
+ const dialogContent = (
  <div
  className={
  inline
@@ -56,7 +57,7 @@ export function ConfirmModal({
  className={
  inline
  ? "w-full rounded-2xl bg-white border border-slate-200 shadow-xl p-4 space-y-3"
- : "animate-modal-pop w-full max-w-md rounded-2xl bg-white border border-slate-200 shadow-2xl p-4 sm:p-6 space-y-3 sm:space-y-4 my-auto max-h-[92vh] overflow-y-auto"
+ : "animate-modal-pop w-full max-w-md rounded-2xl bg-white border border-slate-200 shadow-2xl p-4 sm:p-6 space-y-3 sm:space-y-4 my-auto max-h-[88vh] overflow-y-auto"
  }
  >
  <div className="flex items-start gap-3">
@@ -95,6 +96,8 @@ export function ConfirmModal({
  </div>
  </div>
  );
+ if (inline) return dialogContent;
+ return typeof document !== "undefined" ? createPortal(dialogContent, document.body) : dialogContent;
 }
 
 /* ---------- Toast ---------- */

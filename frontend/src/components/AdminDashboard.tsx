@@ -3,6 +3,7 @@ import CustomSelect from "@/components/CustomSelect";
 import { triggerRouteLoading } from "@/components/GlobalRouteTransition";
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
+import { createPortal } from "react-dom";
 import { useAuth } from "@/context/AuthContext";
 import { useSiteConfig } from "@/components/SiteConfigContext";
 import {
@@ -1410,7 +1411,7 @@ setIsSavingInfo(false);
     const matchedCourt = pitchMatrix.find(p => p.pitchName === (currentContext || offlinePitchId)) || pitchMatrix[0];
     return (
       <div 
-        className={`bg-white p-4 sm:p-6 rounded-2xl border-2 border-[#0369a1] space-y-3 sm:space-y-4 shadow-md animate-modal-pop w-full ${isInsideCourt ? "max-w-2xl my-2" : "max-w-xl"}`}
+        className={`bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 space-y-4 shadow-2xl animate-modal-pop w-full ${isInsideCourt ? "max-w-xl" : "max-w-xl"}`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -1902,7 +1903,7 @@ const handleConfirmCheckin = async (slot: any) => {
     const splitPerPerson = receiptSplitCount > 0 ? Math.ceil(totalDue / receiptSplitCount) : totalDue;
 
     return (
-      <div className="bg-white border-2 border-sky-400 rounded-2xl w-full p-4 sm:p-6 shadow-md space-y-4 my-2 animate-fade-in text-slate-900">
+      <div className="bg-white border border-slate-200 rounded-2xl w-full p-5 sm:p-6 shadow-2xl space-y-4 animate-modal-pop text-slate-900">
         {showReceiptInline ? (
           <>
             {/* Header Phiếu Thu */}
@@ -3147,8 +3148,8 @@ const handleConfirmCheckin = async (slot: any) => {
   </div>
   )}
 
-      {/* Popup đặt ca trực tiếp tại quầy (căn giữa, trên Navbar) */}
-      {showOfflineModal && (
+      {/* Popup đặt ca trực tiếp tại quầy (portal ra body để không bao giờ bị Navbar/transform cắt) */}
+      {showOfflineModal && typeof document !== "undefined" && createPortal(
         <div
           id="admin-inline-offline"
           className="fixed inset-0 z-[120] flex items-center justify-center p-4 sm:p-6 bg-slate-950/60 backdrop-blur-xs animate-fade-in overflow-y-auto"
@@ -3156,23 +3157,11 @@ const handleConfirmCheckin = async (slot: any) => {
             if (e.target === e.currentTarget) closeAllAdminSubPages();
           }}
         >
-          <div className="w-full max-w-xl max-h-[85vh] overflow-y-auto rounded-2xl bg-white shadow-2xl border border-slate-200 p-4 sm:p-5 space-y-3 my-auto">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <span className="text-[15px] font-bold text-slate-900">Đặt ca trực tiếp tại quầy</span>
-              <button
-                type="button"
-                onClick={closeAllAdminSubPages}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[13px] font-semibold cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-                <span>Đóng</span>
-              </button>
-            </div>
-            <div className="w-full">
-              {renderOfflineBookingForm(inlineOfflinePitch || "TOP")}
-            </div>
+          <div className="w-full max-w-xl max-h-[88vh] overflow-y-auto my-auto">
+            {renderOfflineBookingForm(inlineOfflinePitch || "TOP")}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       
@@ -3303,10 +3292,19 @@ const handleConfirmCheckin = async (slot: any) => {
             </div>
 
             {/* THẺ TRA CỨU TẠI CHỖ NẾU TÌM BẰNG MÃ VÉ Ở TRÊN */}
-            {selectedSlotForAction && !selectedSlotForAction.targetPitchName && (
-              <div id="admin-search-inline-slot-action" className="w-full animate-fade-in pt-1 pb-3">
-                {renderSelectedSlotActionCard()}
-              </div>
+            {selectedSlotForAction && !selectedSlotForAction.targetPitchName && typeof document !== "undefined" && createPortal(
+              <div
+                id="admin-search-inline-slot-action"
+                className="fixed inset-0 z-[120] flex items-center justify-center p-4 sm:p-6 bg-slate-950/60 backdrop-blur-xs animate-fade-in overflow-y-auto"
+                onMouseDown={(e) => {
+                  if (e.target === e.currentTarget) setSelectedSlotForAction(null);
+                }}
+              >
+                <div className="w-full max-w-xl max-h-[88vh] overflow-y-auto my-auto">
+                  {renderSelectedSlotActionCard()}
+                </div>
+              </div>,
+              document.body
             )}
 
             {/* Popup xác nhận hủy ca đặt sân kèm lý do */}
@@ -3970,7 +3968,7 @@ const handleConfirmCheckin = async (slot: any) => {
  <ChevronRight className="w-3.5 h-3.5 shrink-0 text-slate-400" />
  </div>
  </div>
- {isThisSlotSelected && (
+ {isThisSlotSelected && typeof document !== "undefined" && createPortal(
    <div
      id={`admin-inline-slot-${pitch.pitchId}-${slot.id}`}
      className="fixed inset-0 z-[120] flex items-center justify-center p-4 sm:p-6 bg-slate-950/60 backdrop-blur-xs animate-fade-in overflow-y-auto"
@@ -3978,10 +3976,11 @@ const handleConfirmCheckin = async (slot: any) => {
        if (e.target === e.currentTarget) setSelectedSlotForAction(null);
      }}
    >
-     <div className="w-full max-w-xl max-h-[85vh] overflow-y-auto my-auto">
+     <div className="w-full max-w-xl max-h-[88vh] overflow-y-auto my-auto">
        {renderSelectedSlotActionCard()}
      </div>
-   </div>
+   </div>,
+   document.body
  )}
  </React.Fragment>
  );
@@ -3997,8 +3996,23 @@ const handleConfirmCheckin = async (slot: any) => {
        selectedSlotForAction.targetPitchName === pitch.pitchName &&
        (selectedSlotForAction.id === s.id || selectedSlotForAction.time === s.time)
    ) && (
-   <div id={`admin-inline-slot-${pitch.pitchId}`} className="w-full animate-fade-in pt-1 pb-2">
-     {renderSelectedSlotActionCard()}
+   <div
+     id={`admin-inline-slot-${pitch.pitchId}`}
+     className="w-full animate-fade-in pt-1 pb-2"
+   >
+     {typeof document !== "undefined" && createPortal(
+       <div
+         className="fixed inset-0 z-[120] flex items-center justify-center p-4 sm:p-6 bg-slate-950/60 backdrop-blur-xs animate-fade-in overflow-y-auto"
+         onMouseDown={(e) => {
+           if (e.target === e.currentTarget) setSelectedSlotForAction(null);
+         }}
+       >
+         <div className="w-full max-w-xl max-h-[88vh] overflow-y-auto my-auto">
+           {renderSelectedSlotActionCard()}
+         </div>
+       </div>,
+       document.body
+     )}
    </div>
  )}
  </div>
