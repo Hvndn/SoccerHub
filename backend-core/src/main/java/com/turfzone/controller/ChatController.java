@@ -109,7 +109,10 @@ public class ChatController {
             @RequestParam(required = false) String channel,
             @AuthenticationPrincipal User me
     ) {
-        if (with != null && !with.isBlank() && me != null) {
+        if (with != null && !with.isBlank()) {
+            if (me == null) {
+                return ResponseEntity.status(401).body(List.of());
+            }
             // Tin nhắn trực tiếp giữa me và with
             List<ChatMessage> msgs = chatMessageRepository.findDirectMessages(me.getEmail(), with.trim());
             java.util.Collections.reverse(msgs);
@@ -192,10 +195,13 @@ public class ChatController {
         if (msg == null) return ResponseEntity.status(404).body(Map.of("message", "Không tìm thấy tin nhắn."));
         String myEmail = me.getEmail() != null ? me.getEmail().trim().toLowerCase() : "";
         boolean isDm = msg.getRecipientEmail() != null && !msg.getRecipientEmail().isBlank();
-        boolean isParticipant = myEmail.equalsIgnoreCase(msg.getSenderEmail())
-                || (isDm && myEmail.equalsIgnoreCase(msg.getRecipientEmail()));
-        if (!isParticipant && !isAdminUser(me)) {
-            return ResponseEntity.status(403).body(Map.of("message", "Không có quyền ghim hoặc gỡ ghim tin nhắn này."));
+        boolean isDmParticipant = isDm && (myEmail.equalsIgnoreCase(msg.getSenderEmail())
+                || myEmail.equalsIgnoreCase(msg.getRecipientEmail()));
+        // Kênh công khai: chỉ ADMIN mới được ghim / gỡ ghim để tránh ghi đè thông báo chung.
+        if (isDm ? (!isDmParticipant && !isAdminUser(me)) : !isAdminUser(me)) {
+            return ResponseEntity.status(403).body(Map.of("message", isDm
+                    ? "Không có quyền ghim hoặc gỡ ghim tin nhắn này."
+                    : "Chỉ Quản trị viên mới có quyền ghim tin nhắn trong kênh công khai."));
         }
         if (value) {
             if (isDm) {
@@ -666,13 +672,13 @@ public class ChatController {
         ChatMessage msg = chatMessageRepository.findById(id).orElse(null);
         if (msg == null) return ResponseEntity.status(404).body(Map.of("message", "Không tìm thấy tin nhắn."));
 
-        // Chỉ người nhận mới được đánh dấu đã đọc
+        // Chỉ người nhận DM mới được đánh dấu đã đọc
         String email = me.getEmail().toLowerCase();
-        if (msg.getRecipientEmail() != null && !msg.getRecipientEmail().equalsIgnoreCase(email)) {
-            return ResponseEntity.status(403).body(Map.of("message", "Chỉ người nhận mới đánh dấu đã đọc."));
+        if (msg.getRecipientEmail() == null || msg.getRecipientEmail().isBlank()) {
+            return ResponseEntity.ok(Map.of("read", true));
         }
-        if (msg.getGroupId() != null) {
-            // Group: cần table riêng để track read per user per group message - bỏ qua hiện tại
+        if (!msg.getRecipientEmail().equalsIgnoreCase(email)) {
+            return ResponseEntity.status(403).body(Map.of("message", "Chỉ người nhận mới đánh dấu đã đọc."));
         }
 
         if (msg.getReadAt() == null) {
@@ -696,15 +702,24 @@ public class ChatController {
         if (me == null) return ResponseEntity.status(401).body(Map.of("message", "Chưa đăng nhập."));
         if (file.isEmpty()) return ResponseEntity.badRequest().body(Map.of("message", "File rỗng."));
 
-        // Validate file type & size (max 10MB)
+        // Validate file type, extension allowlist (chống Stored XSS) & size (max 10MB)
         String contentType = file.getContentType();
         if (contentType == null) return ResponseEntity.badRequest().body(Map.of("message", "Không xác định loại file."));
-        boolean isImage = contentType.startsWith("image/");
-        boolean isDoc = contentType.equals("application/pdf") ||
+        String original = file.getOriginalFilename() != null ? file.getOriginalFilename().trim() : "file";
+        String ext = "";
+        int dotIdx = original.lastIndexOf('.');
+        if (dotIdx >= 0 && dotIdx < original.length() - 1) {
+            ext = original.substring(dotIdx).toLowerCase();
+        }
+        java.util.Set<String> allowedImageExt = java.util.Set.of(".jpg", ".jpeg", ".png", ".webp", ".gif");
+        java.util.Set<String> allowedDocExt = java.util.Set.of(".pdf", ".doc", ".docx");
+        boolean isImage = contentType.startsWith("image/") && allowedImageExt.contains(ext);
+        boolean isDoc = (contentType.equals("application/pdf") ||
                 contentType.equals("application/msword") ||
-                contentType.equals("application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+                contentType.equals("application/vnd.openxmlformats-officedocument.wordprocessingml.document"))
+                && allowedDocExt.contains(ext);
         if (!isImage && !isDoc) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Chỉ cho phép ảnh (jpg/png/webp) và PDF/DOC."));
+            return ResponseEntity.badRequest().body(Map.of("message", "Chỉ cho phép ảnh (jpg/png/webp/gif) và tài liệu (PDF/DOC/DOCX)."));
         }
         if (file.getSize() > 10 * 1024 * 1024) {
             return ResponseEntity.badRequest().body(Map.of("message", "File quá lớn (tối đa 10MB)."));
@@ -716,11 +731,6 @@ public class ChatController {
             Path uploadDir = Paths.get(dir);
             Files.createDirectories(uploadDir);
 
-            String ext = "";
-            String original = file.getOriginalFilename();
-            if (original != null && original.contains(".")) {
-                ext = original.substring(original.lastIndexOf("."));
-            }
             String filename = UUID.randomUUID() + ext;
             Path filePath = uploadDir.resolve(filename);
             Files.write(filePath, file.getBytes());
@@ -761,13 +771,16 @@ public class ChatController {
             candidates = chatMessageRepository.findDirectMessages(email, with.trim());
         } else {
             String channelSlug = normalizeChannel(channel);
-            candidates = "general".equals(channelSlug)
+            List<ChatMessage> raw = "general".equals(channelSlug)
                     ? chatMessageRepository.findTop50General()
                     : chatMessageRepository.findTop50ByChannel(channelSlug);
+            candidates = raw.stream()
+                    .filter(m -> isVisibleInChannel(m, me))
+                    .toList();
         }
 
         List<ChatMessage> result = candidates.stream()
-                .filter(m -> m.getContent().toLowerCase().contains(q))
+                .filter(m -> m.getContent() != null && m.getContent().toLowerCase().contains(q))
                 .limit(50)
                 .toList();
         return ResponseEntity.ok(result);
@@ -792,8 +805,9 @@ public class ChatController {
         List<ChatGroupMember> myGroups = chatGroupMemberRepository.findByMemberEmail(email);
         if (myGroups != null) {
             for (ChatGroupMember g : myGroups) {
-                if (g.getGroupId() == null || g.getLastReadAt() == null) continue;
-                groupUnread += chatMessageRepository.countUnreadInGroup(g.getGroupId(), g.getLastReadAt(), email);
+                if (g.getGroupId() == null) continue;
+                LocalDateTime since = g.getLastReadAt() != null ? g.getLastReadAt() : LocalDateTime.of(2000, 1, 1, 0, 0);
+                groupUnread += chatMessageRepository.countUnreadInGroup(g.getGroupId(), since, email);
             }
         }
 
@@ -808,17 +822,24 @@ public class ChatController {
     // STATIC FILE SERVING (File uploads)
     // ============================================================
 
-    /** Phục vụ file upload (ảnh/PDF/DOC). Tìm file theo tên trong toàn bộ thư mục uploads/chat (đệ quy) */
+    /** Phục vụ file upload (ảnh/PDF/DOC). Chống path traversal & đóng stream Files.walk an toàn */
     @GetMapping("/files/{filename:.+}")
     public ResponseEntity<Resource> serveFile(@PathVariable String filename) {
+        if (filename == null || filename.isBlank()
+                || filename.contains("..") || filename.contains("/") || filename.contains("\\")) {
+            return ResponseEntity.badRequest().build();
+        }
         try {
-            // Trước đây fix cứng theo ngày hôm nay -> nếu file upload ngày trước
-            // (avatar/file tin nhắn cũ) sẽ 404. Giờ quét đệ quy toàn bộ uploads/chat.
-            Path filePath = Files.walk(Paths.get("uploads/chat"))
-                    .filter(Files::isRegularFile)
-                    .filter(path -> path.getFileName().toString().equals(filename))
-                    .findFirst()
-                    .orElse(null);
+            Path root = Paths.get("uploads/chat");
+            if (!Files.exists(root)) return ResponseEntity.notFound().build();
+            Path filePath;
+            try (var stream = Files.walk(root)) {
+                filePath = stream
+                        .filter(Files::isRegularFile)
+                        .filter(path -> path.getFileName().toString().equals(filename))
+                        .findFirst()
+                        .orElse(null);
+            }
 
             if (filePath == null) return ResponseEntity.notFound().build();
             Resource resource = new UrlResource(filePath.toUri());
@@ -829,10 +850,13 @@ public class ChatController {
 
             String contentType = Files.probeContentType(filePath);
             if (contentType == null) contentType = "application/octet-stream";
+            boolean safeInline = contentType.startsWith("image/") || contentType.equals("application/pdf");
+            String disposition = safeInline ? "inline" : "attachment";
 
             return ResponseEntity.ok()
                     .contentType(MediaType.parseMediaType(contentType))
-                    .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + resource.getFilename() + "\"")
+                    .header(HttpHeaders.CONTENT_DISPOSITION, disposition + "; filename=\"" + resource.getFilename() + "\"")
+                    .header("X-Content-Type-Options", "nosniff")
                     .header(HttpHeaders.CACHE_CONTROL, "public, max-age=3600")
                     .body(resource);
         } catch (Exception e) {
