@@ -44,8 +44,9 @@ public class CommunityController {
     @GetMapping("/captain-profile")
     public ResponseEntity<Map<String, Object>> getCaptainProfile(
             @RequestParam(required = false) String phone,
-            @RequestParam(required = false) String teamName) {
-        String cleanPhone = phone != null ? phone.replaceAll("\\s+", "").trim() : "";
+            @RequestParam(required = false) String teamName,
+            @AuthenticationPrincipal com.turfzone.model.User me) {
+        String cleanPhone = phone != null ? phone.replaceAll("[\\s.-]", "").trim() : "";
         com.turfzone.model.User foundUser = null;
         if (!cleanPhone.isEmpty()) {
             List<com.turfzone.model.User> list = userRepository.findUsersByPhone(cleanPhone);
@@ -61,11 +62,19 @@ public class CommunityController {
                 ? teamName.trim()
                 : (foundUser != null && foundUser.getCurrentClub() != null ? foundUser.getCurrentClub() : "");
 
+        boolean isPrivilegedOrSelf = me != null && (
+                (me.getRole() != null && "ADMIN".equalsIgnoreCase(me.getRole().name()))
+                        || (foundUser != null && foundUser.getId() != null && foundUser.getId().equals(me.getId()))
+        );
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("found", foundUser != null);
         if (foundUser != null) {
             out.put("fullName", foundUser.getFullName());
-            out.put("phone", foundUser.getPhone());
+            String rawPhone = foundUser.getPhone();
+            String maskedPhone = (rawPhone != null && rawPhone.length() > 7)
+                    ? rawPhone.substring(0, 4) + "****" + rawPhone.substring(rawPhone.length() - 3)
+                    : "***";
+            out.put("phone", (me != null || isPrivilegedOrSelf) ? rawPhone : maskedPhone);
             out.put("role", foundUser.getRole() != null ? foundUser.getRole().name() : "PLAYER");
             out.put("area", foundUser.getArea());
             out.put("position", foundUser.getPosition());
@@ -136,11 +145,17 @@ public class CommunityController {
         String address = str(req.get("address"));
         String matchTime = str(req.get("matchTime"));
 
-        // Không bịt lỗi luồng UI thhiếu thông tin bắt buộc
+        // Không bịt lỗi luồng UI thiếu thông tin bắt buộc
         if (teamName == null || captainPhone == null || matchTime == null || pitchName == null) {
             return ResponseEntity.badRequest().body(Map.of(
                     "error", "Thiếu thông tin: cần teamName, captainPhone, matchTime và pitchName để đăng kèo."));
         }
+        String normalizedCapPhone = captainPhone.replaceAll("[\\s.-]", "");
+        if (!normalizedCapPhone.matches("^(0[35789])[0-9]{8}$")) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "error", "Số điện thoại đội trưởng không hợp lệ (cần 10 chữ số, VD: 0912345678)."));
+        }
+        captainPhone = normalizedCapPhone;
 
         String pitchType = str(req.get("pitchType"));
         String paymentModel = str(req.get("paymentModel"));
@@ -148,6 +163,9 @@ public class CommunityController {
         if (req.get("estimatedFee") != null) {
             try {
                 estimatedFee = Long.parseLong(req.get("estimatedFee").toString().trim());
+                if (estimatedFee < 0) {
+                    return ResponseEntity.badRequest().body(Map.of("error", "Phí dự kiến không thể âm."));
+                }
             } catch (NumberFormatException e) {
                 // Trước đây NumberFormatException nổi lên -> HTTP 500 thay vì 400.
                 return ResponseEntity.badRequest().body(Map.of("error", "Phí dự kiến không hợp lệ."));
@@ -156,7 +174,10 @@ public class CommunityController {
         String note = str(req.get("note"));
 
         String postType = str(req.get("postType"));
-        if (postType == null || postType.isBlank()) postType = "MATCH";
+        postType = (postType == null || postType.isBlank()) ? "MATCH" : postType.trim().toUpperCase();
+        if (!java.util.Set.of("MATCH", "SOS_GUEST").contains(postType)) {
+            postType = "MATCH";
+        }
 
         String neededPosition = str(req.get("neededPosition"));
         if (neededPosition == null || neededPosition.isBlank()) neededPosition = "BAT_KY";
@@ -250,9 +271,10 @@ public class CommunityController {
     }
 
     @PostMapping("/matchmaking-posts/{id}/accept")
+    @org.springframework.transaction.annotation.Transactional
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<?> acceptMatchmakingPost(@PathVariable Long id, @RequestBody Map<String, Object> req, @AuthenticationPrincipal com.turfzone.model.User me) {
-        MatchmakingPost post = matchmakingPostRepository.findById(id).orElse(null);
+        MatchmakingPost post = matchmakingPostRepository.findByIdForUpdate(id).orElse(null);
         if (post == null) {
             return ResponseEntity.badRequest().body(Map.of("error", "Kèo giao lưu không tồn tại hoặc đã hủy"));
         }
@@ -263,10 +285,33 @@ public class CommunityController {
 
         // Chặn: người tạo kèo không tự nhận kèo của chính mình.
         if (me != null && post.getCaptainPhone() != null) {
-            String myPhone = me.getPhone() == null ? "" : me.getPhone().replaceAll("\\s+", "");
-            String postPhone = post.getCaptainPhone().replaceAll("\\s+", "");
+            String myPhone = me.getPhone() == null ? "" : me.getPhone().replaceAll("[\\s.-]", "");
+            String postPhone = post.getCaptainPhone().replaceAll("[\\s.-]", "");
             if (!myPhone.isEmpty() && myPhone.equals(postPhone)) {
                 return ResponseEntity.badRequest().body(Map.of("error", "Bạn không thể tự nhận kèo của đội mình."));
+            }
+        }
+
+        // Chặn người thứ 3 nhận kèo mời đích danh (isDirectInvite = true)
+        if (Boolean.TRUE.equals(post.getIsDirectInvite()) && post.getInvitedContact() != null && !post.getInvitedContact().isBlank()) {
+            String invited = post.getInvitedContact().trim();
+            boolean isAdmin = me != null && me.getRole() != null && "ADMIN".equalsIgnoreCase(me.getRole().name());
+            boolean allowed = isAdmin;
+            if (!allowed && me != null) {
+                if (invited.contains("@")) {
+                    allowed = me.getEmail() != null && me.getEmail().trim().equalsIgnoreCase(invited);
+                } else {
+                    String invPhone = invited.replaceAll("[\\s.-]", "");
+                    String myPhone = me.getPhone() == null ? "" : me.getPhone().replaceAll("[\\s.-]", "");
+                    String reqPhone = str(req.get("opponentCaptainPhone"));
+                    String normReqPhone = reqPhone == null ? "" : reqPhone.replaceAll("[\\s.-]", "");
+                    allowed = (!myPhone.isEmpty() && myPhone.equals(invPhone))
+                            || (!normReqPhone.isEmpty() && normReqPhone.equals(invPhone));
+                }
+            }
+            if (!allowed) {
+                return ResponseEntity.status(403).body(Map.of(
+                        "error", "Đây là kèo mời đích danh. Chỉ đội bóng được mời mới có thể nhận kèo này."));
             }
         }
 
@@ -278,6 +323,12 @@ public class CommunityController {
             return ResponseEntity.badRequest().body(Map.of(
                     "error", "Thiếu số điện thoại liên hệ để nhận kèo / nhận chân."));
         }
+        String normalizedOppPhone = opponentCaptainPhone.replaceAll("[\\s.-]", "");
+        if (!normalizedOppPhone.matches("^(0[35789])[0-9]{8}$")) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "error", "Số điện thoại liên hệ không hợp lệ (cần 10 chữ số, VD: 0912345678)."));
+        }
+        opponentCaptainPhone = normalizedOppPhone;
 
         if ("SOS_GUEST".equalsIgnoreCase(post.getPostType())) {
             String cleanOppPhone = opponentCaptainPhone.replaceAll("\\s+", "");
@@ -385,11 +436,12 @@ public class CommunityController {
     }
 
     @PostMapping("/matchmaking-posts/{id}/cancel")
+    @org.springframework.transaction.annotation.Transactional
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<?> cancelMatchmakingPost(
             @PathVariable Long id,
             @AuthenticationPrincipal com.turfzone.model.User me) {
-        MatchmakingPost post = matchmakingPostRepository.findById(id).orElse(null);
+        MatchmakingPost post = matchmakingPostRepository.findByIdForUpdate(id).orElse(null);
         if (post == null) {
             return ResponseEntity.badRequest().body(Map.of("error", "Kèo giao lưu không tồn tại."));
         }
@@ -487,14 +539,19 @@ public class CommunityController {
     }
 
     @PostMapping("/matchmaking-posts/{id}/complete")
+    @org.springframework.transaction.annotation.Transactional
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<?> completeMatchmakingPost(
             @PathVariable Long id,
             @RequestBody Map<String, Object> req,
             @AuthenticationPrincipal com.turfzone.model.User me) {
-        MatchmakingPost post = matchmakingPostRepository.findById(id).orElse(null);
+        MatchmakingPost post = matchmakingPostRepository.findByIdForUpdate(id).orElse(null);
         if (post == null) {
             return ResponseEntity.badRequest().body(Map.of("error", "Kèo giao lưu không tồn tại hoặc đã bị xóa."));
+        }
+        if ("SOS_GUEST".equalsIgnoreCase(post.getPostType())) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "error", "Tin tìm viện binh đá ké (SOS) không hỗ trợ nhập tỷ số và tính điểm ELO."));
         }
         if (Boolean.TRUE.equals(post.getIsCompleted()) || "COMPLETED".equalsIgnoreCase(post.getStatus())) {
             return ResponseEntity.badRequest().body(Map.of("error", "Trận đấu này đã được chốt kết quả trước đó, không thể kết toán ELO lần hai."));
@@ -503,22 +560,28 @@ public class CommunityController {
             return ResponseEntity.badRequest().body(Map.of("error", "Chỉ có thể nhập tỷ số khi kèo đã chốt đối thủ."));
         }
 
-        String myPhone = (me != null && me.getPhone() != null) ? me.getPhone().replaceAll("\\s+", "") : "";
-        String capPhone = post.getCaptainPhone() != null ? post.getCaptainPhone().replaceAll("\\s+", "") : "";
-        String oppPhone = post.getOpponentCaptainPhone() != null ? post.getOpponentCaptainPhone().replaceAll("\\s+", "") : "";
+        String myPhone = (me != null && me.getPhone() != null) ? me.getPhone().replaceAll("[\\s.-]", "") : "";
+        String capPhone = post.getCaptainPhone() != null ? post.getCaptainPhone().replaceAll("[\\s.-]", "") : "";
+        String oppPhone = post.getOpponentCaptainPhone() != null ? post.getOpponentCaptainPhone().replaceAll("[\\s.-]", "") : "";
         boolean isAdmin = me != null && me.getRole() != null && "ADMIN".equalsIgnoreCase(me.getRole().name());
         boolean isParticipant = !myPhone.isEmpty() && (myPhone.equals(capPhone) || myPhone.equals(oppPhone));
         if (!isParticipant && !isAdmin) {
             return ResponseEntity.status(403).body(Map.of("error", "Chỉ đội trưởng của 2 đội trong kèo mới được nhập kết quả trận đấu."));
         }
 
-        int scoreA = 0;
-        int scoreB = 0;
-        if (req.get("scoreA") != null) {
-            try { scoreA = Math.max(0, Integer.parseInt(req.get("scoreA").toString().trim())); } catch (NumberFormatException ignored) {}
-        }
-        if (req.get("scoreB") != null) {
-            try { scoreB = Math.max(0, Integer.parseInt(req.get("scoreB").toString().trim())); } catch (NumberFormatException ignored) {}
+        int scoreA;
+        int scoreB;
+        try {
+            if (req.get("scoreA") == null || req.get("scoreB") == null) {
+                return ResponseEntity.badRequest().body(Map.of("error", "Vui lòng nhập đầy đủ tỷ số 2 đội."));
+            }
+            scoreA = Integer.parseInt(req.get("scoreA").toString().trim());
+            scoreB = Integer.parseInt(req.get("scoreB").toString().trim());
+            if (scoreA < 0 || scoreB < 0) {
+                return ResponseEntity.badRequest().body(Map.of("error", "Tỷ số trận đấu không thể âm."));
+            }
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Tỷ số trận đấu phải là số nguyên không âm."));
         }
 
         post.setScoreA(scoreA);
@@ -623,12 +686,21 @@ public class CommunityController {
         for (MatchmakingPost p : matchmakingPostRepository.findAllByOrderByCreatedAtDesc()) {
             if (!"OPEN".equalsIgnoreCase(p.getStatus())) continue;
             Map<String, Object> item = new LinkedHashMap<>();
+            boolean isSos = "SOS_GUEST".equalsIgnoreCase(p.getPostType());
             item.put("id", p.getId());
-            item.put("matchTitle", p.getTeamName() + " cần đối thủ");
+            item.put("postType", isSos ? "SOS_GUEST" : "MATCH");
+            item.put("matchTitle", isSos
+                    ? p.getTeamName() + " tìm viện binh đá ké"
+                    : p.getTeamName() + " cần đối thủ");
             item.put("teamName", p.getTeamName());
             item.put("captainName", p.getCaptainName());
             item.put("time", p.getMatchTime());
             item.put("location", p.getPitchName() + (p.getAddress() != null ? " • " + p.getAddress() : ""));
+            if (isSos) {
+                item.put("neededPosition", p.getNeededPosition());
+                item.put("neededCount", p.getNeededCount());
+                item.put("joinedCount", p.getJoinedCount());
+            }
             TeamFormService.FormRecord f = teamFormService.formOf(p.getTeamName());
             item.put("form", f.form());
             item.put("record", f.record());
@@ -659,6 +731,11 @@ public class CommunityController {
                     teamNames.add(e.getTeamName());
                 }
             }
+        }
+        // Gom thêm các đội có lịch sử thi đấu giao hữu trong match_results (Chợ Kèo)
+        for (com.turfzone.model.MatchResult mr : matchResultRepository.findAll()) {
+            if (mr.getTeamA() != null && !mr.getTeamA().isBlank()) teamNames.add(mr.getTeamA().trim());
+            if (mr.getTeamB() != null && !mr.getTeamB().isBlank()) teamNames.add(mr.getTeamB().trim());
         }
 
         List<Map<String, Object>> rows = new ArrayList<>();
@@ -714,22 +791,55 @@ public class CommunityController {
 
         Long postId = null;
         if (req.get("matchmakingPostId") != null) {
-            try { postId = Long.parseLong(req.get("matchmakingPostId").toString()); } catch (NumberFormatException ignored) { }
+            try { postId = Long.parseLong(req.get("matchmakingPostId").toString().trim()); } catch (NumberFormatException ignored) { }
         }
-        // Bắt buộc gắn với 1 bài đăng: nếu không, kiểm tra trùng bị bỏ qua và có thể
-        // chấm 5* vô hạn lần để tự nâng uy tín đội.
+        // Bắt buộc gắn với 1 bài đăng thực tế đã hoàn tất để chặn spam review ảo.
         if (postId == null) {
             return ResponseEntity.badRequest().body(Map.of("error", "Thiếu mã bài đăng kèo giao lưu."));
         }
+        MatchmakingPost post = matchmakingPostRepository.findById(postId).orElse(null);
+        if (post == null) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Bài đăng kèo giao lưu không tồn tại."));
+        }
+        if ("SOS_GUEST".equalsIgnoreCase(post.getPostType())) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Tin tìm viện binh đá ké (SOS) không áp dụng đánh giá đội đối thủ."));
+        }
+        if (!"COMPLETED".equalsIgnoreCase(post.getStatus()) && !Boolean.TRUE.equals(post.getIsCompleted())) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Chỉ có thể đánh giá Fair-play sau khi trận đấu đã hoàn thành."));
+        }
+        boolean isAdmin = me != null && me.getRole() != null && "ADMIN".equalsIgnoreCase(me.getRole().name());
+        String myPhone = (me != null && me.getPhone() != null) ? me.getPhone().replaceAll("[\\s.-]", "") : "";
+        String capPhone = post.getCaptainPhone() != null ? post.getCaptainPhone().replaceAll("[\\s.-]", "") : "";
+        String oppPhone = post.getOpponentCaptainPhone() != null ? post.getOpponentCaptainPhone().replaceAll("[\\s.-]", "") : "";
+        boolean isCap = !myPhone.isEmpty() && myPhone.equals(capPhone);
+        boolean isOpp = !myPhone.isEmpty() && myPhone.equals(oppPhone);
+        if (!isAdmin && !isCap && !isOpp) {
+            return ResponseEntity.status(403).body(Map.of("error", "Chỉ 2 đội trưởng tham gia trận đấu này mới được gửi đánh giá Fair-play."));
+        }
+        if (!isAdmin) {
+            String expectedTarget = isCap ? post.getOpponentTeamName() : post.getTeamName();
+            if (expectedTarget != null && !expectedTarget.isBlank() && !expectedTarget.equalsIgnoreCase(reviewedTeam)) {
+                return ResponseEntity.badRequest().body(Map.of("error", "Bạn chỉ có thể đánh giá đội đối thủ của trận đấu này (" + expectedTarget + ")."));
+            }
+        }
 
         // Mỗi đội chỉ chấm 1 lần cho mỗi bài đăng
-        if (postId != null && teamReviewRepository.existsByMatchmakingPostIdAndReviewerTeamName(postId, reviewerTeam)) {
+        if (teamReviewRepository.existsByMatchmakingPostIdAndReviewerTeamName(postId, reviewerTeam)) {
             return ResponseEntity.badRequest().body(Map.of("error", "Bạn đã đánh giá bài đăng này rồi."));
         }
 
-        int stars = 5;
-        if (req.get("stars") != null) {
-            try { stars = Math.max(1, Math.min(5, Integer.parseInt(req.get("stars").toString()))); } catch (NumberFormatException ignored) { }
+        int stars;
+        try {
+            if (req.get("stars") == null) {
+                stars = 5;
+            } else {
+                stars = Integer.parseInt(req.get("stars").toString().trim());
+                if (stars < 1 || stars > 5) {
+                    return ResponseEntity.badRequest().body(Map.of("error", "Số sao đánh giá phải từ 1 đến 5."));
+                }
+            }
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Số sao đánh giá không hợp lệ (1–5)."));
         }
         boolean onTime = parseBool(req.get("onTime"), true);
         boolean fairPlay = parseBool(req.get("fairPlay"), true);
@@ -794,12 +904,16 @@ public class CommunityController {
         int score = (int) Math.round(0.6 * (avg / 5.0 * 100) + 0.4 * (fairRate * 100));
         score = Math.max(0, Math.min(100, score));
 
-        // Cập nhật reputationScore trong các bài đăng của đội
+        // Cập nhật reputationScore theo lô (saveAll) cho các bài đăng của đội
+        List<MatchmakingPost> toUpdate = new ArrayList<>();
         for (MatchmakingPost p : matchmakingPostRepository.findAll()) {
             if (p.getTeamName() != null && p.getTeamName().equalsIgnoreCase(teamName)) {
                 p.setReputationScore(score);
-                matchmakingPostRepository.save(p);
+                toUpdate.add(p);
             }
+        }
+        if (!toUpdate.isEmpty()) {
+            matchmakingPostRepository.saveAll(toUpdate);
         }
     }
 
