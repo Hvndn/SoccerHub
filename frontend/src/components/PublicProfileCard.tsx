@@ -1,10 +1,11 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import {
   ArrowLeft,
   Clock,
   Footprints,
+  Loader2,
   Mail,
   MapPin,
   MessageCircle,
@@ -16,6 +17,8 @@ import {
 } from "lucide-react";
 import { getEloRankInfo } from "@/lib/eloUtils";
 import { resolveAvatarUrl } from "@/lib/avatar";
+import { API_BASE_URL, fetchWithTimeout } from "@/lib/api";
+import FormDots from "@/components/FormDots";
 
 export interface PublicProfileData {
   id?: number | string | null;
@@ -65,9 +68,65 @@ export default function PublicProfileCard({
   const displayName = (profile.fullName || profile.name || "Cầu thủ").trim();
   const initial = displayName.charAt(0).toUpperCase() || "?";
   const isPlayer = String(profile.role || "PLAYER").toUpperCase() === "PLAYER";
-  const hasElo = isPlayer && typeof profile.eloRating === "number";
-  const rankInfo = hasElo ? getEloRankInfo(profile.eloRating as number) : null;
+  const hasExplicitElo = isPlayer && typeof profile.eloRating === "number";
+  const displayElo = isPlayer ? (hasExplicitElo ? (profile.eloRating as number) : 1200) : null;
+  const rankInfo = displayElo !== null ? getEloRankInfo(displayElo) : null;
   const avatarUrl = profile.avatar ? resolveAvatarUrl(profile.avatar) : null;
+
+  const [statsLoading, setStatsLoading] = useState(false);
+  const [teamStats, setTeamStats] = useState<{
+    form?: string;
+    record?: string;
+    winRate?: number;
+    recentMatches?: Array<{
+      teamA?: string;
+      teamB?: string;
+      scoreA?: number;
+      scoreB?: number;
+      roundName?: string;
+      playedAt?: string;
+    }>;
+  } | null>(null);
+
+  useEffect(() => {
+    const club = (profile.currentClub || "").trim();
+    if (!club) {
+      setTeamStats(null);
+      return;
+    }
+    let alive = true;
+    setStatsLoading(true);
+    fetchWithTimeout(
+      `${API_BASE_URL}/api/v1/community/captain-profile?teamName=${encodeURIComponent(club)}`,
+      {},
+      7000
+    )
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!alive || !data) return;
+        setTeamStats({
+          form: data.form || "",
+          record: data.record || "0-0-0",
+          winRate: typeof data.winRate === "number" ? data.winRate : 0,
+          recentMatches: Array.isArray(data.recentMatches) ? data.recentMatches : [],
+        });
+      })
+      .catch(() => {
+        if (alive) setTeamStats(null);
+      })
+      .finally(() => {
+        if (alive) setStatsLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [profile.currentClub]);
+
+  const parsedRecord = (teamStats?.record || "0-0-0").split("-").map((v) => Number(v) || 0);
+  const wins = parsedRecord[0] ?? 0;
+  const draws = parsedRecord[1] ?? 0;
+  const losses = parsedRecord[2] ?? 0;
+  const playedTotal = wins + draws + losses;
 
   const hasBodyStats = Boolean(profile.height || profile.weight);
   const bodyStatsText = hasBodyStats
@@ -102,9 +161,9 @@ export default function PublicProfileCard({
               <span className="px-2.5 py-0.5 rounded-full bg-white/20 text-white text-[13px] font-semibold">
                 {roleLabel(profile.role)}
               </span>
-              {rankInfo && (
+              {rankInfo && displayElo !== null && (
                 <span className="px-2.5 py-0.5 rounded-full bg-amber-300 text-slate-900 text-[13px] font-bold">
-                  {rankInfo.name} · {profile.eloRating}
+                  {rankInfo.name} · {displayElo}
                 </span>
               )}
             </div>
@@ -168,8 +227,11 @@ export default function PublicProfileCard({
         <div className="p-3.5 text-center space-y-0.5">
           <div className="text-[13px] text-slate-500">Điểm ELO</div>
           <div className="text-base font-bold text-[#0369a1] tabular-nums">
-            {hasElo ? profile.eloRating : "—"}
+            {displayElo !== null ? displayElo : "—"}
           </div>
+          {!hasExplicitElo && isPlayer && (
+            <div className="text-[13px] text-slate-400">Khởi điểm</div>
+          )}
         </div>
         <div className="p-3.5 text-center space-y-0.5">
           <div className="text-[13px] text-slate-500">Vị trí</div>
@@ -248,6 +310,78 @@ export default function PublicProfileCard({
           </div>
         ) : null}
       </div>
+
+      {/* Match stats & recent history (from existing captain-profile API) */}
+      {isPlayer && (
+        <div className="px-5 pb-5 pt-3 border-t border-slate-100 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h4 className="text-[14px] font-bold text-slate-900">
+              Thành tích &amp; lịch sử gần đây
+              {profile.currentClub ? (
+                <span className="font-normal text-slate-500"> · {profile.currentClub}</span>
+              ) : null}
+            </h4>
+            {teamStats?.form && <FormDots form={teamStats.form} size="sm" />}
+          </div>
+
+          {!profile.currentClub ? (
+            <p className="text-[13px] text-slate-500">
+              Cầu thủ chưa gắn câu lạc bộ để tổng hợp lịch sử thi đấu.
+            </p>
+          ) : statsLoading ? (
+            <div className="flex items-center gap-2 text-[13px] text-slate-500 py-2">
+              <Loader2 className="w-4 h-4 animate-spin text-[#0369a1]" />
+              <span>Đang tải thành tích...</span>
+            </div>
+          ) : (
+            <>
+              <div className="grid grid-cols-4 gap-2 text-center">
+                <div className="rounded-xl bg-slate-50 border border-slate-200 py-2 px-1">
+                  <div className="text-[13px] text-slate-500">Trận</div>
+                  <div className="text-sm font-bold text-slate-900 tabular-nums">{playedTotal}</div>
+                </div>
+                <div className="rounded-xl bg-emerald-50/70 border border-emerald-200 py-2 px-1">
+                  <div className="text-[13px] text-emerald-700">Thắng</div>
+                  <div className="text-sm font-bold text-emerald-800 tabular-nums">{wins}</div>
+                </div>
+                <div className="rounded-xl bg-slate-50 border border-slate-200 py-2 px-1">
+                  <div className="text-[13px] text-slate-500">Hòa</div>
+                  <div className="text-sm font-bold text-slate-800 tabular-nums">{draws}</div>
+                </div>
+                <div className="rounded-xl bg-rose-50/60 border border-rose-200 py-2 px-1">
+                  <div className="text-[13px] text-rose-700">Thua</div>
+                  <div className="text-sm font-bold text-rose-800 tabular-nums">{losses}</div>
+                </div>
+              </div>
+
+              {teamStats?.recentMatches && teamStats.recentMatches.length > 0 ? (
+                <div className="space-y-1.5">
+                  {teamStats.recentMatches.slice(0, 5).map((m, idx) => (
+                    <div
+                      key={idx}
+                      className="rounded-lg bg-slate-50 border border-slate-200/80 px-3 py-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-[13px]"
+                    >
+                      <span className="font-semibold text-slate-800 text-right truncate">
+                        {m.teamA || "—"}
+                      </span>
+                      <span className="px-2 py-0.5 rounded bg-white border border-slate-200 font-mono font-bold text-[#0369a1] tabular-nums">
+                        {m.scoreA ?? 0} - {m.scoreB ?? 0}
+                      </span>
+                      <span className="font-semibold text-slate-800 text-left truncate">
+                        {m.teamB || "—"}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-[13px] text-slate-500">
+                  Chưa có trận đấu nào được ghi nhận cho đội này.
+                </p>
+              )}
+            </>
+          )}
+        </div>
+      )}
     </div>
   );
 }
