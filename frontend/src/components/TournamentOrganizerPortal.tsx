@@ -124,7 +124,7 @@ export default function TournamentOrganizerPortal({
   const [filterStatus, setFilterStatus] = useState<string>("ALL");
   const [filterFormat, setFilterFormat] = useState<string>("ALL");
   const [filterSport, setFilterSport] = useState<string>("ALL");
-  const [ownerScope, setOwnerScope] = useState<"mine" | "delegated">("mine");
+  const [ownerScope, setOwnerScope] = useState<"mine" | "delegated" | "all">("mine");
   const [tournamentPage, setTournamentPage] = useState<number>(1);
   const TOURNAMENTS_PER_PAGE = 6;
 
@@ -222,11 +222,12 @@ export default function TournamentOrganizerPortal({
     }
   }, [initialTournamentId]);
 
- // Danh sách giải lấy từ DB — chỉ ADMIN xem toàn hệ thống; OWNER/ORGANIZER chỉ xem giải do mình tạo hoặc được ủy quyền.
+ // Danh sách giải hiển thị — OWNER có thể xem tất cả giải ở chế độ chỉ đọc (tab "Tất cả giải đấu"),
+ // còn quyền chỉnh sửa/bốc thăm vẫn khóa chặt ở isMyTournament và Backend canManageTournament.
  const visibleDbTournaments = useMemo(() => {
    if (!user) return [];
    const role = String(user.role || "").toUpperCase();
-   if (role === "ADMIN") return dbTournaments;
+   if (role === "ADMIN" || role === "OWNER") return dbTournaments;
    const myId = user.id != null ? Number(user.id) : null;
    const myEmail = (user.email || "").trim().toLowerCase();
    return dbTournaments.filter((t: any) => {
@@ -1991,6 +1992,17 @@ setVarNotice('Đã tạo giải test và bốc thăm thành công.');
           >
             Giải được ủy quyền ({delegatedCount})
           </button>
+          <button
+            type="button"
+            onClick={() => setOwnerScope("all")}
+            className={`px-3.5 py-1.5 rounded-xl text-[13px] font-bold transition-colors cursor-pointer ${
+              ownerScope === "all"
+                ? "bg-[#0369a1] text-white shadow-xs"
+                : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+            }`}
+          >
+            Tất cả giải ({tournaments.length})
+          </button>
         </div>
       )}
       {/* Hàng 1: Quick Status Tabs Pills + Bộ đếm kết quả */}
@@ -2119,7 +2131,7 @@ setVarNotice('Đã tạo giải test và bốc thăm thành công.');
                   <Plus className="w-4 h-4" />
                   <span>Tạo Giải Mới</span>
                 </Link>
-                {delegatedCount > 0 && (
+                {delegatedCount > 0 ? (
                   <button
                     type="button"
                     onClick={() => setOwnerScope("delegated")}
@@ -2127,7 +2139,15 @@ setVarNotice('Đã tạo giải test và bốc thăm thành công.');
                   >
                     <span>Xem giải được ủy quyền ({delegatedCount})</span>
                   </button>
-                )}
+                ) : tournaments.length > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => setOwnerScope("all")}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-[13px] font-semibold hover:bg-slate-200 transition-colors cursor-pointer"
+                  >
+                    <span>Xem tất cả giải ({tournaments.length})</span>
+                  </button>
+                ) : null}
               </>
             ) : (
               <button
