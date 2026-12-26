@@ -49,7 +49,7 @@ export interface DrawLotteryOverlayProps {
   seededTeams?: Array<{ name: string; seed?: number; pot?: number }>;
 }
 
-type DrawPhase = "idle" | "mixing" | "opening" | "revealed";
+type DrawPhase = "idle" | "mixing_a" | "a_locked" | "mixing_b" | "revealed";
 
 export default function DrawLotteryOverlay({
   open,
@@ -95,10 +95,15 @@ export default function DrawLotteryOverlay({
 
   const audioCtxRef = useRef<AudioContext | null>(null);
   const timersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const clearAllTimers = useCallback(() => {
     timersRef.current.forEach((t) => clearTimeout(t));
     timersRef.current = [];
+    if (intervalRef.current) {
+      clearInterval(intervalRef.current);
+      intervalRef.current = null;
+    }
   }, []);
 
   useEffect(() => () => clearAllTimers(), [clearAllTimers]);
@@ -235,7 +240,8 @@ export default function DrawLotteryOverlay({
   );
 
   const isDone = lockedSteps >= totalSteps;
-  const isBusy = phase === "mixing" || phase === "opening";
+  const isBusy = phase !== "idle";
+  const isMixingAny = phase === "mixing_a" || phase === "mixing_b";
   const currentIdx = Math.min(lockedSteps, Math.max(0, totalSteps - 1));
   const currentPair = pairs[currentIdx];
   const currentGroupItem = isGroupMode ? groupAssignments[currentIdx] : undefined;
@@ -243,43 +249,83 @@ export default function DrawLotteryOverlay({
   const drawNextStep = useCallback(() => {
     if (lockedSteps >= totalSteps || isBusy) return;
     clearAllTimers();
-    setPhase("mixing");
 
     const pool = remainingTeams.length >= 2 ? remainingTeams : allTeamsList;
+    const pickRandom = (exclude?: string) => {
+      if (pool.length === 0) return "";
+      const candidates = exclude && pool.length > 1 ? pool.filter((n) => n !== exclude) : pool;
+      return candidates[Math.floor(Math.random() * candidates.length)];
+    };
+
+    // Step 1: Roll random names for Team A (1.7s)
+    setPhase("mixing_a");
     let tick = 0;
-    const shuffleInterval = setInterval(() => {
-      if (pool.length > 1) {
-        const idxA = Math.floor(Math.random() * pool.length);
-        let idxB = Math.floor(Math.random() * pool.length);
-        if (idxB === idxA) idxB = (idxA + 1) % pool.length;
-        setShufflingNames({ a: pool[idxA], b: pool[idxB] });
-      }
-      playTone(440 + tick * 24, 520 + tick * 24, 0.05);
+    intervalRef.current = setInterval(() => {
+      setShufflingNames((prev) => ({ a: pickRandom(prev.a), b: "" }));
+      playTone(420 + (tick % 6) * 28, 500 + (tick % 6) * 28, 0.05);
       tick++;
-    }, 75);
+    }, 95);
 
     const t1 = setTimeout(() => {
-      clearInterval(shuffleInterval);
-      setPhase("opening");
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+        intervalRef.current = null;
+      }
+
+      if (isGroupMode) {
+        // Group mode draws 1 team per step -> lock and hold 1.3s
+        setPhase("revealed");
+        playTone(659.25, 1046.5, 0.16);
+        const tDone = setTimeout(() => {
+          setLockedSteps((prev) => {
+            const next = prev + 1;
+            if (next >= totalSteps) setAutoPlay(false);
+            return next;
+          });
+          setPhase("idle");
+        }, 1300);
+        timersRef.current.push(tDone);
+        return;
+      }
+
+      // Knockout / Round Robin: lock Team A, pause 1.2s, then roll Team B
+      setPhase("a_locked");
       playTone(587.33, 880, 0.14);
 
       const t2 = setTimeout(() => {
-        setPhase("revealed");
-        playTone(659.25, 1046.5, 0.16);
-        setLockedSteps((prev) => {
-          const next = prev + 1;
-          if (next >= totalSteps) setAutoPlay(false);
-          return next;
-        });
+        setPhase("mixing_b");
+        let tickB = 0;
+        intervalRef.current = setInterval(() => {
+          setShufflingNames((prev) => ({ ...prev, b: pickRandom(prev.b) }));
+          playTone(460 + (tickB % 6) * 28, 540 + (tickB % 6) * 28, 0.05);
+          tickB++;
+        }, 95);
 
-        const t3 = setTimeout(() => setPhase("idle"), 350);
+        const t3 = setTimeout(() => {
+          if (intervalRef.current) {
+            clearInterval(intervalRef.current);
+            intervalRef.current = null;
+          }
+          setPhase("revealed");
+          playTone(659.25, 1046.5, 0.18);
+
+          const t4 = setTimeout(() => {
+            setLockedSteps((prev) => {
+              const next = prev + 1;
+              if (next >= totalSteps) setAutoPlay(false);
+              return next;
+            });
+            setPhase("idle");
+          }, 1400);
+          timersRef.current.push(t4);
+        }, 1700);
         timersRef.current.push(t3);
-      }, 650);
+      }, 1200);
       timersRef.current.push(t2);
-    }, 1150);
+    }, 1700);
 
     timersRef.current.push(t1);
-  }, [lockedSteps, totalSteps, isBusy, remainingTeams, allTeamsList, clearAllTimers, playTone]);
+  }, [lockedSteps, totalSteps, isBusy, isGroupMode, remainingTeams, allTeamsList, clearAllTimers, playTone]);
 
   const handleFastDraw = useCallback(() => {
     clearAllTimers();
@@ -298,25 +344,27 @@ export default function DrawLotteryOverlay({
 
   useEffect(() => {
     if (!autoPlay || isDone || isBusy) return;
-    const timer = setTimeout(drawNextStep, 750);
+    const timer = setTimeout(drawNextStep, 1200);
     return () => clearTimeout(timer);
   }, [autoPlay, isDone, isBusy, drawNextStep]);
 
   if (!open) return null;
 
-  const showRealTeams = phase === "opening" || phase === "revealed";
+  const showTeamA = phase === "a_locked" || phase === "mixing_b" || phase === "revealed";
+  const showTeamB = phase === "revealed";
+  const showRealTeams = showTeamA || showTeamB;
   const stageTeamA =
-    phase === "mixing"
+    phase === "mixing_a"
       ? shufflingNames.a
-      : showRealTeams
+      : showTeamA
       ? isGroupMode
         ? currentGroupItem?.teamName || ""
         : currentPair?.teamA || ""
       : "";
   const stageTeamB =
-    phase === "mixing"
+    phase === "mixing_b"
       ? shufflingNames.b
-      : showRealTeams
+      : showTeamB
       ? currentPair?.teamB || ""
       : "";
 
@@ -426,7 +474,7 @@ export default function DrawLotteryOverlay({
               <div className="flex flex-col items-center py-1">
                 <div
                   className={`relative w-48 h-48 rounded-full border-2 flex flex-wrap items-center justify-center content-center gap-2 p-4 overflow-hidden transition-all duration-300 ${
-                    phase === "mixing"
+                    isMixingAny
                       ? "border-[#0369a1] shadow-[0_0_24px_rgba(3,105,161,0.18)] bg-sky-50/70"
                       : "border-sky-200 bg-sky-50/35 shadow-[inset_0_8px_22px_rgba(255,255,255,0.9)]"
                   }`}
@@ -440,7 +488,7 @@ export default function DrawLotteryOverlay({
                       title={`${teamName}${teamPotMap[teamName] ? ` (Nhóm ${teamPotMap[teamName].pot} · #${teamPotMap[teamName].seed})` : ""}`}
                       style={{
                         animation:
-                          phase === "mixing"
+                          isMixingAny
                             ? `tzBowlSwirl ${0.42 + (idx % 3) * 0.1}s ease-in-out infinite`
                             : `tzBowlFloat ${2.2 + (idx % 4) * 0.35}s ease-in-out ${idx * 0.12}s infinite`,
                       }}
@@ -467,7 +515,7 @@ export default function DrawLotteryOverlay({
               </div>
 
               <p className="text-[13px] text-slate-500 text-center">
-                {phase === "mixing"
+                {isMixingAny
                   ? "Đang trộn ngẫu nhiên các đội..."
                   : "Rê chuột vào bóng để xem tên đội"}
               </p>
@@ -510,21 +558,21 @@ export default function DrawLotteryOverlay({
                 /* GROUP STAGE: Team -> Assigned Group */
                 <div className="flex flex-col sm:flex-row items-center justify-center gap-4 py-4">
                   <div
-                    key={`g-ball-${currentIdx}-${phase}`}
-                    style={showRealTeams ? { animation: "tzCardReveal 0.35s ease-out both" } : undefined}
+                    key={`g-ball-${currentIdx}-${showTeamA ? "lock" : phase}`}
+                    style={showTeamA ? { animation: "tzCardReveal 0.35s ease-out both" } : undefined}
                     className={`flex-1 w-full rounded-xl border px-5 py-5 bg-white flex flex-col items-center justify-center text-center gap-2.5 transition-colors ${
-                      showRealTeams
+                      showTeamA
                         ? "border-[#0369a1] shadow-sm"
-                        : phase === "mixing"
+                        : phase === "mixing_a"
                         ? "border-amber-300 bg-amber-50/40"
                         : "border-slate-200"
                     }`}
                   >
                     <div
                       className={`w-14 h-14 rounded-full bg-white border-2 shrink-0 flex items-center justify-center p-1 shadow-sm overflow-hidden ${
-                        showRealTeams
+                        showTeamA
                           ? "border-[#0369a1]"
-                          : phase === "mixing"
+                          : phase === "mixing_a"
                           ? "border-amber-400 animate-spin"
                           : "border-slate-200"
                       }`}
@@ -533,11 +581,11 @@ export default function DrawLotteryOverlay({
                     </div>
                     <div className="min-w-0 w-full space-y-0.5">
                       <div className="text-[13px] text-slate-500">
-                        {phase === "mixing" ? "Đang quay chọn đội..." : showRealTeams ? "Đội vừa bốc" : "Chờ bốc"}
+                        {phase === "mixing_a" ? "Đang quay chọn đội..." : showTeamA ? "Đội vừa bốc" : "Chờ bốc"}
                       </div>
                       <div
                         className={`text-base sm:text-lg font-bold truncate ${
-                          phase === "mixing" ? "text-[#0369a1]" : "text-slate-900"
+                          phase === "mixing_a" ? "text-[#0369a1]" : "text-slate-900"
                         }`}
                       >
                         {stageTeamA || "—"}
@@ -558,21 +606,21 @@ export default function DrawLotteryOverlay({
                 /* KNOCKOUT & ROUND_ROBIN: Team A vs Team B */
                 <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center gap-3 py-3">
                   <div
-                    key={`k-a-${currentIdx}-${phase}`}
-                    style={showRealTeams ? { animation: "tzCardReveal 0.35s ease-out both" } : undefined}
+                    key={`k-a-${currentIdx}-${showTeamA ? "lock" : "spin"}`}
+                    style={showTeamA ? { animation: "tzCardReveal 0.35s ease-out both" } : undefined}
                     className={`rounded-xl border bg-white px-4 py-5 flex flex-col items-center justify-center text-center gap-2.5 transition-colors ${
-                      showRealTeams
+                      showTeamA
                         ? "border-[#0369a1] shadow-sm"
-                        : phase === "mixing"
+                        : phase === "mixing_a"
                         ? "border-amber-300 bg-amber-50/40"
                         : "border-slate-200"
                     }`}
                   >
                     <div
                       className={`w-12 h-12 rounded-full bg-white border-2 shrink-0 flex items-center justify-center p-1 shadow-xs overflow-hidden ${
-                        showRealTeams
+                        showTeamA
                           ? "border-[#0369a1]"
-                          : phase === "mixing"
+                          : phase === "mixing_a"
                           ? "border-amber-400 animate-spin"
                           : "border-slate-200"
                       }`}
@@ -581,11 +629,11 @@ export default function DrawLotteryOverlay({
                     </div>
                     <div className="min-w-0 w-full space-y-0.5">
                       <div className="text-[13px] text-slate-500">
-                        {phase === "mixing" ? "Đang quay chọn đội..." : "Đội nhà"}
+                        {phase === "mixing_a" ? "Đang quay đội 1..." : showTeamA ? "Đội nhà (đã chốt)" : "Đội nhà"}
                       </div>
                       <div
                         className={`text-base font-bold truncate ${
-                          phase === "mixing" ? "text-[#0369a1]" : "text-slate-900"
+                          phase === "mixing_a" ? "text-[#0369a1]" : "text-slate-900"
                         }`}
                       >
                         {stageTeamA || "Chờ bốc"}
@@ -600,21 +648,21 @@ export default function DrawLotteryOverlay({
                   </div>
 
                   <div
-                    key={`k-b-${currentIdx}-${phase}`}
-                    style={showRealTeams ? { animation: "tzCardReveal 0.35s ease-out both" } : undefined}
+                    key={`k-b-${currentIdx}-${showTeamB ? "lock" : "spin"}`}
+                    style={showTeamB ? { animation: "tzCardReveal 0.35s ease-out both" } : undefined}
                     className={`rounded-xl border bg-white px-4 py-5 flex flex-col items-center justify-center text-center gap-2.5 transition-colors ${
-                      showRealTeams
+                      showTeamB
                         ? "border-emerald-500 shadow-sm"
-                        : phase === "mixing"
+                        : phase === "mixing_b"
                         ? "border-amber-300 bg-amber-50/40"
                         : "border-slate-200"
                     }`}
                   >
                     <div
                       className={`w-12 h-12 rounded-full bg-white border-2 shrink-0 flex items-center justify-center p-1 shadow-xs overflow-hidden ${
-                        showRealTeams
+                        showTeamB
                           ? "border-emerald-500"
-                          : phase === "mixing"
+                          : phase === "mixing_b"
                           ? "border-amber-400 animate-spin"
                           : "border-slate-200"
                       }`}
@@ -623,14 +671,14 @@ export default function DrawLotteryOverlay({
                     </div>
                     <div className="min-w-0 w-full space-y-0.5">
                       <div className="text-[13px] text-slate-500">
-                        {phase === "mixing" ? "Đang quay chọn đội..." : "Đội khách"}
+                        {phase === "mixing_b" ? "Đang quay đội 2..." : showTeamB ? "Đội khách (đã chốt)" : "Đội khách"}
                       </div>
                       <div
                         className={`text-base font-bold truncate ${
-                          phase === "mixing" ? "text-emerald-700" : "text-slate-900"
+                          phase === "mixing_b" ? "text-emerald-700" : "text-slate-900"
                         }`}
                       >
-                        {stageTeamB || "Chờ bốc"}
+                        {stageTeamB || (phase === "a_locked" ? "Chuẩn bị bốc..." : "Chờ bốc")}
                       </div>
                     </div>
                   </div>
@@ -647,10 +695,16 @@ export default function DrawLotteryOverlay({
                 >
                   <Shuffle className={`w-4 h-4 ${isBusy ? "animate-spin" : ""}`} />
                   <span>
-                    {phase === "mixing"
-                      ? "Đang trộn..."
-                      : phase === "opening"
-                      ? "Đang mở..."
+                    {phase === "mixing_a"
+                      ? isGroupMode
+                        ? "Đang quay chọn đội..."
+                        : "Đang quay đội 1..."
+                      : phase === "a_locked"
+                      ? "Đã chốt đội 1..."
+                      : phase === "mixing_b"
+                      ? "Đang quay đội 2..."
+                      : phase === "revealed"
+                      ? "Đã chốt cặp..."
                       : isGroupMode
                       ? `Bốc đội #${lockedSteps + 1}`
                       : isRoundRobin
