@@ -108,6 +108,7 @@ export default function Navbar({
  } = useNotifications(user);
 
   const [notifFilter, setNotifFilter] = useState<NotifFilterKey>("all");
+  const [notifSort, setNotifSort] = useState<"newest" | "oldest">("newest");
 
   const roleNotifFilters = useMemo(() => getRoleNotificationFilters(user?.role), [user?.role]);
 
@@ -118,8 +119,16 @@ export default function Navbar({
   }, [roleNotifFilters, notifFilter]);
 
   const filteredNotifications = useMemo(() => {
-    return notifications.filter((n) => matchNotificationFilter(n, notifFilter));
-  }, [notifications, notifFilter]);
+    const getTs = (n: any) => {
+      const raw = n?.createdAt || n?.timestamp || n?.time;
+      const t = raw ? new Date(raw).getTime() : NaN;
+      if (!Number.isNaN(t)) return t;
+      const numId = Number(n?.id);
+      return Number.isFinite(numId) ? numId : 0;
+    };
+    const list = notifications.filter((n) => matchNotificationFilter(n, notifFilter));
+    return [...list].sort((a, b) => (notifSort === "newest" ? getTs(b) - getTs(a) : getTs(a) - getTs(b)));
+  }, [notifications, notifFilter, notifSort]);
 
   const notifCounts = useMemo(() => {
     const counts: Record<NotifFilterKey, number> = {
@@ -715,8 +724,9 @@ const mobileNav = rawMobileNav.filter((item) => {
                   </div>
                 </div>
 
-                {/* DẢI CHIP LỌC PHÂN LOẠI THÔNG BÁO THÍCH ỨNG THEO ROLE */}
-                <div className="px-4 sm:px-6 py-2.5 bg-slate-50/60 border-b border-slate-100 flex items-center gap-1.5 flex-wrap shrink-0">
+                {/* DẢI CHIP LỌC PHÂN LOẠI THÔNG BÁO + SẮP XẾP */}
+                <div className="px-4 sm:px-6 py-2.5 bg-slate-50/60 border-b border-slate-100 flex items-center justify-between gap-2 flex-wrap shrink-0">
+                  <div className="flex items-center gap-1.5 flex-wrap">
                   {roleNotifFilters.map((chip) => {
                     const count = notifCounts[chip.id] || 0;
                     const isActive = notifFilter === chip.id;
@@ -748,6 +758,15 @@ const mobileNav = rawMobileNav.filter((item) => {
                       </button>
                     );
                   })}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setNotifSort((s) => (s === "newest" ? "oldest" : "newest"))}
+                    className="px-2.5 py-1 rounded-xl text-[12.5px] font-bold bg-white text-slate-700 hover:text-[#0369a1] hover:bg-sky-50 border border-slate-200 whitespace-nowrap cursor-pointer shrink-0 transition-colors"
+                    title="Đổi thứ tự sắp xếp thời gian thông báo"
+                  >
+                    {notifSort === "newest" ? "↓ Mới nhất" : "↑ Cũ nhất"}
+                  </button>
                 </div>
 
                 {/* Notification List Rộng Rãi */}
@@ -801,16 +820,22 @@ const mobileNav = rawMobileNav.filter((item) => {
                                 : "bg-amber-100 text-amber-600"
                             }`}
                           >
-                            {notif.type === "BOOKING_CREATED" && <CheckCircle className="w-5 h-5 text-emerald-500" />}
-                            {notif.type === "BOOKING_CANCELLED" && <XCircle className="w-5 h-5 text-rose-600" />}
-                            {notif.type === "BOOKING_CHECKED_IN" && <CheckCircle className="w-5 h-5 text-[#0369a1]" />}
-                            {notif.type === "BOOKING_REMINDER" && <Bell className="w-5 h-5 text-amber-700" />}
-                            {notif.type === "BOOKING_RESCHEDULED" && <Bell className="w-5 h-5 text-amber-700" />}
-                            {(notif.type === "TOURNAMENT_INVITE" || notif.type?.startsWith("TOURNAMENT")) && (
+                            {notif.type === "BOOKING_CREATED" ? (
+                              <CheckCircle className="w-5 h-5 text-emerald-500" />
+                            ) : notif.type === "BOOKING_CANCELLED" ? (
+                              <XCircle className="w-5 h-5 text-rose-600" />
+                            ) : notif.type === "BOOKING_CHECKED_IN" || notif.type === "BOOKING" ? (
+                              <CheckCircle className="w-5 h-5 text-[#0369a1]" />
+                            ) : notif.type === "BOOKING_REMINDER" || notif.type === "BOOKING_RESCHEDULED" ? (
+                              <Bell className="w-5 h-5 text-amber-700" />
+                            ) : notif.type === "TOURNAMENT_INVITE" || notif.type?.startsWith("TOURNAMENT") ? (
                               <Trophy className="w-5 h-5 text-amber-700" />
-                            )}
-                            {(notif.type === "PROMO" || notif.type === "OPERATING_HOURS_UPDATED") && (
+                            ) : notif.type === "SOS_GUEST" || notif.type === "MATCHMAKING" || notif.type === "MATCH_INVITE" ? (
+                              <Users className="w-5 h-5 text-[#0369a1]" />
+                            ) : notif.type === "PROMO" || notif.type === "OPERATING_HOURS_UPDATED" ? (
                               <AlertCircle className="w-5 h-5 text-amber-700" />
+                            ) : (
+                              <Bell className="w-5 h-5 text-amber-700" />
                             )}
                           </div>
 

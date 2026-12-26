@@ -71,12 +71,20 @@ export default function NotificationsCenter({
   const router = useRouter();
   const { user } = useAuth();
   const [filter, setFilter] = useState<NotifFilterKey>("all");
+  const [sortOrder, setSortOrder] = useState<"newest" | "oldest">("newest");
   const roleFilters = useMemo(() => getRoleNotificationFilters(user?.role), [user?.role]);
 
-  const filtered = useMemo(
-    () => notifications.filter((n) => matchNotificationFilter(n, filter)),
-    [notifications, filter]
-  );
+  const filtered = useMemo(() => {
+    const getTs = (n: AppNotification) => {
+      const raw = (n as any)?.createdAt || (n as any)?.timestamp || (n as any)?.time;
+      const t = raw ? new Date(raw).getTime() : NaN;
+      if (!Number.isNaN(t)) return t;
+      const numId = Number(n?.id);
+      return Number.isFinite(numId) ? numId : 0;
+    };
+    const list = notifications.filter((n) => matchNotificationFilter(n, filter));
+    return [...list].sort((a, b) => (sortOrder === "newest" ? getTs(b) - getTs(a) : getTs(a) - getTs(b)));
+  }, [notifications, filter, sortOrder]);
   const unread = useMemo(() => notifications.filter((n) => !n.read).length, [notifications]);
 
   const openLink = (n: AppNotification) => {
@@ -115,16 +123,26 @@ export default function NotificationsCenter({
             </button>
           ))}
         </div>
-        {unread > 0 && (
+        <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
-            onClick={onMarkAllRead}
-            className="hidden sm:inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-[14px] font-bold text-[#0b4f6c] hover:bg-sky-50 transition-colors shrink-0"
+            onClick={() => setSortOrder((s) => (s === "newest" ? "oldest" : "newest"))}
+            className="px-3 py-1.5 rounded-xl text-[13px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition-colors whitespace-nowrap cursor-pointer"
+            title="Đổi thứ tự sắp xếp thông báo"
           >
-            <CheckCircle2 className="w-4 h-4" />
-            Đã đọc hết
+            {sortOrder === "newest" ? "↓ Mới nhất" : "↑ Cũ nhất"}
           </button>
-        )}
+          {unread > 0 && (
+            <button
+              type="button"
+              onClick={onMarkAllRead}
+              className="hidden sm:inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-[14px] font-bold text-[#0b4f6c] hover:bg-sky-50 transition-colors shrink-0"
+            >
+              <CheckCircle2 className="w-4 h-4" />
+              Đã đọc hết
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Danh sách */}
