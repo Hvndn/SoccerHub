@@ -111,6 +111,7 @@ export default function CommunityChat({
   channel = "general",
   channelName = "Phòng Chat Chung",
   channelDesc = "Kênh chung của cộng đồng Turfzone",
+  hideModeTabs = false,
 }: {
   user?: any;
   initialMode?: "public" | "dm";
@@ -118,6 +119,7 @@ export default function CommunityChat({
   channel?: string;
   channelName?: string;
   channelDesc?: string;
+  hideModeTabs?: boolean;
 }) {
   const { config: siteConfig } = useSiteConfig();
   const canChat = user?.role !== "PLAYER" || siteConfig.roles.PLAYER.canChat;
@@ -612,12 +614,24 @@ export default function CommunityChat({
                     href={m.fileUrl.startsWith("http") ? m.fileUrl : `${API_BASE_URL}${m.fileUrl}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="block rounded-xl overflow-hidden border border-black/10 max-w-[260px]"
+                    className="block rounded-xl overflow-hidden border border-black/10 max-w-[260px] bg-slate-100"
                   >
                     <img
                       src={m.fileUrl.startsWith("http") ? m.fileUrl : `${API_BASE_URL}${m.fileUrl}`}
                       alt={m.fileName || "Ảnh đính kèm"}
                       className="w-full max-h-56 object-cover"
+                      onError={(ev) => {
+                        const img = ev.currentTarget;
+                        img.style.display = "none";
+                        const parent = img.parentElement;
+                        if (parent && !parent.querySelector("[data-img-fallback]")) {
+                          const span = document.createElement("span");
+                          span.setAttribute("data-img-fallback", "1");
+                          span.className = "inline-flex items-center gap-1.5 px-3 py-2 text-[13px] text-slate-600";
+                          span.textContent = "Ảnh không khả dụng";
+                          parent.appendChild(span);
+                        }
+                      }}
                     />
                   </a>
                 ) : (
@@ -787,7 +801,8 @@ export default function CommunityChat({
         className="hidden"
       />
 
-      {/* Header with tabs */}
+      {/* Header with tabs (hidden when embedded in CommunityHub sidebar layout) */}
+      {!hideModeTabs && (
       <div className="flex items-center gap-1 px-3 py-2.5 border-b border-slate-100 bg-slate-50">
         <button
           type="button"
@@ -817,6 +832,7 @@ export default function CommunityChat({
           )}
         </button>
       </div>
+      )}
 
       {/* ---- PUBLIC CHAT ---- */}
       {mode === "public" && (

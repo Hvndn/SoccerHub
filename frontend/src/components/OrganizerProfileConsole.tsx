@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   Trophy,
   Mail,
@@ -345,17 +346,40 @@ export default function OrganizerProfileConsole({
           </div>
         </div>
 
-        {/* Form chỉnh sửa inline (không dùng modal) */}
-        {isEditing && (
-          <form
-            onSubmit={handleSaveProfile}
-            className="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-4"
-          >
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-slate-900">
-                Cập Nhật Thông Tin Ban Tổ Chức
-              </h3>
-            </div>
+        {/* Popup chỉnh sửa hồ sơ BTC (portal lên body, z-[120]) */}
+        {isEditing &&
+          typeof document !== "undefined" &&
+          createPortal(
+            <div
+              className="fixed inset-0 z-[120] flex items-center justify-center p-4 sm:p-6 bg-slate-950/60 backdrop-blur-xs overflow-y-auto t-backdrop-in"
+              onClick={() => !saving && setIsEditing(false)}
+            >
+              <form
+                onSubmit={handleSaveProfile}
+                onClick={(ev) => ev.stopPropagation()}
+                className="bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden t-modal-in"
+              >
+                <div className="shrink-0 bg-white border-b border-slate-100 px-5 py-4 flex items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-base sm:text-lg font-bold text-slate-900">
+                      Cập Nhật Thông Tin Ban Tổ Chức
+                    </h3>
+                    <p className="text-[13px] text-slate-500 mt-0.5">
+                      Cập nhật tên đơn vị, số điện thoại, khu vực và ảnh đại diện
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => setIsEditing(false)}
+                    aria-label="Đóng"
+                    className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 cursor-pointer disabled:opacity-50"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+
+                <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
               <div className="space-y-1.5">
                 <label className="block text-[13px] font-bold text-slate-700">
@@ -429,29 +453,34 @@ export default function OrganizerProfileConsole({
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setIsEditing(false)}
-                className="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-bold text-sm cursor-pointer"
-              >
-                Hủy
-              </button>
-              <button
-                type="submit"
-                disabled={saving}
-                className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-[#0369a1] hover:bg-[#075985] disabled:opacity-60 text-white font-bold text-sm cursor-pointer"
-              >
-                {saving ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Save className="w-4 h-4" />
-                )}
-                Lưu Thay Đổi
-              </button>
-            </div>
-          </form>
-        )}
+                </div>
+
+                <div className="shrink-0 bg-white border-t border-slate-100 px-5 py-3.5 flex items-center justify-end gap-2.5">
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => setIsEditing(false)}
+                    className="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-[13px] cursor-pointer disabled:opacity-50"
+                  >
+                    Hủy
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={saving}
+                    className="inline-flex items-center gap-2 px-5 py-2 rounded-lg bg-[#0369a1] hover:bg-[#075985] disabled:opacity-60 text-white font-bold text-sm cursor-pointer"
+                  >
+                    {saving ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Save className="w-4 h-4" />
+                    )}
+                    Lưu Thay Đổi
+                  </button>
+                </div>
+              </form>
+            </div>,
+            document.body
+          )}
 
         {/* 4 thẻ thông tin tài khoản */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">

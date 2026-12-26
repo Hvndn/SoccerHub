@@ -105,8 +105,8 @@ function formatTime(iso?: string): string {
 const FILTERS: { key: Filter; label: string }[] = [
   { key: "all", label: "Tất cả" },
   { key: "unread", label: "Chưa đọc" },
-  { key: "private", label: "Tin nhắn riêng" },
-  { key: "friends", label: "Đã liên hệ" },
+  { key: "private", label: "Riêng" },
+  { key: "friends", label: "Đã LH" },
 ];
 
 export default function CommunityHub({
@@ -226,21 +226,29 @@ export default function CommunityHub({
       const uPhone = (user?.phone || "").trim();
       const uName = (user?.fullName || (user as any)?.name || "").toLowerCase().trim();
 
-      const filteredTours = (Array.isArray(allTours) ? allTours : []).filter((t: any) => {
-        if (isManager) return true;
-        return (t.teams ?? []).some((tm: any) => {
-          const tEmail = (tm.captainEmail || "").toLowerCase().trim();
-          const tPhone = (tm.captainPhone || "").trim();
-          const tName = (tm.captainName || "").toLowerCase().trim();
-          const members = String(tm.memberNames || "").toLowerCase();
-          return (
-            (uEmail && tEmail === uEmail) ||
-            (uPhone && tPhone === uPhone) ||
-            (uName && tName === uName) ||
-            (uName && members.includes(uName))
-          );
+      const myId = user?.id != null ? Number(user.id) : null;
+      const filteredTours = (Array.isArray(allTours) ? allTours : [])
+        .filter((t: any) => {
+          if (isManager) return true;
+          return (t.teams ?? []).some((tm: any) => {
+            const tEmail = (tm.captainEmail || "").toLowerCase().trim();
+            const tPhone = (tm.captainPhone || "").trim();
+            const tName = (tm.captainName || "").toLowerCase().trim();
+            const members = String(tm.memberNames || "").toLowerCase();
+            return (
+              (uEmail && tEmail === uEmail) ||
+              (uPhone && tPhone === uPhone) ||
+              (uName && tName === uName) ||
+              (uName && members.includes(uName))
+            );
+          });
+        })
+        .sort((a: any, b: any) => {
+          const isMine = (t: any) =>
+            (myId !== null && t?.organizerId != null && Number(t.organizerId) === myId) ||
+            (uEmail && String(t?.organizerEmail || "").trim().toLowerCase() === uEmail);
+          return Number(isMine(b)) - Number(isMine(a));
         });
-      });
       setAccessibleTournaments(filteredTours);
     } finally {
       refreshingRef.current = false;
@@ -515,12 +523,14 @@ export default function CommunityHub({
                 channel={view.slug}
                 channelName={view.name}
                 channelDesc={view.desc}
+                hideModeTabs
               />
             )}
             {view.kind === "dm" && (
               <CommunityChat
                 user={user}
                 initialMode="dm"
+                hideModeTabs
                 initialPartner={
                   view.partnerEmail
                     ? { partnerEmail: view.partnerEmail, partnerName: view.partnerName || view.partnerEmail }
@@ -545,10 +555,12 @@ export default function CommunityHub({
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4 pb-3 sm:pb-4 border-b border-slate-200">
           <div>
             <h1 className="text-lg sm:text-2xl font-bold text-slate-900">
-              Cộng Đồng & Nhắn Tin
+              {user?.role === "ORGANIZER" ? "Kênh Điều Phối BTC" : "Cộng Đồng & Nhắn Tin"}
             </h1>
             <p className="hidden sm:block text-[14px] text-slate-600 mt-1">
-              Kênh trao đổi trực tiếp giữa cầu thủ, đội trưởng, chủ sân và ban tổ chức giải đấu.
+              {user?.role === "ORGANIZER"
+                ? "Trao đổi trực tiếp với đội trưởng các giải đấu và chủ sân đối tác."
+                : "Kênh trao đổi trực tiếp giữa cầu thủ, đội trưởng, chủ sân và ban tổ chức giải đấu."}
             </p>
           </div>
 
@@ -847,6 +859,7 @@ export default function CommunityHub({
                     channel={selectedRoom.slug}
                     channelName={selectedRoom.name}
                     channelDesc={selectedRoom.desc}
+                    hideModeTabs
                   />
                 )}
                 {selectedRoom.kind === "dm" && (
@@ -854,6 +867,7 @@ export default function CommunityHub({
                     key={`dm-${selectedRoom.partnerEmail || "new"}`}
                     user={user}
                     initialMode="dm"
+                    hideModeTabs
                     initialPartner={
                       selectedRoom.partnerEmail
                         ? {

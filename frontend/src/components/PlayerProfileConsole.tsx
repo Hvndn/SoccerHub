@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { toastOk, toastInfo, toastErr } from "@/lib/toast";
 import AvatarUploader from "@/components/AvatarUploader";
 import { resolveAvatarUrl } from "@/lib/avatar";
@@ -533,7 +534,7 @@ export default function PlayerProfileConsole({
               }`}
             >
               <Edit3 className="w-4 h-4 text-[#0369a1]" />
-              <span>{isEditingInline ? "Đóng Chỉnh Sửa" : "Chỉnh Sửa Hồ Sơ"}</span>
+              <span>Chỉnh Sửa Hồ Sơ</span>
             </button>
 
             <button
@@ -588,22 +589,40 @@ export default function PlayerProfileConsole({
           </div>
         </div>
 
-        {/* FORM CHỈNH SỬA INLINE */}
-        {isEditingInline && (
-          <form
-            onSubmit={handleSaveProfile}
-            className="pt-4 border-t border-slate-200 space-y-4 text-[14px]"
-          >
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-slate-900">Cập Nhật Hồ Sơ Cầu Thủ</h3>
-              <button
-                type="button"
-                onClick={() => setIsEditingInline(false)}
-                className="text-slate-500 hover:text-slate-800"
+        {/* POPUP CHỈNH SỬA HỒ SƠ CẦU THỦ (portal lên body, z-[120]) */}
+        {isEditingInline &&
+          typeof document !== "undefined" &&
+          createPortal(
+            <div
+              className="fixed inset-0 z-[120] flex items-center justify-center p-4 sm:p-6 bg-slate-950/60 backdrop-blur-xs overflow-y-auto t-backdrop-in"
+              onClick={() => !isSaving && setIsEditingInline(false)}
+            >
+              <form
+                onSubmit={handleSaveProfile}
+                onClick={(ev) => ev.stopPropagation()}
+                className="bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-3xl max-h-[88vh] flex flex-col overflow-hidden text-[14px] t-modal-in"
               >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
+                <div className="shrink-0 bg-white border-b border-slate-100 px-5 py-4 flex items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-base sm:text-lg font-bold text-slate-900">
+                      Cập Nhật Hồ Sơ Cầu Thủ
+                    </h3>
+                    <p className="text-[13px] text-slate-500 mt-0.5">
+                      Cập nhật thông tin cá nhân, vị trí sở trường và liên hệ
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={isSaving}
+                    onClick={() => setIsEditingInline(false)}
+                    aria-label="Đóng"
+                    className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 cursor-pointer disabled:opacity-50"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+
+                <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
 
             {saveSuccessMsg && (
               <div className="p-3 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center gap-2">
@@ -773,25 +792,30 @@ export default function PlayerProfileConsole({
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setIsEditingInline(false)}
-                className="px-4 py-2 rounded-md border border-slate-300 text-slate-700 font-bold hover:bg-slate-50"
-              >
-                Hủy
-              </button>
-              <button
-                type="submit"
-                disabled={isSaving || !isProfileValid}
-                className="px-5 py-2 rounded-md bg-[#0369a1] hover:bg-[#075985] text-white font-bold flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-              >
-                <Save className="w-4 h-4" />
-                <span>{isSaving ? "Đang lưu..." : "Lưu Hồ Sơ"}</span>
-              </button>
-            </div>
-          </form>
-        )}
+                </div>
+
+                <div className="shrink-0 bg-white border-t border-slate-100 px-5 py-3.5 flex justify-end gap-2.5">
+                  <button
+                    type="button"
+                    disabled={isSaving}
+                    onClick={() => setIsEditingInline(false)}
+                    className="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 font-semibold text-[13px] hover:bg-slate-50 cursor-pointer disabled:opacity-50"
+                  >
+                    Hủy
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isSaving || !isProfileValid}
+                    className="px-5 py-2 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[14px] flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                  >
+                    <Save className="w-4 h-4" />
+                    <span>{isSaving ? "Đang lưu..." : "Lưu Hồ Sơ"}</span>
+                  </button>
+                </div>
+              </form>
+            </div>,
+            document.body
+          )}
       </section>
 
       {/* 2. THỐNG KÊ THÀNH TÍCH THI ĐẤU (4 Ô NGANG) */}
@@ -856,10 +880,10 @@ export default function PlayerProfileConsole({
             <div>
               <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
                 <Calendar className="w-5 h-5 text-[#0369a1]" />
-                <span>Lịch Sử Thi Đấu ({filteredMatches.length} trận)</span>
+                <span>Lịch Sử Hoạt Động &amp; Thi Đấu ({filteredMatches.length} mục)</span>
               </h2>
               <p className="text-[13px] text-slate-500 mt-0.5">
-                Theo dõi toàn bộ lịch sử thi đấu Giao Hữu, Vãng Lai, Cáp Kèo và Giải Đấu chính thức
+                {perf.matches} trận đã có kết quả · Bao gồm lịch Giao Hữu, Đặt Sân Vãng Lai, Cáp Kèo và Giải Đấu
               </p>
             </div>
 
