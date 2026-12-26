@@ -363,11 +363,25 @@ export default function TurfzoneAiAssistant() {
           .replace(/\s+/g, " ")
           .trim();
         if (cleanUserQuery.length >= 2) {
-          const found = await apiRequest<any[]>(
-            `/api/v1/chat/users?query=${encodeURIComponent(cleanUserQuery)}`
+          // Fetch full player directory and match accent-insensitively on client
+          // because backend Java .contains() is accent-sensitive.
+          const allPlayers = await apiRequest<any[]>(
+            "/api/v1/chat/users?discover=true"
           ).catch(() => [] as any[]);
-          if (Array.isArray(found)) {
-            matchedUsersForAi = found.slice(0, 8);
+          if (Array.isArray(allPlayers)) {
+            matchedUsersForAi = allPlayers
+              .filter((u: any) => {
+                const uName = stripVn(u?.fullName || u?.name || "");
+                const uClub = stripVn(u?.currentClub || "");
+                const uArea = stripVn(u?.area || "");
+                return (
+                  uName.includes(cleanUserQuery) ||
+                  cleanUserQuery.includes(uName) && uName.length >= 4 ||
+                  uClub.includes(cleanUserQuery) ||
+                  uArea.includes(cleanUserQuery)
+                );
+              })
+              .slice(0, 8);
           }
         }
       }
