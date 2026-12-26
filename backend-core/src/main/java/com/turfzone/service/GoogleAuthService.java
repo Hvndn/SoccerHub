@@ -131,22 +131,27 @@ public class GoogleAuthService {
         // Password ngẫu nhiên — user đăng nhập Google không dùng password thường
         String randomPass = java.util.UUID.randomUUID().toString() + java.util.UUID.randomUUID();
 
+        // OWNER & ORGANIZER đăng ký mới qua Google đều phải ở PENDING_APPROVAL chờ Admin xét duyệt.
+        boolean needsApproval = (targetRole == UserRole.OWNER || targetRole == UserRole.ORGANIZER);
+        String approvalStatus = needsApproval ? "PENDING_APPROVAL" : "APPROVED";
+
         User user = User.builder()
                 .fullName(name.isEmpty() ? emailLower : name)
                 .email(emailLower)
                 .password(new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder().encode(randomPass))
                 .phone(null)
                 .role(targetRole)
-                .position(null)
+                .position(targetRole == UserRole.ORGANIZER ? "Ban Tổ Chức" : targetRole == UserRole.OWNER ? "Chủ Cụm Sân" : null)
                 .area(null)
                 .favoriteSport("football")
-                .level(targetRole == UserRole.PLAYER ? "Nghiệp dư" : null)
+                .level(targetRole == UserRole.PLAYER ? "Nghiệp dư" : targetRole == UserRole.ORGANIZER ? "Ban tổ chức" : null)
                 .profileCompleted(false)
+                .approvalStatus(approvalStatus)
                 .avatar(picture != null ? picture : name.substring(0, Math.min(2, name.length())).toUpperCase())
                 .enabled(true)
                 .build();
         userRepository.save(user);
-        log.info("[GoogleAuth] Tao tai khoan moi tu Google: {} (role={})", emailLower, targetRole);
+        log.info("[GoogleAuth] Tao tai khoan moi tu Google: {} (role={}, approval={})", emailLower, targetRole, approvalStatus);
         return user;
     }
 }

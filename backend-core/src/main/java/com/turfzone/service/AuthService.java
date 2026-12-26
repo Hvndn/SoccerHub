@@ -75,7 +75,8 @@ public class AuthService {
 
         UserRole requested = req.getRole() != null ? req.getRole() : UserRole.PLAYER;
         // KHÔNG BAO GIỜ cho phép tự đăng ký role ADMIN (leo thang đặc quyền).
-        // Cho phép đăng ký PLAYER, OWNER (đưa vào PENDING_APPROVAL chờ duyệt cụm sân) và ORGANIZER (Ban Tổ Chức).
+        // Cả OWNER (Chủ Sân) lẫn ORGANIZER (Ban Tổ Chức) khi đăng ký mới đều vào
+        // PENDING_APPROVAL chờ Quản trị viên xét duyệt trước khi cấp quyền chính thức.
         UserRole role = UserRole.PLAYER;
         String approvalStatus = "APPROVED";
         if (requested == UserRole.OWNER) {
@@ -83,7 +84,10 @@ public class AuthService {
             approvalStatus = "PENDING_APPROVAL";
         } else if (requested == UserRole.ORGANIZER) {
             role = UserRole.ORGANIZER;
-            approvalStatus = "APPROVED";
+            approvalStatus = "PENDING_APPROVAL";
+            if (phone == null || !phone.replaceAll("[\\s.-]", "").matches("^(0[35789])[0-9]{8}$")) {
+                throw new IllegalArgumentException("Đăng ký tài khoản Ban Tổ Chức (BTC) bắt buộc có số điện thoại Việt Nam hợp lệ (10 số).");
+            }
         }
 
         String position = req.getPosition() != null ? req.getPosition() : 
@@ -100,8 +104,8 @@ public class AuthService {
                 .favoriteSport(req.getFavoriteSport() != null ? req.getFavoriteSport() : "football")
                 .level(req.getLevel() != null ? req.getLevel() : (role == UserRole.ORGANIZER ? "Ban tổ chức" : "Nghiệp dư"))
                 .avatar(getInitials(req.getFullName()))
-                // PLAYER & OWNER mới cần hoàn tất onboarding; ORGANIZER vào thẳng trang điều hành giải.
-                .profileCompleted(role == UserRole.ORGANIZER)
+                // Tài khoản mới cần hoàn tất hồ sơ / chờ duyệt nếu là OWNER hoặc ORGANIZER.
+                .profileCompleted(false)
                 .approvalStatus(approvalStatus)
                 .build();
 
@@ -109,10 +113,16 @@ public class AuthService {
 
         String token = tokenProvider.generateToken(user.getEmail(), user.getRole().name());
 
+        String successMsg = role == UserRole.ORGANIZER
+                ? "Đăng ký tài khoản Ban Tổ Chức (BTC) thành công! Hồ sơ đang chờ Quản trị viên xét duyệt."
+                : role == UserRole.OWNER
+                ? "Đăng ký tài khoản Chủ Sân thành công! Hồ sơ đang chờ Quản trị viên xét duyệt."
+                : "Đăng ký tài khoản Turfzone cho '" + user.getFullName() + "' thành công!";
+
         return AuthResponse.builder()
                 .token(token)
                 .user(mapToDto(user))
-                .message("Đăng ký tài khoản Turfzone cho '" + user.getFullName() + "' thành công!")
+                .message(successMsg)
                 .build();
     }
 

@@ -234,6 +234,14 @@ public class TournamentController {
             @RequestBody Tournament tournament,
             @AuthenticationPrincipal com.turfzone.model.User me) {
         if (me != null) {
+            // Chặn BTC mới đăng ký (PENDING_APPROVAL / REJECTED) tạo giải trước khi Admin xét duyệt
+            if (me.getRole() != null
+                    && "ORGANIZER".equalsIgnoreCase(me.getRole().name())
+                    && me.getApprovalStatus() != null
+                    && !"APPROVED".equalsIgnoreCase(me.getApprovalStatus())) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
+                        "message", "Tài khoản Ban Tổ Chức (BTC) của bạn đang chờ Quản trị viên xét duyệt, chưa thể khởi tạo giải đấu mới."));
+            }
             tournament.setOrganizerId(me.getId());
             tournament.setOrganizerEmail(me.getEmail());
         }
