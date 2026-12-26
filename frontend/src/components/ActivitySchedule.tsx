@@ -17,6 +17,7 @@ import {
   Check,
 } from "lucide-react";
 import { API_BASE_URL, apiRequest, fetchWithTimeout } from "@/lib/api";
+import { ConfirmModal } from "./admin/AdminUI";
 import { pitchTypeLabel } from "@/lib/pitchLabels";
 import { isPastDay } from "@/lib/dateUtils";
 import {
@@ -719,33 +720,13 @@ export const ActivitySchedule: React.FC<ActivityScheduleProps> = ({
                       </div>
 
                       {canCancel && !started && (
-                        confirmCancelId === b.id ? (
-                          <div className="flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => cancelMyBooking(b)}
-                              disabled={cancellingId === b.id}
-                              className="px-3 py-1 rounded bg-rose-600 hover:bg-rose-700 text-white text-[13px] font-bold"
-                            >
-                              {cancellingId === b.id ? "Đang hủy..." : "Xác nhận hủy"}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setConfirmCancelId(null)}
-                              className="px-3 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[13px] font-bold"
-                            >
-                              Không
-                            </button>
-                          </div>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => setConfirmCancelId(b.id)}
-                            className="px-3 py-1 rounded bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 text-[13px] font-bold cursor-pointer"
-                          >
-                            Hủy vé
-                          </button>
-                        )
+                        <button
+                          type="button"
+                          onClick={() => setConfirmCancelId(b.id)}
+                          className="px-3 py-1 rounded bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 text-[13px] font-bold cursor-pointer"
+                        >
+                          Hủy vé
+                        </button>
                       )}
                     </div>
 
@@ -1386,6 +1367,33 @@ export const ActivitySchedule: React.FC<ActivityScheduleProps> = ({
           </div>
         </div>
       )}
+
+      {/* Popup xác nhận hủy vé đặt sân */}
+      {(() => {
+        const targetBooking = confirmCancelId !== null ? myBookings.find((x) => x.id === confirmCancelId) : null;
+        return (
+          <ConfirmModal
+            open={Boolean(targetBooking)}
+            title="Hủy vé đặt sân?"
+            message={
+              targetBooking ? (
+                <>
+                  Bạn chắc chắn muốn hủy ca <strong>{targetBooking.timeSlot || ""}</strong> ngày{" "}
+                  <strong>{targetBooking.bookingDate || ""}</strong> tại{" "}
+                  <strong>{targetBooking.pitchName || "cụm sân"}</strong>?
+                </>
+              ) : null
+            }
+            confirmLabel="Xác nhận hủy"
+            danger
+            busy={targetBooking ? cancellingId === targetBooking.id : false}
+            onCancel={() => setConfirmCancelId(null)}
+            onConfirm={() => {
+              if (targetBooking) cancelMyBooking(targetBooking);
+            }}
+          />
+        );
+      })()}
     </div>
   );
 };

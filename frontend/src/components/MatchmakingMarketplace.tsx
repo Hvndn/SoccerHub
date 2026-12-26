@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { matchmakingAi } from "@/lib/aiService";
 import { buildVietQrUrl } from "@/lib/tournamentService";
 import { getAllPitchesApi } from "@/lib/pitchService";
+import { ConfirmModal } from "./admin/AdminUI";
 import {
   MapPin,
   Clock,
@@ -2207,36 +2208,13 @@ export default function MatchmakingMarketplace({
                       </div>
                       {!isCompleted && !isCancelled && (
                         <div className="pt-1 flex items-center justify-end gap-2 flex-wrap">
-                          {confirmCancelPostId === post.id ? (
-                            <>
-                              <span className="text-[13px] text-rose-700 font-semibold">
-                                {isCreator ? "Hủy bài kèo này?" : "Rút khỏi kèo này?"}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => setConfirmCancelPostId(null)}
-                                className="px-2.5 py-1 rounded border border-slate-300 bg-white text-slate-700 text-[13px] font-semibold cursor-pointer"
-                              >
-                                Không
-                              </button>
-                              <button
-                                type="button"
-                                disabled={cancellingPostId === post.id}
-                                onClick={() => handleCancelPost(post)}
-                                className="px-2.5 py-1 rounded bg-rose-600 hover:bg-rose-700 text-white text-[13px] font-bold disabled:opacity-50 cursor-pointer"
-                              >
-                                {cancellingPostId === post.id ? "Đang xử lý..." : "Xác nhận"}
-                              </button>
-                            </>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => setConfirmCancelPostId(post.id)}
-                              className="px-3 py-1 rounded border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[13px] font-semibold cursor-pointer"
-                            >
-                              {isCreator ? "Hủy kèo" : "Rút khỏi kèo"}
-                            </button>
-                          )}
+                          <button
+                            type="button"
+                            onClick={() => setConfirmCancelPostId(post.id)}
+                            className="px-3 py-1 rounded border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[13px] font-semibold cursor-pointer"
+                          >
+                            {isCreator ? "Hủy kèo" : "Rút khỏi kèo"}
+                          </button>
                         </div>
                       )}
                     </div>
@@ -2648,35 +2626,15 @@ export default function MatchmakingMarketplace({
                             <span>Đánh giá Fair-play</span>
                           </button>
 
-                          {/* Nút 4: Hủy / Rút khỏi kèo (inline confirm, chỉ khi chưa xong trận) */}
+                          {/* Nút 4: Hủy / Rút khỏi kèo (popup xác nhận, chỉ khi chưa xong trận) */}
                           {!isDone && isParticipant && (
-                            confirmCancelPostId === post.id ? (
-                              <div className="flex items-center gap-1.5">
-                                <button
-                                  type="button"
-                                  onClick={() => setConfirmCancelPostId(null)}
-                                  className="px-2.5 py-1.5 rounded border border-slate-300 bg-white text-slate-700 text-[13px] font-semibold cursor-pointer"
-                                >
-                                  Không
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={cancellingPostId === post.id}
-                                  onClick={() => handleCancelPost(post)}
-                                  className="px-2.5 py-1.5 rounded bg-rose-600 hover:bg-rose-700 text-white text-[13px] font-bold disabled:opacity-50 cursor-pointer"
-                                >
-                                  {cancellingPostId === post.id ? "Đang xử lý..." : "Xác nhận hủy"}
-                                </button>
-                              </div>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={() => setConfirmCancelPostId(post.id)}
-                                className="px-3 py-1.5 rounded-md border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[13px] font-semibold cursor-pointer"
-                              >
-                                {isCreator ? "Hủy kèo" : "Rút khỏi kèo"}
-                              </button>
-                            )
+                            <button
+                              type="button"
+                              onClick={() => setConfirmCancelPostId(post.id)}
+                              className="px-3 py-1.5 rounded-md border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[13px] font-semibold cursor-pointer"
+                            >
+                              {isCreator ? "Hủy kèo" : "Rút khỏi kèo"}
+                            </button>
                           )}
                         </div>
                       </div>
@@ -2688,6 +2646,50 @@ export default function MatchmakingMarketplace({
           )}
         </section>
       )}
+
+      {/* Popup xác nhận hủy / rút khỏi kèo giao hữu */}
+      {(() => {
+        const allAvailablePosts = [...posts, ...matchedPosts];
+        const targetPost =
+          confirmCancelPostId !== null
+            ? allAvailablePosts.find((p) => p.id === confirmCancelPostId)
+            : null;
+        const isPostCreator = targetPost
+          ? Boolean(
+              (targetPost.creatorId && user?.id && String(targetPost.creatorId) === String(user.id)) ||
+                (myPhoneClean &&
+                  String(targetPost.captainPhone || "").replace(/\D/g, "") === myPhoneClean)
+            )
+          : false;
+        return (
+          <ConfirmModal
+            open={Boolean(targetPost)}
+            title={isPostCreator ? "Hủy bài kèo này?" : "Rút khỏi kèo này?"}
+            message={
+              targetPost ? (
+                <>
+                  {isPostCreator ? (
+                    <>
+                      Bài kèo của đội <strong>{targetPost.teamName}</strong> sẽ bị hủy khỏi Chợ kèo.
+                    </>
+                  ) : (
+                    <>
+                      Bạn chắc chắn muốn rút khỏi kèo với đội <strong>{targetPost.teamName}</strong>?
+                    </>
+                  )}
+                </>
+              ) : null
+            }
+            confirmLabel={isPostCreator ? "Xác nhận hủy" : "Rút khỏi kèo"}
+            danger
+            busy={targetPost ? cancellingPostId === targetPost.id : false}
+            onCancel={() => setConfirmCancelPostId(null)}
+            onConfirm={() => {
+              if (targetPost) handleCancelPost(targetPost);
+            }}
+          />
+        );
+      })()}
     </div>
   );
 }

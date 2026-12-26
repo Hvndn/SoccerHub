@@ -19,7 +19,7 @@ import {
   Trash2,
 } from "lucide-react";
 import AdminTable, { type AdminColumn } from "./AdminTable";
-import { SectionCard, StatusBadge } from "./AdminUI";
+import { ConfirmModal, SectionCard, StatusBadge } from "./AdminUI";
 import {
   listAdminPitches,
   setAdminPitchActive,
@@ -229,7 +229,6 @@ export default function AdminPitches({
       render: (r) => {
         const isInactive = r.active === false;
         const isBusy = busyPitchId === r.id;
-        const isConfirming = confirmDeleteId === r.id;
         return (
           <div className="flex flex-wrap items-center gap-1.5">
             <button
@@ -265,37 +264,16 @@ export default function AdminPitches({
               <span>{isInactive ? "Mở Lại" : "Ngừng HĐ"}</span>
             </button>
 
-            {!isConfirming ? (
-              <button
-                type="button"
-                disabled={isBusy}
-                onClick={() => setConfirmDeleteId(r.id)}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[13px] font-bold transition-colors active:scale-95 cursor-pointer disabled:opacity-50"
-                title="Xóa cụm sân"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-                <span>Xóa</span>
-              </button>
-            ) : (
-              <div className="inline-flex items-center gap-1 bg-rose-50 border border-rose-300 rounded-lg px-2 py-1">
-                <button
-                  type="button"
-                  disabled={isBusy}
-                  onClick={() => handleDeletePitch(r)}
-                  className="px-2 py-0.5 rounded bg-rose-600 hover:bg-rose-700 text-white text-[13px] font-bold cursor-pointer disabled:opacity-50"
-                >
-                  {isBusy ? "Đang xóa..." : "Xác nhận"}
-                </button>
-                <button
-                  type="button"
-                  disabled={isBusy}
-                  onClick={() => setConfirmDeleteId(null)}
-                  className="px-2 py-0.5 rounded bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-[13px] font-semibold cursor-pointer"
-                >
-                  Hủy
-                </button>
-              </div>
-            )}
+            <button
+              type="button"
+              disabled={isBusy}
+              onClick={() => setConfirmDeleteId(r.id)}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[13px] font-bold transition-colors active:scale-95 cursor-pointer disabled:opacity-50"
+              title="Xóa cụm sân"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>Xóa</span>
+            </button>
           </div>
         );
       },
@@ -304,6 +282,31 @@ export default function AdminPitches({
 
   return (
     <div className="space-y-5">
+      {/* Popup xác nhận xóa cụm sân */}
+      {(() => {
+        const targetPitch = confirmDeleteId !== null ? rows.find((p) => p.id === confirmDeleteId) : null;
+        return (
+          <ConfirmModal
+            open={Boolean(targetPitch)}
+            title="Xóa cụm sân?"
+            message={
+              targetPitch ? (
+                <>
+                  Xóa vĩnh viễn cụm sân <strong>{targetPitch.name}</strong>? Dữ liệu sân con liên quan cũng sẽ bị ảnh hưởng.
+                </>
+              ) : null
+            }
+            confirmLabel="Xóa cụm sân"
+            danger
+            busy={targetPitch ? busyPitchId === targetPitch.id : false}
+            onCancel={() => setConfirmDeleteId(null)}
+            onConfirm={() => {
+              if (targetPitch) handleDeletePitch(targetPitch);
+            }}
+          />
+        );
+      })()}
+
       {/* KHỐI XEM HỒ SƠ & THẨM ĐỊNH GPS INLINE (ZERO-MODAL) */}
       {selectedPitch && (
         <div

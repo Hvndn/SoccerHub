@@ -281,116 +281,126 @@ export default function AdminBookings({
 
   return (
     <div className="space-y-5">
-      {/* KHỐI TRỌNG TÀI KHIẾU NẠI & HOÀN CỌC (INLINE ZERO-MODAL) */}
+      {/* Popup trọng tài khiếu nại & hoàn cọc */}
       {disputeBooking && (
         <div
-          id="admin-dispute-panel"
-          className="rounded-2xl bg-white border border-slate-300 p-5 shadow-sm space-y-4 animate-fade-in"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs animate-fade-in overflow-y-auto"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget && !cancelling) setDisputeBooking(null);
+          }}
         >
-          <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
-            <div className="flex items-center gap-2.5">
-              <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-800 flex items-center justify-center shrink-0">
-                <ShieldAlert className="w-5 h-5" />
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            className="w-full max-w-lg rounded-2xl bg-white border border-slate-200 p-5 shadow-2xl space-y-4 my-auto max-h-[90vh] overflow-y-auto"
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+                  <ShieldAlert className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-slate-900">
+                    Trọng tài & hoàn cọc đơn #{disputeBooking.id}
+                  </h3>
+                  <p className="text-[13px] text-slate-500">
+                    Hủy đơn và kích hoạt hoàn tiền cọc cho người chơi.
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setDisputeBooking(null)}
+                disabled={cancelling}
+                className="text-slate-400 hover:text-slate-700 text-[13px] font-bold cursor-pointer disabled:opacity-50"
+              >
+                Đóng
+              </button>
+            </div>
+
+            {/* Chi tiết đơn tranh chấp */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-xl text-[13px]">
+              <div>
+                <span className="block text-slate-500 font-medium">Khách hàng:</span>
+                <span className="font-bold text-slate-900">{disputeBooking.customerName}</span>
               </div>
               <div>
-                <h3 className="text-base font-bold text-slate-900">
-                  Trung Tâm Trọng Tài & Hoàn Cọc Đơn #{disputeBooking.id}
-                </h3>
-                <p className="text-[13px] text-slate-500">
-                  Can thiệp hủy đơn cưỡng chế và kích hoạt lệnh hoàn tiền cọc bảo vệ quyền lợi người chơi.
-                </p>
+                <span className="block text-slate-500 font-medium">Số điện thoại:</span>
+                <span className="font-mono font-bold text-slate-900">
+                  {disputeBooking.customerPhone}
+                </span>
+              </div>
+              <div>
+                <span className="block text-slate-500 font-medium">Ca sân thi đấu:</span>
+                <span className="font-bold text-slate-900">
+                  {disputeBooking.bookingDate} ({disputeBooking.timeSlot})
+                </span>
+              </div>
+              <div>
+                <span className="block text-slate-500 font-medium">Tiền cọc hoàn trả:</span>
+                <span className="font-mono font-bold text-emerald-700 text-sm">
+                  {(disputeBooking.depositPaid ?? 0).toLocaleString("vi-VN")}đ
+                </span>
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setDisputeBooking(null)}
-              className="text-slate-400 hover:text-slate-700 text-[13px] font-bold cursor-pointer"
-            >
-              Đóng lại
-            </button>
-          </div>
+            {/* Chọn lý do khiếu nại */}
+            <div className="space-y-3">
+              <label className="block text-[13px] font-bold text-slate-800">
+                Lý do hủy đơn & hoàn cọc:
+              </label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {PRESET_REASONS.map((reason) => (
+                  <button
+                    key={reason}
+                    type="button"
+                    onClick={() => {
+                      setDisputeReason(reason);
+                      setCustomReason("");
+                    }}
+                    className={`px-3 py-2 rounded-xl text-left text-[13px] border transition-colors cursor-pointer ${
+                      disputeReason === reason && !customReason
+                        ? "bg-slate-900 text-white border-slate-900 font-bold"
+                        : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50 font-medium"
+                    }`}
+                  >
+                    {reason}
+                  </button>
+                ))}
+              </div>
 
-          {/* Chi tiết đơn tranh chấp */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 p-3.5 rounded-xl text-[13px]">
-            <div>
-              <span className="block text-slate-400 font-medium">Khách hàng:</span>
-              <span className="font-bold text-slate-900">{disputeBooking.customerName}</span>
-            </div>
-            <div>
-              <span className="block text-slate-400 font-medium">Số điện thoại:</span>
-              <span className="font-mono font-bold text-slate-900">
-                {disputeBooking.customerPhone}
-              </span>
-            </div>
-            <div>
-              <span className="block text-slate-400 font-medium">Ca sân thi đấu:</span>
-              <span className="font-bold text-slate-900">
-                {disputeBooking.bookingDate} ({disputeBooking.timeSlot})
-              </span>
-            </div>
-            <div>
-              <span className="block text-slate-400 font-medium">Tiền cọc hoàn trả:</span>
-              <span className="font-mono font-bold text-emerald-700 text-sm">
-                {(disputeBooking.depositPaid ?? 0).toLocaleString("vi-VN")}đ
-              </span>
-            </div>
-          </div>
-
-          {/* Chọn lý do khiếu nại */}
-          <div className="space-y-3">
-            <label className="block text-[13px] font-bold text-slate-800">
-              Lý do hủy đơn & hoàn cọc:
-            </label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {PRESET_REASONS.map((reason) => (
-                <button
-                  key={reason}
-                  type="button"
-                  onClick={() => {
-                    setDisputeReason(reason);
-                    setCustomReason("");
-                  }}
-                  className={`px-3 py-2 rounded-xl text-left text-[13px] border transition-colors cursor-pointer ${
-                    disputeReason === reason && !customReason
-                      ? "bg-slate-900 text-white border-slate-900 font-bold"
-                      : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50 font-medium"
-                  }`}
-                >
-                  {reason}
-                </button>
-              ))}
+              <input
+                type="text"
+                value={customReason}
+                onChange={(e) => setCustomReason(e.target.value)}
+                placeholder="Lý do xử lý (tùy chọn)"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-[13px] focus:outline-none focus:ring-1 focus:ring-slate-400 font-medium"
+              />
             </div>
 
-            <input
-              type="text"
-              value={customReason}
-              onChange={(e) => setCustomReason(e.target.value)}
-              placeholder="Lý do xử lý (tùy chọn)"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-[13px] focus:outline-none focus:ring-1 focus:ring-slate-400 font-medium"
-            />
-          </div>
-
-          {/* Nút hành động */}
-          <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
-            <button
-              type="button"
-              onClick={() => setDisputeBooking(null)}
-              className="px-4 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-[13px] font-bold transition-colors cursor-pointer"
-            >
-              Hủy Bỏ
-            </button>
-            <button
-              type="button"
-              onClick={handleConfirmDispute}
-              disabled={cancelling}
-              className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[13px] font-bold transition-colors active:scale-95 disabled:opacity-50 cursor-pointer shadow-2xs"
-            >
-              <RotateCcw className={`w-4 h-4 ${cancelling ? "animate-spin" : ""}`} />
-              <span>
-                {cancelling ? "Đang xử lý hoàn cọc..." : "Xác Nhận Hủy Đơn & Kích Hoạt Hoàn Cọc"}
-              </span>
-            </button>
+            {/* Nút hành động */}
+            <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => setDisputeBooking(null)}
+                disabled={cancelling}
+                className="px-4 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-[13px] font-bold transition-colors cursor-pointer disabled:opacity-50"
+              >
+                Hủy bỏ
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmDispute}
+                disabled={cancelling}
+                className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-[13px] font-bold transition-colors active:scale-95 disabled:opacity-50 cursor-pointer shadow-2xs"
+              >
+                <RotateCcw className={`w-4 h-4 ${cancelling ? "animate-spin" : ""}`} />
+                <span>
+                  {cancelling ? "Đang xử lý..." : "Xác nhận hủy & hoàn cọc"}
+                </span>
+              </button>
+            </div>
           </div>
         </div>
       )}

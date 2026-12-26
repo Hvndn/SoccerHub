@@ -3301,16 +3301,24 @@ const handleConfirmCheckin = async (slot: any) => {
               </div>
             )}
 
-            {/* HỘP THOẠI XÁC NHẬN HỦY CA ĐẶT SÂN (INLINE TẠI CHỖ) */}
-            {/* MODAL HỦY CA ĐẶT SÂN KÈM LÝ DO THÔNG BÁO TỚI KHÁCH HÀNG */}
- {showCancelModal && (
- <div 
-  id="admin-inline-cancel" className="w-full animate-fade-in"
-  >
- <div 
- className="relative w-full max-w-md bg-white rounded-lg shadow-sm border border-slate-200 overflow-hidden animate-modal-pop my-auto"
- onClick={(e) => e.stopPropagation()}
- >
+            {/* Popup xác nhận hủy ca đặt sân kèm lý do */}
+            {showCancelModal && (
+              <div
+                className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs animate-fade-in overflow-y-auto"
+                onMouseDown={(e) => {
+                  if (e.target === e.currentTarget) {
+                    setShowCancelModal(false);
+                    setSlotToCancel(null);
+                    setCancelReasonInput("");
+                  }
+                }}
+              >
+                <div
+                  role="alertdialog"
+                  aria-modal="true"
+                  className="relative w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden animate-modal-pop my-auto"
+                  onClick={(e) => e.stopPropagation()}
+                >
  {/* Header */}
  <div className="px-6 py-4 bg-rose-50 border-b border-rose-200 flex items-center justify-between">
  <div className="flex items-center space-x-3">

@@ -688,14 +688,20 @@ def _answer_leaderboard(leaderboard: List[Dict[str, Any]]) -> Dict[str, Any]:
             "cards": [{"title": "Mở Cộng Đồng", "subtitle": "Xem BXH & phong độ đội bóng", "badge": "BXH", "href": "/?tab=community"}],
         }
     lines = ["Bảng xếp hạng phong độ đội bóng hàng đầu:"]
-    for row in leaderboard[:6]:
-        rank = row.get("rank") or "-"
-        team = row.get("teamName") or "Đội bóng"
+    for idx, row in enumerate(leaderboard[:6], start=1):
+        rank = row.get("rank") or idx
+        team = row.get("teamName") or row.get("fullName") or row.get("name") or f"Đội #{idx}"
         win_rate = int(row.get("winRate") or 0)
-        played = int(row.get("played") or 0)
+        played = int(row.get("played") if row.get("played") is not None else (row.get("matchesPlayed") or 0))
         record = row.get("record") or ""
         form = row.get("form") or ""
-        extra = f" · Phong độ: {form}" if form else ""
+        elo = row.get("eloRating")
+        extra_parts: List[str] = []
+        if form:
+            extra_parts.append(f"Phong độ: {form}")
+        if elo:
+            extra_parts.append(f"ELO {elo}")
+        extra = f" · {' · '.join(extra_parts)}" if extra_parts else ""
         lines.append(f"{rank}. {team} — Thắng {win_rate}% ({played} trận{f', {record}' if record else ''}){extra}")
     return {
         "intent": "LEADERBOARD",

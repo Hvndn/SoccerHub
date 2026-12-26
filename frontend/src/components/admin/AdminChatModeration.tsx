@@ -178,11 +178,6 @@ export default function AdminChatModeration({
           disabled={busyId === r.id}
           onClick={() => {
             setConfirmDelete(r);
-            setTimeout(() => {
-              document
-                .getElementById("admin-chat-confirm-inline")
-                ?.scrollIntoView({ behavior: "smooth", block: "center" });
-            }, 50);
           }}
           className="p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:text-rose-600 hover:bg-slate-50 transition-colors disabled:opacity-50 cursor-pointer shadow-2xs"
         >
@@ -194,46 +189,55 @@ export default function AdminChatModeration({
 
   return (
     <div className="space-y-5">
-      {/* KHỐI XÁC NHẬN XÓA TIN NHẮN INLINE (ZERO-MODAL) */}
+      {/* Popup xác nhận xóa tin nhắn vi phạm */}
       {confirmDelete && (
         <div
-          id="admin-chat-confirm-inline"
-          className="rounded-2xl bg-white border border-slate-300 p-5 shadow-sm space-y-3 animate-fade-in"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs animate-fade-in"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget && busyId === null) setConfirmDelete(null);
+          }}
         >
-          <div className="flex items-start gap-3">
-            <div className="w-9 h-9 rounded-xl bg-slate-100 text-slate-800 flex items-center justify-center shrink-0">
-              <ShieldAlert className="w-5 h-5" />
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            className="w-full max-w-md rounded-2xl bg-white border border-slate-200 p-5 shadow-2xl space-y-3"
+          >
+            <div className="flex items-start gap-3">
+              <div className="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+                <ShieldAlert className="w-5 h-5" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <h4 className="text-[14px] font-bold text-slate-900">
+                  Xóa tin nhắn vi phạm của “{confirmDelete.senderName}”?
+                </h4>
+                <p className="text-[13px] text-slate-600 mt-1.5 bg-slate-50 p-2.5 rounded-lg border border-slate-200 break-words">
+                  “{confirmDelete.content}”
+                </p>
+                <p className="text-[13px] text-slate-500 mt-1">
+                  Kênh: #{confirmDelete.channel || "general"} • Thời gian:{" "}
+                  {confirmDelete.createdAt ? String(confirmDelete.createdAt).replace("T", " ").slice(0, 16) : ""}
+                </p>
+              </div>
             </div>
-            <div className="flex-1 min-w-0">
-              <h4 className="text-[14px] font-bold text-slate-900">
-                Xác nhận xóa tin nhắn vi phạm của “{confirmDelete.senderName}”?
-              </h4>
-              <p className="text-[13px] text-slate-600 mt-1 bg-slate-50 p-2.5 rounded-lg border border-slate-200 break-words">
-                “{confirmDelete.content}”
-              </p>
-              <p className="text-[13px] text-slate-400 mt-1">
-                Kênh: #{confirmDelete.channel || "general"} • Thời gian:{" "}
-                {confirmDelete.createdAt ? String(confirmDelete.createdAt).replace("T", " ").slice(0, 16) : ""}
-              </p>
-            </div>
-          </div>
 
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
-            <button
-              type="button"
-              onClick={() => setConfirmDelete(null)}
-              className="px-3.5 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-[13px] font-semibold hover:bg-slate-50 cursor-pointer"
-            >
-              Hủy Bỏ
-            </button>
-            <button
-              type="button"
-              onClick={doDelete}
-              disabled={busyId !== null}
-              className="px-4 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[13px] font-bold transition-colors disabled:opacity-50 cursor-pointer shadow-2xs"
-            >
-              {busyId !== null ? "Đang xóa..." : "Xác Nhận Xóa Tin Nhắn"}
-            </button>
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(null)}
+                disabled={busyId !== null}
+                className="px-3.5 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-[13px] font-semibold hover:bg-slate-50 cursor-pointer disabled:opacity-50"
+              >
+                Hủy bỏ
+              </button>
+              <button
+                type="button"
+                onClick={doDelete}
+                disabled={busyId !== null}
+                className="px-4 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-[13px] font-bold transition-colors disabled:opacity-50 cursor-pointer shadow-2xs"
+              >
+                {busyId !== null ? "Đang xóa..." : "Xác nhận xóa"}
+              </button>
+            </div>
           </div>
         </div>
       )}

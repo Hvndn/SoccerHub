@@ -1912,10 +1912,10 @@ export async function handleOfflineApi(urlStr: string, options: RequestInit = {}
 
   if (path === '/api/v1/community/players/leaderboard') {
     return jsonResponse([
-      { id: 1, fullName: 'Nguyễn Văn Cầu Thủ', position: 'Tiền Vệ (CM)', area: 'Quận Hải Châu, Đà Nẵng', eloRating: 1420, matchesPlayed: 28, winRate: 78 },
-      { id: 2, fullName: 'Võ Thanh Tâm', position: 'Tiền Đạo (ST)', area: 'Quận Hải Châu, Đà Nẵng', eloRating: 1395, matchesPlayed: 24, winRate: 75 },
-      { id: 3, fullName: 'Phạm Gia Bảo', position: 'Hậu Vệ (CB)', area: 'Quận Sơn Trà, Đà Nẵng', eloRating: 1360, matchesPlayed: 21, winRate: 71 },
-      { id: 4, fullName: 'Lê Hoàng Minh', position: 'Thủ Môn (GK)', area: 'Quận Liên Chiểu, Đà Nẵng', eloRating: 1340, matchesPlayed: 19, winRate: 68 },
+      { rank: 1, teamName: 'FC Duy Tân', played: 5, won: 4, drawn: 0, lost: 1, winRate: 80, form: 'WWLWW', record: '4-0-1' },
+      { rank: 2, teamName: 'FC Hòa Xuân', played: 4, won: 3, drawn: 0, lost: 1, winRate: 75, form: 'WLWW', record: '3-0-1' },
+      { rank: 3, teamName: 'Sơn Trà FC', played: 4, won: 2, drawn: 2, lost: 0, winRate: 50, form: 'DWDW', record: '2-2-0' },
+      { rank: 4, teamName: 'FC Kiến Trúc ĐN', played: 4, won: 2, drawn: 1, lost: 1, winRate: 50, form: 'LWDW', record: '2-1-1' },
     ]);
   }
 

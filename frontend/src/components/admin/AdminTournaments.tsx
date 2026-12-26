@@ -214,40 +214,52 @@ export default function AdminTournaments({
 
   return (
     <div className="space-y-5">
-      {/* KHỐI XÁC NHẬN XÓA GIẢI INLINE (ZERO-MODAL) */}
+      {/* Popup xác nhận xóa giải đấu */}
       {confirmDelete && (
-        <div className="rounded-2xl bg-slate-50 border border-slate-300 p-4 space-y-3 animate-fade-in shadow-xs">
-          <div className="flex items-start gap-3">
-            <div className="w-9 h-9 rounded-xl bg-slate-200 text-slate-800 flex items-center justify-center shrink-0">
-              <ShieldAlert className="w-5 h-5 text-rose-600" />
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs animate-fade-in"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget && busyId === null) setConfirmDelete(null);
+          }}
+        >
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            className="w-full max-w-md rounded-2xl bg-white border border-slate-200 p-5 space-y-3 shadow-2xl"
+          >
+            <div className="flex items-start gap-3">
+              <div className="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+                <ShieldAlert className="w-5 h-5" />
+              </div>
+              <div>
+                <h4 className="text-[14px] font-bold text-slate-900">
+                  Xóa vĩnh viễn giải đấu “{confirmDelete.title}”?
+                </h4>
+                <p className="text-[13px] text-slate-600 mt-1">
+                  Giải đấu cùng toàn bộ <strong>{registeredCount(confirmDelete)} đội bóng</strong> đã
+                  ghi danh sẽ bị hủy bỏ. Không thể hoàn tác sau khi thực thi.
+                </p>
+              </div>
             </div>
-            <div>
-              <h4 className="text-[14px] font-bold text-slate-900">
-                Xác nhận xóa vĩnh viễn giải đấu “{confirmDelete.title}”?
-              </h4>
-              <p className="text-[13px] text-slate-600 mt-0.5">
-                Giải đấu cùng toàn bộ <strong>{registeredCount(confirmDelete)} đội bóng</strong> đã
-                ghi danh sẽ bị hủy bỏ. Không thể hoàn tác sau khi thực thi.
-              </p>
-            </div>
-          </div>
 
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
-            <button
-              type="button"
-              onClick={() => setConfirmDelete(null)}
-              className="px-3.5 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-[13px] font-semibold hover:bg-slate-100 cursor-pointer"
-            >
-              Hủy Bỏ
-            </button>
-            <button
-              type="button"
-              onClick={doDelete}
-              disabled={busyId !== null}
-              className="px-4 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-[13px] font-bold transition-colors disabled:opacity-50 cursor-pointer shadow-2xs"
-            >
-              {busyId !== null ? "Đang xóa..." : "Xác Nhận Xóa Vĩnh Viễn"}
-            </button>
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(null)}
+                disabled={busyId !== null}
+                className="px-3.5 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-[13px] font-semibold hover:bg-slate-100 cursor-pointer disabled:opacity-50"
+              >
+                Hủy bỏ
+              </button>
+              <button
+                type="button"
+                onClick={doDelete}
+                disabled={busyId !== null}
+                className="px-4 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-[13px] font-bold transition-colors disabled:opacity-50 cursor-pointer shadow-2xs"
+              >
+                {busyId !== null ? "Đang xóa..." : "Xác nhận xóa"}
+              </button>
+            </div>
           </div>
         </div>
       )}

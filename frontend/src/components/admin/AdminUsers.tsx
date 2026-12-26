@@ -46,14 +46,7 @@ export default function AdminUsers({ notify }: { notify: (type: "ok" | "err", te
   | null
   >(null);
 
- // Xac nhan hien INLINE -> tu cuon toi.
- useEffect(() => {
-  if (!confirm) return;
-  const raf = requestAnimationFrame(() => {
-   document.getElementById("admin-users-confirm-inline")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  });
-  return () => cancelAnimationFrame(raf);
- }, [confirm]);
+ // ConfirmModal mở dạng popup giữa màn hình, không cần tự cuộn trang.
 
   // Phân trang + tìm kiếm (server-side)
   const [page, setPage] = useState(0);
@@ -470,10 +463,8 @@ export default function AdminUsers({ notify }: { notify: (type: "ok" | "err", te
     </div>
   )}
 
-  <div id="admin-users-confirm-inline" className={confirm ? "mb-4" : ""}>
   <ConfirmModal
   open={confirm !== null}
-  inline
   title={
   confirm?.kind === "status"
   ? (confirm.user.enabled ? "Khóa tài khoản?" : "Mở khóa tài khoản?")
@@ -508,7 +499,6 @@ export default function AdminUsers({ notify }: { notify: (type: "ok" | "err", te
   onCancel={() => setConfirm(null)}
   onConfirm={doConfirm}
   />
-  </div>
 
   <AdminTable
   rows={rows}

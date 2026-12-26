@@ -168,13 +168,7 @@ const [addCount, setAddCount] = useState("4");
    }
  };
  // Tu cuon toi hop xac nhan inline de BTC khong phai tim (xac nhan hien ngay duoi hang nut).
- useEffect(() => {
- if (!confirmDraw && !confirmSimulate && !confirmStageSimulate && confirmUndo === null) return;
- const raf = requestAnimationFrame(() => {
-  document.getElementById("confirm-inline-box")?.scrollIntoView({ behavior: "smooth", block: "center" });
- });
- return () => cancelAnimationFrame(raf);
- }, [confirmDraw, confirmSimulate, confirmStageSimulate, confirmUndo]);
+ // ConfirmModal mở dạng popup gọn giữa màn hình, không cần tự cuộn trang.
  const [simulateBusy, setSimulateBusy] = useState(false);
  const [lottery, setLottery] = useState<{ pairs: { matchId: string; teamA: string; teamB: string }[]; byes: string[]; groups?: any[] } | null>(null);
 
@@ -1409,11 +1403,9 @@ const [addCount, setAddCount] = useState("4");
    </div>
  )}
 
-  {/* Xac nhan inline (khong popup) — hien ngay duoi hang nut quan tri */}
-  <div id="confirm-inline-box" className="w-full space-y-3">
+  {/* Các hộp xác nhận mở dạng popup gọn */}
  <ConfirmModal
  open={confirmDraw}
- inline
  title="Bốc thăm lại?"
  message={
  <>
@@ -1431,7 +1423,6 @@ const [addCount, setAddCount] = useState("4");
  {/* Xác nhận giả lập từng giai đoạn */}
  <ConfirmModal
  open={confirmStageSimulate}
- inline
  title={`Kiểm tra điều kiện & giả lập: ${nextPlayableStage || "giai đoạn tiếp theo"}`}
  disabled={!canSimulateNextStage}
  message={
@@ -1538,7 +1529,6 @@ const [addCount, setAddCount] = useState("4");
  {/* Xác nhận giả lập kết quả toàn giải */}
  <ConfirmModal
  open={confirmSimulate}
- inline
  title="Kiểm tra điều kiện & giả lập kết quả cả giải"
  disabled={!canSimulateAll}
  message={
@@ -1629,7 +1619,6 @@ const [addCount, setAddCount] = useState("4");
  {/* Xác nhận huỷ kết quả (xóa bản ghi + cầu thủ ghi bàn, phong độ tự tính lại) */}
  <ConfirmModal
  open={confirmUndo !== null}
- inline
  title="Huỷ kết quả trận đấu?"
  message={
  confirmUndo ? (
@@ -1654,8 +1643,6 @@ const [addCount, setAddCount] = useState("4");
  if (m) await handleUndoScore(m);
  }}
  />
-
-  </div>
  {/* Form tham số xếp lịch */}
  {showScheduleForm && bracket && (
  <div className="rounded-xl bg-[#0369a1]/10 border border-[#0369a1]/30 p-3 space-y-3">

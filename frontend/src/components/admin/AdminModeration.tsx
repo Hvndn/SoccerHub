@@ -172,11 +172,6 @@ export default function AdminModeration({
           disabled={busyId === r.id}
           onClick={() => {
             setConfirmDelete(r);
-            setTimeout(() => {
-              document
-                .getElementById("admin-moderation-confirm-inline")
-                ?.scrollIntoView({ behavior: "smooth", block: "center" });
-            }, 50);
           }}
           className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:text-rose-600 hover:bg-slate-50 text-[13px] font-bold transition-colors disabled:opacity-50 cursor-pointer shadow-2xs"
         >
@@ -189,108 +184,118 @@ export default function AdminModeration({
 
   return (
     <div className="space-y-5">
-      {/* KHỐI XÁC NHẬN GỠ BÀI INLINE (ZERO-MODAL) */}
+      {/* Popup xác nhận gỡ bài đăng vi phạm */}
       {confirmDelete && (
         <div
-          id="admin-moderation-confirm-inline"
-          className="rounded-2xl bg-white border border-slate-300 p-5 shadow-sm space-y-4 animate-fade-in"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs animate-fade-in overflow-y-auto"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget && busyId === null) setConfirmDelete(null);
+          }}
         >
-          <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
-            <div className="flex items-center gap-2.5">
-              <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-800 flex items-center justify-center shrink-0">
-                <ShieldAlert className="w-5 h-5" />
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            className="w-full max-w-lg rounded-2xl bg-white border border-slate-200 p-5 shadow-2xl space-y-4 my-auto max-h-[90vh] overflow-y-auto"
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+                  <ShieldAlert className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-slate-900">
+                    Gỡ bài đăng vi phạm: {confirmDelete.teamName}
+                  </h3>
+                  <p className="text-[13px] text-slate-500 mt-0.5">
+                    Bài đăng sẽ bị xóa khỏi chợ kèo và gửi thông báo tới đội trưởng.
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(null)}
+                disabled={busyId !== null}
+                className="text-slate-400 hover:text-slate-700 text-[13px] font-bold cursor-pointer disabled:opacity-50"
+              >
+                Đóng
+              </button>
+            </div>
+
+            {/* Chi tiết bài đăng */}
+            <div className="bg-slate-50 p-3.5 rounded-xl grid grid-cols-1 sm:grid-cols-2 gap-3 text-[13px]">
+              <div>
+                <span className="text-slate-500 block font-medium">Đội bóng:</span>
+                <span className="font-bold text-slate-900">{confirmDelete.teamName}</span>
               </div>
               <div>
-                <h3 className="text-base font-bold text-slate-900">
-                  Gỡ Bài Đăng Chợ Kèo Vi Phạm: {confirmDelete.teamName}
-                </h3>
-                <p className="text-[13px] text-slate-500 mt-0.5">
-                  Bài đăng sẽ bị xóa khỏi chợ kèo công khai và gửi thông báo cảnh cáo tới đội trưởng.
-                </p>
+                <span className="text-slate-500 block font-medium">Sân & thời gian:</span>
+                <span className="font-bold text-slate-800">
+                  {confirmDelete.pitchName} ({confirmDelete.matchTime})
+                </span>
+              </div>
+              <div className="sm:col-span-2">
+                <span className="text-slate-500 block font-medium">Liên hệ đội trưởng:</span>
+                <span className="font-bold text-slate-800 font-mono">
+                  {confirmDelete.captainName} - {confirmDelete.captainPhone}
+                </span>
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setConfirmDelete(null)}
-              className="text-slate-400 hover:text-slate-700 text-[13px] font-bold cursor-pointer"
-            >
-              Đóng lại
-            </button>
-          </div>
+            {/* Chọn lý do gỡ bài */}
+            <div className="space-y-2.5">
+              <label className="block text-[13px] font-bold text-slate-800">
+                Lý do gỡ bài đăng vi phạm:
+              </label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {VIOLATION_PRESETS.map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => {
+                      setSelectedReason(preset);
+                      setCustomReason("");
+                    }}
+                    className={`px-3 py-2 rounded-xl text-left text-[13px] border transition-colors cursor-pointer ${
+                      selectedReason === preset && !customReason
+                        ? "bg-slate-900 text-white border-slate-900 font-bold"
+                        : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50 font-medium"
+                    }`}
+                  >
+                    {preset}
+                  </button>
+                ))}
+              </div>
 
-          {/* Chi tiết bài đăng */}
-          <div className="bg-slate-50 p-3.5 rounded-xl grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-[13px]">
-            <div>
-              <span className="text-slate-400 block font-medium">Đội bóng:</span>
-              <span className="font-bold text-slate-900">{confirmDelete.teamName}</span>
-            </div>
-            <div>
-              <span className="text-slate-400 block font-medium">Sân & Thời gian:</span>
-              <span className="font-bold text-slate-800">
-                {confirmDelete.pitchName} ({confirmDelete.matchTime})
-              </span>
-            </div>
-            <div>
-              <span className="text-slate-400 block font-medium">Liên hệ đội trưởng:</span>
-              <span className="font-bold text-slate-800 font-mono">
-                {confirmDelete.captainName} - {confirmDelete.captainPhone}
-              </span>
-            </div>
-          </div>
-
-          {/* Chọn lý do gỡ bài */}
-          <div className="space-y-2.5">
-            <label className="block text-[13px] font-bold text-slate-800">
-              Lý do gỡ bài đăng vi phạm:
-            </label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {VIOLATION_PRESETS.map((preset) => (
-                <button
-                  key={preset}
-                  type="button"
-                  onClick={() => {
-                    setSelectedReason(preset);
-                    setCustomReason("");
-                  }}
-                  className={`px-3 py-2 rounded-xl text-left text-[13px] border transition-colors cursor-pointer ${
-                    selectedReason === preset && !customReason
-                      ? "bg-slate-900 text-white border-slate-900 font-bold"
-                      : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50 font-medium"
-                  }`}
-                >
-                  {preset}
-                </button>
-              ))}
+              <input
+                type="text"
+                value={customReason}
+                onChange={(e) => setCustomReason(e.target.value)}
+                placeholder="Lý do xử lý (tùy chọn)"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-[13px] focus:outline-none focus:ring-1 focus:ring-slate-400 font-medium"
+              />
             </div>
 
-            <input
-              type="text"
-              value={customReason}
-              onChange={(e) => setCustomReason(e.target.value)}
-              placeholder="Lý do xử lý (tùy chọn)"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 text-[13px] focus:outline-none focus:ring-1 focus:ring-slate-400 font-medium"
-            />
-          </div>
-
-          {/* Nút hành động */}
-          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
-            <button
-              type="button"
-              onClick={() => setConfirmDelete(null)}
-              className="px-4 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-[13px] font-bold transition-colors cursor-pointer"
-            >
-              Hủy Bỏ
-            </button>
-            <button
-              type="button"
-              onClick={doDelete}
-              disabled={busyId !== null}
-              className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[13px] font-bold transition-colors active:scale-95 disabled:opacity-50 cursor-pointer shadow-2xs"
-            >
-              <Trash2 className="w-4 h-4" />
-              <span>{busyId !== null ? "Đang gỡ bài..." : "Xác Nhận Gỡ Bài Khỏi Chợ Kèo"}</span>
-            </button>
+            {/* Nút hành động */}
+            <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(null)}
+                disabled={busyId !== null}
+                className="px-4 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-[13px] font-bold transition-colors cursor-pointer disabled:opacity-50"
+              >
+                Hủy bỏ
+              </button>
+              <button
+                type="button"
+                onClick={doDelete}
+                disabled={busyId !== null}
+                className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-[13px] font-bold transition-colors active:scale-95 disabled:opacity-50 cursor-pointer shadow-2xs"
+              >
+                <Trash2 className="w-4 h-4" />
+                <span>{busyId !== null ? "Đang gỡ bài..." : "Xác nhận gỡ bài"}</span>
+              </button>
+            </div>
           </div>
         </div>
       )}
