@@ -266,12 +266,12 @@ const [addCount, setAddCount] = useState("4");
   }
  }, [selected?.id, activeTab]);
 
-  // Quyền quản trị nghiêm ngặt: ADMIN, người tạo giải, hoặc Chủ sân được BTC ủy quyền.
-  // Giải khác -> Chủ sân chỉ xem như cầu thủ bình thường.
+  // Quyền quản trị: ADMIN & ORGANIZER (BTC) quản lý tất cả giải;
+  // OWNER (Chủ sân) chỉ quản lý giải do mình tạo hoặc được BTC ủy quyền.
   const canManage = useMemo(() => {
     if (!authUser || !selected) return false;
     const role = String(authUser.role || "").toUpperCase();
-    if (role === "ADMIN") return true;
+    if (role === "ADMIN" || role === "ORGANIZER") return true;
     const myId = authUser.id != null ? Number(authUser.id) : null;
     const myEmail = String(authUser.email || "").trim().toLowerCase();
     const isCreator =

@@ -153,9 +153,9 @@ public class TournamentController {
     }
 
     /**
-     * Kiểm tra quyền sở hữu / ủy quyền giải đấu (Strict Ownership Guard):
-     * - ADMIN luôn có quyền điều hành toàn hệ thống.
-     * - Ban Tổ Chức (ORGANIZER) / Chủ Sân (OWNER) chỉ quản lý giải do chính mình tạo ra
+     * Kiểm tra quyền sở hữu / ủy quyền giải đấu:
+     * - ADMIN và ORGANIZER (BTC) có quyền điều hành tất cả giải đấu.
+     * - Chủ Sân (OWNER) chỉ quản lý giải do chính mình tạo ra
      *   HOẶC giải được BTC ủy quyền trực tiếp (delegatedOwnerId / delegatedOwnerEmail).
      * - Các giải khác Chủ sân chỉ xem như cầu thủ bình thường.
      */
@@ -163,7 +163,7 @@ public class TournamentController {
         if (t == null) return false;
         if (me == null) return false;
         String role = me.getRole() != null ? me.getRole().name() : "";
-        if ("ADMIN".equalsIgnoreCase(role)) {
+        if ("ADMIN".equalsIgnoreCase(role) || "ORGANIZER".equalsIgnoreCase(role)) {
             return true;
         }
         if (t.getOrganizerId() != null && t.getOrganizerId().equals(me.getId())) {
@@ -4297,14 +4297,11 @@ public class TournamentController {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .body(Map.of("message", "Giải đấu không tồn tại."));
         }
-        boolean isAdmin = me != null && me.getRole() != null && "ADMIN".equalsIgnoreCase(me.getRole().name());
-        boolean isCreator = me != null
-                && ((t.getOrganizerId() != null && t.getOrganizerId().equals(me.getId()))
-                || (t.getOrganizerEmail() != null && me.getEmail() != null
-                && t.getOrganizerEmail().equalsIgnoreCase(me.getEmail())));
-        if (!isAdmin && !isCreator) {
+        String role = me != null && me.getRole() != null ? me.getRole().name() : "";
+        boolean isAdminOrOrganizer = "ADMIN".equalsIgnoreCase(role) || "ORGANIZER".equalsIgnoreCase(role);
+        if (!isAdminOrOrganizer) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                    .body(Map.of("message", "Chỉ người tạo giải hoặc Quản trị viên mới có quyền ủy quyền giải đấu."));
+                    .body(Map.of("message", "Chỉ Ban Tổ Chức hoặc Quản trị viên mới có quyền ủy quyền giải đấu."));
         }
 
         String email = req.get("email") == null ? "" : String.valueOf(req.get("email")).trim().toLowerCase();

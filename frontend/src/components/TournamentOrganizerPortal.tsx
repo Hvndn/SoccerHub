@@ -223,12 +223,12 @@ export default function TournamentOrganizerPortal({
     }
   }, [initialTournamentId]);
 
- // Danh sách giải hiển thị — OWNER có thể xem tất cả giải ở chế độ chỉ đọc (tab "Tất cả giải đấu"),
- // còn quyền chỉnh sửa/bốc thăm vẫn khóa chặt ở isMyTournament và Backend canManageTournament.
+ // Danh sách giải hiển thị — ADMIN & ORGANIZER (BTC) quản lý toàn bộ giải;
+ // OWNER có thể xem tất cả giải ở chế độ chỉ đọc (tab "Tất cả giải"), quyền sửa khóa chặt ở isMyTournament / Backend.
  const visibleDbTournaments = useMemo(() => {
    if (!user) return [];
    const role = String(user.role || "").toUpperCase();
-   if (role === "ADMIN" || role === "OWNER") return dbTournaments;
+   if (role === "ADMIN" || role === "ORGANIZER" || role === "OWNER") return dbTournaments;
    const myId = user.id != null ? Number(user.id) : null;
    const myEmail = (user.email || "").trim().toLowerCase();
    return dbTournaments.filter((t: any) => {
@@ -354,10 +354,11 @@ export default function TournamentOrganizerPortal({
           drawBtn: "Bốc Thăm Cặp Đấu Ngay",
         };
 
-  /** Kiểm tra quyền sở hữu / ủy quyền giải đấu (Strict Ownership Guard) */
+  /** Kiểm tra quyền sở hữu / ủy quyền giải đấu */
   const isMyTournament = useMemo(() => {
     if (!activeTournament) return true;
-    if (user?.role === "ADMIN") return true;
+    const role = String(user?.role || "").toUpperCase();
+    if (role === "ADMIN" || role === "ORGANIZER") return true;
     const myId = user?.id != null ? Number(user.id) : null;
     const myEmail = (user?.email || "").trim().toLowerCase();
     const isCreator =
