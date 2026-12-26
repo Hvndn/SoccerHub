@@ -397,15 +397,19 @@ const mobileNav = rawMobileNav.filter((item) => {
  <button
  type="button"
  onClick={() => handleSelectSubTab("organizer")}
- className={`flex items-center space-x-1.5 xl:space-x-2 px-3 xl:px-4 py-2 rounded-xl text-[14px] xl:text-sm font-bold transition-colors ${
+ className={`flex items-center space-x-1.5 xl:space-x-2 px-3 xl:px-4 py-2 rounded-xl text-[14px] xl:text-sm font-bold transition-colors whitespace-nowrap ${
  activeTab === "organizer"
  ? "bg-[#0369a1] text-white shadow-sm font-bold"
  : "text-slate-700 hover:bg-slate-100"
  }`}
  >
- <Trophy className="w-4 h-4 xl:w-[18px] xl:h-[18px] text-sky-700 shrink-0" />
+ <Trophy className={`w-4 h-4 xl:w-[18px] xl:h-[18px] shrink-0 ${activeTab === "organizer" ? "text-white" : "text-sky-700"}`} />
  <span>Điều Hành Giải Đấu</span>
- <span className="px-1.5 py-0.5 rounded text-[14px] font-bold bg-[#0369a1] text-white leading-none shadow-xs">
+ <span className={`px-1.5 py-0.5 rounded text-[11px] font-bold leading-none ${
+ activeTab === "organizer"
+ ? "bg-white/20 text-white"
+ : "bg-[#0369a1] text-white shadow-xs"
+ }`}>
  BTC
  </span>
  </button>
@@ -413,13 +417,13 @@ const mobileNav = rawMobileNav.filter((item) => {
  <button
  type="button"
  onClick={() => handleSelectSubTab("tournaments")}
- className={`flex items-center space-x-1.5 xl:space-x-2 px-3 xl:px-4 py-2 rounded-xl text-[14px] xl:text-sm font-bold transition-colors ${
+ className={`flex items-center space-x-1.5 xl:space-x-2 px-3 xl:px-4 py-2 rounded-xl text-[14px] xl:text-sm font-bold transition-colors whitespace-nowrap ${
  activeTab === "tournaments"
  ? "bg-[#0369a1] text-white shadow-sm font-bold"
  : "text-slate-700 hover:bg-slate-100"
  }`}
  >
- <Award className="w-4 h-4 xl:w-[18px] xl:h-[18px] text-amber-700 shrink-0" />
+ <Award className={`w-4 h-4 xl:w-[18px] xl:h-[18px] shrink-0 ${activeTab === "tournaments" ? "text-white" : "text-amber-700"}`} />
  <span>Giải Đấu</span>
  </button>
 
@@ -916,7 +920,7 @@ const mobileNav = rawMobileNav.filter((item) => {
  {user.role === 'OWNER' ? 'Chủ Sân' : user.role === 'ORGANIZER' ? 'BTC' : user.role === 'ADMIN' ? 'Quản Trị' : 'Cầu Thủ'}
  </span>
  <span className="truncate">
- • {user.role === 'OWNER' ? (user.area || "Đà Nẵng") : `${user.eloRating ?? 1200} ELO`}
+ • {user.role === 'PLAYER' ? `${user.eloRating ?? 1200} ELO` : user.role === 'ADMIN' ? 'Hệ thống' : (user.area || "Đà Nẵng")}
  </span>
  </div>
  </div>
