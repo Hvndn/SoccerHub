@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { matchmakingAi } from "@/lib/aiService";
 import { buildVietQrUrl } from "@/lib/tournamentService";
 import { getAllPitchesApi } from "@/lib/pitchService";
@@ -380,6 +381,24 @@ export default function MatchmakingMarketplace({
 
   const KIT_COLORS = ["Đỏ", "Xanh dương", "Trắng", "Đen", "Vàng", "Xanh lá", "Cam", "Tím"];
 
+  const KIT_COLOR_HEX: Record<string, string> = {
+    "Đỏ": "#dc2626",
+    "Xanh dương": "#0284c7",
+    "Trắng": "#ffffff",
+    "Đen": "#0f172a",
+    "Vàng": "#eab308",
+    "Xanh lá": "#16a34a",
+    "Cam": "#ea580c",
+    "Tím": "#7c3aed",
+  };
+
+  const getKitHex = (color?: string) => {
+    const key = Object.keys(KIT_COLOR_HEX).find(
+      (k) => k.toLowerCase() === (color || "").trim().toLowerCase()
+    );
+    return key ? KIT_COLOR_HEX[key] : "#dc2626";
+  };
+
   const isKitClashing = (c1?: string, c2?: string) => {
     if (!c1 || !c2) return false;
     const n1 = c1.trim().toLowerCase();
@@ -392,12 +411,24 @@ export default function MatchmakingMarketplace({
     return false;
   };
 
-  // Inline accept form
+  // Accept match popup state
   const [acceptingPost, setAcceptingPost] = useState<any | null>(null);
   const [acceptOpponentTeam, setAcceptOpponentTeam] = useState("");
   const [acceptOpponentPhone, setAcceptOpponentPhone] = useState(user?.phone || "");
+  const [acceptNote, setAcceptNote] = useState("");
+  const [acceptFairPlay, setAcceptFairPlay] = useState(true);
   const [accepting, setAccepting] = useState(false);
   const [lastAcceptedPost, setLastAcceptedPost] = useState<any | null>(null);
+
+  // Close accept popup on Escape key
+  useEffect(() => {
+    if (!acceptingPost) return;
+    const onKeyDown = (ev: KeyboardEvent) => {
+      if (ev.key === "Escape" && !accepting) setAcceptingPost(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [acceptingPost, accepting]);
 
   // Real-time validation cho Form Bắt Kèo
   const acceptErrors = useMemo(() => {
@@ -419,6 +450,7 @@ export default function MatchmakingMarketplace({
   const isAcceptValid =
     acceptOpponentTeam.trim().length >= 3 &&
     PHONE_REGEX.test(acceptOpponentPhone.trim()) &&
+    acceptFairPlay &&
     (acceptingPost?.postType === "SOS_GUEST" || !isKitClashing(acceptingPost?.homeKitColor, acceptAwayKitColor));
 
   const userName = user?.fullName || user?.name || "Khách";
@@ -758,9 +790,12 @@ export default function MatchmakingMarketplace({
         pitchName: acceptingPost.pitchName,
         matchTime: acceptingPost.matchTime,
         postType: acceptingPost.postType,
+        awayKitColor: acceptAwayKitColor,
+        acceptNote: acceptNote.trim(),
       });
       setAcceptingPost(null);
       setAcceptOpponentTeam("");
+      setAcceptNote("");
       fetchPosts();
     } catch (err: any) {
       toastErr(err?.message || "Lỗi kết nối máy chủ khi nhận kèo.");
@@ -1659,7 +1694,6 @@ export default function MatchmakingMarketplace({
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {visiblePosts.map((post) => {
-                const isAcceptingThis = acceptingPost?.id === post.id;
                 const isSos = post.postType === "SOS_GUEST";
                 const neededSlots = Math.max(1, (post.neededCount || 1) - (post.joinedCount || 0));
                 const postElo = Number(post.eloRating ?? 1200);
@@ -1913,170 +1947,58 @@ export default function MatchmakingMarketplace({
                       )}
                     </div>
 
-                    {/* Bottom Action or Inline Accept Form */}
-                    {isAcceptingThis ? (
-                      <form
-                        onSubmit={handleAcceptPost}
-                        className="p-3 rounded-md bg-sky-50 border border-sky-200 space-y-2.5 text-[13px]"
-                      >
-                        <div className="flex items-center justify-between font-bold text-slate-900">
-                          <span>
-                            {isSos
-                              ? `Xác nhận tham gia bổ sung cho ${post.teamName}`
-                              : `Xác nhận ghép kèo với ${post.teamName}`}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => setAcceptingPost(null)}
-                            className="text-slate-500 hover:text-slate-800"
-                          >
-                            <X className="w-4 h-4" />
-                          </button>
-                        </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                          <div>
-                            <input
-                              type="text"
-                              required
-                              value={acceptOpponentTeam}
-                              onChange={(e) => setAcceptOpponentTeam(e.target.value)}
-                              placeholder={isSos ? "Tên của bạn / Biệt danh *" : "Tên FC của bạn *"}
-                              className={`w-full bg-white px-2.5 py-1.5 rounded border text-[13px] focus:outline-none ${
-                                acceptErrors.opponentTeam ? "border-rose-400 focus:border-rose-500" : "border-slate-300 focus:border-[#0369a1]"
-                              }`}
-                            />
-                            {acceptErrors.opponentTeam && (
-                              <p className="text-[13px] text-rose-600 font-medium mt-1">{acceptErrors.opponentTeam}</p>
-                            )}
-                          </div>
-                          <div>
-                            <input
-                              type="tel"
-                              required
-                              value={acceptOpponentPhone}
-                              onChange={(e) => setAcceptOpponentPhone(e.target.value)}
-                              placeholder="Số điện thoại Zalo liên hệ *"
-                              className={`w-full bg-white px-2.5 py-1.5 rounded border text-[13px] font-mono focus:outline-none ${
-                                acceptErrors.opponentPhone ? "border-rose-400 focus:border-rose-500" : "border-slate-300 focus:border-[#0369a1]"
-                              }`}
-                            />
-                            {acceptErrors.opponentPhone && (
-                              <p className="text-[13px] text-rose-600 font-medium mt-1">{acceptErrors.opponentPhone}</p>
-                            )}
-                          </div>
-                        </div>
-
-                        {!isSos && (
-                          <div className="space-y-2 p-2.5 rounded bg-white border border-sky-100">
-                            <div>
-                              <label className="block font-bold text-slate-700 text-[13px] mb-1">
-                                Màu áo thi đấu đội bạn (Bắt buộc khác màu đội nhà):
-                              </label>
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                {KIT_COLORS.map((c) => (
-                                  <button
-                                    key={c}
-                                    type="button"
-                                    onClick={() => setAcceptAwayKitColor(c)}
-                                    className={`px-2.5 py-1 rounded text-[13px] font-bold border transition-colors cursor-pointer ${
-                                      acceptAwayKitColor === c
-                                        ? "bg-[#0369a1] text-white border-[#0369a1]"
-                                        : "bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100"
-                                    }`}
-                                  >
-                                    Áo {c}
-                                  </button>
-                                ))}
-                              </div>
-                            </div>
-
-                            {isKitClashing(post.homeKitColor, acceptAwayKitColor) && (
-                              <div className="p-2.5 rounded bg-rose-50 border border-rose-300 text-rose-900 text-[13px] font-bold flex items-center gap-1.5 animate-fade-in">
-                                <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
-                                <span>
-                                  Trùng tông màu áo với chủ nhà ({post.homeKitColor || "Đỏ"})! Vui lòng chọn màu áo khác để phân biệt khi ra sân.
-                                </span>
-                              </div>
-                            )}
-
-                            <div className="text-[13px] text-slate-600 space-y-0.5 pt-1 border-t border-slate-100">
-                              <div>• Tính chất: <strong>{post.matchStyle === "NHIET_HUYET" ? "Cọ xát nhiệt huyết" : "Dưỡng sinh văn phòng"}</strong></div>
-                              <div>• Độ tuổi: <strong>{post.ageGroup === "U20_U25" ? "U20 - U25" : post.ageGroup === "U35_PLUS" ? "U35+ Lão tướng" : "U25 - U35"}</strong></div>
-                              <div>• Trọng tài: <strong>{post.refereeOption === "THUE_TRONG_TAI" ? "Thuê trọng tài sân (Cưa đôi phí)" : "Hai bên tự bắt Fairplay"}</strong></div>
-                            </div>
-                          </div>
-                        )}
-                        <div className="flex justify-end gap-2">
-                          <button
-                            type="button"
-                            onClick={() => setAcceptingPost(null)}
-                            className="px-3 py-1.5 rounded bg-white border border-slate-300 font-bold text-slate-700 cursor-pointer"
-                          >
-                            Hủy
-                          </button>
-                          <button
-                            type="submit"
-                            disabled={accepting || !isAcceptValid}
-                            className={`px-4 py-1.5 rounded text-white font-bold flex items-center gap-1 transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
-                              isSos ? "bg-rose-600 hover:bg-rose-700" : "bg-[#0369a1] hover:bg-[#075985]"
-                            }`}
-                          >
-                            {accepting && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
-                            <span>
-                              {accepting
-                                ? "Đang xác nhận..."
-                                : isSos
-                                ? "Xác Nhận Tham Gia Ca Đá"
-                                : "Chốt Kèo Ngay"}
-                            </span>
-                          </button>
-                        </div>
-                      </form>
-                    ) : (
-                      <div className="pt-2 border-t border-slate-100 flex items-center justify-between flex-wrap gap-2">
-                        <div className="flex items-center gap-2">
-                          {config.microUi.showMatchmakingZaloBtn && (
-                          <button
-                            type="button"
-                            onClick={() => handleShareZalo(post)}
-                            className="px-2.5 py-1 rounded border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-[13px] flex items-center gap-1 cursor-pointer transition-colors"
-                            title="Sao chép tin rủ kèo để gửi vào nhóm Zalo / Facebook"
-                          >
-                            <Copy className="w-3.5 h-3.5 text-[#0369a1]" />
-                            <span>Sao chép tin</span>
-                          </button>
-                          )}
-                        </div>
-                        {Boolean(user?.phone && post.captainPhone && user.phone.trim() === post.captainPhone.trim()) ? (
-                          <span className="px-3.5 py-1.5 rounded-md bg-slate-100 text-slate-600 font-bold text-[13px] border border-slate-200">
-                            Kèo do bạn tạo
-                          </span>
-                        ) : canAcceptMatch ? (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (!user) {
-                                toastErr("Vui lòng đăng nhập để nhận kèo giao lưu hoặc tham gia bổ sung.");
-                                onOpenAuth?.("login", "PLAYER");
-                                return;
-                              }
-                              setAcceptingPost(post);
-                              setAcceptOpponentTeam(isSos ? userName : `FC ${userName}`);
-                            }}
-                            className={`px-4 py-2 rounded-md text-white font-bold text-[14px] flex items-center gap-1.5 transition-colors cursor-pointer ${
-                              isSos ? "bg-rose-600 hover:bg-rose-700" : "bg-[#0369a1] hover:bg-[#075985]"
-                            }`}
-                          >
-                            {!user ? <Lock className="w-4 h-4" /> : isSos ? <UserCheck className="w-4 h-4" /> : <Zap className="w-4 h-4" />}
-                            <span>{isSos ? "Nhận Chân Ngay" : "Nhận Kèo"}</span>
-                          </button>
-                        ) : (
-                          <span className="px-3 py-1.5 rounded-md bg-slate-100 text-slate-500 font-semibold text-[13px] border border-slate-200">
-                            Đang tạm khoá nhận kèo
-                          </span>
+                    {/* Bottom Action Bar */}
+                    <div className="pt-2 border-t border-slate-100 flex items-center justify-between flex-wrap gap-2">
+                      <div className="flex items-center gap-2">
+                        {config.microUi.showMatchmakingZaloBtn && (
+                        <button
+                          type="button"
+                          onClick={() => handleShareZalo(post)}
+                          className="px-2.5 py-1 rounded border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-[13px] flex items-center gap-1 cursor-pointer transition-colors"
+                          title="Sao chép tin rủ kèo để gửi vào nhóm Zalo / Facebook"
+                        >
+                          <Copy className="w-3.5 h-3.5 text-[#0369a1]" />
+                          <span>Sao chép tin</span>
+                        </button>
                         )}
                       </div>
-                    )}
+                      {Boolean(user?.phone && post.captainPhone && user.phone.trim() === post.captainPhone.trim()) ? (
+                        <span className="px-3.5 py-1.5 rounded-md bg-slate-100 text-slate-600 font-bold text-[13px] border border-slate-200">
+                          Kèo do bạn tạo
+                        </span>
+                      ) : canAcceptMatch ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (!user) {
+                              toastErr("Vui lòng đăng nhập để nhận kèo giao lưu hoặc tham gia bổ sung.");
+                              onOpenAuth?.("login", "PLAYER");
+                              return;
+                            }
+                            if (!isSos && isKitClashing(post.homeKitColor, acceptAwayKitColor)) {
+                              const safeColor =
+                                KIT_COLORS.find((c) => !isKitClashing(post.homeKitColor, c)) || "Xanh dương";
+                              setAcceptAwayKitColor(safeColor);
+                            }
+                            setAcceptingPost(post);
+                            setAcceptOpponentTeam(isSos ? userName : `FC ${userName}`);
+                            setAcceptOpponentPhone(user?.phone || acceptOpponentPhone || "");
+                            setAcceptNote("");
+                            setAcceptFairPlay(true);
+                          }}
+                          className={`px-4 py-2 rounded-md text-white font-bold text-[14px] flex items-center gap-1.5 transition-colors cursor-pointer ${
+                            isSos ? "bg-rose-600 hover:bg-rose-700" : "bg-[#0369a1] hover:bg-[#075985]"
+                          }`}
+                        >
+                          {!user ? <Lock className="w-4 h-4" /> : isSos ? <UserCheck className="w-4 h-4" /> : <Zap className="w-4 h-4" />}
+                          <span>{isSos ? "Nhận Chân Ngay" : "Nhận Kèo"}</span>
+                        </button>
+                      ) : (
+                        <span className="px-3 py-1.5 rounded-md bg-slate-100 text-slate-500 font-semibold text-[13px] border border-slate-200">
+                          Đang tạm khoá nhận kèo
+                        </span>
+                      )}
+                    </div>
                   </article>
                 );
               })}
@@ -2646,6 +2568,371 @@ export default function MatchmakingMarketplace({
           )}
         </section>
       )}
+
+      {/* Popup xác nhận ghép kèo / nhận chân SOS (portal lên body, z-[120]) */}
+      {acceptingPost &&
+        typeof document !== "undefined" &&
+        createPortal(
+          (() => {
+            const isSos = acceptingPost.postType === "SOS_GUEST";
+            const hostElo = Number(acceptingPost.eloRating ?? 1200);
+            const hostRank = getEloRankInfo(hostElo);
+            const myElo = Number(user?.eloRating ?? 1200);
+            const myRank = getEloRankInfo(myElo);
+            const fee = Number(acceptingPost.estimatedFee ?? 50000);
+            const paymentLabel =
+              acceptingPost.paymentModel === "SPLIT_EQUAL"
+                ? "Chia đôi 50/50"
+                : acceptingPost.paymentModel === "LOSER_PAYS"
+                ? "Đội thua chịu 100%"
+                : "Chủ kèo bao trọn";
+            const hostKit = acceptingPost.homeKitColor || "Đỏ";
+
+            return (
+              <div
+                className="fixed inset-0 z-[120] flex items-center justify-center p-4 sm:p-6 bg-slate-950/60 backdrop-blur-xs overflow-y-auto t-backdrop-in"
+                onClick={() => !accepting && setAcceptingPost(null)}
+              >
+                <form
+                  onSubmit={handleAcceptPost}
+                  onClick={(ev) => ev.stopPropagation()}
+                  className="bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-xl max-h-[88vh] overflow-y-auto t-modal-in"
+                >
+                  {/* Header */}
+                  <div className="sticky top-0 z-10 bg-white border-b border-slate-100 px-5 py-4 flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <h3 className="text-base sm:text-lg font-bold text-slate-900">
+                        {isSos
+                          ? "Xác nhận tham gia bổ sung"
+                          : "Xác nhận ghép kèo giao hữu"}
+                      </h3>
+                      <p className="text-[13px] text-slate-500 mt-0.5">
+                        {isSos
+                          ? `Bổ sung vị trí ${positionLabel(acceptingPost.neededPosition)} cùng ${acceptingPost.teamName}`
+                          : "Kiểm tra thông tin đối thủ, màu áo và thỏa thuận trước khi chốt"}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => !accepting && setAcceptingPost(null)}
+                      aria-label="Đóng"
+                      className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 cursor-pointer shrink-0"
+                    >
+                      <X className="w-5 h-5" />
+                    </button>
+                  </div>
+
+                  <div className="p-5 space-y-4">
+                    {/* VS Comparison Card */}
+                    {!isSos ? (
+                      <div className="rounded-xl bg-slate-50 border border-slate-200 p-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex items-center gap-2">
+                            <span
+                              className="w-3.5 h-3.5 rounded-full border border-slate-300 shrink-0"
+                              style={{ backgroundColor: getKitHex(hostKit) }}
+                              title={`Áo ${hostKit}`}
+                            />
+                            <span className="text-[13px] text-slate-500 font-medium">
+                              Đội nhà
+                            </span>
+                          </div>
+                          <div className="font-bold text-slate-900 text-sm line-clamp-2">
+                            {acceptingPost.teamName}
+                          </div>
+                          <div className="text-[13px] text-slate-600 tabular-nums">
+                            {hostElo} ELO · {hostRank.name}
+                          </div>
+                          <div className="text-[13px] text-slate-500 tabular-nums">
+                            Áo {hostKit} · Thắng {acceptingPost.winRate ?? 0}%
+                          </div>
+                        </div>
+
+                        <div className="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-[#0369a1] font-extrabold text-[13px] shadow-2xs">
+                          VS
+                        </div>
+
+                        <div className="min-w-0 space-y-1 text-right">
+                          <div className="flex items-center justify-end gap-2">
+                            <span className="text-[13px] text-slate-500 font-medium">
+                              Đội bạn
+                            </span>
+                            <span
+                              className="w-3.5 h-3.5 rounded-full border border-slate-300 shrink-0"
+                              style={{ backgroundColor: getKitHex(acceptAwayKitColor) }}
+                              title={`Áo ${acceptAwayKitColor}`}
+                            />
+                          </div>
+                          <div className="font-bold text-slate-900 text-sm line-clamp-2">
+                            {acceptOpponentTeam.trim() || `FC ${userName}`}
+                          </div>
+                          <div className="text-[13px] text-slate-600 tabular-nums">
+                            {myElo} ELO · {myRank.name}
+                          </div>
+                          <div className="text-[13px] text-slate-500 tabular-nums">
+                            Áo {acceptAwayKitColor}
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="rounded-xl bg-rose-50/60 border border-rose-200 p-4 flex items-center justify-between gap-3">
+                        <div className="space-y-0.5 min-w-0">
+                          <div className="font-bold text-slate-900 text-sm">
+                            {acceptingPost.teamName}
+                          </div>
+                          <div className="text-[13px] text-rose-700 font-medium">
+                            Cần gấp {Math.max(1, (acceptingPost.neededCount || 1) - (acceptingPost.joinedCount || 0))} người · {positionLabel(acceptingPost.neededPosition)}
+                          </div>
+                        </div>
+                        <span className="px-3 py-1 rounded-full bg-white border border-rose-200 text-rose-700 font-bold text-[13px] shrink-0">
+                          SOS
+                        </span>
+                      </div>
+                    )}
+
+                    {/* Match Summary Grid */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[13px]">
+                      <div className="flex items-start gap-2 rounded-lg bg-slate-50 px-3 py-2.5">
+                        <MapPin className="w-4 h-4 text-[#0369a1] shrink-0 mt-0.5" />
+                        <div className="min-w-0">
+                          <div className="text-slate-500">Địa điểm</div>
+                          <div className="font-semibold text-slate-900 line-clamp-2">
+                            {acceptingPost.pitchName || "Chưa rõ cụm sân"}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-start gap-2 rounded-lg bg-slate-50 px-3 py-2.5">
+                        <Clock className="w-4 h-4 text-[#0369a1] shrink-0 mt-0.5" />
+                        <div className="min-w-0">
+                          <div className="text-slate-500">Giờ thi đấu</div>
+                          <div className="font-semibold text-slate-900">
+                            {acceptingPost.matchTime || "Thỏa thuận"}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-start gap-2 rounded-lg bg-slate-50 px-3 py-2.5">
+                        <Users className="w-4 h-4 text-[#0369a1] shrink-0 mt-0.5" />
+                        <div className="min-w-0">
+                          <div className="text-slate-500">Chi phí sân</div>
+                          <div className="font-semibold text-slate-900 tabular-nums">
+                            {fee.toLocaleString("vi-VN")}đ/người · {paymentLabel}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-start gap-2 rounded-lg bg-slate-50 px-3 py-2.5">
+                        <ShieldCheck className="w-4 h-4 text-[#0369a1] shrink-0 mt-0.5" />
+                        <div className="min-w-0">
+                          <div className="text-slate-500">Tính chất & Trọng tài</div>
+                          <div className="font-semibold text-slate-900">
+                            {acceptingPost.matchStyle === "NHIET_HUYET" ? "Nhiệt huyết" : "Dưỡng sinh"}
+                            {" · "}
+                            {acceptingPost.refereeOption === "THUE_TRONG_TAI"
+                              ? "Thuê trọng tài"
+                              : "Tự bắt"}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Team & Contact Inputs */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-[13px] font-semibold text-slate-700 mb-1">
+                          {isSos ? "Tên / Biệt danh của bạn *" : "Tên đội nhận kèo *"}
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={acceptOpponentTeam}
+                          onChange={(e) => setAcceptOpponentTeam(e.target.value)}
+                          placeholder={isSos ? "VD: Minh Anh (Tiền đạo)" : "VD: FC Sông Hàn"}
+                          className={`w-full bg-white px-3 py-2 rounded-lg border text-sm focus:outline-none ${
+                            acceptErrors.opponentTeam
+                              ? "border-rose-400 focus:border-rose-500"
+                              : "border-slate-300 focus:border-[#0369a1]"
+                          }`}
+                        />
+                        {acceptErrors.opponentTeam && (
+                          <p className="text-[13px] text-rose-600 font-medium mt-1">
+                            {acceptErrors.opponentTeam}
+                          </p>
+                        )}
+                      </div>
+
+                      <div>
+                        <label className="block text-[13px] font-semibold text-slate-700 mb-1">
+                          Số điện thoại Zalo liên hệ *
+                        </label>
+                        <input
+                          type="tel"
+                          required
+                          value={acceptOpponentPhone}
+                          onChange={(e) => setAcceptOpponentPhone(e.target.value)}
+                          placeholder="0905..."
+                          className={`w-full bg-white px-3 py-2 rounded-lg border text-sm font-mono focus:outline-none ${
+                            acceptErrors.opponentPhone
+                              ? "border-rose-400 focus:border-rose-500"
+                              : "border-slate-300 focus:border-[#0369a1]"
+                          }`}
+                        />
+                        {acceptErrors.opponentPhone && (
+                          <p className="text-[13px] text-rose-600 font-medium mt-1">
+                            {acceptErrors.opponentPhone}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Visual Jersey Color Picker */}
+                    {!isSos && (
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                          <label className="text-[13px] font-semibold text-slate-700">
+                            Chọn màu áo đội bạn
+                          </label>
+                          <span className="text-[13px] text-slate-500">
+                            Khác màu áo đội nhà ({hostKit})
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          {KIT_COLORS.map((c) => {
+                            const clashing = isKitClashing(hostKit, c);
+                            const selected = acceptAwayKitColor === c && !clashing;
+                            return (
+                              <button
+                                key={c}
+                                type="button"
+                                disabled={clashing}
+                                onClick={() => setAcceptAwayKitColor(c)}
+                                title={
+                                  clashing
+                                    ? `Trùng tông màu áo với đội nhà (${hostKit})`
+                                    : `Chọn áo ${c}`
+                                }
+                                className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border text-[13px] font-semibold transition-colors ${
+                                  clashing
+                                    ? "bg-slate-50 text-slate-400 border-slate-200 cursor-not-allowed line-through opacity-70"
+                                    : selected
+                                    ? "bg-sky-50 text-[#0369a1] border-[#0369a1] ring-1 ring-[#0369a1] cursor-pointer"
+                                    : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50 cursor-pointer"
+                                }`}
+                              >
+                                <span
+                                  className="w-3.5 h-3.5 rounded-full border border-slate-300 shrink-0"
+                                  style={{ backgroundColor: getKitHex(c) }}
+                                />
+                                <span>{c}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                        {acceptErrors.kitColor && (
+                          <p className="text-[13px] text-rose-600 font-medium flex items-center gap-1.5">
+                            <AlertTriangle className="w-4 h-4 shrink-0" />
+                            <span>{acceptErrors.kitColor}</span>
+                          </p>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Match Traits Strip */}
+                    {!isSos && (
+                      <div className="flex flex-wrap gap-2 text-[13px] text-slate-600">
+                        <span className="px-2.5 py-1 rounded-md bg-slate-100">
+                          Độ tuổi:{" "}
+                          <strong className="text-slate-800">
+                            {acceptingPost.ageGroup === "U20_U25"
+                              ? "U20 - U25"
+                              : acceptingPost.ageGroup === "U35_PLUS"
+                              ? "U35+ Lão tướng"
+                              : "U25 - U35"}
+                          </strong>
+                        </span>
+                        <span className="px-2.5 py-1 rounded-md bg-slate-100">
+                          Nước uống:{" "}
+                          <strong className="text-slate-800">
+                            {acceptingPost.waterOption === "TU_MANG"
+                              ? "Đội tự mang"
+                              : "Chia thùng nước"}
+                          </strong>
+                        </span>
+                      </div>
+                    )}
+
+                    {/* Optional Note */}
+                    <div>
+                      <label className="block text-[13px] font-semibold text-slate-700 mb-1">
+                        Lời nhắn cho đội trưởng (tùy chọn)
+                      </label>
+                      <textarea
+                        rows={2}
+                        maxLength={200}
+                        value={acceptNote}
+                        onChange={(e) => setAcceptNote(e.target.value)}
+                        placeholder="VD: Đội mình đến sớm 10 phút, nhờ chủ sân chuẩn bị sẵn bóng..."
+                        className="w-full bg-white px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-[#0369a1] resize-none"
+                      />
+                    </div>
+
+                    {/* Fair-play Commitment */}
+                    <label className="flex items-start gap-2.5 text-[13px] text-slate-700 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={acceptFairPlay}
+                        onChange={(e) => setAcceptFairPlay(e.target.checked)}
+                        className="mt-0.5 w-4 h-4 accent-[#0369a1] shrink-0"
+                      />
+                      <span>
+                        Cam kết đúng giờ, mặc đúng màu áo đã chọn và thi đấu{" "}
+                        <strong>Fair-play</strong> cùng {acceptingPost.teamName}.
+                      </span>
+                    </label>
+                  </div>
+
+                  {/* Footer */}
+                  <div className="sticky bottom-0 bg-white border-t border-slate-100 px-5 py-3.5 flex items-center justify-end gap-2.5">
+                    <button
+                      type="button"
+                      disabled={accepting}
+                      onClick={() => setAcceptingPost(null)}
+                      className="px-4 py-2 rounded-lg bg-white border border-slate-300 font-semibold text-[13px] text-slate-700 hover:bg-slate-50 cursor-pointer disabled:opacity-50"
+                    >
+                      Hủy
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={accepting || !isAcceptValid}
+                      className={`px-5 py-2 rounded-lg text-white font-bold text-sm flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+                        isSos
+                          ? "bg-rose-600 hover:bg-rose-700"
+                          : "bg-[#0369a1] hover:bg-[#075985]"
+                      }`}
+                    >
+                      {accepting ? (
+                        <RefreshCw className="w-4 h-4 animate-spin" />
+                      ) : isSos ? (
+                        <UserCheck className="w-4 h-4" />
+                      ) : (
+                        <Zap className="w-4 h-4" />
+                      )}
+                      <span>
+                        {accepting
+                          ? "Đang xác nhận..."
+                          : isSos
+                          ? "Xác Nhận Tham Gia"
+                          : "Chốt Kèo Ngay"}
+                      </span>
+                    </button>
+                  </div>
+                </form>
+              </div>
+            );
+          })(),
+          document.body
+        )}
 
       {/* Popup xác nhận hủy / rút khỏi kèo giao hữu */}
       {(() => {
