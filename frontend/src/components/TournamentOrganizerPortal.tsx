@@ -124,6 +124,7 @@ export default function TournamentOrganizerPortal({
   const [filterStatus, setFilterStatus] = useState<string>("ALL");
   const [filterFormat, setFilterFormat] = useState<string>("ALL");
   const [filterSport, setFilterSport] = useState<string>("ALL");
+  const [ownerScope, setOwnerScope] = useState<"mine" | "unassigned">("mine");
   const [tournamentPage, setTournamentPage] = useState<number>(1);
   const TOURNAMENTS_PER_PAGE = 6;
 
@@ -248,11 +249,22 @@ export default function TournamentOrganizerPortal({
  const pending = Math.max(0, teams.length - confirmed);
  const progress = cap ? Math.min(100, Math.round((confirmed / cap) * 100)) : 0;
  const st = t.status ?? "OPEN";
+ const orgId = t?.organizerId != null ? Number(t.organizerId) : null;
+ const orgEmail = (t?.organizerEmail || "").trim().toLowerCase();
+ const myId = user?.id != null ? Number(user.id) : null;
+ const myEmail = (user?.email || "").trim().toLowerCase();
+ const isUnassigned = orgId === null && !orgEmail;
+ const isHostedByMe =
+   !isUnassigned &&
+   ((myId !== null && orgId === myId) || (Boolean(myEmail) && orgEmail === myEmail));
  return {
  id: String(t.id),
  sport: t.sportType ?? "SAN_7",
+ format: t.format,
  sportName: sportLabel(t.sportType),
  formatName: formatLabel(t.format),
+ isHostedByMe,
+ isUnassigned,
  teamsCount: teams.length,
  pendingCount: pending,
  cap,
@@ -272,7 +284,16 @@ export default function TournamentOrganizerPortal({
  hasBracket: !!t.bracketJson,
  };
  }),
- [visibleDbTournaments]
+ [visibleDbTournaments, user]
+ );
+
+ const myHostedCount = useMemo(
+   () => tournaments.filter((t: any) => t.isHostedByMe).length,
+   [tournaments]
+ );
+ const unassignedCount = useMemo(
+   () => tournaments.filter((t: any) => t.isUnassigned).length,
+   [tournaments]
  );
 
  const SPORT_FILTERS = [
@@ -1800,6 +1821,11 @@ setVarNotice('Đã tạo giải test và bốc thăm thành công.');
 
   const filteredTournaments = useMemo(() => {
     return tournaments.filter((t: any) => {
+      // 0. Phạm vi quản lý dành riêng cho Chủ sân (OWNER)
+      if (isOwner) {
+        if (ownerScope === "mine" && !t.isHostedByMe) return false;
+        if (ownerScope === "unassigned" && !t.isUnassigned) return false;
+      }
       // 1. Từ khóa tìm kiếm
       const q = filterSearch.trim().toLowerCase();
       if (q) {
@@ -1827,11 +1853,11 @@ setVarNotice('Đã tạo giải test và bốc thăm thành công.');
       }
       return true;
     });
-  }, [tournaments, filterSearch, filterStatus, filterFormat, filterSport]);
+  }, [tournaments, isOwner, ownerScope, filterSearch, filterStatus, filterFormat, filterSport]);
 
   useEffect(() => {
     setTournamentPage(1);
-  }, [filterSearch, filterStatus, filterFormat, filterSport]);
+  }, [ownerScope, filterSearch, filterStatus, filterFormat, filterSport]);
 
   const totalTournamentPages = Math.max(1, Math.ceil(filteredTournaments.length / TOURNAMENTS_PER_PAGE));
   const safeTournamentPage = Math.min(tournamentPage, totalTournamentPages);
@@ -1944,6 +1970,33 @@ setVarNotice('Đã tạo giải test và bốc thăm thành công.');
 
     {/* THANH BỘ LỌC CHI TIẾT GIẢI ĐẤU (SMART FILTER STRIP) */}
     <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 shadow-xs p-3.5 sm:p-4 space-y-3">
+      {/* Tách riêng giải do Chủ sân tổ chức vs giải cũ chưa gắn BTC */}
+      {isOwner && (
+        <div className="flex flex-wrap items-center gap-2 pb-2.5 border-b border-slate-100">
+          <button
+            type="button"
+            onClick={() => setOwnerScope("mine")}
+            className={`px-3.5 py-1.5 rounded-xl text-[13px] font-bold transition-colors cursor-pointer ${
+              ownerScope === "mine"
+                ? "bg-[#0369a1] text-white shadow-xs"
+                : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+            }`}
+          >
+            Giải tôi tổ chức ({myHostedCount})
+          </button>
+          <button
+            type="button"
+            onClick={() => setOwnerScope("unassigned")}
+            className={`px-3.5 py-1.5 rounded-xl text-[13px] font-bold transition-colors cursor-pointer ${
+              ownerScope === "unassigned"
+                ? "bg-[#0369a1] text-white shadow-xs"
+                : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+            }`}
+          >
+            Giải chưa gắn BTC ({unassignedCount})
+          </button>
+        </div>
+      )}
       {/* Hàng 1: Quick Status Tabs Pills + Bộ đếm kết quả */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-2.5 border-b border-slate-100">
         <div className="flex flex-wrap items-center gap-1.5">
@@ -2053,19 +2106,44 @@ setVarNotice('Đã tạo giải test và bốc thăm thành công.');
           </div>
         ))
       ) : filteredTournaments.length === 0 ? (
-        <div className="md:col-span-3 rounded-2xl p-8 sm:p-12 text-center border border-dashed border-slate-300 bg-white">
+        <div className="md:col-span-3 rounded-2xl p-8 sm:p-12 text-center border border-dashed border-slate-300 bg-white space-y-3">
           <Trophy className="w-10 h-10 text-slate-300 mx-auto" />
-          <p className="mt-3 text-base font-bold text-slate-700">
-            Không tìm thấy giải đấu phù hợp với bộ lọc hiện tại.
+          <p className="text-base font-bold text-slate-700">
+            {isOwner && ownerScope === "mine" && myHostedCount === 0
+              ? "Bạn chưa tổ chức giải đấu nào."
+              : "Không tìm thấy giải đấu phù hợp với bộ lọc hiện tại."}
           </p>
-          <button
-            type="button"
-            onClick={handleResetFilters}
-            className="mt-3 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sky-50 text-[#0369a1] text-[13px] font-bold hover:bg-sky-100 transition-colors cursor-pointer"
-          >
-            <RotateCcw className="w-4 h-4" />
-            <span>Xóa bộ lọc</span>
-          </button>
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            {isOwner && ownerScope === "mine" && myHostedCount === 0 ? (
+              <>
+                <Link
+                  href="/tournaments/new"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0369a1] text-white text-[13px] font-bold hover:bg-[#075985] transition-colors cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Tạo Giải Mới</span>
+                </Link>
+                {unassignedCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setOwnerScope("unassigned")}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-[13px] font-semibold hover:bg-slate-200 transition-colors cursor-pointer"
+                  >
+                    <span>Xem giải chưa gắn BTC ({unassignedCount})</span>
+                  </button>
+                )}
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={handleResetFilters}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sky-50 text-[#0369a1] text-[13px] font-bold hover:bg-sky-100 transition-colors cursor-pointer"
+              >
+                <RotateCcw className="w-4 h-4" />
+                <span>Xóa bộ lọc</span>
+              </button>
+            )}
+          </div>
         </div>
       ) : (
         paginatedTournaments.map((t: any) => {
