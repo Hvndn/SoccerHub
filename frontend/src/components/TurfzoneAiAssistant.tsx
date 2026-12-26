@@ -319,6 +319,40 @@ export default function TurfzoneAiAssistant() {
         text: m.text,
       }));
 
+      // Nếu người dùng hỏi tìm cầu thủ / thành viên / tài khoản và đã đăng nhập,
+      // truy vấn trực tiếp bảng users (/api/v1/chat/users) để gửi kèm cho AI engine.
+      let matchedUsersForAi: any[] = [];
+      const qNormForUser = stripVn(q);
+      const looksLikePlayerSearch = [
+        "cau thu",
+        "thanh vien",
+        "nguoi choi",
+        "nguoi dung",
+        "tai khoan",
+        "thong tin",
+        "ho so",
+        "la ai",
+        "doi truong",
+        "chu san",
+      ].some((k) => qNormForUser.includes(k));
+      if (looksLikePlayerSearch && user) {
+        const cleanUserQuery = qNormForUser
+          .replace(
+            /\b(tim kiem|tim|thong tin|ho so|tai khoan|nguoi dung|cua|ve|cau thu|thanh vien|nguoi choi|la ai|o dau|o clb nao|da giai nao|hien tai|giup|toi|cho|doi truong|chu san|ghi bao nhieu ban|nhu the nao|ra sao)\b/g,
+            " "
+          )
+          .replace(/\s+/g, " ")
+          .trim();
+        if (cleanUserQuery.length >= 2) {
+          const found = await apiRequest<any[]>(
+            `/api/v1/chat/users?query=${encodeURIComponent(cleanUserQuery)}`
+          ).catch(() => [] as any[]);
+          if (Array.isArray(found)) {
+            matchedUsersForAi = found.slice(0, 8);
+          }
+        }
+      }
+
       const res = await queryAiAssistant({
         query: q,
         pitches: contextRef.current.pitches,
@@ -333,6 +367,7 @@ export default function TurfzoneAiAssistant() {
         urgent_market: contextRef.current.urgentMarket,
         pitch_reviews: contextRef.current.pitchReviews,
         availability_today: contextRef.current.availabilityToday,
+        matched_users: matchedUsersForAi,
       });
 
       const elapsed = Date.now() - startedAt;
@@ -403,7 +438,7 @@ export default function TurfzoneAiAssistant() {
 
           if (!isSelfQuery && !cleanName) {
             fallbackText =
-              "Bạn muốn tìm kiếm thông tin của ai? Hãy nhập tên cầu thủ, đội trưởng hoặc chủ sân cụ thể nhé (ví dụ: \"Tìm thông tin Hồ Văn Điền\").";
+              "Bạn muốn tìm kiếm thông tin của ai? Hãy nhập tên cầu thủ, đội trưởng hoặc chủ sân cụ thể nhé (ví dụ: \"Tìm thông tin Hồ Văn Diện\").";
             fallbackCards = [
               { title: "Mở Cộng Đồng", subtitle: "Tìm kiếm & xem hồ sơ thành viên", badge: "Cộng đồng", href: "/cong-dong" },
             ];

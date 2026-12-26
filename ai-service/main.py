@@ -112,6 +112,7 @@ class AssistantQueryRequest(BaseModel):
     urgent_market: List[Dict[str, Any]] = []
     pitch_reviews: Dict[str, Any] = {}
     availability_today: Dict[str, Any] = {}
+    matched_users: List[Dict[str, Any]] = []
 
 # --- API Endpoints ---
 @app.get("/")
@@ -204,6 +205,7 @@ def api_assistant_query(req: AssistantQueryRequest):
         urgent_market=req.urgent_market,
         pitch_reviews=req.pitch_reviews,
         availability_today=req.availability_today,
+        matched_users=req.matched_users,
     )
     return {
         "status": "SUCCESS",

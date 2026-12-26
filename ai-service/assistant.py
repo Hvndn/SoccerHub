@@ -749,6 +749,7 @@ def answer_turfzone_query(
     urgent_market: Optional[List[Dict[str, Any]]] = None,
     pitch_reviews: Optional[Dict[str, Any]] = None,
     availability_today: Optional[Dict[str, Any]] = None,
+    matched_users: Optional[List[Dict[str, Any]]] = None,
 ) -> Dict[str, Any]:
     raw_q = (query or "").strip()
     norm_q = _expand_abbreviations(_strip_accents(raw_q))
@@ -760,6 +761,7 @@ def answer_turfzone_query(
     urgent_market = urgent_market or []
     pitch_reviews = pitch_reviews or {}
     availability_today = availability_today or {}
+    matched_users = matched_users or []
 
     # Khử trùng lặp dữ liệu đầu vào để AI không bao giờ trả về các mục trùng tên
     pitches = _dedupe_items(pitches or [], lambda p: p.get("name"))
@@ -1083,15 +1085,46 @@ def answer_turfzone_query(
     # 0b. Tra cứu thông tin Cầu thủ / Thành viên / Chủ sân / Đội trưởng / Hồ sơ cá nhân
     is_self_query = any(k in norm_q for k in ["cua toi", "toi la ai", "ban than", "tai khoan cua toi"])
     is_player_query = is_self_query or any(
-        k in norm_q for k in ["cau thu", "thanh vien", "nguoi choi", "thong tin cua", "ho so", "la ai", "doi truong", "chu san"]
+        k in norm_q
+        for k in [
+            "cau thu", "thanh vien", "nguoi choi", "nguoi dung", "tai khoan",
+            "thong tin", "ho so", "la ai", "doi truong", "chu san",
+        ]
     )
     if is_player_query:
-        clean_name = re.sub(
-            r"\b(tim kiem|tim|thong tin|ho so|cua|ve|cau thu|thanh vien|nguoi choi|la ai|o dau|giup|toi|cho|doi truong|chu san)\b",
-            " ",
-            norm_q,
+        stop_pattern = (
+            r"\b(tim kiem|tim|thong tin|ho so|tai khoan|nguoi dung|cua|ve|cau thu|"
+            r"thanh vien|nguoi choi|la ai|o dau|o clb nao|da giai nao|hien tai|"
+            r"ghi bao nhieu ban|nhu the nao|ra sao|giup|toi|cho|doi truong|chu san)\b"
         )
+        clean_name = re.sub(stop_pattern, " ", norm_q)
         clean_name = re.sub(r"\s+", " ", clean_name).strip()
+
+        # Giữ lại tên gốc có dấu tiếng Việt để hiển thị tự nhiên cho người dùng
+        raw_display = re.sub(
+            r"(?i)(?:tìm\s+kiếm|tìm|thông\s+tin|hồ\s+sơ|tài\s+khoản|người\s+dùng|của|về|cầu\s+thủ|"
+            r"thành\s+viên|người\s+chơi|là\s+ai|ở\s+đâu|ở\s+clb\s+nào|đá\s+giải\s+nào|hiện\s+tại|"
+            r"ghi\s+bao\s+nhiêu\s+bàn|như\s+thế\s+nào|ra\s+sao|giúp|tôi|cho|đội\s+trưởng|chủ\s+sân)",
+            " ",
+            raw_q,
+        )
+        display_name = re.sub(r"\s+", " ", raw_display).strip(" ,.;:?!\"'()")
+        if not display_name:
+            display_name = clean_name
+
+        query_tokens = [tk for tk in clean_name.split() if len(tk) >= 2]
+
+        def _name_matches(candidate: str) -> bool:
+            cand_norm = _strip_accents(str(candidate or "")).strip()
+            if not cand_norm:
+                return False
+            if clean_name and clean_name in cand_norm:
+                return True
+            if len(cand_norm) >= 4 and cand_norm in norm_q:
+                return True
+            if len(query_tokens) >= 2 and all(tk in cand_norm.split() or tk in cand_norm for tk in query_tokens):
+                return True
+            return False
 
         profile_lines: List[str] = []
         profile_cards: List[Dict[str, Any]] = []
@@ -1126,11 +1159,112 @@ def answer_turfzone_query(
                     "href": "/ho-so",
                 })
 
+        # Kiểm tra tài khoản người dùng thật (từ /api/v1/chat/users)
+        seen_profiles = set()
+        for u in matched_users:
+            if not isinstance(u, dict):
+                continue
+            u_name = str(u.get("name") or u.get("fullName") or "").strip()
+            if not u_name or (clean_name and not _name_matches(u_name)):
+                continue
+            dedupe_key = _strip_accents(u_name) + "|" + str(u.get("role") or "")
+            if dedupe_key in seen_profiles:
+                continue
+            seen_profiles.add(dedupe_key)
+            r_vi = {
+                "PLAYER": "Cầu thủ",
+                "OWNER": "Chủ sân",
+                "ORGANIZER": "Ban tổ chức",
+                "ADMIN": "Quản trị viên",
+            }.get(str(u.get("role") or "").upper(), "Thành viên")
+            u_parts = [f"Vai trò: {r_vi}"]
+            if u.get("position"):
+                u_parts.append(f"Vị trí: {u['position']}")
+            if u.get("level"):
+                u_parts.append(f"Trình độ: {u['level']}")
+            if u.get("area"):
+                u_parts.append(f"Khu vực: {u['area']}")
+            if u.get("eloRating"):
+                u_parts.append(f"ELO: {u['eloRating']}")
+            if u.get("currentClub"):
+                u_parts.append(f"CLB: {u['currentClub']}")
+            profile_lines.append(f"• {u_name} — " + " · ".join(u_parts))
+            profile_cards.append({
+                "title": u_name,
+                "subtitle": " · ".join(u_parts[:3]),
+                "badge": r_vi,
+                "href": "/?tab=community",
+            })
+
+        # Kiểm tra Bảng xếp hạng cầu thủ (leaderboard)
+        for row in leaderboard:
+            if not isinstance(row, dict):
+                continue
+            l_name = str(row.get("fullName") or row.get("playerName") or row.get("name") or "").strip()
+            if not l_name or not _name_matches(l_name):
+                continue
+            dedupe_key = _strip_accents(l_name) + "|LB"
+            if dedupe_key in seen_profiles:
+                continue
+            seen_profiles.add(dedupe_key)
+            l_parts = []
+            if row.get("position"):
+                l_parts.append(f"Vị trí: {row['position']}")
+            if row.get("area"):
+                l_parts.append(f"Khu vực: {row['area']}")
+            if row.get("eloRating"):
+                l_parts.append(f"ELO: {row['eloRating']}")
+            if row.get("currentClub"):
+                l_parts.append(f"CLB: {row['currentClub']}")
+            if row.get("goals"):
+                l_parts.append(f"{row['goals']} bàn thắng")
+            detail = " · ".join(l_parts) if l_parts else "Có mặt trên Bảng xếp hạng cộng đồng"
+            profile_lines.append(f"• {l_name} (BXH) — {detail}")
+            profile_cards.append({
+                "title": f"{l_name} · BXH",
+                "subtitle": detail,
+                "badge": "BXH",
+                "href": "/?tab=community",
+            })
+
+        # Kiểm tra Top ghi bàn (top_scorers)
+        for sc in top_scorers:
+            if not isinstance(sc, dict):
+                continue
+            s_name = str(sc.get("playerName") or sc.get("name") or "").strip()
+            if not s_name or not _name_matches(s_name):
+                continue
+            dedupe_key = _strip_accents(s_name) + "|SC"
+            if dedupe_key in seen_profiles:
+                continue
+            seen_profiles.add(dedupe_key)
+            t_team = sc.get("teamName") or ""
+            goals = sc.get("goals") or 0
+            detail = f"{goals} bàn thắng" + (f" · Đội {t_team}" if t_team else "")
+            profile_lines.append(f"• {s_name} (Top ghi bàn) — {detail}")
+            profile_cards.append({
+                "title": f"{s_name} · Vua phá lưới",
+                "subtitle": detail,
+                "badge": "Ghi bàn",
+                "href": "/?tab=tournaments",
+            })
+
+        # Kiểm tra bài đăng tìm kèo (matchmaking_posts)
+        for post in matchmaking_posts:
+            if not isinstance(post, dict):
+                continue
+            p_author = str(post.get("authorName") or post.get("captainName") or "").strip()
+            if p_author and _name_matches(p_author):
+                dedupe_key = _strip_accents(p_author) + "|POST|" + str(post.get("teamName") or "")
+                if dedupe_key not in seen_profiles:
+                    seen_profiles.add(dedupe_key)
+                    team_str = f"đại diện {post.get('teamName')}" if post.get("teamName") else "đăng bài tìm kèo"
+                    profile_lines.append(f"• {p_author} — {team_str} tại {post.get('pitchName') or post.get('area') or 'Đà Nẵng'}")
+
         # Kiểm tra chủ sân trong danh sách cụm sân
         for p in pitches:
             owner = str(p.get("ownerName") or "").strip()
-            no = _strip_accents(owner)
-            if owner and ((clean_name and clean_name in no) or (len(no) >= 4 and no in norm_q)):
+            if owner and _name_matches(owner):
                 p_name = str(p.get("name") or "Cụm sân")
                 profile_lines.append(f"• {owner} là Chủ sân quản lý {p_name} ({p.get('address') or p.get('location') or 'Đà Nẵng'})")
                 profile_cards.append({
@@ -1262,11 +1396,11 @@ def answer_turfzone_query(
                 "cards": cards,
             }
 
-        target_label = clean_name if clean_name else "cầu thủ này"
+        target_label = display_name if display_name else "cầu thủ này"
         return {
             "intent": "PLAYER_INFO",
             "answer": (
-                f"Chưa tìm thấy dữ liệu của \"{target_label}\" trong các CLB hoặc danh sách giải đấu công khai.\n"
+                f"Chưa tìm thấy dữ liệu của \"{target_label}\" trong tài khoản, BXH, CLB hoặc giải đấu công khai.\n"
                 "Bạn có thể mở mục Câu Lạc Bộ hoặc Cộng Đồng để tìm kiếm tài khoản trực tiếp."
             ),
             "cards": [

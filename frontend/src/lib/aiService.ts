@@ -194,6 +194,7 @@ export async function queryAiAssistant(payload: {
   urgent_market?: any[];
   pitch_reviews?: Record<string, any>;
   availability_today?: Record<string, any>;
+  matched_users?: any[];
 }): Promise<AiAssistantResult | null> {
   return postAi<AiAssistantResult>("/assistant-query", payload);
 }
