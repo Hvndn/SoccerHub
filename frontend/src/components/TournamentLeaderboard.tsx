@@ -337,10 +337,18 @@ export const TournamentLeaderboard: React.FC<TournamentLeaderboardProps> = ({
             </p>
           </div>
 
-          {canJoinTournament && (
+          {authUser && ["ORGANIZER", "OWNER", "ADMIN"].includes(String(authUser.role || "").toUpperCase()) ? (
+            <Link
+              href="/tournaments/new"
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2.5 rounded-md text-[13px] sm:text-[14px] font-bold bg-[#0369a1] hover:bg-[#075985] text-white shrink-0 shadow-xs whitespace-nowrap"
+            >
+              <PlusCircle className="w-4 h-4" />
+              <span>Tạo Giải Mới</span>
+            </Link>
+          ) : canJoinTournament && (
           <Link
             href="/tournaments/register"
-            className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2.5 rounded-md text-[13px] sm:text-[14px] font-bold bg-[#0369a1] hover:bg-[#075985] text-white shrink-0 shadow-xs"
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2.5 rounded-md text-[13px] sm:text-[14px] font-bold bg-[#0369a1] hover:bg-[#075985] text-white shrink-0 shadow-xs whitespace-nowrap"
           >
             <PlusCircle className="w-4 h-4" />
             <span>Đăng Ký Đội</span>
@@ -822,7 +830,7 @@ export const TournamentLeaderboard: React.FC<TournamentLeaderboardProps> = ({
                               Mời riêng qua email
                             </span>
                           )}
-                          <h3 className="text-lg font-bold text-slate-900 leading-snug group-hover:text-[#0369a1] transition-colors line-clamp-2">
+                          <h3 className="text-lg font-bold text-slate-900 leading-snug group-hover:text-[#0369a1] transition-colors line-clamp-2 min-h-[3.1rem]">
                             {t.title}
                           </h3>
                           <p className="text-[13px] font-medium text-slate-500 mt-1">
@@ -871,18 +879,18 @@ export const TournamentLeaderboard: React.FC<TournamentLeaderboardProps> = ({
                         )}
 
                         {/* Tóm tắt đội đã đăng ký dạng 1 dòng gọn */}
-                        {siteConfig.microUi.showTournamentTeamList && t.teams && t.teams.length > 0 && (
-                          <p className="text-[13px] text-slate-600 line-clamp-1">
-                            <span className="font-semibold text-slate-700">Đã ghi danh: </span>
-                            {t.teams
-                              .slice(0, 3)
-                              .map((tm: any, idx: number) =>
-                                typeof tm === "string" ? tm : tm?.teamName || `Đội ${idx + 1}`
-                              )
-                              .join(", ")}
-                            {t.teams.length > 3 ? ` và ${t.teams.length - 3} đội khác` : ""}
-                          </p>
-                        )}
+                        {siteConfig.microUi.showTournamentTeamList && t.teams && t.teams.length > 0 && (() => {
+                          const allNames = t.teams.map((tm: any, idx: number) =>
+                            typeof tm === "string" ? tm : tm?.teamName || `Đội ${idx + 1}`
+                          );
+                          return (
+                            <p className="text-[13px] text-slate-600 line-clamp-1" title={allNames.join(", ")}>
+                              <span className="font-semibold text-slate-700">Đã ghi danh: </span>
+                              {allNames.slice(0, 3).join(", ")}
+                              {allNames.length > 3 ? ` và ${allNames.length - 3} đội khác` : ""}
+                            </p>
+                          );
+                        })()}
                       </div>
 
                       {/* Nút thao tác */}
@@ -903,9 +911,9 @@ export const TournamentLeaderboard: React.FC<TournamentLeaderboardProps> = ({
                         {!ended && (
                           Boolean(authUser && t.teams && t.teams.some((tm: any) => {
                             const e = (authUser.email || "").toLowerCase().trim();
-                            const p = (authUser.phone || "").trim();
+                            const p = (authUser.phone || "").replace(/[\s.-]/g, "").trim();
                             const tmE = (tm.captainEmail || "").toLowerCase().trim();
-                            const tmP = (tm.captainPhone || "").trim();
+                            const tmP = (tm.captainPhone || "").replace(/[\s.-]/g, "").trim();
                             return (e && tmE === e) || (p && tmP === p);
                           })) ? (
                             <span className="px-3.5 py-2 rounded-md text-[13px] font-semibold bg-sky-50 text-sky-900 border border-sky-200 flex items-center gap-1">
