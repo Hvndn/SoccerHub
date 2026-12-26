@@ -3143,7 +3143,7 @@ public class TournamentController {
         if (me == null || me.getEmail() == null || me.getEmail().isBlank()) {
             return ResponseEntity.status(401).body(Map.of("error", "Vui lòng đăng nhập để đăng ký đội."));
         }
-        Tournament tournament = tournamentRepository.findById(id).orElse(null);
+        Tournament tournament = tournamentRepository.findByIdForUpdate(id).orElse(null);
         if (tournament == null) return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu không tồn tại"));
         if (isTournamentClosed(tournament)) return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu này đã kết thúc hoặc hết thời gian tổ chức, chỉ có thể xem dữ liệu và không thể chỉnh sửa thêm."));
 
@@ -3151,6 +3151,11 @@ public class TournamentController {
         int totalTeams = tournament.getTotalTeams() != null ? tournament.getTotalTeams() : 0;
         if (totalTeams > 0 && countConfirmedTeams(tournament) >= totalTeams) {
             return ResponseEntity.badRequest().body(Map.of("error", "Giải đấu đã đủ số lượng đội đăng ký"));
+        }
+        // Chặn spam hàng chờ quá lớn đối với giải duyệt tay (tối đa 2x quy mô giải)
+        int totalEntries = tournament.getTeams() != null ? tournament.getTeams().size() : 0;
+        if (totalTeams > 0 && totalEntries >= totalTeams * 2) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Danh sách chờ duyệt của giải đấu hiện đã đầy. Vui lòng liên hệ BTC."));
         }
 
         // Chỉ giải đang mở đăng ký mới nhận đội — trước đây đăng ký vào giải đã
@@ -3201,14 +3206,15 @@ public class TournamentController {
             }
         }
 
-        // Chặn một tài khoản đăng ký nhiều đội trong cùng giải
-        String captainPhone = me.getPhone() != null ? me.getPhone().trim() : "";
+        // Chặn một tài khoản đăng ký nhiều đội trong cùng giải (chuẩn hóa SĐT)
+        String captainPhone = me.getPhone() != null ? me.getPhone().replaceAll("[\\s.-]", "").trim() : "";
         String myEmail = me.getEmail().toLowerCase();
         for (TournamentTeamEntry existing : tournament.getTeams()) {
             boolean sameCaptain = existing.getCaptainEmail() != null
                     && existing.getCaptainEmail().toLowerCase().equals(myEmail);
-            boolean samePhone = !captainPhone.isEmpty()
-                    && captainPhone.equalsIgnoreCase(existing.getCaptainPhone());
+            String existingPhone = existing.getCaptainPhone() != null
+                    ? existing.getCaptainPhone().replaceAll("[\\s.-]", "").trim() : "";
+            boolean samePhone = !captainPhone.isEmpty() && captainPhone.equalsIgnoreCase(existingPhone);
             if (sameCaptain || samePhone) {
                 return ResponseEntity.badRequest().body(Map.of("error", "Bạn đã đăng ký đội trong giải này rồi."));
             }
@@ -3232,7 +3238,7 @@ public class TournamentController {
                 memberCount = 12;
             }
         }
-        memberCount = Math.max(1, Math.min(30, memberCount));
+        memberCount = Math.max(5, Math.min(25, memberCount));
 
         // Xử lý trạng thái theo Chính sách duyệt đội của chủ giải / chủ sân
         String policy = tournament.getApprovalPolicy() != null
@@ -3586,7 +3592,7 @@ public class TournamentController {
                 memberCount = 12;
             }
         }
-        memberCount = Math.max(1, Math.min(30, memberCount));
+        memberCount = Math.max(5, Math.min(25, memberCount));
         // Không có danh sách cầu thủ thì suy ra từ số người để BTC không phải gõ tay
         if (memberNames.isEmpty()) {
             List<String> names = new ArrayList<>();

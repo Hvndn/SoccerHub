@@ -77,6 +77,7 @@ function RegisterTeamWizard() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  const [regResult, setRegResult] = useState<{ status?: string; message?: string } | null>(null);
   const [paidAck, setPaidAck] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [cancelConfirm, setCancelConfirm] = useState(false);
@@ -93,7 +94,7 @@ function RegisterTeamWizard() {
   const [rosterMembers, setRosterMembers] = useState<string[]>([]);
   const [extraPlayerName, setExtraPlayerName] = useState("");
 
-  const { user, updateProfile } = useAuth();
+  const { user } = useAuth();
 
   // Kiểm tra người đại diện hiện có CLB nào chưa để gợi ý chọn nhanh
   useEffect(() => {
@@ -161,12 +162,15 @@ function RegisterTeamWizard() {
         const list = await fetchTournaments();
         if (!alive) return;
         const open = list.filter((t) => (t.status ?? "OPEN") === "OPEN");
-        setTournaments(open);
         if (presetId) {
           const matched = open.find((t) => String(t.id) === presetId) || list.find((t) => String(t.id) === presetId);
+          // Giữ lại giải được truyền qua ?tournamentId=... ngay cả khi không còn OPEN để hiện thông báo rõ ràng
+          setTournaments(matched && !open.some((t) => String(t.id) === String(matched.id)) ? [matched, ...open] : open);
           if (matched) {
             setTournamentId(String(matched.id));
           }
+        } else {
+          setTournaments(open);
         }
       } catch {
         if (alive) setLoadError("Không tải được danh sách giải đấu. Kiểm tra Backend (cổng 8080) rồi thử lại.");
@@ -197,15 +201,15 @@ function RegisterTeamWizard() {
   const amInvited = !isInviteOnly || (selected?.invitedEmails ?? []).some((e) => (e ?? "").toLowerCase() === myEmail);
   const isSelectedFull = selected ? isTournamentFull(selected) : false;
 
-  // Kiểm tra xem Đội Trưởng hiện tại đã đăng ký đội cho giải này chưa
+  // Kiểm tra xem Đội Trưởng hiện tại đã đăng ký đội cho giải này chưa (chuẩn hóa SĐT)
   const myRegisteredTeam = React.useMemo(() => {
     if (!selected || !selected.teams || !user) return null;
     const email = (user.email || "").toLowerCase().trim();
-    const phone = (user.phone || "").trim();
+    const phone = (user.phone || "").replace(/[\s.-]/g, "").trim();
     return (
       selected.teams.find((tm: any) => {
         const cEmail = (tm?.captainEmail || "").toLowerCase().trim();
-        const cPhone = (tm?.captainPhone || "").trim();
+        const cPhone = (tm?.captainPhone || "").replace(/[\s.-]/g, "").trim();
         return (email && cEmail === email) || (phone && cPhone === phone);
       }) ?? null
     );
@@ -351,23 +355,19 @@ function RegisterTeamWizard() {
     try {
       setSubmitting(true);
       setSubmitError(null);
-      const profileName = (user?.fullName || "").trim();
-      const profilePhone = (user?.phone || "").trim();
       const typedName = captainName.trim();
-      const typedPhone = captainPhone.trim();
-      if ((typedName && typedName !== profileName) || (typedPhone && typedPhone !== profilePhone)) {
-        await updateProfile({
-          ...(typedName ? { fullName: typedName } : {}),
-          ...(typedPhone ? { phone: typedPhone } : {}),
-        });
-      }
-      await registerTeam(selected.id, {
+      const typedPhone = captainPhone.replace(/[\s.-]/g, "").trim();
+      const res: any = await registerTeam(selected.id, {
         teamName: teamName.trim(),
         captainName: typedName,
         captainPhone: typedPhone,
-        subCaptainPhone: subCaptainPhone.trim(),
+        subCaptainPhone: subCaptainPhone.replace(/[\s.-]/g, "").trim(),
         memberCount,
         memberNames: rosterMembers.length > 0 ? rosterMembers.join(", ") : undefined,
+      });
+      setRegResult({
+        status: res?.paymentStatus || res?.team?.registrationStatus || "PENDING_PAYMENT",
+        message: res?.message,
       });
       setDone(true);
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -409,7 +409,7 @@ function RegisterTeamWizard() {
             </span>
           </div>
           <a
-            href="/login"
+            href={presetId ? `/login?next=${encodeURIComponent(`/tournaments/register?tournamentId=${presetId}`)}` : "/login"}
             className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md bg-amber-600 hover:bg-amber-700 text-white font-bold text-[13px] shrink-0 transition-colors"
           >
             <Lock className="w-3.5 h-3.5" />
@@ -424,6 +424,8 @@ function RegisterTeamWizard() {
           teamName={teamName}
           paidAck={paidAck}
           onPaidAck={() => setPaidAck(true)}
+          regStatus={regResult?.status}
+          regMessage={regResult?.message}
         />
       ) : (
         <div className="rounded-lg bg-white border border-slate-300 p-4 sm:p-6 space-y-5 shadow-xs">
@@ -928,30 +930,51 @@ function PaymentSuccess({
   teamName,
   paidAck,
   onPaidAck,
+  regStatus,
+  regMessage,
 }: {
   selected: Tournament;
   teamName: string;
   paidAck: boolean;
   onPaidAck: () => void;
+  regStatus?: string;
+  regMessage?: string;
 }) {
-  const qrUrl = buildVietQrUrl({
-    bankCode: selected.bankCode,
-    bankAccount: selected.bankAccount,
-    accountName: selected.accountName,
-    entryFee: selected.entryFee,
-    addInfo: teamName,
-  });
+  const isConfirmed = String(regStatus || "").toUpperCase() === "CONFIRMED";
+  const isFree = !selected.entryFee || Number(selected.entryFee) <= 0;
+  const qrUrl = !isFree
+    ? buildVietQrUrl({
+        bankCode: selected.bankCode,
+        bankAccount: selected.bankAccount,
+        accountName: selected.accountName,
+        entryFee: selected.entryFee,
+        addInfo: teamName,
+      })
+    : null;
 
   return (
     <div className="p-4 sm:p-6 rounded-lg bg-white border border-slate-300 text-center space-y-4 shadow-xs">
       <CheckCircle2 className="w-12 h-12 text-emerald-600 mx-auto" />
-      <h2 className="text-lg font-bold text-slate-900">Nộp Đơn Thành Công</h2>
+      <h2 className="text-lg font-bold text-slate-900">
+        {isConfirmed ? "Đăng Ký & Duyệt Tự Động Thành Công" : "Nộp Đơn Thành Công"}
+      </h2>
       <p className="text-[13px] text-slate-600">
         Đội bóng <strong className="text-slate-900">“{teamName}”</strong> đã được ghi danh vào giải đấu{" "}
         <strong className="text-slate-900">“{selected.title}”</strong> ở trạng thái{" "}
-        <strong className="text-amber-700">chờ xác nhận lệ phí</strong>.
+        {isConfirmed ? (
+          <strong className="text-emerald-700">đã xác nhận chính thức</strong>
+        ) : (
+          <strong className="text-amber-700">chờ xác nhận lệ phí</strong>
+        )}
+        .
       </p>
+      {regMessage && (
+        <p className="p-2.5 rounded-md bg-emerald-50 border border-emerald-200 text-[13px] font-medium text-emerald-800">
+          {regMessage}
+        </p>
+      )}
 
+      {!isConfirmed && !isFree && (
       <div className="rounded-lg bg-slate-50 border border-slate-300 p-4 space-y-3 text-left">
         <p className="flex items-center gap-2 text-sm font-bold text-slate-900">
           <QrCode className="w-4 h-4 text-sky-700" />
@@ -998,6 +1021,7 @@ function PaymentSuccess({
           )
         )}
       </div>
+      )}
 
       <div className="flex flex-wrap justify-center gap-2.5 pt-1">
         <a
