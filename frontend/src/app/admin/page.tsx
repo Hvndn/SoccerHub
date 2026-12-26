@@ -263,37 +263,32 @@ function AdminConsole() {
   };
 
   return (
-    <div className="min-h-screen w-full bg-slate-100/60 text-slate-900 flex flex-col lg:flex-row font-sans selection:bg-slate-900 selection:text-white">
-      {/* =========================================================================
-          1. DESKTOP SIDEBAR: SÁT MÉP WEB BÊN TRÁI - MONOCHROME SLATE TỐI GIẢN
-          ========================================================================= */}
+    <div className="min-h-screen w-full bg-[#f8fafc] text-slate-900 flex flex-col lg:flex-row font-sans selection:bg-[#0369a1] selection:text-white">
+      {/* 1. Desktop Sidebar — BoardUI light minimal style */}
       <aside
         aria-label="Thanh điều hướng Quản Trị"
-        className="hidden lg:flex fixed inset-y-0 left-0 w-[272px] xl:w-[288px] bg-[#0f172a] text-slate-100 border-r border-slate-800 h-screen flex-col justify-between z-30 shadow-lg"
+        className="hidden lg:flex fixed inset-y-0 left-0 w-[264px] xl:w-[272px] bg-white text-slate-800 border-r border-slate-200/80 h-screen flex-col justify-between z-30"
       >
-        {/* Top Header: Logo & Danh tính hệ thống */}
-        <div className="px-4 py-3.5 border-b border-slate-800 flex items-center justify-between gap-2">
+        {/* Top Header: Logo & trạng thái */}
+        <div className="px-4 py-4 border-b border-slate-100 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <Link href="/" className="font-bold text-xl tracking-tight">
-              <span className="text-white">Turf</span>
-              <span className="text-sky-400">Zone</span>
+            <Link href="/" className="font-bold text-[19px] tracking-tight">
+              <span className="text-slate-900">Turf</span>
+              <span className="text-[#0369a1]">Zone</span>
             </Link>
-            <span className="px-2 py-0.5 rounded bg-slate-800 text-sky-300 text-[13px] font-semibold">
+            <span className="px-2 py-0.5 rounded-md bg-sky-50 border border-sky-200/80 text-[#0369a1] text-[13px] font-semibold">
               Quản trị
             </span>
           </div>
-          <span className="inline-flex items-center gap-1.5 text-emerald-400 text-[13px] font-medium shrink-0">
-            <span className="w-2 h-2 rounded-full bg-emerald-400" />
-            Trực tiếp
-          </span>
+          <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 ring-4 ring-emerald-50 shrink-0" title="Hệ thống đang trực tuyến" />
         </div>
 
-        {/* Danh sách các nhóm chức năng gọn gàng hiển thị đủ mục hệ thống */}
-        <div className="flex-1 overflow-y-auto px-3 py-3 space-y-3.5 scrollbar-thin">
+        {/* Danh sách nhóm chức năng */}
+        <div className="flex-1 overflow-y-auto px-3 py-3 space-y-4 scrollbar-thin">
           {NAV_GROUPS.map((group) => (
             <div key={group.id} className="space-y-1">
-              <div className="px-2.5 pb-0.5">
-                <p className="text-[13px] font-bold text-slate-400">
+              <div className="px-2.5 pb-1">
+                <p className="text-[13px] font-semibold text-slate-400">
                   {group.groupTitle}
                 </p>
               </div>
@@ -308,19 +303,21 @@ function AdminConsole() {
                       title={item.desc}
                       onClick={() => handleSelectSection(item.key)}
                       aria-current={active ? "page" : undefined}
-                      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left transition-colors cursor-pointer ${
+                      className={`relative w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left transition-colors cursor-pointer ${
                         active
-                          ? "bg-[#0369a1] text-white shadow-sm font-bold"
-                          : "hover:bg-slate-800/80 text-slate-300 hover:text-white font-medium"
+                          ? "bg-sky-50 text-[#0369a1] font-semibold"
+                          : "text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium"
                       }`}
                     >
-                      <span className={active ? "text-white" : "text-slate-400"}>
+                      {active && (
+                        <span className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-[#0369a1]" />
+                      )}
+                      <span className={active ? "text-[#0369a1]" : "text-slate-400"}>
                         {item.icon}
                       </span>
-                      <span className="min-w-0 flex-1 text-[13px] font-bold truncate">
+                      <span className="min-w-0 flex-1 text-[13.5px] truncate">
                         {item.label}
                       </span>
-                      {active && <ChevronRight className="w-3.5 h-3.5 text-sky-200 shrink-0" />}
                     </button>
                   );
                 })}
@@ -329,19 +326,19 @@ function AdminConsole() {
           ))}
         </div>
 
-        {/* Bottom Section: Admin Profile Card & Navigation */}
-        <div className="p-3.5 border-t border-slate-800 bg-slate-900/80 space-y-2.5">
+        {/* Bottom Profile & actions */}
+        <div className="p-3 border-t border-slate-100 bg-slate-50/70 space-y-2">
           {user && (
-            <div className="flex items-center gap-2.5 p-2 rounded-xl bg-slate-800/80 border border-slate-700">
+            <div className="flex items-center gap-2.5 p-2 rounded-xl bg-white border border-slate-200/80">
               <div className="w-8 h-8 rounded-lg bg-[#0369a1] text-white flex items-center justify-center font-bold text-[14px] shrink-0">
                 {user.fullName ? user.fullName.charAt(0).toUpperCase() : "A"}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-[13px] font-bold text-white truncate leading-tight">
+                <p className="text-[13px] font-bold text-slate-900 truncate leading-tight">
                   {user.fullName || "Quản Trị Viên"}
                 </p>
                 <p
-                  className="text-[13px] font-mono text-slate-400 leading-tight truncate"
+                  className="text-[13px] font-mono text-slate-500 leading-tight truncate"
                   title={user.email}
                 >
                   {user.email || "admin@turfzone.vn"}
@@ -353,10 +350,10 @@ function AdminConsole() {
           <div className="flex items-center gap-2">
             <Link
               href="/"
-              className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[13px] font-bold text-slate-200 transition-colors"
+              className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-[13px] font-semibold text-slate-700 transition-colors"
             >
               <ArrowLeft className="w-4 h-4 shrink-0" />
-              <span>Về Trang Chủ</span>
+              <span>Trang chủ</span>
             </Link>
 
             {user && (
@@ -366,7 +363,7 @@ function AdminConsole() {
                   logout();
                   window.location.assign("/");
                 }}
-                className="inline-flex items-center justify-center p-2 rounded-xl bg-slate-800 hover:bg-rose-600/90 border border-slate-700 text-slate-300 hover:text-white transition-colors cursor-pointer"
+                className="inline-flex items-center justify-center p-2 rounded-xl bg-white hover:bg-rose-50 border border-slate-200 hover:border-rose-200 text-slate-500 hover:text-rose-600 transition-colors cursor-pointer"
                 title="Đăng xuất tài khoản quản trị"
               >
                 <LogOut className="w-4 h-4 shrink-0" />
@@ -451,25 +448,23 @@ function AdminConsole() {
         </div>
       )}
 
-      {/* =========================================================================
-          3. MAIN CONTENT AREA: TẬN DỤNG TOÀN BỘ PHẦN MÀN HÌNH CÒN LẠI (EDGE-TO-EDGE)
-          ========================================================================= */}
-      <div className="flex-1 min-w-0 flex flex-col min-h-screen bg-slate-50 lg:pl-[272px] xl:pl-[288px]">
-        {/* Top Header Bar trên Desktop - Tối giản thanh lịch */}
-        <header className="hidden lg:flex sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur-md px-6 xl:px-8 py-3.5 items-center justify-between gap-4 shadow-2xs">
+      {/* 3. Main Content Area — BoardUI airy canvas */}
+      <div className="flex-1 min-w-0 flex flex-col min-h-screen bg-[#f8fafc] lg:pl-[264px] xl:pl-[272px]">
+        {/* Top Header Bar */}
+        <header className="hidden lg:flex sticky top-0 z-20 border-b border-slate-200/80 bg-white/90 backdrop-blur-md px-6 xl:px-8 py-3.5 items-center justify-between gap-4">
           {/* Breadcrumbs */}
-          <div className="flex items-center gap-2 text-[13px] font-bold text-slate-500">
-            <span>Quản Trị</span>
-            <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-            <span className="text-slate-700 font-bold">{SECTION_GROUP_NAME[section]}</span>
-            <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-            <span className="text-slate-900 font-bold">{SECTION_TITLE[section]}</span>
+          <div className="flex items-center gap-2 text-[13px] font-medium text-slate-500">
+            <span>Quản trị</span>
+            <ChevronRight className="w-3.5 h-3.5 text-slate-300" />
+            <span className="text-slate-600">{SECTION_GROUP_NAME[section]}</span>
+            <ChevronRight className="w-3.5 h-3.5 text-slate-300" />
+            <span className="text-slate-900 font-semibold">{SECTION_TITLE[section]}</span>
           </div>
 
-          {/* Quick System Status */}
-          <div className="flex items-center gap-2 text-[13px] font-medium text-slate-600">
+          {/* Live Status Pill */}
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200/80 text-[13px] font-semibold text-emerald-700">
             <span className="w-2 h-2 rounded-full bg-emerald-500" />
-            <span>Hệ thống · Trực tiếp</span>
+            <span>Hệ thống trực tuyến</span>
           </div>
         </header>
 
@@ -528,7 +523,7 @@ function AdminConsole() {
               </div>
 
               {/* Component phân hệ tương ứng */}
-              <div key={section} className="animate-fade-in">
+              <div key={section} className="t-tab-enter">
                 {section === "overview" && <AdminOverview notify={notify} />}
                 {section === "users" && <AdminUsers notify={notify} />}
                 {section === "tournaments" && <AdminTournaments notify={notify} />}

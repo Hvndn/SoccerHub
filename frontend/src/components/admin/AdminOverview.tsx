@@ -70,19 +70,20 @@ export default function AdminOverview({ notify }: { notify: (type: "ok" | "err",
  </button>
  </div>
 
- <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
+ <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
  {loading
  ? [0, 1, 2, 3, 4, 5].map((i) => (
- <div key={i} className="rounded-xl bg-white border border-slate-200 p-3.5 space-y-2">
- <div className="skeleton-shimmer h-3.5 w-1/2 rounded" />
- <div className="skeleton-shimmer h-6 w-2/3 rounded" />
+ <div key={i} className="rounded-2xl bg-white border border-slate-200/80 p-4 space-y-3 shadow-2xs">
+ <div className="skeleton-shimmer h-4 w-1/2 rounded" />
+ <div className="skeleton-shimmer h-7 w-2/3 rounded" />
  </div>
  ))
  : kpis.map((k, i) => (
- <Reveal key={k.label} delay={Math.min(i, 5) * 50}>
- <div className="rounded-xl bg-white border border-slate-200 p-3.5 h-full flex flex-col justify-between gap-1">
+ <Reveal key={k.label} delay={Math.min(i, 5) * 45}>
+ <div className="rounded-2xl bg-white border border-slate-200/80 hover:border-slate-300/90 p-4 h-full flex items-center justify-between gap-3 shadow-2xs transition-colors">
+ <div className="min-w-0 space-y-1">
  <p className="text-[13px] font-medium text-slate-500 truncate">{k.label}</p>
- <p className="font-mono font-bold text-lg sm:text-xl text-slate-900 truncate tabular-nums">
+ <p className="font-mono font-bold text-xl sm:text-2xl text-slate-900 truncate tabular-nums tracking-tight">
  <CountUp
  value={k.value}
  format={(n) =>
@@ -92,6 +93,10 @@ export default function AdminOverview({ notify }: { notify: (type: "ok" | "err",
  }
  />
  </p>
+ </div>
+ <div className="w-10 h-10 rounded-xl bg-slate-50 border border-slate-200/70 text-[#0369a1] flex items-center justify-center shrink-0">
+ {k.icon}
+ </div>
  </div>
  </Reveal>
  ))}

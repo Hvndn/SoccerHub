@@ -954,7 +954,7 @@ const mobileNav = rawMobileNav.filter((item) => {
  </button>
 
  {showUserDropdown && (
- <div className="absolute right-0 mt-2 w-72 bg-white rounded-2xl shadow-2xl border border-slate-200 p-2 space-y-1 z-50 animate-modal-pop">
+ <div className="absolute right-0 mt-2 w-72 bg-white rounded-2xl shadow-2xl border border-slate-200 p-2 space-y-1 z-50 t-dropdown-in">
  <div className="px-3 py-2.5 border-b border-slate-100 bg-slate-50/80 rounded-xl mb-1">
  <div className="flex items-center justify-between gap-2">
  <p className="font-bold text-[14px] text-slate-900 truncate min-w-0">
@@ -980,78 +980,6 @@ const mobileNav = rawMobileNav.filter((item) => {
 
  {user.role === "OWNER" ? (
  <>
- <button
- type="button"
- onClick={() => {
- handleSelectSubTab("admin");
- setShowUserDropdown(false);
- }}
- className={`w-full text-left px-3 py-2 rounded-xl text-[13.5px] font-semibold flex items-center gap-2.5 transition-colors cursor-pointer whitespace-nowrap ${
- activeTab === "admin"
- ? "bg-sky-50 text-[#0369a1]"
- : "text-slate-700 hover:bg-slate-100"
- }`}
- >
- <ShieldCheck className="w-4 h-4 text-[#0369a1] shrink-0" />
- <span>Quản Lý Cụm Sân</span>
- </button>
-
- {config.roles.OWNER.ownerTabs.multiSport !== false && (
- <button
- type="button"
- onClick={() => {
- handleSelectSubTab("multi-sport");
- setShowUserDropdown(false);
- }}
- className={`w-full text-left px-3 py-2 rounded-xl text-[13.5px] font-semibold flex items-center gap-2.5 transition-colors cursor-pointer whitespace-nowrap ${
- activeTab === "multi-sport"
- ? "bg-sky-50 text-[#0369a1]"
- : "text-slate-700 hover:bg-slate-100"
- }`}
- >
- <Clock className="w-4 h-4 text-[#0369a1] shrink-0" />
- <span>Sơ Đồ Sân</span>
- </button>
- )}
-
- {config.roles.OWNER.ownerTabs.organizer && (
- <button
- type="button"
- onClick={() => {
- handleSelectSubTab("organizer");
- setShowUserDropdown(false);
- }}
- className={`w-full text-left px-3 py-2 rounded-xl text-[13.5px] font-semibold flex items-center gap-2.5 transition-colors cursor-pointer whitespace-nowrap ${
- activeTab === "organizer"
- ? "bg-sky-50 text-[#0369a1]"
- : "text-slate-700 hover:bg-slate-100"
- }`}
- >
- <Trophy className="w-4 h-4 text-[#0369a1] shrink-0" />
- <span>Điều Hành Giải Đấu</span>
- </button>
- )}
-
- {config.roles.OWNER.ownerTabs.community && (
- <button
- type="button"
- onClick={() => {
- handleSelectSubTab("community");
- setShowUserDropdown(false);
- }}
- className={`w-full text-left px-3 py-2 rounded-xl text-[13.5px] font-semibold flex items-center gap-2.5 transition-colors cursor-pointer whitespace-nowrap ${
- activeTab === "community"
- ? "bg-sky-50 text-[#0369a1]"
- : "text-slate-700 hover:bg-slate-100"
- }`}
- >
- <MessageCircle className="w-4 h-4 text-[#0369a1] shrink-0" />
- <span>Cộng Đồng</span>
- </button>
- )}
-
- <div className="my-1 border-t border-slate-100" />
-
  <button
  type="button"
  onClick={() => {
@@ -1085,36 +1013,16 @@ const mobileNav = rawMobileNav.filter((item) => {
  <button
  type="button"
  onClick={() => {
- handleSelectSubTab("organizer");
- setShowUserDropdown(false);
- }}
- className="w-full text-left px-3 py-2 rounded-xl text-[14px] font-bold text-slate-700 hover:bg-slate-100 flex items-center space-x-2 transition-colors"
- >
- <Trophy className="w-4 h-4 text-emerald-500" />
- <span>Điều Hành Giải Đấu</span>
- </button>
-
- <button
- type="button"
- onClick={() => {
- handleSelectSubTab("tournaments");
- setShowUserDropdown(false);
- }}
- className="w-full text-left px-3 py-2 rounded-xl text-[14px] font-bold text-slate-700 hover:bg-slate-100 flex items-center space-x-2 transition-colors"
- >
- <Award className="w-4 h-4 text-amber-700" />
- <span>Giải Đấu & BXH</span>
- </button>
-
- <button
- type="button"
- onClick={() => {
  handleSelectSubTab("profile");
  setShowUserDropdown(false);
  }}
- className="w-full text-left px-3 py-2 rounded-xl text-[14px] font-bold text-slate-700 hover:bg-slate-100 flex items-center space-x-2 transition-colors"
+ className={`w-full text-left px-3 py-2 rounded-xl text-[13.5px] font-semibold flex items-center gap-2.5 transition-colors cursor-pointer whitespace-nowrap ${
+ activeTab === "profile"
+ ? "bg-sky-50 text-[#0369a1]"
+ : "text-slate-700 hover:bg-slate-100"
+ }`}
  >
- <User className="w-4 h-4 text-[#0369a1]" />
+ <User className="w-4 h-4 text-slate-500 shrink-0" />
  <span>Hồ Sơ Ban Tổ Chức</span>
  </button>
  </>

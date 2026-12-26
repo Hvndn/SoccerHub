@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Search } from "lucide-react";
@@ -100,12 +100,12 @@ export default function AdminTable<T>({
  </span>
  </div>
 
- <div className="overflow-x-auto -mx-1 px-1 rounded-xl border border-slate-200 ">
- <table className="w-full text-[14px] border-collapse min-w-[520px] bg-white ">
+ <div className="overflow-x-auto rounded-2xl border border-slate-200/80 bg-white shadow-2xs">
+ <table className="w-full text-[14px] border-collapse min-w-[560px] bg-white">
  <thead>
- <tr className="text-left text-[14px] tracking-wider text-slate-500 border-b border-slate-200 bg-slate-50/60 ">
+ <tr className="text-left text-[13px] text-slate-600 border-b border-slate-200/80 bg-slate-50/80">
  {columns.map((col, ci) => (
- <th key={col.key} scope="col" className={`py-2.5 px-2 sm:px-3 font-bold whitespace-nowrap ${col.className ?? ""} ${ci === 0 ? "sticky left-0 bg-slate-50 z-10" : ""}`}>
+ <th key={col.key} scope="col" className={`py-3 px-3 sm:px-4 font-semibold whitespace-nowrap ${col.className ?? ""} ${ci === 0 ? "sticky left-0 bg-slate-50 z-10" : ""}`}>
  {col.sortable ? (
  <button
  type="button"
@@ -150,9 +150,9 @@ export default function AdminTable<T>({
  const expanded = Boolean(isRowExpanded && renderExpandedRow && isRowExpanded(row));
  return (
  <React.Fragment key={key}>
- <tr className="border-b border-slate-100 last:border-0 hover:bg-slate-50 transition-colors">
+ <tr className="border-b border-slate-100 last:border-0 hover:bg-slate-50/90 transition-colors">
  {columns.map((col, ci) => (
- <td key={col.key} className={`py-2.5 px-2 sm:px-3 align-middle ${col.className ?? ""} ${ci === 0 ? "sticky left-0 bg-white z-10" : ""}`}>
+ <td key={col.key} className={`py-3 px-3 sm:px-4 align-middle ${col.className ?? ""} ${ci === 0 ? "sticky left-0 bg-white z-10" : ""}`}>
  {col.render(row)}
  </td>
  ))}
