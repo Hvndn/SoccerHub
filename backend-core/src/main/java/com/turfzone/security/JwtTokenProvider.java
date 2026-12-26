@@ -48,9 +48,8 @@ public class JwtTokenProvider {
     private Key getSigningKey() {
         String secret = jwtSecret == null ? "" : jwtSecret.trim();
         if (secret.isEmpty()) {
+            // Warning is logged once at startup in warnIfUsingDefaultSecret()
             secret = DEV_FALLBACK_SECRET;
-            log.warn("Chưa đặt biến môi trường JWT_SECRET — đang dùng secret mặc định cho môi trường phát triển. "
-                    + "BẮT BUỘC đặt JWT_SECRET (>= 32 ký tự) khi chạy production.");
         }
         byte[] keyBytes = secret.getBytes();
         // Ensure secret key length is sufficient for HMAC SHA256 (32+ bytes)

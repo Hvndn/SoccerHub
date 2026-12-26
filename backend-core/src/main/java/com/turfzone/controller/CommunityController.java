@@ -122,7 +122,24 @@ public class CommunityController {
     @GetMapping("/matchmaking-posts")
     public ResponseEntity<List<MatchmakingPost>> getMatchmakingPosts() {
         List<MatchmakingPost> posts = matchmakingPostRepository.findAllByOrderByCreatedAtDesc();
-        posts.forEach(this::attachForm);
+        // Batch load team form in a single query to avoid N+1 latency on cloud MySQL
+        Set<String> uniqueNames = new LinkedHashSet<>();
+        for (MatchmakingPost p : posts) {
+            if (p != null && p.getTeamName() != null && !p.getTeamName().isBlank()) {
+                uniqueNames.add(p.getTeamName().trim());
+            }
+        }
+        Map<String, TeamFormService.FormRecord> formsByTeam = teamFormService.formsOf(uniqueNames);
+        for (MatchmakingPost p : posts) {
+            if (p == null || p.getTeamName() == null) continue;
+            TeamFormService.FormRecord f = formsByTeam.getOrDefault(
+                    p.getTeamName().trim().toLowerCase(),
+                    TeamFormService.FormRecord.empty()
+            );
+            p.setForm(f.form());
+            p.setRecord(f.record());
+            p.setWinRate(f.winRate());
+        }
         return ResponseEntity.ok(posts);
     }
 

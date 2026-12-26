@@ -151,6 +151,7 @@ export default function MatchmakingMarketplace({
   const [posts, setPosts] = useState<any[]>([]);
   const [matchedPosts, setMatchedPosts] = useState<any[]>([]);
   const [loadingPosts, setLoadingPosts] = useState(true);
+  const [loadPostsError, setLoadPostsError] = useState<string | null>(null);
 
   // Inline create form
   const [showCreateForm, setShowCreateForm] = useState(false);
@@ -655,15 +656,19 @@ export default function MatchmakingMarketplace({
   const fetchPosts = async () => {
     try {
       setLoadingPosts(true);
-      const res = await fetchWithTimeout(`${API_BASE_URL}/api/v1/community/matchmaking-posts`);
+      setLoadPostsError(null);
+      const res = await fetchWithTimeout(`${API_BASE_URL}/api/v1/community/matchmaking-posts`, {}, 12000);
       if (res.ok) {
         const data = await res.json();
         const list = Array.isArray(data) ? data : [];
         setPosts(list.filter((p: any) => p.status === "OPEN"));
         setMatchedPosts(list.filter((p: any) => p.status === "MATCHED" || p.status === "COMPLETED"));
+      } else {
+        setLoadPostsError(`Máy chủ phản hồi lỗi (${res.status}). Vui lòng thử lại.`);
       }
     } catch (err) {
       console.error("Error fetching matchmaking posts:", err);
+      setLoadPostsError("Không tải được danh sách kèo do kết nối chậm hoặc máy chủ đang khởi động lại.");
     } finally {
       setLoadingPosts(false);
     }
@@ -1669,6 +1674,19 @@ export default function MatchmakingMarketplace({
             <div className="p-8 text-center bg-white rounded-lg border border-slate-300">
               <RefreshCw className="w-6 h-6 animate-spin text-[#0369a1] mx-auto mb-2" />
               <p className="text-[14px] text-slate-600 font-semibold">Đang tải danh sách kèo giao hữu...</p>
+            </div>
+          ) : loadPostsError ? (
+            <div className="p-8 text-center bg-white rounded-lg border border-amber-300 space-y-3">
+              <AlertTriangle className="w-6 h-6 text-amber-600 mx-auto" />
+              <p className="text-[14px] text-slate-800 font-semibold">{loadPostsError}</p>
+              <button
+                type="button"
+                onClick={fetchPosts}
+                className="px-4 py-2 rounded-md bg-[#0369a1] hover:bg-[#075985] text-white text-[14px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <RefreshCw className="w-4 h-4" />
+                <span>Tải lại danh sách kèo</span>
+              </button>
             </div>
           ) : visiblePosts.length === 0 ? (
             <div className="p-8 text-center bg-white rounded-lg border border-slate-300 space-y-3">
