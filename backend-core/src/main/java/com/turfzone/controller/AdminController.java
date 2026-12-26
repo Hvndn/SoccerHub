@@ -11,6 +11,8 @@ import com.turfzone.repository.PitchRepository;
 import com.turfzone.repository.TournamentRepository;
 import com.turfzone.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -25,6 +27,7 @@ import java.util.*;
 @RestController
 @RequestMapping("/api/v1/admin")
 @RequiredArgsConstructor
+@Slf4j
 @PreAuthorize("hasRole('ADMIN')")
 public class AdminController {
 
@@ -346,7 +349,10 @@ return matchmakingPostRepository.findById(id)
             @AuthenticationPrincipal User me) {
         User user = userRepository.findById(id).orElse(null);
         if (user == null) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Không tìm thấy người dùng."));
+            log.warn("[AdminDeleteUser] Không tìm thấy user id={} trong CSDL (tổng hiện có: {})", id, userRepository.count());
+            return ResponseEntity.badRequest().body(Map.of(
+                    "message", "Không tìm thấy người dùng #" + id + " (có thể đã bị xóa hoặc danh sách chưa làm mới)."
+            ));
         }
         if (me != null && me.getId().equals(id)) {
             return ResponseEntity.badRequest().body(Map.of("message", "Không thể tự xóa tài khoản của chính mình."));
@@ -358,7 +364,15 @@ return matchmakingPostRepository.findById(id)
                 return ResponseEntity.badRequest().body(Map.of("message", "Không thể xóa quản trị viên cuối cùng."));
             }
         }
-userRepository.delete(user);
+        try {
+            userRepository.delete(user);
+            userRepository.flush();
+        } catch (DataIntegrityViolationException ex) {
+            log.warn("[AdminDeleteUser] User id={} bị ràng buộc khóa ngoại: {}", id, ex.getMessage());
+            return ResponseEntity.badRequest().body(Map.of(
+                    "message", "Không thể xóa tài khoản " + user.getEmail() + " vì đang liên kết với dữ liệu sân, đơn đặt hoặc giải đấu. Hãy chọn Khóa tài khoản."
+            ));
+        }
         audit(me, "USER", "DELETE_USER", user.getEmail(),
                 "Xóa tài khoản " + user.getEmail() + " (" + user.getFullName()
                         + ", vai trò " + user.getRole() + ")");

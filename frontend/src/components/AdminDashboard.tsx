@@ -3147,22 +3147,30 @@ const handleConfirmCheckin = async (slot: any) => {
   </div>
   )}
 
-      {/* TRANG CON: ĐẶT CA TRỰC TIẾP TẠI QUẦY */}
+      {/* Popup đặt ca trực tiếp tại quầy (căn giữa, trên Navbar) */}
       {showOfflineModal && (
-        <div id="admin-inline-offline" className="w-full max-w-2xl mx-auto space-y-4 animate-fade-in">
-          <div className="flex items-center justify-between bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
-            <button
-              type="button"
-              onClick={closeAllAdminSubPages}
-              className="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-[13px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              <span>Quay lại Bảng Điều Hành</span>
-            </button>
-            <span className="text-[13px] font-semibold text-slate-500">Đặt ca trực tiếp tại quầy</span>
-          </div>
-          <div className="w-full flex justify-center">
-            {renderOfflineBookingForm(inlineOfflinePitch || "TOP")}
+        <div
+          id="admin-inline-offline"
+          className="fixed inset-0 z-[120] flex items-center justify-center p-4 sm:p-6 bg-slate-950/60 backdrop-blur-xs animate-fade-in overflow-y-auto"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) closeAllAdminSubPages();
+          }}
+        >
+          <div className="w-full max-w-xl max-h-[85vh] overflow-y-auto rounded-2xl bg-white shadow-2xl border border-slate-200 p-4 sm:p-5 space-y-3 my-auto">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <span className="text-[15px] font-bold text-slate-900">Đặt ca trực tiếp tại quầy</span>
+              <button
+                type="button"
+                onClick={closeAllAdminSubPages}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[13px] font-semibold cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+                <span>Đóng</span>
+              </button>
+            </div>
+            <div className="w-full">
+              {renderOfflineBookingForm(inlineOfflinePitch || "TOP")}
+            </div>
           </div>
         </div>
       )}
@@ -3304,7 +3312,7 @@ const handleConfirmCheckin = async (slot: any) => {
             {/* Popup xác nhận hủy ca đặt sân kèm lý do */}
             {showCancelModal && (
               <div
-                className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs animate-fade-in overflow-y-auto"
+                className="fixed inset-0 z-[120] flex items-center justify-center p-4 sm:p-6 bg-slate-950/60 backdrop-blur-xs animate-fade-in overflow-y-auto"
                 onMouseDown={(e) => {
                   if (e.target === e.currentTarget) {
                     setShowCancelModal(false);
@@ -3963,8 +3971,16 @@ const handleConfirmCheckin = async (slot: any) => {
  </div>
  </div>
  {isThisSlotSelected && (
-   <div id={`admin-inline-slot-${pitch.pitchId}-${slot.id}`} className="col-span-full w-full animate-fade-in pt-1 pb-2">
-     {renderSelectedSlotActionCard()}
+   <div
+     id={`admin-inline-slot-${pitch.pitchId}-${slot.id}`}
+     className="fixed inset-0 z-[120] flex items-center justify-center p-4 sm:p-6 bg-slate-950/60 backdrop-blur-xs animate-fade-in overflow-y-auto"
+     onMouseDown={(e) => {
+       if (e.target === e.currentTarget) setSelectedSlotForAction(null);
+     }}
+   >
+     <div className="w-full max-w-xl max-h-[85vh] overflow-y-auto my-auto">
+       {renderSelectedSlotActionCard()}
+     </div>
    </div>
  )}
  </React.Fragment>

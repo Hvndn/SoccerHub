@@ -2279,6 +2279,24 @@ export async function handleOfflineApi(urlStr: string, options: RequestInit = {}
     return jsonResponse(pending);
   }
 
+  const deleteAdminUserMatch = path.match(/^\/api\/v1\/admin\/users\/(\d+)$/);
+  if (deleteAdminUserMatch && method === 'DELETE') {
+    const targetId = Number(deleteAdminUserMatch[1]);
+    const idx = store.users.findIndex((u) => Number(u.id) === targetId);
+    if (idx === -1) {
+      return jsonResponse({ message: 'Không tìm thấy người dùng #' + targetId + '.' }, 400);
+    }
+    const target = store.users[idx];
+    if (String(target.role || '').toUpperCase() === 'ADMIN') {
+      const adminCount = store.users.filter((u) => String(u.role || '').toUpperCase() === 'ADMIN').length;
+      if (adminCount <= 1) {
+        return jsonResponse({ message: 'Không thể xóa quản trị viên cuối cùng.' }, 400);
+      }
+    }
+    store.users.splice(idx, 1);
+    return jsonResponse({ message: 'Đã xóa tài khoản ' + (target.email || '#' + targetId) + '.', id: targetId });
+  }
+
   if (path === '/api/v1/admin/users' && method === 'GET') {
     const page = Math.max(0, Number(query.get('page') || 0));
     const size = Math.max(1, Math.min(200, Number(query.get('size') || 20)));

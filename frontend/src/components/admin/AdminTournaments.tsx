@@ -217,7 +217,7 @@ export default function AdminTournaments({
       {/* Popup xác nhận xóa giải đấu */}
       {confirmDelete && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs animate-fade-in"
+          className="fixed inset-0 z-[120] flex items-center justify-center p-4 sm:p-6 bg-slate-950/60 backdrop-blur-xs animate-fade-in overflow-y-auto"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget && busyId === null) setConfirmDelete(null);
           }}
