@@ -102,6 +102,7 @@ class CoreVerificationTest {
                 mock(TournamentRefereeRepository.class),
                 mock(PitchRepository.class),
                 mock(BookingRepository.class),
+                mock(UserRepository.class),
                 mock(TeamFormService.class),
                 mock(NotificationService.class),
                 mock(ScopedActivityNotifyService.class),
