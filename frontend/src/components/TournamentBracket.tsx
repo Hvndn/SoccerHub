@@ -3413,86 +3413,180 @@ const [addCount, setAddCount] = useState("4");
  )}
 
  {/* TAB: LỊCH THI ĐẤU & KẾT QUẢ CHO CẦU THỦ */}
- {activeTab === "schedule" && (
- <div className="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 space-y-4 shadow-sm">
- <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
- <h3 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
- <Calendar className="w-5 h-5 text-[#0369a1]" />
- <span>Lịch Thi Đấu & Kết Quả Các Vòng</span>
- </h3>
- <span className="text-[13px] font-bold text-slate-500">
- Tổng cộng {allScheduledMatches.length} trận đấu
- </span>
- </div>
+ {activeTab === "schedule" && (() => {
+   const groupedMap = new Map<string, Array<{ match: BracketMatch; roundName: string }>>();
+   for (const item of allScheduledMatches) {
+     const rKey = item.roundName || "Chưa phân vòng";
+     if (!groupedMap.has(rKey)) groupedMap.set(rKey, []);
+     groupedMap.get(rKey)!.push(item);
+   }
+   const roundGroups = Array.from(groupedMap.entries());
+   const effectiveFilter =
+     selectedRoundFilter !== "ALL" && groupedMap.has(selectedRoundFilter)
+       ? selectedRoundFilter
+       : "ALL";
+   const visibleGroups =
+     effectiveFilter === "ALL"
+       ? roundGroups
+       : roundGroups.filter(([rName]) => rName === effectiveFilter);
 
- {allScheduledMatches.length === 0 ? (
- <p className="text-[14px] text-slate-500 py-8 text-center">
- Ban Tổ Chức chưa công bố lịch thi đấu chính thức cho giải này.
- </p>
- ) : (
- <div className="space-y-2.5">
- {allScheduledMatches.map(({ match: m, roundName }) => {
- const isDone = m.status === "DONE";
- const isThisMyMatch = Boolean(myTeam && (m.teamA?.name === myTeam.teamName || m.teamB?.name === myTeam.teamName));
- return (
- <div
- key={m.matchId}
- className={`p-3.5 rounded-xl border flex flex-wrap items-center justify-between gap-3 text-[14px] transition-colors ${
- isThisMyMatch
- ? "bg-sky-50/80 border-sky-300 ring-1 ring-[#0369a1]"
- : "bg-slate-50 border-slate-200"
- }`}
- >
- <div className="flex items-center gap-2.5 min-w-0 flex-wrap">
- <span className="px-2 py-0.5 rounded bg-white text-slate-600 font-mono text-[13px] font-bold border border-slate-200 shrink-0">
- {m.matchId} • {roundName}
- </span>
- <div className="flex items-center gap-2 truncate">
- <span className={`font-bold ${m.winner === m.teamA?.name ? "text-sky-900 font-bold" : "text-slate-800"}`}>
- {m.teamA?.name}
- </span>
- {isDone ? (
- <span className="font-mono font-bold text-sky-800 px-2 py-0.5 rounded bg-sky-100 shrink-0">
- {m.scoreA} - {m.scoreB}
- </span>
- ) : (
- <span className="font-bold text-slate-400 shrink-0">vs</span>
- )}
- <span className={`font-bold ${m.winner === m.teamB?.name ? "text-sky-900 font-bold" : "text-slate-800"}`}>
- {m.teamB?.name}
- </span>
- </div>
- {isThisMyMatch && (
- <span className="px-2 py-0.5 rounded bg-[#0369a1] text-white text-[13px] font-bold shrink-0">
- Trận của bạn
- </span>
- )}
- </div>
+   return (
+     <div className="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 space-y-4 shadow-sm t-tab-enter">
+       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+         <h3 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+           <Calendar className="w-5 h-5 text-[#0369a1]" />
+           <span>Lịch Thi Đấu & Kết Quả</span>
+         </h3>
+         <span className="text-[13px] font-semibold text-slate-500">
+           Tổng cộng {allScheduledMatches.length} trận đấu
+         </span>
+       </div>
 
- <div className="flex items-center gap-2 text-[13px] text-slate-600 font-mono shrink-0">
- {m.matchDate && (
- <span className="px-2 py-0.5 rounded bg-white border border-slate-200 font-bold text-sky-800">
- {m.matchDate.split("-").reverse().join("/")}
- </span>
- )}
- {m.timeSlot && (
- <span className="font-bold text-slate-700">
- {m.timeSlot}
- </span>
- )}
- {m.pitchName && (
- <span className="text-slate-700 max-w-[160px] truncate">
- 📍 {m.pitchName}
- </span>
- )}
- </div>
- </div>
- );
- })}
- </div>
- )}
- </div>
- )}
+       {allScheduledMatches.length === 0 ? (
+         <p className="text-[14px] text-slate-500 py-8 text-center">
+           Ban Tổ Chức chưa công bố lịch thi đấu chính thức cho giải này.
+         </p>
+       ) : (
+         <>
+           {/* Chip lọc nhanh theo vòng đấu */}
+           {roundGroups.length > 1 && (
+             <div className="flex flex-wrap items-center gap-2">
+               <button
+                 type="button"
+                 onClick={() => setSelectedRoundFilter("ALL")}
+                 className={`px-3 py-1.5 rounded-lg text-[13px] font-semibold border transition-colors cursor-pointer ${
+                   effectiveFilter === "ALL"
+                     ? "bg-[#0369a1] text-white border-[#0369a1]"
+                     : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+                 }`}
+               >
+                 Tất cả ({allScheduledMatches.length})
+               </button>
+               {roundGroups.map(([rName, items]) => (
+                 <button
+                   key={rName}
+                   type="button"
+                   onClick={() => setSelectedRoundFilter(rName)}
+                   className={`px-3 py-1.5 rounded-lg text-[13px] font-semibold border transition-colors cursor-pointer ${
+                     effectiveFilter === rName
+                       ? "bg-[#0369a1] text-white border-[#0369a1]"
+                       : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+                   }`}
+                 >
+                   {rName} ({items.length})
+                 </button>
+               ))}
+             </div>
+           )}
+
+           {/* Danh sách nhóm theo từng vòng, lưới 2 cột gọn */}
+           <div key={effectiveFilter} className="space-y-5 t-tab-enter">
+             {visibleGroups.map(([rName, items]) => (
+               <div key={rName} className="space-y-2.5">
+                 <div className="flex items-center justify-between gap-2">
+                   <h4 className="text-[14px] font-bold text-[#0369a1]">{rName}</h4>
+                   <span className="text-[13px] text-slate-500">{items.length} trận</span>
+                 </div>
+
+                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                   {items.map(({ match: m, roundName }) => {
+                     const isDone = m.status === "DONE";
+                     const isThisMyMatch = Boolean(
+                       myTeam &&
+                         (m.teamA?.name === myTeam.teamName ||
+                           m.teamB?.name === myTeam.teamName)
+                     );
+                     const dateLabel = m.matchDate
+                       ? m.matchDate.split("-").reverse().join("/")
+                       : null;
+
+                     return (
+                       <button
+                         key={m.matchId}
+                         type="button"
+                         onClick={() => setSelectedMatchDetail({ match: m, roundName })}
+                         className={`text-left w-full p-3.5 rounded-xl border transition-colors cursor-pointer space-y-2.5 ${
+                           isThisMyMatch
+                             ? "bg-sky-50/70 border-sky-300 ring-1 ring-[#0369a1]/40 hover:border-[#0369a1]"
+                             : "bg-white border-slate-200 hover:border-[#0369a1]/60 hover:bg-slate-50/60"
+                         }`}
+                       >
+                         {/* Dòng meta trên: mã trận + ngày/giờ */}
+                         <div className="flex items-center justify-between gap-2 text-[13px]">
+                           <div className="flex items-center gap-1.5 min-w-0">
+                             <span className="font-mono font-semibold text-slate-600">
+                               {m.matchId}
+                             </span>
+                             {isThisMyMatch && (
+                               <span className="px-2 py-0.5 rounded bg-[#0369a1] text-white text-[13px] font-semibold">
+                                 Trận của bạn
+                               </span>
+                             )}
+                           </div>
+                           <div className="flex items-center gap-1.5 text-slate-500 shrink-0 tabular-nums">
+                             {isDone ? (
+                               <span className="text-emerald-700 font-semibold">Hết giờ</span>
+                             ) : dateLabel || m.timeSlot ? (
+                               <>
+                                 {dateLabel && <span className="font-semibold text-sky-800">{dateLabel}</span>}
+                                 {m.timeSlot && <span className="font-mono text-slate-700">{m.timeSlot}</span>}
+                               </>
+                             ) : (
+                               <span>Chưa xếp lịch</span>
+                             )}
+                           </div>
+                         </div>
+
+                         {/* Cặp đấu cân đối 3 cột */}
+                         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2.5 text-[14px]">
+                           <span
+                             className={`text-right line-clamp-2 ${
+                               isDone && m.winner === m.teamA?.name
+                                 ? "font-bold text-[#0369a1]"
+                                 : "font-semibold text-slate-900"
+                             }`}
+                           >
+                             {m.teamA?.name || "Chờ xác định"}
+                           </span>
+
+                           {isDone ? (
+                             <span className="px-2.5 py-0.5 rounded-lg bg-[#0369a1] text-white font-mono font-bold text-[14px] tabular-nums">
+                               {m.scoreA} - {m.scoreB}
+                             </span>
+                           ) : (
+                             <span className="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-500 font-semibold text-[13px]">
+                               vs
+                             </span>
+                           )}
+
+                           <span
+                             className={`text-left line-clamp-2 ${
+                               isDone && m.winner === m.teamB?.name
+                                 ? "font-bold text-[#0369a1]"
+                                 : "font-semibold text-slate-900"
+                             }`}
+                           >
+                             {m.teamB?.name || "Chờ xác định"}
+                           </span>
+                         </div>
+
+                         {m.pitchName && (
+                           <div className="text-[13px] text-slate-500 line-clamp-1 pt-1 border-t border-slate-100">
+                             📍 {m.pitchName}
+                           </div>
+                         )}
+                       </button>
+                     );
+                   })}
+                 </div>
+               </div>
+             ))}
+           </div>
+         </>
+       )}
+     </div>
+   );
+ })()}
 
  {/* TAB 3: BXH TỪ ĐỘI ĐĂNG KÝ THẬT (xếp theo điểm, hiệu số, phong độ) */}
  {activeTab === "standings" && (
