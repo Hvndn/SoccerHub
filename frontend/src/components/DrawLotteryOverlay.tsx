@@ -7,15 +7,13 @@ import {
   Play,
   Pause,
   CheckCircle2,
-  Sparkles,
   Zap,
   Volume2,
   VolumeX,
   X,
-  ShieldCheck,
   Check,
-  Lock,
   RotateCcw,
+  ArrowRight,
 } from "lucide-react";
 
 export interface DrawPair {
@@ -53,12 +51,6 @@ export interface DrawLotteryOverlayProps {
 
 type DrawPhase = "idle" | "mixing" | "opening" | "revealed";
 
-/**
- * Sân khấu Lễ Bốc Thăm Bể Bóng & Mở Thăm Truyền Hình (UEFA/FIFA Pot & Ball Style)
- * - 100% Inline trong trang, không popup/modal.
- * - Hiệu ứng 3 pha: Xoay trộn bể bóng -> Quả bóng bay ra & tách mở lá thăm -> Chốt vào bảng cặp đấu.
- * - Ẩn tên đội ở các cặp chưa bốc để giữ trọn sự hồi hộp.
- */
 export default function DrawLotteryOverlay({
   open,
   tournamentTitle,
@@ -71,8 +63,9 @@ export default function DrawLotteryOverlay({
   seededTeams = [],
 }: DrawLotteryOverlayProps) {
   const isGroupMode = Boolean(groups && groups.length > 0);
+  const isRoundRobin = !isGroupMode && format === "ROUND_ROBIN";
 
-  // Danh sách lượt bốc xen kẽ từng bảng (Bảng A vị trí 1 -> Bảng B vị trí 1 -> ...)
+  // Interleaved group draw order (Group A slot 1 -> Group B slot 1 -> ...)
   const groupAssignments = useMemo(() => {
     if (!groups || groups.length === 0) return [];
     const maxLen = Math.max(...groups.map((g) => g.teams?.length || 0));
@@ -94,8 +87,7 @@ export default function DrawLotteryOverlay({
   }, [groups]);
 
   const totalSteps = isGroupMode ? groupAssignments.length : pairs.length;
-  const totalPairs = totalSteps;
-  const [lockedPairs, setLockedPairs] = useState(0);
+  const [lockedSteps, setLockedSteps] = useState(0);
   const [phase, setPhase] = useState<DrawPhase>("idle");
   const [shufflingNames, setShufflingNames] = useState<{ a: string; b: string }>({ a: "", b: "" });
   const [autoPlay, setAutoPlay] = useState(false);
@@ -109,11 +101,9 @@ export default function DrawLotteryOverlay({
     timersRef.current = [];
   }, []);
 
-  useEffect(() => {
-    return () => clearAllTimers();
-  }, [clearAllTimers]);
+  useEffect(() => () => clearAllTimers(), [clearAllTimers]);
 
-  // Danh sách toàn bộ các đội tham gia
+  // All participating teams
   const allTeamsList = useMemo(() => {
     const list: string[] = [];
     if (isGroupMode) {
@@ -129,7 +119,7 @@ export default function DrawLotteryOverlay({
         if (b && !list.includes(b)) list.push(b);
       });
     }
-    if (list.length === 0 && teams && teams.length > 0) {
+    if (list.length === 0 && teams.length > 0) {
       teams.forEach((t) => {
         if (t.teamName && !list.includes(t.teamName)) list.push(t.teamName);
       });
@@ -137,52 +127,35 @@ export default function DrawLotteryOverlay({
     return list;
   }, [isGroupMode, groupAssignments, pairs, byes, teams]);
 
-  // Các đội còn lại chưa được bốc (để hiển thị trong lồng bóng)
-  const remainingTeams = useMemo(() => {
-    const drawn = new Set<string>();
-    if (isGroupMode) {
-      for (let i = 0; i < lockedPairs; i++) {
-        if (groupAssignments[i]?.teamName) drawn.add(groupAssignments[i].teamName);
-      }
-    } else {
-      for (let i = 0; i < lockedPairs; i++) {
-        if (pairs[i]?.teamA) drawn.add(pairs[i].teamA);
-        if (pairs[i]?.teamB) drawn.add(pairs[i].teamB);
-      }
-    }
-    return allTeamsList.filter((name) => !drawn.has(name));
-  }, [isGroupMode, groupAssignments, allTeamsList, pairs, lockedPairs]);
-
-  // Chia các nhóm hạt giống (Nhóm 1, 2, 3, 4 tùy theo số đội)
+  // Seed & pot lookup so every ball has a unique number (#1..#N)
   const { seedPots, teamPotMap } = useMemo(() => {
     const baseList: Array<{ name: string; seed: number; pot?: number }> =
-      seededTeams && seededTeams.length > 0
-        ? seededTeams.map((t, i) => ({
-            name: t.name,
-            seed: t.seed ?? i + 1,
-            pot: t.pot,
-          }))
+      seededTeams.length > 0
+        ? seededTeams.map((t, i) => ({ name: t.name, seed: t.seed ?? i + 1, pot: t.pot }))
         : allTeamsList.map((name, i) => {
             const meta = teams.find((m) => m.teamName === name);
-            return {
-              name,
-              seed: meta?.seed ?? i + 1,
-            };
+            return { name, seed: meta?.seed ?? i + 1 };
           });
 
     const n = baseList.length;
-    if (n === 0) return { seedPots: [] as Array<{ pot: number; label: string; items: Array<{ name: string; seed: number }> }>, teamPotMap: {} as Record<string, { seed: number; pot: number }> };
+    if (n === 0) {
+      return {
+        seedPots: [] as Array<{ pot: number; label: string; items: Array<{ name: string; seed: number }> }>,
+        teamPotMap: {} as Record<string, { seed: number; pot: number }>,
+      };
+    }
 
-    const potCount = n >= 8 ? 4 : n >= 4 ? 2 : 1;
+    const potCount = isGroupMode ? Math.min(4, Math.max(1, groups.length || (n >= 8 ? 4 : 2))) : n >= 8 ? 4 : n >= 4 ? 2 : 1;
     const potSize = Math.max(1, Math.ceil(n / potCount));
     const sorted = [...baseList].sort((a, b) => a.seed - b.seed);
     const potsMap: Record<number, Array<{ name: string; seed: number }>> = {};
     const lookup: Record<string, { seed: number; pot: number }> = {};
 
     sorted.forEach((item, idx) => {
-      const potNum = item.pot && item.pot >= 1 && item.pot <= potCount
-        ? item.pot
-        : Math.min(potCount, Math.floor(idx / potSize) + 1);
+      const potNum =
+        item.pot && item.pot >= 1 && item.pot <= potCount
+          ? item.pot
+          : Math.min(potCount, Math.floor(idx / potSize) + 1);
       if (!potsMap[potNum]) potsMap[potNum] = [];
       potsMap[potNum].push({ name: item.name, seed: item.seed });
       lookup[item.name] = { seed: item.seed, pot: potNum };
@@ -190,38 +163,50 @@ export default function DrawLotteryOverlay({
 
     const potsArr = Array.from({ length: potCount }, (_, i) => i + 1).map((pNum) => ({
       pot: pNum,
-      label: pNum === 1 && potCount > 1 ? `Nhóm ${pNum} (Hạt giống)` : `Nhóm ${pNum}`,
+      label: pNum === 1 && potCount > 1 ? "Nhóm 1 (Hạt giống)" : `Nhóm ${pNum}`,
       items: potsMap[pNum] || [],
     }));
 
     return { seedPots: potsArr, teamPotMap: lookup };
-  }, [seededTeams, allTeamsList, teams]);
+  }, [seededTeams, allTeamsList, teams, isGroupMode, groups.length]);
+
+  // Remaining teams still inside the draw bowl
+  const remainingTeams = useMemo(() => {
+    const drawn = new Set<string>();
+    if (isGroupMode) {
+      for (let i = 0; i < lockedSteps; i++) {
+        if (groupAssignments[i]?.teamName) drawn.add(groupAssignments[i].teamName);
+      }
+    } else {
+      for (let i = 0; i < lockedSteps; i++) {
+        if (pairs[i]?.teamA) drawn.add(pairs[i].teamA);
+        if (pairs[i]?.teamB) drawn.add(pairs[i].teamB);
+      }
+    }
+    return allTeamsList.filter((name) => !drawn.has(name));
+  }, [isGroupMode, groupAssignments, allTeamsList, pairs, lockedSteps]);
 
   const remainingSet = useMemo(() => new Set(remainingTeams), [remainingTeams]);
 
-  // Mã viết tắt 2 ký tự (bỏ tiền tố FC / CLB để không bị lặp toàn chữ F)
-  const getBallCode = useCallback((name: string): string => {
-    const clean = (name || "").replace(/^(fc|clb)\s+/i, "").trim();
-    if (!clean) return "?";
-    const words = clean.split(/\s+/).filter(Boolean);
-    if (words.length >= 2) {
-      return (words[0].charAt(0) + words[1].charAt(0)).toUpperCase();
-    }
-    return clean.slice(0, 2).toUpperCase();
-  }, []);
-
-  const getPotBallStyle = useCallback(
-    (name: string, idx: number): string => {
-      const potNum = teamPotMap[name]?.pot ?? ((idx % 4) + 1);
-      if (potNum === 1) return "bg-gradient-to-br from-sky-500 to-[#0369a1] border-sky-200 text-white";
-      if (potNum === 2) return "bg-gradient-to-br from-amber-300 to-amber-500 border-amber-200 text-slate-900";
-      if (potNum === 3) return "bg-gradient-to-br from-emerald-400 to-emerald-600 border-emerald-200 text-white";
-      return "bg-gradient-to-br from-violet-400 to-violet-600 border-violet-200 text-white";
+  const getBallNumber = useCallback(
+    (name: string, fallbackIdx: number) => {
+      const seed = teamPotMap[name]?.seed;
+      return seed ? String(seed) : String(fallbackIdx + 1);
     },
     [teamPotMap]
   );
 
-  // Âm thanh tinh tế khi trộn bóng / mở lá thăm
+  const getBallStyle = useCallback(
+    (name: string, idx: number): string => {
+      const potNum = teamPotMap[name]?.pot ?? (idx % 4) + 1;
+      if (potNum === 1) return "from-sky-300 via-sky-500 to-sky-800 text-white border-sky-200";
+      if (potNum === 2) return "from-amber-200 via-amber-400 to-amber-600 text-slate-900 border-amber-100";
+      if (potNum === 3) return "from-emerald-300 via-emerald-500 to-emerald-700 text-white border-emerald-200";
+      return "from-violet-300 via-violet-500 to-violet-700 text-white border-violet-200";
+    },
+    [teamPotMap]
+  );
+
   const playTone = useCallback(
     (freqStart: number, freqEnd: number, duration = 0.09) => {
       if (!soundOn || typeof window === "undefined") return;
@@ -231,7 +216,6 @@ export default function DrawLotteryOverlay({
         if (!audioCtxRef.current) audioCtxRef.current = new Ctx();
         const ctx = audioCtxRef.current;
         if (ctx.state === "suspended") ctx.resume().catch(() => {});
-
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.type = "sine";
@@ -250,22 +234,14 @@ export default function DrawLotteryOverlay({
     [soundOn]
   );
 
-  const isDone = lockedPairs >= totalPairs;
+  const isDone = lockedSteps >= totalSteps;
   const isBusy = phase === "mixing" || phase === "opening";
-  const currentPairIdx = Math.min(lockedPairs, Math.max(0, totalPairs - 1));
-  const currentPair = pairs[currentPairIdx];
+  const currentIdx = Math.min(lockedSteps, Math.max(0, totalSteps - 1));
+  const currentPair = pairs[currentIdx];
+  const currentGroupItem = isGroupMode ? groupAssignments[currentIdx] : undefined;
 
-  const getTeamMeta = useCallback(
-    (name: string): DrawTeamMeta | undefined => {
-      return teams.find((t) => t.teamName?.toLowerCase() === name?.toLowerCase());
-    },
-    [teams]
-  );
-
-  // Quy trình bốc 1 cặp: Trộn bóng (600ms) -> Mở lá thăm (700ms) -> Chốt cặp
-  const drawNextPair = useCallback(() => {
-    if (lockedPairs >= totalPairs || isBusy) return;
-
+  const drawNextStep = useCallback(() => {
+    if (lockedSteps >= totalSteps || isBusy) return;
     clearAllTimers();
     setPhase("mixing");
 
@@ -278,7 +254,7 @@ export default function DrawLotteryOverlay({
         if (idxB === idxA) idxB = (idxA + 1) % pool.length;
         setShufflingNames({ a: pool[idxA], b: pool[idxB] });
       }
-      playTone(440 + tick * 25, 520 + tick * 25, 0.05);
+      playTone(440 + tick * 24, 520 + tick * 24, 0.05);
       tick++;
     }, 85);
 
@@ -290,643 +266,453 @@ export default function DrawLotteryOverlay({
       const t2 = setTimeout(() => {
         setPhase("revealed");
         playTone(659.25, 1046.5, 0.16);
-        setLockedPairs((prev) => {
+        setLockedSteps((prev) => {
           const next = prev + 1;
-          if (next >= totalPairs) setAutoPlay(false);
+          if (next >= totalSteps) setAutoPlay(false);
           return next;
         });
 
-        const t3 = setTimeout(() => {
-          setPhase("idle");
-        }, 350);
+        const t3 = setTimeout(() => setPhase("idle"), 320);
         timersRef.current.push(t3);
-      }, 700);
+      }, 650);
       timersRef.current.push(t2);
-    }, 650);
+    }, 600);
 
     timersRef.current.push(t1);
-  }, [lockedPairs, totalPairs, isBusy, remainingTeams, allTeamsList, clearAllTimers, playTone]);
+  }, [lockedSteps, totalSteps, isBusy, remainingTeams, allTeamsList, clearAllTimers, playTone]);
 
-  // Bốc nhanh toàn bộ
   const handleFastDraw = useCallback(() => {
     clearAllTimers();
     setAutoPlay(false);
     setPhase("idle");
-    setLockedPairs(totalPairs);
+    setLockedSteps(totalSteps);
     playTone(659.25, 1046.5, 0.14);
-  }, [clearAllTimers, totalPairs, playTone]);
+  }, [clearAllTimers, totalSteps, playTone]);
 
-  // Xem lại từ đầu
   const handleReplay = useCallback(() => {
     clearAllTimers();
     setAutoPlay(false);
     setPhase("idle");
-    setLockedPairs(0);
+    setLockedSteps(0);
   }, [clearAllTimers]);
 
-  // Tự động bốc lần lượt
   useEffect(() => {
     if (!autoPlay || isDone || isBusy) return;
-    const timer = setTimeout(() => {
-      drawNextPair();
-    }, 800);
+    const timer = setTimeout(drawNextStep, 750);
     return () => clearTimeout(timer);
-  }, [autoPlay, isDone, isBusy, drawNextPair]);
+  }, [autoPlay, isDone, isBusy, drawNextStep]);
 
   if (!open) return null;
 
-  // Tên đội hiển thị trên sân khấu trung tâm theo từng pha
   const showRealTeams = phase === "opening" || phase === "revealed";
-  const currentGroupItem = isGroupMode ? groupAssignments[currentPairIdx] : undefined;
   const stageTeamA =
     phase === "mixing"
-      ? shufflingNames.a || "Đang xoay bóng..."
+      ? shufflingNames.a
       : showRealTeams
       ? isGroupMode
-        ? currentGroupItem?.teamName
-        : currentPair?.teamA
+        ? currentGroupItem?.teamName || ""
+        : currentPair?.teamA || ""
       : "";
   const stageTeamB =
     phase === "mixing"
-      ? shufflingNames.b || "Đang xoay bóng..."
+      ? shufflingNames.b
       : showRealTeams
-      ? currentPair?.teamB
+      ? currentPair?.teamB || ""
       : "";
 
-  const metaA = showRealTeams && stageTeamA ? getTeamMeta(stageTeamA) : undefined;
-  const metaB = showRealTeams && stageTeamB ? getTeamMeta(stageTeamB) : undefined;
-  const progressPercent = totalPairs > 0 ? Math.round((lockedPairs / totalPairs) * 100) : 100;
+  const formatLabel = isGroupMode
+    ? "Chia bảng & Knockout"
+    : isRoundRobin
+    ? "Vòng tròn tính điểm"
+    : "Loại trực tiếp";
+  const unitLabel = isGroupMode ? "đội" : isRoundRobin ? "trận" : "cặp đấu";
+  const progressPercent = totalSteps > 0 ? Math.round((lockedSteps / totalSteps) * 100) : 100;
 
   return (
-    <div className="w-full rounded-2xl overflow-hidden border border-slate-200 shadow-sm my-3 bg-white text-slate-800">
+    <div className="w-full rounded-2xl overflow-hidden border border-slate-200 shadow-sm my-3 bg-white text-slate-900 t-tab-enter">
       <style>{`
-        @keyframes turfFloatBall {
-          0%, 100% { transform: translateY(0px) rotate(0deg); }
-          50% { transform: translateY(-7px) rotate(6deg); }
+        @keyframes tzBowlFloat {
+          0%, 100% { transform: translate3d(0, 0, 0); }
+          50% { transform: translate3d(0, -5px, 0); }
         }
-        @keyframes turfMixBall {
-          0% { transform: translate(0px, 0px) rotate(0deg) scale(1); }
-          25% { transform: translate(8px, -10px) rotate(90deg) scale(1.06); }
-          50% { transform: translate(-8px, 6px) rotate(180deg) scale(0.96); }
-          75% { transform: translate(6px, 8px) rotate(270deg) scale(1.05); }
-          100% { transform: translate(0px, 0px) rotate(360deg) scale(1); }
+        @keyframes tzBowlSwirl {
+          0% { transform: translate3d(0, 0, 0) scale(1); }
+          25% { transform: translate3d(7px, -9px, 0) scale(1.06); }
+          50% { transform: translate3d(-7px, 5px, 0) scale(0.95); }
+          75% { transform: translate3d(5px, 7px, 0) scale(1.04); }
+          100% { transform: translate3d(0, 0, 0) scale(1); }
         }
-        @keyframes turfRevealPop {
-          0% { transform: scale(0.75) rotateY(90deg); opacity: 0.2; }
-          60% { transform: scale(1.04) rotateY(0deg); opacity: 1; }
-          100% { transform: scale(1) rotateY(0deg); opacity: 1; }
-        }
-        @keyframes turfBallBounceUp {
-          0% { transform: translateY(22px) scale(0.72); opacity: 0.4; }
-          45% { transform: translateY(-18px) scale(1.15); opacity: 1; }
-          75% { transform: translateY(4px) scale(0.95); }
-          100% { transform: translateY(0px) scale(1); }
-        }
-        @keyframes turfTicketUnfold {
-          0% { transform: scaleX(0.25) scaleY(0.75) translateY(-10px); opacity: 0; }
-          60% { transform: scaleX(1.04) scaleY(1.02) translateY(2px); opacity: 1; }
-          100% { transform: scaleX(1) scaleY(1) translateY(0px); opacity: 1; }
-        }
-        @keyframes turfTicketDrop {
-          0% { transform: translateY(0px) scale(1); opacity: 1; }
-          60% { transform: translateY(10px) scale(0.97); opacity: 0.92; }
-          100% { transform: translateY(0px) scale(1); opacity: 1; }
+        @keyframes tzCardReveal {
+          0% { opacity: 0; transform: translate3d(0, 8px, 0) scale(0.96); }
+          100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
         }
       `}</style>
 
-      {/* HEADER SÂN KHẤU NỀN TRẮNG ĐỒNG BỘ 100% VỚI WEB */}
-      <div className="bg-white border-b border-slate-200 px-5 py-4 text-slate-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      {/* 1. HEADER + INTEGRATED PROGRESS BAR */}
+      <div className="bg-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-11 h-11 rounded-xl bg-sky-50 border border-sky-200 flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-sky-50 border border-sky-200 flex items-center justify-center shrink-0">
             <Trophy className="w-5 h-5 text-[#0369a1]" />
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 text-[13px] font-bold text-[#0369a1]">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                Lễ Bốc Thăm Chính Thức
-              </span>
-              <span className="px-2.5 py-0.5 rounded-full text-[13px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
-                {isGroupMode || format === "GROUP_STAGE"
-                  ? "Chia Bảng & Loại Trực Tiếp"
-                  : format === "ROUND_ROBIN"
-                  ? "Vòng Tròn"
-                  : "Loại Trực Tiếp"}
+              <h3 className="text-base sm:text-lg font-bold text-slate-900 truncate">
+                Bốc thăm · {tournamentTitle}
+              </h3>
+              <span className="px-2.5 py-0.5 rounded-full text-[13px] font-semibold bg-sky-50 text-[#0369a1] border border-sky-200 shrink-0">
+                {formatLabel}
               </span>
             </div>
-            <h3 className="text-lg font-bold tracking-tight truncate text-slate-900 mt-0.5">
-              {tournamentTitle}
-            </h3>
+            <p className="text-[13px] text-slate-500 mt-0.5 tabular-nums">
+              Đã bốc <strong className="text-slate-800">{lockedSteps}/{totalSteps}</strong> {unitLabel} ({progressPercent}%)
+            </p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button
             type="button"
-            onClick={() => setSoundOn(!soundOn)}
-            className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-[13px] font-bold transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+            onClick={() => setSoundOn((v) => !v)}
+            className="px-3 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
           >
             {soundOn ? <Volume2 className="w-4 h-4 text-[#0369a1]" /> : <VolumeX className="w-4 h-4 text-slate-500" />}
-            <span>{soundOn ? "Âm thanh: Bật" : "Âm thanh: Tắt"}</span>
+            <span>{soundOn ? "Bật âm" : "Tắt âm"}</span>
           </button>
 
           {!isDone && (
             <button
               type="button"
               onClick={handleFastDraw}
-              className="px-3.5 py-1.5 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-white text-[13px] font-bold transition-colors inline-flex items-center gap-1.5 shadow-xs cursor-pointer active:scale-95"
+              className="px-3.5 py-1.5 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-white text-[13px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Zap className="w-4 h-4 text-amber-300" />
-              <span>Bốc Nhanh Tất Cả</span>
+              <span>Bốc nhanh</span>
             </button>
           )}
 
           <button
             type="button"
             onClick={onDone}
-            className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-200 transition-colors cursor-pointer"
-            title="Đóng lễ bốc thăm"
+            aria-label="Đóng"
+            className="p-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
       </div>
 
-      {/* THANH TIẾN ĐỘ */}
-      <div className="bg-slate-50 border-b border-slate-200 px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[13px]">
-        <span className="font-semibold text-slate-600">
-          Tiến độ bốc thăm:{" "}
-          <strong className="text-[#0369a1] font-bold">
-            {lockedPairs}/{totalPairs} Cặp Đấu
-          </strong>{" "}
-          ({progressPercent}%)
-        </span>
-        <div className="w-48 bg-slate-200 h-2.5 rounded-full overflow-hidden">
-          <div
-            className="bg-[#0369a1] h-full transition-colors duration-300 rounded-full"
-            style={{ width: `${progressPercent}%` }}
-          />
-        </div>
+      {/* Slim progress edge */}
+      <div className="h-1 w-full bg-slate-100">
+        <div
+          className="h-full bg-[#0369a1] transition-all duration-300"
+          style={{ width: `${progressPercent}%` }}
+        />
       </div>
 
-      {/* SÂN KHẤU BỂ BÓNG & MỞ LÁ THĂM (NỀN SÁNG ĐỒNG BỘ WEB) */}
-      <div className="p-5 sm:p-6 bg-white space-y-5">
-        {seedPots.length > 0 && (
-          <div className="space-y-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
-              <span className="font-bold text-slate-800">
-                Các Nhóm Hạt Giống ({seedPots.length} nhóm · {allTeamsList.length} đội)
-              </span>
-              <span className="text-slate-500">
-                Đội đã bốc sẽ được đánh dấu ✓ trực tiếp trong nhóm
-              </span>
-            </div>
-            <div
-              className={`grid grid-cols-1 gap-2.5 ${
-                seedPots.length >= 4
-                  ? "sm:grid-cols-2 lg:grid-cols-4"
-                  : seedPots.length === 2
-                  ? "sm:grid-cols-2"
-                  : ""
-              }`}
-            >
-              {seedPots.map((pot) => {
-                const remainCount = pot.items.filter((it) => remainingSet.has(it.name)).length;
-                return (
-                  <div
-                    key={pot.pot}
-                    className="rounded-xl border border-slate-200 bg-white p-3 space-y-2 shadow-2xs"
-                  >
-                    <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-1.5">
-                      <span className="text-[13px] font-bold text-[#0369a1]">
-                        {pot.label}
-                      </span>
-                      <span className="text-[13px] font-semibold text-slate-500">
-                        {remainCount}/{pot.items.length}
-                      </span>
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {pot.items.map((it) => {
-                        const isRemain = remainingSet.has(it.name);
-                        return (
-                          <span
-                            key={it.name}
-                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[13px] font-semibold border transition-colors ${
-                              isRemain
-                                ? "bg-sky-50/70 text-slate-800 border-sky-200"
-                                : "bg-slate-100 text-slate-400 border-slate-200 line-through"
-                            }`}
-                          >
-                            <span className="font-mono text-[#0369a1]">#{it.seed}</span>
-                            <span className="truncate max-w-[140px]">{it.name}</span>
-                            {!isRemain && <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />}
-                          </span>
-                        );
-                      })}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
+      {/* 2. DRAW BOWL + REVEAL STAGE */}
+      <div className="p-5 space-y-5">
         {!isDone ? (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-            {/* CỘT TRÁI: LỒNG KÍNH BỂ BÓNG */}
-            <div className="lg:col-span-4 rounded-2xl bg-slate-50 border border-slate-200 p-4 flex flex-col items-center justify-between gap-3">
+            {/* LEFT: REDESIGNED GLASS DRAW BOWL */}
+            <div className="lg:col-span-4 rounded-2xl bg-gradient-to-b from-slate-900 via-[#0c4a6e] to-[#082f49] p-5 flex flex-col items-center justify-between gap-4 text-white">
               <div className="w-full flex items-center justify-between text-[13px]">
-                <span className="font-bold text-[#0369a1] flex items-center gap-1.5">
-                  <Sparkles className="w-4 h-4 text-amber-500" />
-                  <span>Lồng Bóng Pha Lê</span>
-                </span>
-                <span className="px-2.5 py-0.5 rounded-full bg-sky-100 text-[#0369a1] font-bold text-[13px]">
+                <span className="font-semibold text-sky-100">Bể bốc thăm</span>
+                <span className="px-2.5 py-0.5 rounded-full bg-white/15 text-white font-semibold tabular-nums">
                   Còn {remainingTeams.length} bóng
                 </span>
               </div>
 
-              {/* Quả cầu pha lê sáng trong suốt (phóng to w-64 h-64) */}
-              <div
-                className={`relative w-64 h-64 rounded-full border-2 flex flex-wrap items-center justify-center content-center gap-2 p-4 overflow-hidden transition-colors duration-300 ${
-                  phase === "mixing"
-                    ? "border-[#0369a1] bg-sky-50 ring-2 ring-[#0369a1]/20"
-                    : "border-sky-200 bg-sky-50/50"
-                }`}
-              >
-                <div className="pointer-events-none absolute top-2 left-8 w-24 h-7 rounded-full bg-white/80 blur-[2px] -rotate-12" />
+              {/* Glass sphere + base stand */}
+              <div className="flex flex-col items-center py-1">
+                <div
+                  className={`relative w-48 h-48 rounded-full border-2 flex flex-wrap items-center justify-center content-center gap-2 p-4 overflow-hidden transition-all duration-300 ${
+                    phase === "mixing"
+                      ? "border-amber-300 shadow-[0_0_28px_rgba(251,191,36,0.35)] bg-white/10"
+                      : "border-white/35 bg-white/8 shadow-[inset_0_10px_28px_rgba(255,255,255,0.18)]"
+                  }`}
+                >
+                  {/* Glass highlight arcs */}
+                  <div className="pointer-events-none absolute top-2.5 left-6 w-20 h-5 rounded-full bg-white/35 blur-[2px] -rotate-12" />
+                  <div className="pointer-events-none absolute bottom-3 right-5 w-14 h-3 rounded-full bg-sky-300/20 blur-[3px]" />
 
-                {remainingTeams.slice(0, 16).map((teamName, idx) => (
-                  <div
-                    key={teamName}
-                    title={`${teamName}${teamPotMap[teamName] ? ` (Nhóm ${teamPotMap[teamName].pot} · #${teamPotMap[teamName].seed})` : ""}`}
-                    style={{
-                      animation:
-                        phase === "mixing"
-                          ? `turfMixBall ${0.45 + (idx % 3) * 0.12}s linear infinite`
-                          : `turfFloatBall ${2 + (idx % 4) * 0.35}s ease-in-out ${idx * 0.15}s infinite`,
-                    }}
-                    className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-[13px] shadow-sm border ${getPotBallStyle(teamName, idx)}`}
-                  >
-                    {getBallCode(teamName)}
-                  </div>
-                ))}
+                  {remainingTeams.slice(0, 16).map((teamName, idx) => (
+                    <div
+                      key={teamName}
+                      title={`${teamName}${teamPotMap[teamName] ? ` (Nhóm ${teamPotMap[teamName].pot} · #${teamPotMap[teamName].seed})` : ""}`}
+                      style={{
+                        animation:
+                          phase === "mixing"
+                            ? `tzBowlSwirl ${0.42 + (idx % 3) * 0.1}s ease-in-out infinite`
+                            : `tzBowlFloat ${2.2 + (idx % 4) * 0.35}s ease-in-out ${idx * 0.12}s infinite`,
+                      }}
+                      className={`w-9 h-9 rounded-full bg-gradient-to-br ${getBallStyle(teamName, idx)} border flex items-center justify-center font-mono font-bold text-[13px] shadow-md select-none`}
+                    >
+                      {getBallNumber(teamName, idx)}
+                    </div>
+                  ))}
 
-                {remainingTeams.length > 16 && (
-                  <span className="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[13px] font-bold">
-                    +{remainingTeams.length - 16}
-                  </span>
-                )}
+                  {remainingTeams.length > 16 && (
+                    <span className="px-2 py-0.5 rounded-full bg-white/20 text-white text-[13px] font-bold">
+                      +{remainingTeams.length - 16}
+                    </span>
+                  )}
+                </div>
+                {/* Bowl stand */}
+                <div className="w-24 h-2.5 -mt-1 rounded-full bg-gradient-to-r from-slate-700 via-slate-300 to-slate-700 shadow-lg" />
+                <div className="w-32 h-2 mt-0.5 rounded-b-xl bg-slate-900/70 border-t border-white/15" />
               </div>
 
-              <p className="text-[13px] text-slate-500 text-center">
-                {phase === "mixing"
-                  ? "Đang trộn ngẫu nhiên các quả bóng..."
-                  : phase === "opening"
-                  ? "Đang tách vỏ bóng & mở lá thăm..."
-                  : "Bấm Bốc Cặp Đấu để rút 2 quả bóng"}
+              <p className="text-[13px] text-sky-100/90 text-center">
+                Số trên bóng là thứ tự hạt giống · rê chuột để xem tên đội
               </p>
             </div>
 
-            {/* CỘT PHẢI: SÂN KHẤU MỞ LÁ THĂM CẶP ĐẤU */}
-            <div className="lg:col-span-8 rounded-2xl bg-white border border-slate-200 p-5 flex flex-col justify-between gap-5 shadow-2xs">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-50 border border-sky-200 text-[#0369a1] text-[13px] font-bold">
-                  <span>
-                    {isGroupMode
-                      ? `Sân Khấu Chia Bảng · Lá Thăm #${currentPairIdx + 1}/${totalPairs}`
-                      : `Sân Khấu Mở Thăm · Cặp Đấu #${currentPairIdx + 1}/${totalPairs}`}
-                  </span>
+            {/* RIGHT: FORMAT-SPECIFIC REVEAL STAGE */}
+            <div className="lg:col-span-8 rounded-2xl border border-slate-200 bg-slate-50/50 p-5 flex flex-col justify-between gap-5">
+              {/* Compact pot chips ONLY for GROUP_STAGE */}
+              {isGroupMode && seedPots.length > 1 && (
+                <div className="flex flex-wrap items-center gap-1.5 pb-3 border-b border-slate-200">
+                  {seedPots.map((pot) => {
+                    const left = pot.items.filter((it) => remainingSet.has(it.name)).length;
+                    return (
+                      <span
+                        key={pot.pot}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[13px] font-medium text-slate-700"
+                      >
+                        <span className="font-semibold text-[#0369a1]">{pot.label}</span>
+                        <span className="text-slate-400 tabular-nums">{left}/{pot.items.length}</span>
+                      </span>
+                    );
+                  })}
+                </div>
+              )}
+
+              <div className="flex items-center justify-between gap-2 text-[13px]">
+                <span className="font-bold text-[#0369a1]">
+                  {isGroupMode
+                    ? `Lượt bốc ${currentIdx + 1}/${totalSteps}`
+                    : isRoundRobin
+                    ? `Xếp trận ${currentIdx + 1}/${totalSteps}`
+                    : `Cặp đấu ${currentIdx + 1}/${totalSteps}`}
                 </span>
-                <span className="text-[13px] font-mono text-slate-500 font-bold">
+                <span className="font-mono font-semibold text-slate-500">
                   {isGroupMode ? currentGroupItem?.groupName : currentPair?.matchId}
                 </span>
               </div>
 
               {isGroupMode ? (
-                /* CHẾ ĐỘ BỐC THĂM CHIA BẢNG: BÓNG TRÒN NẢY LÊN -> LÁ THĂM CHỮ NHẬT -> ĐỔ VỀ BẢNG */
-                <div className="flex flex-col items-center justify-center py-2">
+                /* GROUP STAGE: Team -> Assigned Group */
+                <div className="flex flex-col sm:flex-row items-center justify-center gap-4 py-4">
                   <div
-                    key={`groupSlot-${currentPairIdx}-${phase}`}
-                    className={`w-full max-w-md p-5 rounded-2xl border text-center space-y-3 transition-colors ${
-                      showRealTeams
-                        ? "bg-sky-50/70 border-[#0369a1] shadow-sm"
-                        : phase === "mixing"
-                        ? "bg-amber-50/60 border-amber-300"
-                        : "bg-slate-50 border-slate-200"
+                    key={`g-ball-${currentIdx}-${phase}`}
+                    style={showRealTeams ? { animation: "tzCardReveal 0.35s ease-out both" } : undefined}
+                    className={`flex-1 w-full rounded-xl border px-5 py-4 bg-white flex items-center gap-3.5 ${
+                      showRealTeams ? "border-[#0369a1] shadow-sm" : "border-slate-200"
                     }`}
                   >
-                    {/* Quả bóng tròn nảy lên */}
                     <div
-                      style={
-                        phase === "opening"
-                          ? { animation: "turfBallBounceUp 0.55s ease-out forwards" }
-                          : phase === "mixing"
-                          ? { animation: "turfMixBall 0.45s linear infinite" }
-                          : undefined
-                      }
-                      className={`w-16 h-16 rounded-full mx-auto flex items-center justify-center font-bold text-lg shadow-sm border-2 ${
-                        showRealTeams && stageTeamA
-                          ? getPotBallStyle(stageTeamA, currentPairIdx)
-                          : "bg-white border-slate-300 text-slate-400"
+                      className={`w-12 h-12 rounded-full shrink-0 flex items-center justify-center font-mono font-bold text-base border ${
+                        stageTeamA
+                          ? `bg-gradient-to-br ${getBallStyle(stageTeamA, currentIdx)}`
+                          : "bg-slate-100 border-slate-200 text-slate-400"
                       }`}
                     >
-                      {stageTeamA ? getBallCode(stageTeamA) : "?"}
+                      {stageTeamA ? getBallNumber(stageTeamA, currentIdx) : "?"}
                     </div>
+                    <div className="min-w-0">
+                      <div className="text-[13px] text-slate-500">
+                        {phase === "mixing" ? "Đang rút bóng" : showRealTeams ? "Đội vừa bốc" : "Chờ bốc"}
+                      </div>
+                      <div className="text-base sm:text-lg font-bold text-slate-900 truncate">
+                        {stageTeamA || "—"}
+                      </div>
+                    </div>
+                  </div>
 
-                    {/* Lá thăm hình chữ nhật bung mở và đổ về bảng */}
-                    {showRealTeams && stageTeamA ? (
-                      <div
-                        style={{
-                          animation:
-                            phase === "opening"
-                              ? "turfTicketUnfold 0.5s ease-out forwards"
-                              : "turfTicketDrop 0.55s ease-in-out forwards",
-                        }}
-                        className="mx-auto max-w-sm rounded-lg border-2 border-amber-300 bg-white px-4 py-3 shadow-md space-y-1.5 relative"
-                      >
-                        <div className="flex items-center justify-between gap-2 text-[13px] font-bold">
-                          <span className="px-2.5 py-0.5 rounded bg-sky-50 text-[#0369a1] border border-sky-200">
-                            {teamPotMap[stageTeamA]
-                              ? `Nhóm ${teamPotMap[stageTeamA].pot} · #${teamPotMap[stageTeamA].seed}`
-                              : "Lá Thăm"}
-                          </span>
-                          <span className="px-2.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-200">
-                            → Đổ về {currentGroupItem?.groupName || "Bảng đấu"}
-                          </span>
-                        </div>
-                        <h5 className="text-lg sm:text-xl font-bold text-slate-900 truncate pt-0.5">
-                          {stageTeamA}
-                        </h5>
-                        {metaA?.form && (
-                          <p className="text-[13px] font-semibold text-slate-500">
-                            Phong độ: <span className="font-mono text-[#0369a1]">{metaA.form}</span>
-                          </p>
-                        )}
-                      </div>
-                    ) : (
-                      <div className="space-y-1">
-                        <span className="inline-block px-3 py-0.5 rounded-full text-[13px] font-bold bg-amber-100 text-amber-900 border border-amber-200">
-                          Đích đến: {currentGroupItem?.groupName || "Bảng đấu"}
-                        </span>
-                        <h5 className="text-lg font-bold text-slate-800">
-                          {phase === "mixing" ? "Đang trộn bóng trong lồng..." : "Chờ rút bóng vào bảng..."}
-                        </h5>
-                      </div>
-                    )}
+                  <ArrowRight className="w-6 h-6 text-[#0369a1] shrink-0 rotate-90 sm:rotate-0" />
+
+                  <div className="w-full sm:w-44 rounded-xl border border-amber-300 bg-amber-50 px-5 py-4 text-center">
+                    <div className="text-[13px] text-amber-800">Vào bảng</div>
+                    <div className="text-lg font-bold text-amber-950 mt-0.5">
+                      {currentGroupItem?.groupName || "—"}
+                    </div>
                   </div>
                 </div>
               ) : (
-              /* 2 BÓNG MỞ LÁ THĂM: ĐỘI A vs ĐỘI B */
-              <div className="grid grid-cols-1 md:grid-cols-11 gap-3 items-center">
-                {/* LÁ THĂM ĐỘI A */}
-                <div
-                  key={`slotA-${currentPairIdx}-${phase}`}
-                  className={`md:col-span-5 p-4 rounded-2xl border text-center space-y-2.5 transition-colors ${
-                    showRealTeams
-                      ? "bg-sky-50/70 border-[#0369a1] shadow-sm"
-                      : phase === "mixing"
-                      ? "bg-amber-50/60 border-amber-300"
-                      : "bg-slate-50 border-slate-200"
-                  }`}
-                >
+                /* KNOCKOUT & ROUND_ROBIN: Team A vs Team B */
+                <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center gap-3 py-3">
                   <div
-                    style={
-                      phase === "opening"
-                        ? { animation: "turfBallBounceUp 0.55s ease-out forwards" }
-                        : phase === "mixing"
-                        ? { animation: "turfMixBall 0.45s linear infinite" }
-                        : undefined
-                    }
-                    className={`w-14 h-14 rounded-full mx-auto flex items-center justify-center font-bold text-base shadow-xs border-2 ${
-                      showRealTeams && stageTeamA
-                        ? getPotBallStyle(stageTeamA, currentPairIdx)
-                        : "bg-white border-slate-300 text-slate-400"
+                    key={`k-a-${currentIdx}-${phase}`}
+                    style={showRealTeams ? { animation: "tzCardReveal 0.35s ease-out both" } : undefined}
+                    className={`rounded-xl border bg-white px-4 py-4 flex items-center gap-3 ${
+                      showRealTeams ? "border-[#0369a1] shadow-sm" : "border-slate-200"
                     }`}
                   >
-                    {stageTeamA ? getBallCode(stageTeamA) : "?"}
-                  </div>
-                  {showRealTeams && stageTeamA ? (
                     <div
-                      style={{
-                        animation:
-                          phase === "opening"
-                            ? "turfTicketUnfold 0.5s ease-out forwards"
-                            : "turfTicketDrop 0.55s ease-in-out forwards",
-                      }}
-                      className="rounded-lg border-2 border-sky-300 bg-white px-3 py-2.5 shadow-sm space-y-1"
+                      className={`w-11 h-11 rounded-full shrink-0 flex items-center justify-center font-mono font-bold text-[14px] border ${
+                        stageTeamA
+                          ? `bg-gradient-to-br ${getBallStyle(stageTeamA, currentIdx)}`
+                          : "bg-slate-100 border-slate-200 text-slate-400"
+                      }`}
                     >
-                      <span className="inline-block px-2 py-0.5 rounded bg-sky-50 text-[#0369a1] text-[13px] font-bold">
-                        {teamPotMap[stageTeamA]
-                          ? `Nhóm ${teamPotMap[stageTeamA].pot} · #${teamPotMap[stageTeamA].seed}`
-                          : "Lá Thăm Thứ Nhất"}
-                      </span>
-                      <h5 className="text-base sm:text-lg font-bold text-slate-900 truncate">
-                        {stageTeamA}
-                      </h5>
+                      {stageTeamA ? getBallNumber(stageTeamA, currentIdx) : "?"}
                     </div>
-                  ) : (
-                    <div>
-                      <span className="text-[13px] font-semibold text-[#0369a1] block">
-                        Lá Thăm Thứ Nhất
-                      </span>
-                      <h5 className="text-base font-bold text-slate-700 mt-0.5">
-                        {phase === "mixing" ? "Đang trộn..." : "Chờ rút bóng..."}
-                      </h5>
+                    <div className="min-w-0">
+                      <div className="text-[13px] text-slate-500">Đội nhà</div>
+                      <div className="text-base font-bold text-slate-900 truncate">
+                        {stageTeamA || "Chờ bốc"}
+                      </div>
                     </div>
-                  )}
-                </div>
+                  </div>
 
-                {/* BADGE VS */}
-                <div className="md:col-span-1 text-center py-1">
-                  <span className="w-11 h-11 rounded-full bg-slate-900 text-white font-bold text-[13px] inline-flex items-center justify-center shadow-sm border-2 border-white">
-                    VS
-                  </span>
-                </div>
+                  <div className="flex justify-center">
+                    <span className="w-10 h-10 rounded-full bg-slate-900 text-white text-[13px] font-bold inline-flex items-center justify-center">
+                      VS
+                    </span>
+                  </div>
 
-                {/* LÁ THĂM ĐỘI B */}
-                <div
-                  key={`slotB-${currentPairIdx}-${phase}`}
-                  className={`md:col-span-5 p-4 rounded-2xl border text-center space-y-2.5 transition-colors ${
-                    showRealTeams
-                      ? "bg-emerald-50/70 border-emerald-500 shadow-sm"
-                      : phase === "mixing"
-                      ? "bg-amber-50/60 border-amber-300"
-                      : "bg-slate-50 border-slate-200"
-                  }`}
-                >
                   <div
-                    style={
-                      phase === "opening"
-                        ? { animation: "turfBallBounceUp 0.55s ease-out forwards" }
-                        : phase === "mixing"
-                        ? { animation: "turfMixBall 0.45s linear infinite" }
-                        : undefined
-                    }
-                    className={`w-14 h-14 rounded-full mx-auto flex items-center justify-center font-bold text-base shadow-xs border-2 ${
-                      showRealTeams && stageTeamB
-                        ? getPotBallStyle(stageTeamB, currentPairIdx + 1)
-                        : "bg-white border-slate-300 text-slate-400"
+                    key={`k-b-${currentIdx}-${phase}`}
+                    style={showRealTeams ? { animation: "tzCardReveal 0.35s ease-out both" } : undefined}
+                    className={`rounded-xl border bg-white px-4 py-4 flex items-center gap-3 ${
+                      showRealTeams ? "border-emerald-500 shadow-sm" : "border-slate-200"
                     }`}
                   >
-                    {stageTeamB ? getBallCode(stageTeamB) : "?"}
-                  </div>
-                  {showRealTeams && stageTeamB ? (
                     <div
-                      style={{
-                        animation:
-                          phase === "opening"
-                            ? "turfTicketUnfold 0.5s ease-out forwards"
-                            : "turfTicketDrop 0.55s ease-in-out forwards",
-                      }}
-                      className="rounded-lg border-2 border-emerald-300 bg-white px-3 py-2.5 shadow-sm space-y-1"
+                      className={`w-11 h-11 rounded-full shrink-0 flex items-center justify-center font-mono font-bold text-[14px] border ${
+                        stageTeamB
+                          ? `bg-gradient-to-br ${getBallStyle(stageTeamB, currentIdx + 1)}`
+                          : "bg-slate-100 border-slate-200 text-slate-400"
+                      }`}
                     >
-                      <span className="inline-block px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 text-[13px] font-bold">
-                        {teamPotMap[stageTeamB]
-                          ? `Nhóm ${teamPotMap[stageTeamB].pot} · #${teamPotMap[stageTeamB].seed}`
-                          : "Lá Thăm Thứ Hai"}
-                      </span>
-                      <h5 className="text-base sm:text-lg font-bold text-slate-900 truncate">
-                        {stageTeamB}
-                      </h5>
+                      {stageTeamB ? getBallNumber(stageTeamB, currentIdx + 1) : "?"}
                     </div>
-                  ) : (
-                    <div>
-                      <span className="text-[13px] font-semibold text-emerald-700 block">
-                        Lá Thăm Thứ Hai
-                      </span>
-                      <h5 className="text-base font-bold text-slate-700 mt-0.5">
-                        {phase === "mixing" ? "Đang trộn..." : "Chờ rút bóng..."}
-                      </h5>
+                    <div className="min-w-0">
+                      <div className="text-[13px] text-slate-500">Đội khách</div>
+                      <div className="text-base font-bold text-slate-900 truncate">
+                        {stageTeamB || "Chờ bốc"}
+                      </div>
                     </div>
-                  )}
+                  </div>
                 </div>
-              </div>
               )}
 
-              {/* NÚT ĐIỀU KHIỂN BỐC THĂM */}
-              <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+              {/* Actions */}
+              <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
                 <button
                   type="button"
                   disabled={isBusy}
-                  onClick={drawNextPair}
-                  className="px-6 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-[13px] font-bold inline-flex items-center gap-2 shadow-sm cursor-pointer transition-colors active:scale-95 disabled:opacity-50"
+                  onClick={drawNextStep}
+                  className="px-5 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-[14px] font-bold inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
                 >
                   <Shuffle className={`w-4 h-4 ${isBusy ? "animate-spin" : ""}`} />
                   <span>
                     {phase === "mixing"
-                      ? "Đang Trộn Bóng..."
+                      ? "Đang trộn..."
                       : phase === "opening"
-                      ? "Đang Mở Lá Thăm..."
+                      ? "Đang mở..."
                       : isGroupMode
-                      ? `Bốc Lá Thăm #${lockedPairs + 1}`
-                      : `Bốc Cặp Đấu #${lockedPairs + 1}`}
+                      ? `Bốc đội #${lockedSteps + 1}`
+                      : isRoundRobin
+                      ? `Xếp trận #${lockedSteps + 1}`
+                      : `Bốc cặp #${lockedSteps + 1}`}
                   </span>
                 </button>
 
                 <button
                   type="button"
-                  onClick={() => setAutoPlay(!autoPlay)}
-                  className={`px-4 py-2.5 rounded-xl text-[13px] font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer border ${
+                  onClick={() => setAutoPlay((v) => !v)}
+                  className={`px-4 py-2.5 rounded-xl text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer border ${
                     autoPlay
-                      ? "bg-amber-100 text-amber-900 border-amber-300 hover:bg-amber-200"
+                      ? "bg-amber-50 text-amber-900 border-amber-300"
                       : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50"
                   }`}
                 >
-                  {autoPlay ? <Pause className="w-4 h-4 text-amber-700" /> : <Play className="w-4 h-4 text-slate-600" />}
-                  <span>{autoPlay ? "Dừng Tự Động" : "Tự Động Bốc Lần Lượt"}</span>
+                  {autoPlay ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+                  <span>{autoPlay ? "Dừng tự động" : "Tự động bốc"}</span>
                 </button>
               </div>
             </div>
           </div>
         ) : (
-          /* HOÀN TẤT LỄ BỐC THĂM */
-          <div className="max-w-xl mx-auto text-center space-y-4 py-5 animate-fade-in">
-            <div className="w-16 h-16 rounded-2xl bg-emerald-100 text-emerald-600 mx-auto flex items-center justify-center border border-emerald-200 shadow-xs">
-              <CheckCircle2 className="w-8 h-8" />
+          /* COMPLETED STATE */
+          <div className="max-w-lg mx-auto text-center space-y-4 py-4 t-tab-enter">
+            <div className="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 mx-auto flex items-center justify-center border border-emerald-200">
+              <CheckCircle2 className="w-7 h-7" />
             </div>
             <div className="space-y-1">
-              <h4 className="text-lg font-bold text-slate-900">
-                Lễ Bốc Thăm Đã Hoàn Tất Thành Công
-              </h4>
+              <h4 className="text-lg font-bold text-slate-900">Đã hoàn tất bốc thăm</h4>
               <p className="text-[13px] text-slate-600">
-                Toàn bộ {totalPairs} cặp đấu đã được mở công khai và lưu vào sơ đồ nhánh đấu chính thức.
+                Toàn bộ {totalSteps} {unitLabel} đã được lưu vào sơ đồ chính thức.
               </p>
             </div>
-
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <div className="flex flex-wrap items-center justify-center gap-2.5">
               <button
                 type="button"
                 onClick={handleReplay}
-                className="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-[13px] font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                className="px-4 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <RotateCcw className="w-4 h-4" />
-                <span>Xem Lại Hiệu Ứng</span>
+                <span>Xem lại</span>
               </button>
               <button
                 type="button"
                 onClick={onDone}
-                className="px-6 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-[13px] font-bold inline-flex items-center gap-2 shadow-sm cursor-pointer transition-colors active:scale-95"
+                className="px-5 py-2 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-[13px] font-bold inline-flex items-center gap-2 cursor-pointer"
               >
                 <Trophy className="w-4 h-4 text-amber-300" />
-                <span>Hoàn Tất &amp; Xem Nhánh Đấu</span>
+                <span>{isGroupMode ? "Xem bảng đấu & nhánh đấu" : isRoundRobin ? "Xem lịch đấu" : "Xem nhánh đấu"}</span>
               </button>
             </div>
           </div>
         )}
       </div>
 
-      {/* BẢNG GHÉP CẶP HOẶC DANH SÁCH BẢNG ĐẤU (ẨN TÊN ĐỘI CHƯA BỐC) */}
-      <div className="bg-slate-50 border-t border-slate-200 p-5 space-y-3 text-slate-800">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h5 className="text-[14px] font-bold text-slate-800 flex items-center gap-1.5">
-            <ShieldCheck className="w-4 h-4 text-[#0369a1]" />
-            <span>
-              {isGroupMode
-                ? `Kết Quả Chia Bảng Đấu (${groups.length} Bảng)`
-                : `Bảng Ghép Cặp Thi Đấu (${pairs.length} Trận)`}
-            </span>
+      {/* 3. FORMAT-SPECIFIC LIVE RESULTS GRID */}
+      <div className="bg-slate-50 border-t border-slate-200 p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
+          <h5 className="text-[14px] font-bold text-slate-900">
+            {isGroupMode
+              ? `Bảng đấu (${groups.length} bảng)`
+              : isRoundRobin
+              ? `Lịch lượt đấu (${pairs.length} trận)`
+              : `Cặp đấu vòng 1 (${pairs.length} trận)`}
           </h5>
-          <span className="text-[13px] text-slate-600">
-            Đã chốt: <strong className="text-emerald-700 font-bold">{lockedPairs}/{totalPairs}</strong>
+          <span className="text-slate-600 tabular-nums">
+            Đã chốt <strong className="text-emerald-700">{lockedSteps}/{totalSteps}</strong>
           </span>
         </div>
 
         {isGroupMode ? (
-          <div className={`grid grid-cols-1 sm:grid-cols-2 ${groups.length >= 4 ? "lg:grid-cols-4" : "lg:grid-cols-2"} gap-3`}>
+          <div className={`grid grid-cols-1 sm:grid-cols-2 ${groups.length >= 4 ? "lg:grid-cols-4" : groups.length === 3 ? "lg:grid-cols-3" : "lg:grid-cols-2"} gap-3`}>
             {groups.map((grp, gIdx) => (
-              <div key={grp.name || gIdx} className="p-3.5 rounded-xl border border-slate-200 bg-white space-y-2 shadow-2xs">
+              <div key={grp.name || gIdx} className="p-3.5 rounded-xl border border-slate-200 bg-white space-y-2">
                 <div className="flex items-center justify-between pb-1.5 border-b border-slate-100">
                   <span className="text-[14px] font-bold text-[#0369a1]">{grp.name}</span>
-                  <span className="px-2 py-0.5 rounded-full text-[13px] font-bold bg-sky-50 text-[#0369a1]">
-                    {grp.teams?.length || 0} đội
-                  </span>
+                  <span className="text-[13px] text-slate-500 tabular-nums">{grp.teams?.length || 0} đội</span>
                 </div>
                 <div className="space-y-1.5">
                   {(grp.teams || []).map((tm, sIdx) => {
                     const stepIdx = groupAssignments.findIndex(
                       (a) => a.groupIdx === gIdx && a.slotIdx === sIdx
                     );
-                    const isLocked = stepIdx >= 0 && stepIdx < lockedPairs;
-                    const isCurrent = stepIdx === lockedPairs && !isDone;
+                    const isLocked = stepIdx >= 0 && stepIdx < lockedSteps;
+                    const isCurrent = stepIdx === lockedSteps && !isDone;
                     return (
                       <div
                         key={`${gIdx}-${sIdx}`}
-                        className={`px-3 py-2 rounded-lg border text-[13px] flex items-center justify-between gap-2 transition-colors ${
+                        className={`px-3 py-1.5 rounded-lg border text-[13px] flex items-center justify-between gap-2 ${
                           isLocked
-                            ? "bg-emerald-50/70 border-emerald-300 text-slate-900 font-bold"
+                            ? "bg-emerald-50/70 border-emerald-200 text-slate-900 font-semibold"
                             : isCurrent
                             ? "bg-sky-50 border-[#0369a1] text-[#0369a1] font-semibold"
                             : "bg-slate-50 border-slate-200 text-slate-400"
                         }`}
                       >
                         <span className="truncate">
-                          {isLocked ? `${sIdx + 1}. ${tm.name}` : `${sIdx + 1}. Chờ mở lá thăm`}
+                          {isLocked ? `${sIdx + 1}. ${tm.name}` : `${sIdx + 1}. —`}
                         </span>
-                        {isLocked ? (
-                          <Check className="w-4 h-4 text-emerald-600 shrink-0" />
-                        ) : (
-                          <Lock className={`w-3.5 h-3.5 shrink-0 ${isCurrent ? "text-[#0369a1]" : "text-slate-400"}`} />
-                        )}
+                        {isLocked && <Check className="w-4 h-4 text-emerald-600 shrink-0" />}
                       </div>
                     );
                   })}
@@ -935,69 +721,53 @@ export default function DrawLotteryOverlay({
             ))}
           </div>
         ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          {pairs.map((p, idx) => {
-            const isLocked = idx < lockedPairs;
-            const isCurrent = idx === lockedPairs && !isDone;
-            return (
-              <div
-                key={p.matchId || idx}
-                className={`p-3 rounded-xl border text-[13px] transition-colors ${
-                  isLocked
-                    ? "bg-white border-emerald-300 shadow-xs"
-                    : isCurrent
-                    ? "bg-sky-50 border-[#0369a1] ring-2 ring-sky-200"
-                    : "bg-slate-100/80 border-slate-200"
-                }`}
-              >
-                <div className="flex items-center justify-between pb-1.5 border-b border-slate-200/80 text-[13px]">
-                  <span className="font-mono text-slate-500 font-bold">{p.matchId}</span>
-                  <span
-                    className={`px-2 py-0.5 rounded-full text-[13px] font-bold ${
-                      isLocked
-                        ? "bg-emerald-100 text-emerald-800"
-                        : isCurrent
-                        ? "bg-sky-100 text-[#0369a1]"
-                        : "bg-slate-200 text-slate-600"
-                    }`}
-                  >
-                    {isLocked ? "Đã Chốt" : isCurrent ? "Đang Bốc" : "Chờ Bốc"}
-                  </span>
-                </div>
-
-                {isLocked ? (
-                  <div className="pt-2 space-y-1">
-                    <div className="flex items-center justify-between font-bold text-slate-900 gap-1.5">
-                      <span className="truncate">{p.teamA}</span>
-                      <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                    </div>
-                    <div className="text-[13px] text-slate-400 font-bold text-center">vs</div>
-                    <div className="flex items-center justify-between font-bold text-slate-900 gap-1.5">
-                      <span className="truncate">{p.teamB}</span>
-                      <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                    </div>
-                  </div>
-                ) : (
-                  <div className="pt-3 pb-1 flex flex-col items-center justify-center text-center gap-1 text-slate-500">
-                    <Lock className={`w-4 h-4 ${isCurrent ? "text-[#0369a1]" : "text-slate-400"}`} />
-                    <span className="text-[13px] font-medium">
-                      {isCurrent && isBusy ? "Đang mở lá thăm..." : "Chờ mở lá thăm"}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            {pairs.map((p, idx) => {
+              const isLocked = idx < lockedSteps;
+              const isCurrent = idx === lockedSteps && !isDone;
+              return (
+                <div
+                  key={p.matchId || idx}
+                  className={`p-3 rounded-xl border text-[13px] ${
+                    isLocked
+                      ? "bg-white border-emerald-300"
+                      : isCurrent
+                      ? "bg-sky-50 border-[#0369a1] ring-1 ring-[#0369a1]/40"
+                      : "bg-white border-slate-200"
+                  }`}
+                >
+                  <div className="flex items-center justify-between pb-1.5 border-b border-slate-100">
+                    <span className="font-mono font-semibold text-slate-500">{p.matchId}</span>
+                    <span
+                      className={`text-[13px] font-semibold ${
+                        isLocked ? "text-emerald-700" : isCurrent ? "text-[#0369a1]" : "text-slate-400"
+                      }`}
+                    >
+                      {isLocked ? "Đã chốt" : isCurrent ? "Đang bốc" : "Chờ"}
                     </span>
                   </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
+                  {isLocked ? (
+                    <div className="pt-2 space-y-0.5 font-semibold text-slate-900">
+                      <div className="truncate">{p.teamA}</div>
+                      <div className="text-[13px] text-slate-400 font-normal">vs</div>
+                      <div className="truncate">{p.teamB}</div>
+                    </div>
+                  ) : (
+                    <div className="py-3 text-center text-[13px] text-slate-400">—</div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         )}
 
         {byes.length > 0 && (
-          <div className="pt-2 flex flex-wrap items-center gap-2 text-[13px] text-slate-700">
-            <span className="font-bold text-amber-800">Đội được miễn vòng (BYE):</span>
+          <div className="pt-1 flex flex-wrap items-center gap-2 text-[13px] text-slate-700">
+            <span className="font-semibold text-amber-800">Miễn vòng (BYE):</span>
             {byes.map((bName, i) => (
               <span
                 key={i}
-                className="px-2.5 py-0.5 rounded-lg bg-amber-50 border border-amber-200 font-bold text-amber-900"
+                className="px-2.5 py-0.5 rounded-lg bg-amber-50 border border-amber-200 font-semibold text-amber-900"
               >
                 {bName}
               </span>
