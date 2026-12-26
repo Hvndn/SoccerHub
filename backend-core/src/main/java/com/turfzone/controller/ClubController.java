@@ -161,10 +161,10 @@ public class ClubController {
         m.put("id", club.getId());
         m.put("name", club.getName());
         m.put("slug", club.getSlug());
-        m.put("inviteCode", club.getInviteCode());
+        m.put("inviteCode", (isMember || rep) ? club.getInviteCode() : null);
         m.put("description", club.getDescription());
         m.put("area", club.getArea());
-        m.put("phone", club.getPhone());
+        m.put("phone", (isMember || rep) ? club.getPhone() : null);
         m.put("logoUrl", club.getLogoUrl());
         m.put("coverUrl", club.getCoverUrl());
         List<String> gallery = new ArrayList<>();
@@ -305,9 +305,7 @@ public class ClubController {
             String name = c.getName() != null ? c.getName() : "";
             String area = c.getArea() != null ? c.getArea() : "";
             String desc = c.getDescription() != null ? c.getDescription() : "";
-            String code = c.getInviteCode() != null ? c.getInviteCode() : "";
             if (!q.isEmpty()
-                    && !code.toLowerCase().contains(q)
                     && !name.toLowerCase().contains(q)
                     && !area.toLowerCase().contains(q)
                     && !desc.toLowerCase().contains(q)) {
@@ -404,6 +402,7 @@ public class ClubController {
                 .memberEmail(norm(u.getEmail()))
                 .memberName(u.getFullName())
                 .memberPhone(u.getPhone())
+                .status("APPROVED")
                 .isRepresentative(true)
                 .isActive(true)
                 .joinedAt(LocalDateTime.now())
@@ -500,6 +499,7 @@ public class ClubController {
 
     /** Xóa CLB — chỉ đại diện. */
     @DeleteMapping("/{id}")
+    @org.springframework.transaction.annotation.Transactional
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<?> deleteClub(@PathVariable Long id, @AuthenticationPrincipal User me) {
         User u = require(me);
@@ -510,19 +510,27 @@ public class ClubController {
         if (!isRepresentative(id, norm(u.getEmail()))) {
             return ResponseEntity.status(403).body(Map.of("message", "Chỉ đại diện CLB mới xóa được CLB."));
         }
+        String deletedClubName = club.getName();
         List<String> memberEmails = clubMemberRepository.findByClubId(id).stream()
                 .map(ClubMember::getMemberEmail).distinct().toList();
         clubMemberRepository.deleteByClubId(id);
         clubRepository.deleteById(id);
         for (String e : memberEmails) {
             refreshClubRepFlag(e);
+            userRepository.findByEmail(norm(e)).ifPresent(mu -> {
+                if (deletedClubName != null && deletedClubName.equalsIgnoreCase(mu.getCurrentClub())) {
+                    mu.setCurrentClub(null);
+                    userRepository.save(mu);
+                }
+            });
         }
         refreshClubRepFlag(u.getEmail());
-        return ResponseEntity.ok(Map.of("message", "Đã xóa CLB \"" + club.getName() + "\"."));
+        return ResponseEntity.ok(Map.of("message", "Đã xóa CLB \"" + deletedClubName + "\"."));
     }
 
     /** Thêm thành viên bằng email — chỉ đại diện. */
     @PostMapping("/{id}/members")
+    @org.springframework.transaction.annotation.Transactional
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<?> addMember(@PathVariable Long id, @RequestBody Map<String, Object> body,
                                       @AuthenticationPrincipal User me) {
@@ -542,7 +550,7 @@ public class ClubController {
             return ResponseEntity.badRequest().body(Map.of("message", "Người này đã là thành viên của CLB."));
         }
         if (club.getMaxMembers() != null && club.getMaxMembers() > 0
-                && clubMemberRepository.countByClubId(id) >= club.getMaxMembers()) {
+                && countApprovedMembers(id) >= club.getMaxMembers()) {
             return ResponseEntity.badRequest().body(Map.of("message", "CLB đã đủ số thành viên tối đa."));
         }
         // Lấy tên/điện thoại từ hồ sơ nếu tài khoản tồn tại
@@ -552,12 +560,17 @@ public class ClubController {
         if (target.isPresent()) {
             if (name == null || name.isBlank()) name = target.get().getFullName();
             if (phone == null || phone.isBlank()) phone = target.get().getPhone();
+            if (target.get().getCurrentClub() == null || target.get().getCurrentClub().isBlank()) {
+                target.get().setCurrentClub(club.getName());
+                userRepository.save(target.get());
+            }
         }
         clubMemberRepository.save(ClubMember.builder()
                 .clubId(id)
                 .memberEmail(email)
                 .memberName(name)
                 .memberPhone(phone)
+                .status("APPROVED")
                 .isRepresentative(false)
                 .isActive(true)
                 .joinedAt(LocalDateTime.now())
@@ -569,6 +582,7 @@ public class ClubController {
 
     /** Gỡ thành viên — chỉ đại diện (không gỡ được chính mình). */
     @DeleteMapping("/{id}/members/{email}")
+    @org.springframework.transaction.annotation.Transactional
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<?> removeMember(@PathVariable Long id, @PathVariable String email,
                                          @AuthenticationPrincipal User me) {
@@ -586,6 +600,12 @@ public class ClubController {
         }
         clubMemberRepository.deleteByClubIdAndMemberEmail(id, target);
         refreshClubRepFlag(target);
+        userRepository.findByEmail(target).ifPresent(mu -> {
+            if (club.getName() != null && club.getName().equalsIgnoreCase(mu.getCurrentClub())) {
+                mu.setCurrentClub(null);
+                userRepository.save(mu);
+            }
+        });
         return ResponseEntity.ok(Map.of(
                 "message", "Đã gỡ " + target + " khỏi CLB.",
                 "club", toDto(club, norm(u.getEmail()))));
@@ -609,6 +629,9 @@ public class ClubController {
         Optional<ClubMember> found = clubMemberRepository.findByClubIdAndMemberEmail(id, target);
         if (found.isEmpty()) {
             return ResponseEntity.badRequest().body(Map.of("message", "Người này không phải thành viên của CLB."));
+        }
+        if ("PENDING".equalsIgnoreCase(found.get().getStatus())) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Không thể bổ nhiệm thành viên đang chờ duyệt làm đại diện CLB."));
         }
         boolean makeRep = body.get("isRepresentative") != null
                 && Boolean.parseBoolean(body.get("isRepresentative").toString());
@@ -676,8 +699,14 @@ public class ClubController {
         Integer jersey = null;
         if (body.get("jerseyNumber") != null && !body.get("jerseyNumber").toString().trim().isEmpty()) {
             try {
-                jersey = Integer.parseInt(body.get("jerseyNumber").toString().trim());
-            } catch (NumberFormatException ignored) {}
+                int j = Integer.parseInt(body.get("jerseyNumber").toString().trim());
+                if (j < 0 || j > 99) {
+                    return ResponseEntity.badRequest().body(Map.of("message", "Số áo phải từ 0 đến 99."));
+                }
+                jersey = j;
+            } catch (NumberFormatException e) {
+                return ResponseEntity.badRequest().body(Map.of("message", "Số áo không hợp lệ."));
+            }
         }
         String note = body.get("note") != null ? body.get("note").toString().trim() : "";
 
@@ -716,6 +745,7 @@ public class ClubController {
 
     /** Đại diện CLB duyệt yêu cầu gia nhập. */
     @PostMapping("/{id}/members/approve")
+    @org.springframework.transaction.annotation.Transactional
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<?> approveMember(@PathVariable Long id, @RequestBody Map<String, Object> body,
                                            @AuthenticationPrincipal User me) {
@@ -730,6 +760,9 @@ public class ClubController {
         Optional<ClubMember> found = clubMemberRepository.findByClubIdAndMemberEmail(id, target);
         if (found.isEmpty()) return ResponseEntity.badRequest().body(Map.of("message", "Không tìm thấy yêu cầu gia nhập."));
         ClubMember cm = found.get();
+        if (!"PENDING".equalsIgnoreCase(cm.getStatus())) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Thành viên này đã được duyệt trước đó."));
+        }
         if (club.getMaxMembers() != null && club.getMaxMembers() > 0
                 && countApprovedMembers(club.getId()) >= club.getMaxMembers()) {
             return ResponseEntity.badRequest().body(Map.of("message", "CLB \"" + club.getName() + "\" đã đủ số thành viên tối đa, không thể duyệt thêm."));
@@ -757,8 +790,9 @@ public class ClubController {
                 "club", toDto(club, norm(u.getEmail()))));
     }
 
-    /** Đại diện CLB từ chối yêu cầu gia nhập. */
+    /** Đại diện CLB từ chối yêu cầu gia nhập (chỉ áp dụng với đơn PENDING). */
     @PostMapping("/{id}/members/reject")
+    @org.springframework.transaction.annotation.Transactional
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<?> rejectMember(@PathVariable Long id, @RequestBody Map<String, Object> body,
                                           @AuthenticationPrincipal User me) {
@@ -770,6 +804,13 @@ public class ClubController {
         }
         String target = norm(body != null && body.get("memberEmail") != null ? body.get("memberEmail").toString() : "");
         if (target.isEmpty()) return ResponseEntity.badRequest().body(Map.of("message", "Thiếu email thành viên."));
+        Optional<ClubMember> found = clubMemberRepository.findByClubIdAndMemberEmail(id, target);
+        if (found.isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Không tìm thấy yêu cầu gia nhập."));
+        }
+        if (!"PENDING".equalsIgnoreCase(found.get().getStatus())) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Chỉ có thể từ chối yêu cầu đang chờ duyệt (PENDING). Hãy dùng chức năng gỡ thành viên nếu muốn xóa thành viên chính thức."));
+        }
         clubMemberRepository.deleteByClubIdAndMemberEmail(id, target);
         notificationService.notify(
                 "PLAYER",
