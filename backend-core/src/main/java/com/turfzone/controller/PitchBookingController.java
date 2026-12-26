@@ -980,24 +980,68 @@ public class PitchBookingController {
             return ResponseEntity.badRequest().body(Map.of("message", "Vui lòng nhập đầy đủ thông tin đặt sân."));
         }
 
+        // Validate định dạng SĐT Việt Nam (10 chữ số bắt đầu bằng 03/05/07/08/09)
+        final String normalizedPhone = customerPhone.replaceAll("[\\s.-]", "");
+        if (!normalizedPhone.matches("^(0[35789])[0-9]{8}$")) {
+            return ResponseEntity.badRequest().body(Map.of("message",
+                    "Số điện thoại không hợp lệ (cần 10 chữ số, VD: 0912345678)."));
+        }
+
         // KHOÁ dòng sân TRƯỚC khi nạp pitch: nếu nạp trước, JPA trả về entity đã cache
         // và KHÔNG chạy SELECT ... FOR UPDATE → không có khoá → vẫn bán trùng ca.
         pitchRepository.findByIdForUpdate(id);
 
         Pitch pitch = pitchService.getPitchById(id);
 
+        // Kiểm tra ngày đặt, khung giờ đã qua & giờ mở cửa TRƯỚC khi tìm sân trống AUTO
+        if (!isBookableDate(bookingDate)) {
+            return ResponseEntity.badRequest().body(Map.of("message",
+                    "Ngày đặt không hợp lệ hoặc đã qua. Vui lòng chọn ngày từ hôm nay trở đi."));
+        }
+        if (!fullDay && isPastSlotToday(bookingDate, timeSlot)) {
+            return ResponseEntity.badRequest().body(Map.of("message",
+                    "Khung giờ này đã bắt đầu hoặc đã qua. Vui lòng chọn ca tiếp theo hoặc ngày khác."));
+        }
+        if (fullDay) {
+            String dayStart = (pitch.getOpenTime() != null && !pitch.getOpenTime().isBlank())
+                    ? pitch.getOpenTime().trim() : "14:00";
+            String dayEnd = (pitch.getCloseTime() != null && !pitch.getCloseTime().isBlank())
+                    ? pitch.getCloseTime().trim() : "22:30";
+            timeSlot = dayStart + " - " + dayEnd;
+        }
+        if (!isWithinOpeningHours(pitch, timeSlot)) {
+            return ResponseEntity.badRequest().body(Map.of("message",
+                    "Khung giờ nằm ngoài giờ mở cửa của cụm sân (" + pitch.getOpenTime() + " - " + pitch.getCloseTime() + ")."));
+        }
+
+        // Hủy các đơn PENDING_PAYMENT + UNPAID quá hạn 15 phút TRƯỚC khi chọn sân AUTO / check trùng
+        List<Booking> rawCourtBookings = bookingRepository.findByPitchIdAndBookingDate(id, bookingDate);
+        LocalDateTime nowExpireCheck = LocalDateTime.now();
+        for (Booking b : rawCourtBookings) {
+            if ("PENDING_PAYMENT".equalsIgnoreCase(b.getStatus())
+                    && "UNPAID".equalsIgnoreCase(b.getPaymentStatus() != null ? b.getPaymentStatus() : "UNPAID")
+                    && b.getPaymentExpiresAt() != null
+                    && b.getPaymentExpiresAt().isBefore(nowExpireCheck)) {
+                b.setStatus("CANCELLED");
+                b.setPaymentStatus("EXPIRED");
+                b.setCancelReason("Hết thời gian giữ chỗ 15 phút chưa thanh toán");
+                b.setCancelledBy("SYSTEM");
+                bookingRepository.save(b);
+            }
+        }
+        List<Booking> courtBookings = rawCourtBookings.stream()
+                .filter(b -> b.getStatus() == null || !"CANCELLED".equalsIgnoreCase(b.getStatus()))
+                .collect(java.util.stream.Collectors.toList());
+
         // Nếu yêu cầu tự động xếp sân con trống ("AUTO"), tìm sân con đầu tiên còn trống
         String resolvedInputCourt = courtName.trim();
         if ("AUTO".equalsIgnoreCase(resolvedInputCourt)) {
             List<String> courts = pitch.getPitchTypes() != null ? pitch.getPitchTypes() : List.of();
-            List<Booking> dayActives = bookingRepository.findByPitchIdAndBookingDate(id, bookingDate).stream()
-                    .filter(b -> b.getStatus() == null || !"CANCELLED".equalsIgnoreCase(b.getStatus()))
-                    .toList();
-            String checkSlot = fullDay ? (pitch.getOpenTime() + " - " + pitch.getCloseTime()) : timeSlot;
+            String checkSlot = timeSlot;
             String autoPicked = null;
             for (String candidate : courts) {
                 if (candidate == null || candidate.isBlank()) continue;
-                boolean busyBooking = dayActives.stream().anyMatch(b ->
+                boolean busyBooking = courtBookings.stream().anyMatch(b ->
                         candidate.trim().equalsIgnoreCase(b.getCourtName() != null ? b.getCourtName().trim() : "")
                                 && isTimeOverlapping(checkSlot, b.getTimeSlot()));
                 if (busyBooking) continue;
@@ -1018,29 +1062,6 @@ public class PitchBookingController {
                     "Sân con không thuộc cụm sân này. Vui lòng chọn ca của sân trong cụm."));
         }
         final String effectiveCourtName = resolveCourtName(pitch, resolvedInputCourt);
-        // Ngay dat phai chua qua.
-        if (!isBookableDate(bookingDate)) {
-            return ResponseEntity.badRequest().body(Map.of("message",
-                    "Ngày đặt không hợp lệ hoặc đã qua. Vui lòng chọn ngày từ hôm nay trở đi."));
-        }
-        // Chặn đặt ca giờ đã trôi qua trong ngày hôm nay (trừ đơn bao sân cả ngày).
-        if (!fullDay && isPastSlotToday(bookingDate, timeSlot)) {
-            return ResponseEntity.badRequest().body(Map.of("message",
-                    "Khung giờ này đã bắt đầu hoặc đã qua. Vui lòng chọn ca tiếp theo hoặc ngày khác."));
-        }
-        // Bao san ca ngay: tu tinh khung gio tu gio mo cua -> dong cua.
-        if (fullDay) {
-            String dayStart = (pitch.getOpenTime() != null && !pitch.getOpenTime().isBlank())
-                    ? pitch.getOpenTime().trim() : "14:00";
-            String dayEnd = (pitch.getCloseTime() != null && !pitch.getCloseTime().isBlank())
-                    ? pitch.getCloseTime().trim() : "22:30";
-            timeSlot = dayStart + " - " + dayEnd;
-        }
-        // Khung gio phai trong gio mo cua cum san.
-        if (!isWithinOpeningHours(pitch, timeSlot)) {
-            return ResponseEntity.badRequest().body(Map.of("message",
-                    "Khung giờ nằm ngoài giờ mở cửa của cụm sân (" + pitch.getOpenTime() + " - " + pitch.getCloseTime() + ")."));
-        }
 
         // Gia + muc coc luon do server tinh lai.
         // Bao san ca ngay: tong gia = tong gia cua TAT CA ca trong ngay (de khop dung
@@ -1101,27 +1122,7 @@ public class PitchBookingController {
         int depositPaid = computeDeposit(totalPrice, depositPercent);
         int cashDue = totalPrice - depositPaid;
 
-        // Chong trung gio: don da huy thi ca trong lai.
-        // KHOÁ dòng sân trước khi kiểm tra trùng ca: 2 request đặt cùng lúc (double-click,
-        // 2 tab) nếu không khoá sẽ cùng đọc được danh sách rỗng rồi cùng insert → bán trùng ca.
-        // (Dat gio / book-offline deu loc truoc CAY ĐA -> DON DA HUY khong con "chan" khung gio.)
-        List<Booking> rawCourtBookings = bookingRepository.findByPitchIdAndBookingDate(id, bookingDate);
-        LocalDateTime nowExpireCheck = LocalDateTime.now();
-        for (Booking b : rawCourtBookings) {
-            if ("PENDING_PAYMENT".equalsIgnoreCase(b.getStatus())
-                    && "UNPAID".equalsIgnoreCase(b.getPaymentStatus() != null ? b.getPaymentStatus() : "UNPAID")
-                    && b.getPaymentExpiresAt() != null
-                    && b.getPaymentExpiresAt().isBefore(nowExpireCheck)) {
-                b.setStatus("CANCELLED");
-                b.setPaymentStatus("EXPIRED");
-                b.setCancelReason("Hết thời gian giữ chỗ 15 phút chưa thanh toán");
-                b.setCancelledBy("SYSTEM");
-                bookingRepository.save(b);
-            }
-        }
-        List<Booking> courtBookings = rawCourtBookings.stream()
-                .filter(b -> b.getStatus() == null || !"CANCELLED".equals(b.getStatus()))
-                .collect(java.util.stream.Collectors.toList());
+        // Kiểm tra trùng khung giờ dựa trên courtBookings đã lọc & hết hạn ở trên.
         final String effectiveTimeSlot = timeSlot; // fullDay co the da doi timeSlot -> lambda can bien final
         boolean isConflict = courtBookings.stream()
                 .anyMatch(b -> b.getCourtName().equalsIgnoreCase(effectiveCourtName) && isTimeOverlapping(effectiveTimeSlot, b.getTimeSlot()));
@@ -1156,6 +1157,7 @@ public class PitchBookingController {
             paymentMethod = "VIETQR";
         }
 
+        boolean isCashAtPitch = "CASH_AT_PITCH".equalsIgnoreCase(paymentMethod);
         Booking booking = Booking.builder()
                 .pitchId(id)
                 .courtName(effectiveCourtName)
@@ -1163,15 +1165,15 @@ public class PitchBookingController {
                 .bookingDate(bookingDate)
                 .timeSlot(timeSlot)
                 .customerName(customerName)
-                .customerPhone(customerPhone)
+                .customerPhone(normalizedPhone)
                 .totalPrice(totalPrice)
-                .depositPercent(depositPercent)
-                .depositPaid(depositPaid)
-                .cashDue(cashDue)
+                .depositPercent(isCashAtPitch ? 0 : depositPercent)
+                .depositPaid(isCashAtPitch ? 0 : depositPaid)
+                .cashDue(isCashAtPitch ? totalPrice : cashDue)
                 .status("PENDING_PAYMENT")
                 .paymentMethod(paymentMethod)
                 .paymentStatus("UNPAID")
-                .paymentExpiresAt(LocalDateTime.now().plusMinutes(15))
+                .paymentExpiresAt(isCashAtPitch ? null : LocalDateTime.now().plusMinutes(15))
                 .via(via)
                 .isClubBooking(isClubBooking)
                 .clubName(isClubBooking ? clubName : null)
@@ -1195,17 +1197,21 @@ public class PitchBookingController {
                 if (ownerUser.getEmail() != null && !ownerUser.getEmail().isBlank()) {
                     notificationService.notify("OWNER", ownerUser.getEmail(),
                             "Có đơn đặt sân mới chờ cọc: " + effectiveCourtName,
-                            customerName + " (" + customerPhone + ") vừa giữ chỗ " + effectiveCourtName
+                            customerName + " (" + normalizedPhone + ") vừa giữ chỗ " + effectiveCourtName
                                     + " ngày " + bookingDate + " (" + effectiveTimeSlot + "). Mã đơn: " + code + ".",
                             "BOOKING", "/dat-san?pitchId=" + id);
                 }
             });
         }
         if (me != null && me.getEmail() != null && !me.getEmail().isBlank()) {
+            String playerMsg = isCashAtPitch
+                    ? "Đơn " + code + " (" + effectiveCourtName + " • " + bookingDate + " " + effectiveTimeSlot
+                            + "). Bạn đã chọn thanh toán tại sân — vui lòng chờ chủ sân xác nhận ca."
+                    : "Đơn " + code + " (" + effectiveCourtName + " • " + bookingDate + " " + effectiveTimeSlot
+                            + "). Vui lòng chuyển khoản cọc " + String.format("%,d", depositPaid) + "đ trong 15 phút để khóa ca.";
             notificationService.notify("PLAYER", me.getEmail(),
-                    "Đã giữ chỗ 15 phút: " + pitch.getName(),
-                    "Đơn " + code + " (" + effectiveCourtName + " • " + bookingDate + " " + effectiveTimeSlot
-                            + "). Vui lòng chuyển khoản cọc " + String.format("%,d", depositPaid) + "đ trong 15 phút để khóa ca.",
+                    isCashAtPitch ? "Đã gửi yêu cầu giữ ca: " + pitch.getName() : "Đã giữ chỗ 15 phút: " + pitch.getName(),
+                    playerMsg,
                     "BOOKING", "/dat-san?pitchId=" + id);
         }
 
@@ -1271,16 +1277,20 @@ public class PitchBookingController {
         try {
             assertOwnsPitch(ownerPitch, me);
         } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", e.getMessage()));
         }
 
         // GIÁ LUÔN TÍNH Ở SERVER — không nhận totalPrice/depositPaid từ client
         // (client có thể tự khai giá 1đ làm sai số liệu doanh thu của chủ sân).
-        // Dung CHUNG cong thuc voi ma tran (gia hien thi = gia thu phi) + ho tro
-        // gia rieng cua chu san cho tung san con.
+        // Riêng đơn tại quầy: cho phép chủ sân chọn "Giữ ca / TRUST" (0% cọc)
+        // hoặc thu cọc tại quầy (30%/50%/100%).
         Integer totalPrice = computeSlotPrice(ownerPitch, effectiveCourtName, timeSlot);
-        int depositPercent = resolveDepositPercent(req.get("depositPercent"), ownerPitch.getMinDepositPercent());
-        Integer depositPaid = computeDeposit(totalPrice, depositPercent);
+        Object rawDepType = req.get("depositType");
+        Object rawDepPct = req.get("depositPercent");
+        boolean isTrustHold = (rawDepType != null && "TRUST".equalsIgnoreCase(String.valueOf(rawDepType).trim()))
+                || (rawDepPct != null && "0".equals(String.valueOf(rawDepPct).trim()));
+        int depositPercent = isTrustHold ? 0 : resolveDepositPercent(rawDepPct, ownerPitch.getMinDepositPercent());
+        Integer depositPaid = isTrustHold ? 0 : computeDeposit(totalPrice, depositPercent);
         Integer cashDue = totalPrice - depositPaid;
 
         if (courtName == null || timeSlot == null || customerName == null || customerPhone == null) {
@@ -1607,7 +1617,7 @@ Booking saved = bookingRepository.save(booking);
             try {
                 assertOwnsBooking(b, me);
             } catch (IllegalArgumentException e) {
-                return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", e.getMessage()));
             }
             if (!"PENDING_PAYMENT".equalsIgnoreCase(b.getStatus())) {
                 return ResponseEntity.badRequest().body(Map.of("message", "Chỉ từ chối đối soát với đơn đang chờ thanh toán."));
@@ -1640,7 +1650,7 @@ Booking saved = bookingRepository.save(booking);
             try {
                 assertOwnsBooking(b, me);
             } catch (IllegalArgumentException e) {
-                return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", e.getMessage()));
             }
             if ("CANCELLED".equalsIgnoreCase(b.getStatus())) {
                 return ResponseEntity.badRequest().body(Map.of("message", "Đơn đã hủy, không thể xác nhận thanh toán."));

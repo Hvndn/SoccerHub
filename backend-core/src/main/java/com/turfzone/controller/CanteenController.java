@@ -57,6 +57,13 @@ public class CanteenController {
         } else {
             items = canteenItemRepository.findByOwnerIdOrderByNameAsc(me.getId());
         }
+        // Reset hiển thị soldToday về 0 khi sang ngày mới (không trả số liệu cũ của hôm qua)
+        LocalDate today = LocalDate.now();
+        for (CanteenItem item : items) {
+            if (item.getSoldDate() == null || !item.getSoldDate().toLocalDate().equals(today)) {
+                item.setSoldToday(0);
+            }
+        }
         return ResponseEntity.ok(items);
     }
 
@@ -119,12 +126,27 @@ public class CanteenController {
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
                     .body(Map.of("message", "Bạn không có quyền sửa món của cụm sân này."));
         }
-        String name = str(req.get("name"));
-        if (name != null && !name.isBlank()) item.setName(name.trim());
-        Integer price = intOf(req.get("price"));
-        if (price != null && price > 0) item.setPrice(price);
-        Integer stock = intOf(req.get("stock"));
-        if (stock != null && stock >= 0) item.setStock(stock);
+        if (req.containsKey("name")) {
+            String name = str(req.get("name"));
+            if (name == null || name.isBlank()) {
+                return ResponseEntity.badRequest().body(Map.of("message", "Tên món không được để trống."));
+            }
+            item.setName(name.trim());
+        }
+        if (req.containsKey("price") && req.get("price") != null && !String.valueOf(req.get("price")).isBlank()) {
+            Integer price = intOf(req.get("price"));
+            if (price == null || price <= 0) {
+                return ResponseEntity.badRequest().body(Map.of("message", "Giá bán phải là số lớn hơn 0."));
+            }
+            item.setPrice(price);
+        }
+        if (req.containsKey("stock") && req.get("stock") != null && !String.valueOf(req.get("stock")).isBlank()) {
+            Integer stock = intOf(req.get("stock"));
+            if (stock == null || stock < 0) {
+                return ResponseEntity.badRequest().body(Map.of("message", "Tồn kho phải là số nguyên không âm (>= 0)."));
+            }
+            item.setStock(stock);
+        }
         String unit = str(req.get("unit"));
         if (unit != null) item.setUnit(unit.trim());
         return ResponseEntity.ok(canteenItemRepository.save(item));
@@ -137,7 +159,7 @@ public class CanteenController {
     public ResponseEntity<?> sellItem(@PathVariable Long id,
                                       @RequestBody(required = false) Map<String, Object> req,
                                       @AuthenticationPrincipal User me) {
-        CanteenItem item = canteenItemRepository.findById(id).orElse(null);
+        CanteenItem item = canteenItemRepository.findByIdForUpdate(id).orElse(null);
         if (item == null) {
             return ResponseEntity.badRequest().body(Map.of("message", "Không tìm thấy món này."));
         }
@@ -145,11 +167,17 @@ public class CanteenController {
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
                     .body(Map.of("message", "Bạn không có quyền bán món của cụm sân này."));
         }
-        Integer qty = intOf(req == null ? null : req.get("qty"));
-        if (qty == null || qty <= 0) qty = 1;
-        if (item.getStock() != null && item.getStock() < qty) {
+        Integer qty = 1;
+        if (req != null && req.containsKey("qty") && req.get("qty") != null) {
+            qty = intOf(req.get("qty"));
+            if (qty == null || qty <= 0) {
+                return ResponseEntity.badRequest().body(Map.of("message", "Số lượng bán phải lớn hơn 0."));
+            }
+        }
+        int currentStock = item.getStock() == null ? 0 : item.getStock();
+        if (currentStock < qty) {
             return ResponseEntity.badRequest()
-                    .body(Map.of("message", "Tồn kho không đủ (còn " + item.getStock() + ")."));
+                    .body(Map.of("message", "Tồn kho không đủ (còn " + currentStock + ")."));
         }
         // Reset số đã bán khi sang ngày mới
         LocalDate today = LocalDate.now();
@@ -157,7 +185,7 @@ public class CanteenController {
             item.setSoldDate(LocalDateTime.now());
             item.setSoldToday(0);
         }
-        item.setStock((item.getStock() == null ? 0 : item.getStock()) - qty);
+        item.setStock(currentStock - qty);
         item.setSoldToday((item.getSoldToday() == null ? 0 : item.getSoldToday()) + qty);
         return ResponseEntity.ok(canteenItemRepository.save(item));
     }

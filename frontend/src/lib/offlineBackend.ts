@@ -1177,23 +1177,50 @@ export async function handleOfflineApi(urlStr: string, options: RequestInit = {}
   const pitchBookMatch = path.match(/^\/api\/v1\/pitches\/([^/]+)\/(book|book-offline)$/);
   if (pitchBookMatch && method === 'POST') {
     const pid = Number(String(pitchBookMatch[1]).replace(/\D/g, '')) || 1;
+    const isOffline = pitchBookMatch[2] === 'book-offline';
     const currentUser = getCurrentOfflineUser(store);
+    const courtName = String(body.courtName || body.subPitchName || 'Sân 7A');
+    const bookingDate = String(body.bookingDate || body.date || todayIso(0));
+    const timeSlot = String(body.timeSlot || '18:30 - 20:00');
+    const conflict = store.bookings.some(
+      (b) =>
+        Number(b.pitchId) === pid &&
+        String(b.bookingDate || '') === bookingDate &&
+        String(b.courtName || '').toLowerCase() === courtName.toLowerCase() &&
+        String(b.timeSlot || '').trim().toLowerCase() === timeSlot.trim().toLowerCase() &&
+        String(b.status || '').toUpperCase() !== 'CANCELLED'
+    );
+    if (conflict) {
+      return jsonResponse({ message: 'Khung giờ này đã có đội đặt! Vui lòng chọn giờ khác.' }, 400);
+    }
+
     const total = Number(body.totalPrice) || 360000;
-    const deposit = Number(body.depositPaid) || Math.round(total * 0.5);
+    const hasExplicitDeposit = body.depositPaid !== undefined && body.depositPaid !== null && body.depositPaid !== '';
+    const isTrustHold = String(body.depositType || '').toUpperCase() === 'TRUST' || Number(body.depositPercent) === 0;
+    const isCashAtPitch = String(body.paymentMethod || '').toUpperCase() === 'CASH_AT_PITCH';
+    const deposit = isTrustHold || isCashAtPitch
+      ? 0
+      : hasExplicitDeposit
+      ? Math.max(0, Number(body.depositPaid))
+      : Math.round(total * 0.5);
+
     const newBooking = {
       id: Date.now(),
       pitchId: pid,
-      courtName: body.courtName || body.subPitchName || 'Sân 7A',
+      courtName,
       courtType: body.courtType || 'SAN_7',
-      bookingDate: body.bookingDate || body.date || todayIso(0),
-      timeSlot: body.timeSlot || '18:30 - 20:00',
+      bookingDate,
+      timeSlot,
       customerName: body.customerName || currentUser?.fullName || 'Nguyễn Văn Cầu Thủ',
       customerPhone: body.customerPhone || currentUser?.phone || '0912345678',
       totalPrice: total,
       depositPaid: deposit,
       cashDue: Math.max(0, total - deposit),
-      status: 'BOOKED',
-      via: body.via || 'Đặt qua Website',
+      status: isOffline ? 'BOOKED' : 'PENDING_PAYMENT',
+      paymentMethod: isCashAtPitch ? 'CASH_AT_PITCH' : 'VIETQR',
+      paymentStatus: isOffline ? 'CONFIRMED' : 'UNPAID',
+      paymentExpiresAt: isOffline || isCashAtPitch ? null : new Date(Date.now() + 15 * 60 * 1000).toISOString(),
+      via: body.via || (isOffline ? 'Tạo Tại Quầy' : 'Đặt qua Website'),
       code: `TZ-${String(Date.now()).slice(-5)}`,
       isClubBooking: Boolean(body.isClubBooking),
       clubName: body.clubName || undefined,
@@ -1351,12 +1378,36 @@ export async function handleOfflineApi(urlStr: string, options: RequestInit = {}
   }
 
   if (path === '/api/v1/tournaments' && method === 'POST') {
+    const currentUser = getCurrentOfflineUser(store);
+    const title = String(body?.title ?? '').trim();
+    if (!title) return jsonResponse({ message: 'Tên giải đấu không được để trống.' }, 400);
+    const totalTeams = Number(body?.totalTeams ?? 8);
+    if (!Number.isFinite(totalTeams) || totalTeams < 2) {
+      return jsonResponse({ message: 'Số đội tham gia tối thiểu là 2.' }, 400);
+    }
+    const role = String(currentUser?.role ?? '').toUpperCase();
+    if (role === 'OWNER' && totalTeams > 16) {
+      return jsonResponse({ message: 'Tài khoản Chủ Sân hỗ trợ tạo giải tối đa 16 đội.' }, 400);
+    }
+    if (Number(body?.entryFee ?? 0) < 0) {
+      return jsonResponse({ message: 'Lệ phí giải không thể âm.' }, 400);
+    }
+    if (Number(body?.prizePool ?? 0) < 0) {
+      return jsonResponse({ message: 'Tiền thưởng giải không thể âm.' }, 400);
+    }
     const created = {
       id: Date.now(),
       status: 'OPEN',
+      format: body?.format || 'KNOCKOUT',
+      joinMode: body?.joinMode || 'PUBLIC',
       registeredTeams: 0,
       teams: [],
+      organizerId: currentUser?.id ?? null,
+      organizerEmail: currentUser?.email ?? null,
+      createdAt: new Date().toISOString(),
       ...body,
+      title,
+      totalTeams,
     };
     store.tournaments.unshift(created);
     saveStore(store);
@@ -2124,13 +2175,92 @@ export async function handleOfflineApi(urlStr: string, options: RequestInit = {}
   }
 
   if (path.startsWith('/api/v1/canteen/items')) {
-    if (method === 'POST' && !path.endsWith('/sell')) {
-      const item = { id: Date.now(), soldCount: 0, ...body };
+    const todayIso = new Date().toISOString().slice(0, 10);
+    const sellMatch = path.match(/^\/api\/v1\/canteen\/items\/([^/]+)\/sell$/);
+    const itemMatch = path.match(/^\/api\/v1\/canteen\/items\/([^/]+)$/);
+
+    if (method === 'POST' && sellMatch) {
+      const id = Number(sellMatch[1]);
+      const qty = Math.max(1, Number(body?.qty ?? 1));
+      const item = store.canteenItems.find((it) => Number(it.id) === id);
+      if (!item) return jsonResponse({ message: 'Không tìm thấy món này.' }, 400);
+      const stock = Number(item.stock ?? 0);
+      if (stock < qty) {
+        return jsonResponse({ message: `Tồn kho không đủ (còn ${stock}).` }, 400);
+      }
+      if (!item.soldDate || String(item.soldDate).slice(0, 10) !== todayIso) {
+        item.soldDate = new Date().toISOString();
+        item.soldToday = 0;
+      }
+      item.stock = stock - qty;
+      item.soldToday = Number(item.soldToday ?? 0) + qty;
+      saveStore(store);
+      return jsonResponse(item);
+    }
+
+    if (method === 'PUT' && itemMatch) {
+      const id = Number(itemMatch[1]);
+      const item = store.canteenItems.find((it) => Number(it.id) === id);
+      if (!item) return jsonResponse({ message: 'Không tìm thấy món này.' }, 400);
+      if (body?.name !== undefined) {
+        const trimmed = String(body.name).trim();
+        if (!trimmed) return jsonResponse({ message: 'Tên món không được để trống.' }, 400);
+        item.name = trimmed;
+      }
+      if (body?.price !== undefined && body.price !== '') {
+        const price = Number(body.price);
+        if (!Number.isFinite(price) || price <= 0) {
+          return jsonResponse({ message: 'Giá bán phải là số lớn hơn 0.' }, 400);
+        }
+        item.price = Math.round(price);
+      }
+      if (body?.stock !== undefined && body.stock !== '') {
+        const stock = Number(body.stock);
+        if (!Number.isFinite(stock) || stock < 0) {
+          return jsonResponse({ message: 'Tồn kho phải là số nguyên không âm (>= 0).' }, 400);
+        }
+        item.stock = Math.round(stock);
+      }
+      if (body?.unit !== undefined) item.unit = String(body.unit).trim();
+      saveStore(store);
+      return jsonResponse(item);
+    }
+
+    if (method === 'DELETE' && itemMatch) {
+      const id = Number(itemMatch[1]);
+      const idx = store.canteenItems.findIndex((it) => Number(it.id) === id);
+      if (idx === -1) return jsonResponse({ message: 'Không tìm thấy món này.' }, 400);
+      store.canteenItems.splice(idx, 1);
+      saveStore(store);
+      return jsonResponse({ message: 'Đã xoá món.', id });
+    }
+
+    if (method === 'POST') {
+      const item = {
+        id: Date.now(),
+        pitchId: Number(body?.pitchId ?? 1),
+        ownerId: Number(body?.ownerId ?? 1),
+        name: String(body?.name ?? '').trim(),
+        unit: body?.unit ? String(body.unit).trim() : '',
+        price: Number(body?.price ?? 0),
+        stock: Math.max(0, Number(body?.stock ?? 0)),
+        soldToday: 0,
+        soldDate: new Date().toISOString(),
+      };
       store.canteenItems.push(item);
       saveStore(store);
       return jsonResponse(item, 201);
     }
-    return jsonResponse(store.canteenItems);
+
+    const pitchFilter = query.get('pitchId');
+    const items = pitchFilter
+      ? store.canteenItems.filter((it) => !it.pitchId || Number(it.pitchId) === Number(pitchFilter))
+      : store.canteenItems;
+    const normalized = items.map((it) => ({
+      ...it,
+      soldToday: it.soldDate && String(it.soldDate).slice(0, 10) === todayIso ? Number(it.soldToday ?? 0) : 0,
+    }));
+    return jsonResponse(normalized);
   }
 
   if (path.startsWith('/api/v1/notifications')) {

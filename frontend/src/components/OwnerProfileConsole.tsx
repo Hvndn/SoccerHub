@@ -39,7 +39,7 @@ import SafeImage from "@/components/SafeImage";
 import { useAuth } from "@/context/AuthContext";
 import { UserProfile } from "@/lib/authService";
 import { toastOk, toastErr, toastInfo } from "@/lib/toast";
-import { API_BASE_URL } from "@/lib/api";
+import { API_BASE_URL, apiRequest } from "@/lib/api";
 import AvatarUploader from "@/components/AvatarUploader";
 import { getMyPitchesApi, PitchModel } from "@/lib/pitchService";
 
@@ -309,14 +309,21 @@ export default function OwnerProfileConsole({
     }
   };
 
-  // Check-in ca đặt sân trực tiếp
-  const handleCheckInBooking = (id: number) => {
-    setTodayBookings((prev) =>
-      prev.map((b) =>
-        b.id === id ? { ...b, status: "CHECKED_IN", statusLabel: "Đã check-in" } : b
-      )
-    );
-    toastOk("Xác nhận khách đã nhận sân và check-in thành công");
+  // Check-in ca đặt sân trực tiếp (gọi API thật, đồng bộ trạng thái PLAYING với backend)
+  const handleCheckInBooking = async (id: number) => {
+    try {
+      await apiRequest(`/api/v1/pitches/bookings/${id}/check-in`, {
+        method: "PUT",
+      });
+      setTodayBookings((prev) =>
+        prev.map((b) =>
+          b.id === id ? { ...b, status: "PLAYING", statusLabel: "Đã check-in" } : b
+        )
+      );
+      toastOk("Xác nhận khách đã nhận sân và check-in thành công");
+    } catch (err: any) {
+      toastErr(err?.message || "Không thể check-in ca đặt này. Vui lòng kiểm tra trạng thái cọc.");
+    }
   };
 
   // Lưu thông tin tài khoản nhận cọc
@@ -995,21 +1002,21 @@ export default function OwnerProfileConsole({
                 <div className="w-32 text-center shrink-0">
                   <span
                     className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[13px] font-bold ${
-                      b.status === "CHECKED_IN"
+                      b.status === "CHECKED_IN" || b.status === "PLAYING"
                         ? "bg-emerald-100 text-emerald-800"
                         : b.status === "COUNTER"
                         ? "bg-purple-100 text-purple-800"
                         : "bg-amber-100 text-amber-800"
                     }`}
                   >
-                    {b.status === "CHECKED_IN" && <Check className="w-3.5 h-3.5" />}
+                    {(b.status === "CHECKED_IN" || b.status === "PLAYING") && <Check className="w-3.5 h-3.5" />}
                     <span>{b.statusLabel}</span>
                   </span>
                 </div>
 
                 {/* Nút hành động */}
                 <div className="w-36 text-right shrink-0">
-                  {b.status !== "CHECKED_IN" ? (
+                  {b.status !== "CHECKED_IN" && b.status !== "PLAYING" ? (
                     <button
                       type="button"
                       onClick={() => handleCheckInBooking(b.id)}

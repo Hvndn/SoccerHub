@@ -187,20 +187,45 @@ public class TournamentController {
         return ResponseEntity.ok(out);
     }
 
-    private String validateTournamentDates(String startDate, String endDate, String deadline) {
-        try {
-            LocalDate start = (startDate != null && !startDate.isBlank()) ? LocalDate.parse(startDate.trim().substring(0, 10)) : null;
-            LocalDate end = (endDate != null && !endDate.isBlank()) ? LocalDate.parse(endDate.trim().substring(0, 10)) : null;
-            LocalDate dl = (deadline != null && !deadline.isBlank()) ? LocalDate.parse(deadline.trim().substring(0, 10)) : null;
-            if (start != null && end != null && end.isBefore(start)) {
-                return "Ngày kết thúc giải không được nhỏ hơn ngày khai mạc.";
+    private String validateTournamentDates(String startDate, String endDate, String deadline, boolean checkPast) {
+        LocalDate start = null;
+        LocalDate end = null;
+        LocalDate dl = null;
+        if (startDate != null && !startDate.isBlank()) {
+            try {
+                start = LocalDate.parse(startDate.trim().substring(0, Math.min(10, startDate.trim().length())));
+            } catch (Exception e) {
+                return "Ngày khai mạc không đúng định dạng (YYYY-MM-DD).";
             }
-            if (start != null && dl != null && dl.isAfter(start)) {
-                return "Hạn chót đăng ký không được muộn hơn ngày khai mạc.";
+        }
+        if (endDate != null && !endDate.isBlank()) {
+            try {
+                end = LocalDate.parse(endDate.trim().substring(0, Math.min(10, endDate.trim().length())));
+            } catch (Exception e) {
+                return "Ngày kết thúc giải không đúng định dạng (YYYY-MM-DD).";
             }
-        } catch (Exception ignored) {
+        }
+        if (deadline != null && !deadline.isBlank()) {
+            try {
+                dl = LocalDate.parse(deadline.trim().substring(0, Math.min(10, deadline.trim().length())));
+            } catch (Exception e) {
+                return "Hạn chót đăng ký không đúng định dạng (YYYY-MM-DD).";
+            }
+        }
+        if (checkPast && start != null && start.isBefore(LocalDate.now())) {
+            return "Ngày khai mạc không thể ở quá khứ.";
+        }
+        if (start != null && end != null && end.isBefore(start)) {
+            return "Ngày kết thúc giải không được nhỏ hơn ngày khai mạc.";
+        }
+        if (start != null && dl != null && dl.isAfter(start)) {
+            return "Hạn chót đăng ký không được muộn hơn ngày khai mạc.";
         }
         return null;
+    }
+
+    private String validateTournamentDates(String startDate, String endDate, String deadline) {
+        return validateTournamentDates(startDate, endDate, deadline, false);
     }
 
     @PostMapping
@@ -263,13 +288,20 @@ public class TournamentController {
         if (tournament.getTotalTeams() != null && tournament.getTotalTeams() < 2) {
             return ResponseEntity.badRequest().body(Map.of("message", "Số đội tham gia tối thiểu là 2."));
         }
+        if (me != null && me.getRole() != null
+                && "OWNER".equalsIgnoreCase(me.getRole().name())
+                && tournament.getTotalTeams() != null
+                && tournament.getTotalTeams() > 16) {
+            return ResponseEntity.badRequest().body(Map.of("message",
+                    "Tài khoản Chủ Sân hỗ trợ tạo giải tối đa 16 đội. Quy mô lớn hơn (24–32 đội) dành cho Ban Tổ Chức (BTC)."));
+        }
         if (tournament.getEntryFee() != null && tournament.getEntryFee() < 0) {
             return ResponseEntity.badRequest().body(Map.of("message", "Lệ phí giải không thể âm."));
         }
         if (tournament.getPrizePool() != null && tournament.getPrizePool() < 0) {
             return ResponseEntity.badRequest().body(Map.of("message", "Tiền thưởng giải không thể âm."));
         }
-        String dateErr = validateTournamentDates(tournament.getStartDate(), tournament.getEndDate(), tournament.getRegistrationDeadline());
+        String dateErr = validateTournamentDates(tournament.getStartDate(), tournament.getEndDate(), tournament.getRegistrationDeadline(), true);
         if (dateErr != null) {
             return ResponseEntity.badRequest().body(Map.of("message", dateErr));
         }

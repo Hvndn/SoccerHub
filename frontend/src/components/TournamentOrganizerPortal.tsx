@@ -1855,7 +1855,7 @@ setVarNotice('Đã tạo giải test và bốc thăm thành công.');
               <RefreshCw className={`w-3.5 h-3.5 ${loadingDb ? "animate-spin text-[#0369a1]" : ""}`} />
             </button>
 
-            {siteConfig.roles.ORGANIZER.canCreateTournament && (
+            {(user?.role === "OWNER" || user?.role === "ADMIN" || siteConfig.roles.ORGANIZER.canCreateTournament) && (
             <Link
               href="/tournaments/new"
               className="px-3 py-2 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-[13px] font-bold flex items-center gap-1 shadow-xs cursor-pointer shrink-0"
@@ -1890,7 +1890,7 @@ setVarNotice('Đã tạo giải test và bốc thăm thành công.');
             <span>Tải Lại</span>
           </button>
 
-          {siteConfig.roles.ORGANIZER.canCreateTournament && (
+          {(user?.role === "OWNER" || user?.role === "ADMIN" || siteConfig.roles.ORGANIZER.canCreateTournament) && (
           <Link
             href="/tournaments/new"
             className="px-4 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#0284c7] text-white text-[13px] font-bold transition-colors flex items-center gap-1.5 shadow-xs cursor-pointer active:scale-95"

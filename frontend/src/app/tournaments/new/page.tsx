@@ -7,6 +7,7 @@ import WizardStepper from "@/components/WizardStepper";
 import WizardPageShell from "@/components/WizardPageShell";
 import { createTournament, sportLabel, formatLabel } from "@/lib/tournamentService";
 import { useAuth } from "@/context/AuthContext";
+import { useSiteConfig } from "@/components/SiteConfigContext";
 import { getMyPitchesApi, getAllPitchesApi, type PitchModel } from "@/lib/pitchService";
 import AvatarUploader from "@/components/AvatarUploader";
 import SafeImage from "@/components/SafeImage";
@@ -89,10 +90,14 @@ function NewTournamentWizard() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [createdId, setCreatedId] = useState<number | null>(null);
-  const { user } = useAuth();
+  const { user, isLoading: authLoading } = useAuth();
+  const { config: siteConfig } = useSiteConfig();
   const [pitches, setPitches] = useState<PitchModel[]>([]);
   const [loadingPitches, setLoadingPitches] = useState(false);
   const isOwner = user?.role === "OWNER";
+  const isAdmin = user?.role === "ADMIN";
+  const isOrganizer = user?.role === "ORGANIZER";
+  const canCreateTournament = isOwner || isAdmin || (isOrganizer && siteConfig.roles.ORGANIZER.canCreateTournament);
   const todayStr = useMemo(() => getTodayIso(), []);
 
   const handleStartDateChange = (val: string) => {
@@ -135,29 +140,16 @@ function NewTournamentWizard() {
           const primaryPitch = list[0];
           setForm((f) => ({
             ...f,
-            pitchName: isOwner ? (primaryPitch.name || f.pitchName || "Cụm Sân Bóng Đá Đại Nắng") : (f.pitchName || primaryPitch.name || ""),
-            location: isOwner ? (primaryPitch.area || primaryPitch.address || f.location || "Quận Hải Châu, Đà Nẵng") : (f.location || primaryPitch.area || primaryPitch.address || ""),
+            pitchName: f.pitchName || primaryPitch.name || "",
+            location: f.location || primaryPitch.area || primaryPitch.address || "",
             bankCode: f.bankCode || (primaryPitch as any).bankCode || "",
             bankAccount: f.bankAccount || (primaryPitch as any).bankAccount || "",
             accountName: f.accountName || (primaryPitch as any).accountName || "",
-          }));
-        } else if (isOwner) {
-          setForm((f) => ({
-            ...f,
-            pitchName: f.pitchName || "Cụm Sân Bóng Đá Đại Nắng",
-            location: f.location || "Quận Hải Châu, Đà Nẵng",
           }));
         }
       })
       .catch((err) => {
         console.error("Lỗi nạp danh sách sân cho giải:", err);
-        if (isOwner) {
-          setForm((f) => ({
-            ...f,
-            pitchName: f.pitchName || "Cụm Sân Bóng Đá Đại Nắng",
-            location: f.location || "Quận Hải Châu, Đà Nẵng",
-          }));
-        }
       })
       .finally(() => {
         if (isMounted) setLoadingPitches(false);
@@ -203,20 +195,19 @@ function NewTournamentWizard() {
  if (s === 0) {
  if (form.title.trim().length < 6) e.title = "Tên giải phải có ít nhất 6 ký tự.";
  }
+ if (s === 1) {
+    if (isOwner && Number(form.totalTeams) > 16) {
+      e.totalTeams = "Tài khoản Chủ Sân hỗ trợ tạo giải tối đa 16 đội.";
+    }
+ }
  if (s === 2) {
     if (!form.pitchName.trim()) {
-      if (isOwner) {
-        form.pitchName = pitches[0]?.name || "Cụm Sân Bóng Đá Đại Nắng";
-      } else {
-        e.pitchName = "Vui lòng chọn cụm sân đăng cai.";
-      }
+      e.pitchName = isOwner && pitches.length === 0
+        ? "Bạn chưa có cụm sân nào. Vui lòng tạo cụm sân trước khi mở giải."
+        : "Vui lòng chọn cụm sân đăng cai.";
     }
     if (!form.location.trim()) {
-      if (isOwner) {
-        form.location = pitches[0]?.area || pitches[0]?.address || "Quận Hải Châu, Đà Nẵng";
-      } else {
-        e.location = "Vui lòng nhập khu vực tổ chức.";
-      }
+      e.location = "Vui lòng nhập khu vực tổ chức.";
     }
     // Validation ngày khởi tranh
     if (!form.startDate) {
@@ -279,6 +270,10 @@ function NewTournamentWizard() {
   setStep(0);
   return;
   }
+  if (!validateStep(1)) {
+  setStep(1);
+  return;
+  }
   if (!validateStep(2)) {
   setStep(2);
   return;
@@ -320,6 +315,40 @@ function NewTournamentWizard() {
  }
  };
 
+ if (!authLoading && !canCreateTournament) {
+   return (
+     <WizardPageShell
+       onBack={() => router.push("/?tab=tournaments")}
+       backLabel="Về danh sách giải"
+       crumb="Tạo giải đấu mới"
+       title="Không có quyền tạo giải đấu"
+       subtitle="Chức năng khởi tạo giải đấu chỉ dành cho Chủ Sân (OWNER), Ban Tổ Chức (BTC) và Quản trị viên (ADMIN)."
+     >
+       <div className="p-6 sm:p-8 rounded-2xl bg-white border border-amber-200 text-center space-y-3">
+         <Trophy className="w-10 h-10 text-amber-600 mx-auto" />
+         <h2 className="text-lg font-bold text-slate-900">
+           {!user ? "Vui lòng đăng nhập để tạo giải đấu" : "Tài khoản hiện tại không có quyền mở giải"}
+         </h2>
+         <p className="text-sm text-slate-600 max-w-md mx-auto">
+           {!user
+             ? "Hãy đăng nhập bằng tài khoản Chủ Sân hoặc Ban Tổ Chức (BTC) để khởi tạo và điều hành giải đấu."
+             : isOrganizer
+             ? "Quản trị viên hiện đang tạm khóa quyền tạo giải mới của Ban Tổ Chức."
+             : "Tài khoản Cầu Thủ chỉ hỗ trợ đăng ký tham gia giải. Vui lòng chuyển sang tài khoản Chủ Sân hoặc BTC."}
+         </p>
+         <div className="flex flex-wrap justify-center gap-2.5 pt-2">
+           <a
+             href="/?tab=tournaments"
+             className="px-5 py-2.5 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white text-sm font-bold transition-colors"
+           >
+             Xem danh sách giải đấu
+           </a>
+         </div>
+       </div>
+     </WizardPageShell>
+   );
+ }
+
  return (
  <WizardPageShell
  onBack={() => {
@@ -356,7 +385,7 @@ function NewTournamentWizard() {
               lưu vào hệ thống và sẵn sàng tiếp nhận các đội bóng đăng ký.
             </p>
             <div className="flex flex-wrap justify-center gap-2.5 pt-2">
-              {isOwner || user?.role === "ORGANIZER" ? (
+              {isOwner || isOrganizer || isAdmin ? (
                 <>
                   <a
                     href={`/?tab=organizer&tournamentId=${createdId}`}
@@ -503,7 +532,7 @@ function NewTournamentWizard() {
          type="button"
          onClick={() => set("bannerUrl", "/images/pitch-7.jpg")}
          className={`px-2.5 py-1 rounded-lg text-[13px] font-bold border cursor-pointer ${
-           form.bannerUrl?.includes("unsplash")
+           form.bannerUrl === "/images/pitch-7.jpg"
              ? "bg-[#0369a1] text-white border-[#0369a1]"
              : "bg-slate-50 text-slate-700 border-slate-200"
          }`}
@@ -578,6 +607,11 @@ function NewTournamentWizard() {
    Tài khoản Chủ Sân hỗ trợ mở giải tối đa 16 đội tại cụm sân nhà. Quy mô 24–32 đội đa sân dành riêng cho Ban Tổ Chức (BTC).
   </p>
  )}
+ {form.format === "KNOCKOUT" && ![4, 8, 16, 32].includes(Number(form.totalTeams)) && (
+  <p className="mt-1.5 text-[13px] text-sky-800 bg-sky-50 border border-sky-200 rounded-lg px-2.5 py-1.5 font-medium">
+   Lưu ý thể thức loại trực tiếp: với {form.totalTeams} đội (không phải lũy thừa của 2), khi bốc thăm hệ thống sẽ tự tạo suất miễn đấu (BYE) ở vòng 1.
+  </p>
+ )}
  </div>
 
   <div>
@@ -625,11 +659,11 @@ function NewTournamentWizard() {
  {/* STEP 3 */}
         {step === 2 && (
           <div className="space-y-4">
-            <div className={isOwner ? "space-y-3" : "grid grid-cols-1 sm:grid-cols-2 gap-3"}>
-              {!isOwner && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {true && (
                 <div>
                   <label htmlFor="t-pitch" className={labelCls}>
-                    Chọn Cụm Sân Đối Tác Đăng Cai *
+                    {isOwner ? "Chọn Cụm Sân Của Bạn Đăng Cai *" : "Chọn Cụm Sân Đối Tác Đăng Cai *"}
                   </label>
                   {pitches.length > 0 ? (
                     <CustomSelect
@@ -654,7 +688,7 @@ function NewTournamentWizard() {
                       }}
                       className={inputCls}
                     >
-                      <option value="">-- Chọn cụm sân đối tác đăng cai --</option>
+                      <option value="">{isOwner ? "-- Chọn cụm sân của bạn --" : "-- Chọn cụm sân đối tác đăng cai --"}</option>
                       {pitches.map((p) => (
                         <option key={p.id} value={p.name}>
                           {p.name} {p.area ? `(${p.area})` : p.address ? `(${p.address})` : ""}

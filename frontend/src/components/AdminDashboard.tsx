@@ -1369,8 +1369,9 @@ setIsSavingInfo(false);
  customerPhone: offlinePhone.trim(),
  totalPrice: price,
  depositPaid: deposit,
- // Chủ sân chọn mức cọc 50% hoặc 100% — server kiểm tra lại.
- depositPercent: 50,
+ // Chủ sân chọn Đã thu cọc (50%) hoặc Giữ ca chưa thu cọc (TRUST -> 0%).
+ depositType: offlineDepositType,
+ depositPercent: offlineDepositType === "PAID_CASH" ? 50 : 0,
  via: offlineDepositType === "PAID_CASH" ? "Tạo Tại Quầy (Đã Cọc)" : "Tạo Tại Quầy (Giữ Ca)"
  })
  });
