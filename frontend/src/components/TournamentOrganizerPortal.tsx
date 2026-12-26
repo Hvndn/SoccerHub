@@ -6,6 +6,7 @@ import TournamentInviteModal from "./TournamentInviteModal";
 import DrawLotteryOverlay from "./DrawLotteryOverlay";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { todayLocalPlus } from "@/lib/dateUtils";
 import Link from "next/link";
 import { API_BASE_URL, apiRequest, fetchWithTimeout } from '@/lib/api';
@@ -676,11 +677,15 @@ export default function TournamentOrganizerPortal({
 
   useEffect(() => {
     if (activeTournamentId) {
-      loadPendingTeams(Number(activeTournamentId));
+      if (isMyTournament) {
+        loadPendingTeams(Number(activeTournamentId));
+      } else {
+        setPendingTeams([]);
+      }
       loadReferees(Number(activeTournamentId));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeTournamentId]);
+  }, [activeTournamentId, isMyTournament]);
 
   const toggleReferees = (tid: number) => {
     setRefOpen((cur) => {
@@ -2571,14 +2576,8 @@ setVarNotice('Đã tạo giải test và bốc thăm thành công.');
    );
  })()}
 
- <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
-  <p className="text-[14px] text-slate-500">
-  {activeTournament
-  ? `Đang thao tác trên giải: ${activeTournament.title}`
-  : "Chưa chọn giải — hãy chọn một giải đấu từ danh sách bên trên."}
-  </p>
-  <div className="flex flex-wrap items-center gap-2">
-  {activeTournament?.joinMode === "INVITE_ONLY" && (
+ <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
+  {isMyTournament && activeTournament?.joinMode === "INVITE_ONLY" && (
                     <button
                       type="button"
                       onClick={() => {
@@ -2614,6 +2613,7 @@ setVarNotice('Đã tạo giải test và bốc thăm thành công.');
     <Download className="w-3.5 h-3.5 text-[#0369a1]" />
     <span>Xuất Báo Cáo (.CSV)</span>
   </button>
+  {isMyTournament && (
                   <button
   type="button"
   onClick={() => openEditModal(activeTournament)}
@@ -2623,7 +2623,7 @@ setVarNotice('Đã tạo giải test và bốc thăm thành công.');
   <Pencil className="w-3.5 h-3.5" />
   <span>Sửa Giải</span>
   </button>
-  </div>
+  )}
  </div>
 
 
@@ -3952,34 +3952,53 @@ setVarNotice('Đã tạo giải test và bốc thăm thành công.');
         </div>
       </div>
 
+      {isMyTournament && (
       <div className="flex items-center gap-2">
         <button
           type="button"
-          onClick={() => setShowAddTeamForm((v) => !v)}
+          onClick={() => setShowAddTeamForm(true)}
           className="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[13px] font-bold transition-colors flex items-center gap-1.5 shadow-xs cursor-pointer"
         >
           <UserPlus className="w-4 h-4" />
-          <span>{showAddTeamForm ? "Đóng Form Thêm" : "+ Thêm Đội Thủ Công"}</span>
+          <span>+ Thêm Đội Thủ Công</span>
         </button>
       </div>
+      )}
     </div>
 
-    {/* Form Thêm Đội Thủ Công (Inline) */}
-    {showAddTeamForm && (
-      <div className="p-4 rounded-lg border border-emerald-300 bg-emerald-50/60 space-y-3">
-        <div className="flex items-center justify-between">
-          <span className="text-[13px] font-bold text-emerald-900 flex items-center gap-1.5">
-            <UserPlus className="w-4 h-4 text-emerald-700" />
-            Nhập tay đội bóng vào giải (Đội tự động được đánh dấu đã hoàn thành lệ phí)
-          </span>
-          <button
-            type="button"
-            onClick={() => setShowAddTeamForm(false)}
-            className="text-slate-400 hover:text-slate-700 cursor-pointer"
+    {/* Popup Thêm Đội Thủ Công (portal lên body, z-[120]) */}
+    {isMyTournament &&
+      showAddTeamForm &&
+      typeof document !== "undefined" &&
+      createPortal(
+        <div
+          className="fixed inset-0 z-[120] flex items-center justify-center p-4 sm:p-6 bg-slate-950/60 backdrop-blur-xs overflow-y-auto t-backdrop-in"
+          onClick={() => setShowAddTeamForm(false)}
+        >
+          <div
+            onClick={(ev) => ev.stopPropagation()}
+            className="bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-3xl max-h-[88vh] flex flex-col overflow-hidden t-modal-in"
           >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+            <div className="shrink-0 bg-white border-b border-slate-100 px-5 py-4 flex items-center justify-between gap-3">
+              <div>
+                <h3 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+                  <UserPlus className="w-5 h-5 text-emerald-600" />
+                  <span>Thêm Đội Thủ Công</span>
+                </h3>
+                <p className="text-[13px] text-slate-500 mt-0.5">
+                  Đội được thêm tay sẽ tự động đánh dấu đã hoàn thành lệ phí
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAddTeamForm(false)}
+                aria-label="Đóng"
+                className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-3 bg-emerald-50/30">
         {manualTeamErrors.quota && (
           <div className="p-2.5 rounded-lg bg-amber-100 border border-amber-300 text-amber-900 text-[13px] font-bold flex items-center gap-2">
             <AlertCircle className="w-4 h-4 text-amber-700 shrink-0" />
@@ -4167,10 +4186,37 @@ setVarNotice('Đã tạo giải test và bốc thăm thành công.');
             </div>
           )}
         </div>
-      </div>
-    )}
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
 
-    {/* PHÂN MỤC 1: ĐỘI ĐĂNG KÝ MỚI CHỜ DUYỆT HỒ SƠ */}
+    {/* Tóm tắt gọn khi cả 2 mục chờ duyệt & chờ lệ phí đều trống */}
+    {!pendingLoading &&
+      pendingTeams.length === 0 &&
+      (activeTournament.teams ?? []).filter((z: any) => z.registrationStatus === "PENDING_PAYMENT").length === 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-lg bg-slate-50 border border-slate-200 text-[13px] text-slate-600">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <span>Chờ duyệt hồ sơ: <strong className="text-slate-900">0</strong></span>
+            <span>Chờ xác nhận lệ phí: <strong className="text-slate-900">0</strong></span>
+            <span>Lệ phí: <strong className="text-slate-900">{formatMoney(activeTournament.entryFee ?? 0)}/đội</strong></span>
+          </div>
+          {isMyTournament && (
+            <button
+              type="button"
+              onClick={() => loadPendingTeams(Number(activeTournament.id))}
+              className="text-[13px] text-[#0369a1] hover:underline flex items-center gap-1 font-semibold cursor-pointer"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>Làm mới</span>
+            </button>
+          )}
+        </div>
+      )}
+
+    {/* PHÂN MỤC 1: ĐỘI ĐĂNG KÝ MỚI CHỜ DUYỆT HỒ SƠ (chỉ bung khi đang tải hoặc có đội chờ) */}
+    {(pendingLoading || pendingTeams.length > 0) && (
     <div className="space-y-2.5">
       <div className="flex items-center justify-between border-b border-slate-200 pb-2">
         <div className="flex items-center gap-2">
@@ -4255,8 +4301,10 @@ setVarNotice('Đã tạo giải test và bốc thăm thành công.');
         </div>
       )}
     </div>
+    )}
 
-    {/* PHÂN MỤC 2: ĐỘI CHỜ XÁC NHẬN LỆ PHÍ */}
+    {/* PHÂN MỤC 2: ĐỘI CHỜ XÁC NHẬN LỆ PHÍ (chỉ bung khi có đội chờ) */}
+    {(activeTournament.teams ?? []).filter((z: any) => z.registrationStatus === "PENDING_PAYMENT").length > 0 && (
     <div className="space-y-2.5">
       <div className="flex items-center justify-between border-b border-slate-200 pb-2">
         <div className="flex items-center gap-2">
@@ -4329,6 +4377,7 @@ setVarNotice('Đã tạo giải test và bốc thăm thành công.');
         </div>
       )}
     </div>
+    )}
 
     {/* PHÂN MỤC 3: DANH SÁCH ĐỘI ĐÃ VÀO GIẢI CHÍNH THỨC */}
     <div className="space-y-2.5">
@@ -4352,7 +4401,11 @@ setVarNotice('Đã tạo giải test và bốc thăm thành công.');
 
             return (
               <>
-                {remaining > 0 ? (
+                {!isMyTournament ? (
+                  <span className="text-[13px] font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600">
+                    Chỉ xem
+                  </span>
+                ) : remaining > 0 ? (
                   <button
                     type="button"
                     onClick={async () => {
@@ -4450,7 +4503,7 @@ setVarNotice('Đã tạo giải test và bốc thăm thành công.');
                         </span>
                       )}
 
-                      {!hasBracket ? (
+                      {!isMyTournament ? null : !hasBracket ? (
                         <button
                           type="button"
                           onClick={() => {
