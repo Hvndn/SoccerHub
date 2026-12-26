@@ -2,7 +2,6 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import PageSpinner from "@/components/PageSpinner";
 
 export const ROUTE_LOADING_EVENT = "turfzone:route-loading";
 
@@ -64,8 +63,22 @@ export default function GlobalRouteTransition() {
   if (!loadingLabel) return null;
 
   return (
-    <div className="fixed inset-0 z-[9990] bg-white/80 backdrop-blur-xs flex items-center justify-center animate-fade-in">
-      <PageSpinner size="md" sub={loadingLabel} />
-    </div>
+    <>
+      {/* transitions.dev silky top progress bar (no harsh white flash) */}
+      <div
+        aria-hidden="true"
+        className="fixed top-0 left-0 right-0 h-[3px] z-[9995] pointer-events-none bg-sky-100/70"
+      >
+        <div className="h-full w-full bg-[#0369a1] t-route-bar rounded-r-full shadow-[0_0_8px_rgba(3,105,161,0.45)]" />
+      </div>
+
+      {/* Subtle corner pill indicator instead of blocking the entire screen */}
+      <div className="fixed bottom-20 lg:bottom-5 left-1/2 -translate-x-1/2 z-[9990] pointer-events-none t-toast-in">
+        <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-white/95 border border-slate-200 shadow-lg backdrop-blur-xs">
+          <span className="w-4 h-4 rounded-full border-2 border-sky-200 border-t-[#0369a1] animate-spin shrink-0" />
+          <span className="text-[13px] font-semibold text-slate-700 whitespace-nowrap">{loadingLabel}</span>
+        </div>
+      </div>
+    </>
   );
 }

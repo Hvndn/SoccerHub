@@ -233,49 +233,85 @@ button.bg-emerald-700,
   }
 }
 
+/* --- transitions.dev Motion Tokens & Namespaced Utilities --- */
+:root {
+  --t-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --t-ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+  --t-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --t-dur-fast: 160ms;
+  --t-dur-base: 240ms;
+  --t-dur-slow: 360ms;
+  --t-scale-from: 0.965;
+  --t-dist-sm: 8px;
+  --t-dist-md: 14px;
+}
+
 /* Animations are controlled via Admin SiteConfig (enableAnimations) so Windows reduced-motion setting does not force 0.01ms */
 
 @keyframes fadeIn {
   0% { opacity: 0; }
   100% { opacity: 1; }
 }
-.animate-fade-in {
-  animation: fadeIn 200ms ease-out forwards;
+.animate-fade-in,
+.t-backdrop-in {
+  animation: fadeIn var(--t-dur-fast) var(--t-ease-out) both;
 }
 
 @keyframes fadeInUp {
-  0% { opacity: 0; transform: translateY(8px); }
-  100% { opacity: 1; transform: translateY(0); }
+  0% { opacity: 0; transform: translate3d(0, var(--t-dist-sm), 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
 }
-.animate-fade-in-up {
-  animation: fadeInUp 250ms ease-out forwards;
+.animate-fade-in-up,
+.t-toast-in {
+  animation: fadeInUp var(--t-dur-base) var(--t-ease-out) both;
 }
 
 @keyframes fadeInDown {
-  0% { opacity: 0; transform: translateY(-8px); }
-  100% { opacity: 1; transform: translateY(0); }
+  0% { opacity: 0; transform: translate3d(0, calc(var(--t-dist-sm) * -1), 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
 }
-.animate-fade-in-down {
-  animation: fadeInDown 250ms ease-out forwards;
+.animate-fade-in-down,
+.t-dropdown-in {
+  animation: fadeInDown var(--t-dur-fast) var(--t-ease-out) both;
 }
 
 @keyframes modalPop {
-  0% { opacity: 0; transform: translateY(6px); }
-  100% { opacity: 1; transform: translateY(0); }
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(var(--t-scale-from));
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
 }
-.animate-modal-pop {
-  animation: modalPop 200ms ease-out forwards;
+.animate-modal-pop,
+.t-modal-in {
+  animation: modalPop var(--t-dur-base) var(--t-ease-spring) both;
+  will-change: transform, opacity;
 }
 
 @keyframes slideLeft {
-  0% { opacity: 0; transform: translateX(24px); }
-  100% { opacity: 1; transform: translateX(0); }
+  0% { opacity: 0; transform: translate3d(20px, 0, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 .animate-slide-left {
-  animation: slideLeft 200ms ease-out forwards;
+  animation: slideLeft var(--t-dur-base) var(--t-ease-out) both;
 }
 
-/* --- GPU-COMPOSITED MICRO-ANIMATION SYSTEM (150ms-280ms, ZERO CLS) --- */
+/* --- transitions.dev Top Route Progress Bar --- */
+@keyframes tRouteProgress {
+  0% { transform: scaleX(0.08); opacity: 0.9; }
+  45% { transform: scaleX(0.62); opacity: 1; }
+  85% { transform: scaleX(0.88); opacity: 1; }
+  100% { transform: scaleX(0.96); opacity: 1; }
+}
+.t-route-bar {
+  transform-origin: left center;
+  animation: tRouteProgress 1.1s var(--t-ease-out) forwards;
+}
+
+/* --- GPU-COMPOSITED MICRO-ANIMATION SYSTEM (transitions.dev curve, ZERO CLS) --- */
 @keyframes cascadeIn {
   from {
     opacity: 0;
@@ -288,13 +324,13 @@ button.bg-emerald-700,
 }
 
 .animate-cascade-in {
-  animation: cascadeIn 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: cascadeIn var(--t-dur-slow) var(--t-ease-out) both;
 }
 
 @keyframes tabSwitchFade {
   0% {
     opacity: 0;
-    transform: translate3d(0, 14px, 0);
+    transform: translate3d(0, var(--t-dist-md), 0);
   }
   100% {
     opacity: 1;
@@ -302,8 +338,9 @@ button.bg-emerald-700,
   }
 }
 
-.animate-tab-switch {
-  animation: tabSwitchFade 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+.animate-tab-switch,
+.t-tab-enter {
+  animation: tabSwitchFade var(--t-dur-slow) var(--t-ease-out) both;
 }
 
 /* Thẻ nổi nhẹ có độ đệm trễ khi rê chuột (Card Interactive Lift) */
