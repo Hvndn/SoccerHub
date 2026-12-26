@@ -476,14 +476,20 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
 
   const generateZaloMessage = () => {
     const timeStr = bookingConfirmed?.timeSlot || selectedSlot?.time || "";
-    const courtStr = bookingConfirmed?.courtName || selectedSlot?.courtName || "Sân bóng";
+    const rawCourtStr = bookingConfirmed?.courtName || selectedSlot?.courtName || "Sân bóng";
+    const courtStr = pitchTypeLabel(rawCourtStr) || rawCourtStr;
     const codeStr = bookingConfirmed?.code || "";
     const dateStr = `${selectedDayObj?.label} (${selectedDayObj?.dateFormatted})`;
     const perPlayer = splitPerPlayer.toLocaleString("vi-VN");
     const totalFormatted = (bookingConfirmed?.totalPrice || totalPrice).toLocaleString("vi-VN");
-    const addOnNames = selectedAddOns
-      .map((id) => AVAILABLE_ADDONS.find((a) => a.id === id)?.name)
-      .filter(Boolean);
+    const confirmedAddOnsText = Array.isArray(bookingConfirmed?.addOnsList) && bookingConfirmed.addOnsList.length > 0
+      ? bookingConfirmed.addOnsList.join(", ")
+      : typeof bookingConfirmed?.addOnsSummary === "string" && bookingConfirmed.addOnsSummary.trim()
+      ? bookingConfirmed.addOnsSummary.trim()
+      : selectedAddOns
+          .map((id) => AVAILABLE_ADDONS.find((a) => a.id === id)?.name)
+          .filter(Boolean)
+          .join(", ");
 
     let msg = `THÔNG BÁO CA ĐÁ TUẦN NÀY\n`;
     msg += `📍 Cụm sân: ${venueData.name}\n`;
@@ -491,7 +497,7 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
     msg += `Ngày đá: ${dateStr}\n`;
     msg += `Khung giờ: ${timeStr}\n`;
     if (codeStr) msg += `🎟️ Mã vé giữ chỗ: ${codeStr}\n`;
-    if (addOnNames.length > 0) msg += `🎒 Dịch vụ kèm: ${addOnNames.join(", ")}\n`;
+    if (confirmedAddOnsText) msg += `🎒 Dịch vụ kèm: ${confirmedAddOnsText}\n`;
     msg += `Tiền sân: ${totalFormatted}đ (~${perPlayer}đ / người, chia ${splitCount} người)\n`;
     if (venueData.address) msg += `Địa chỉ: ${venueData.address}\n`;
     msg += `Vui lòng có mặt trước 15 phút để khởi động.`;
@@ -1449,6 +1455,26 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
             const isConfirmed = pStatus === "CONFIRMED" || String(bookingConfirmed.status || "").toUpperCase() === "BOOKED";
             const isRejected = pStatus === "REJECTED";
             const activeBankCode = (showCustomTestQr && testBankCode.trim()) || pitchDetails?.bankCode || pitch?.bankCode || "970436";
+            const bankNameMap: Record<string, string> = {
+              "970422": "MBBank",
+              "970436": "Vietcombank",
+              "970418": "BIDV",
+              "970407": "Techcombank",
+              "970416": "ACB",
+              "970432": "VPBank",
+              "970423": "TPBank",
+              "970415": "VietinBank",
+              "970405": "Agribank",
+              "970441": "VIB",
+              "970448": "OCB",
+            };
+            const activeBankLabel = bankNameMap[activeBankCode] || activeBankCode;
+            const addOnsDisplay = Array.isArray(bookingConfirmed?.addOnsList) && bookingConfirmed.addOnsList.length > 0
+              ? bookingConfirmed.addOnsList.join(", ")
+              : typeof bookingConfirmed?.addOnsSummary === "string" && bookingConfirmed.addOnsSummary.trim()
+              ? bookingConfirmed.addOnsSummary.trim()
+              : "";
+            const canTestCustomQr = user?.role === "ADMIN" || user?.role === "OWNER";
             const activeBankAccount = (showCustomTestQr && testBankAccount.trim()) || pitchDetails?.bankAccount || pitch?.bankAccount || "190020262026";
             const activeAccountName = (showCustomTestQr && testAccountName.trim()) || pitchDetails?.accountName || pitch?.accountName || venueData.name;
             const qrAmount = bookingConfirmed.depositPaid || depositAmount;
@@ -1534,40 +1560,42 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
                     alt="Mã VietQR chuyển khoản thật"
                     className="w-56 h-auto rounded-md border border-slate-200 bg-white"
                   />
-                  <div className="w-full text-[13px] bg-slate-50 p-2.5 rounded border border-slate-200 space-y-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-slate-500">Chủ TK:</span>
-                      <strong className="text-slate-900 truncate">{activeAccountName}</strong>
+                  <div className="w-full text-[13px] bg-slate-50 p-2.5 rounded border border-slate-200 space-y-1.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="text-slate-500 shrink-0 whitespace-nowrap">Chủ TK:</span>
+                      <strong className="text-slate-900 text-right break-words">{activeAccountName}</strong>
                     </div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-slate-500">Số TK ({activeBankCode}):</span>
+                      <span className="text-slate-500 shrink-0 whitespace-nowrap">Số TK ({activeBankLabel}):</span>
                       <button
                         type="button"
                         onClick={() => {
                           navigator.clipboard?.writeText(activeBankAccount);
                           toastOk("Đã copy số tài khoản.");
                         }}
-                        className="font-mono font-bold text-[#0369a1] hover:underline cursor-pointer"
+                        className="font-mono font-bold text-[#0369a1] hover:underline cursor-pointer whitespace-nowrap"
                       >
                         {activeBankAccount} (Copy)
                       </button>
                     </div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-slate-500">Nội dung CK:</span>
+                      <span className="text-slate-500 shrink-0 whitespace-nowrap">Nội dung CK:</span>
                       <button
                         type="button"
                         onClick={() => {
                           navigator.clipboard?.writeText(qrAddInfo);
                           toastOk("Đã copy nội dung chuyển khoản.");
                         }}
-                        className="font-mono font-bold text-slate-900 hover:underline cursor-pointer"
+                        className="font-mono font-bold text-slate-900 hover:underline cursor-pointer whitespace-nowrap"
                       >
                         {qrAddInfo} (Copy)
                       </button>
                     </div>
                   </div>
 
-                  {/* Tùy chọn thử bằng STK ngân hàng thật */}
+                  {/* Tùy chọn thử bằng STK ngân hàng thật (chỉ dành cho Chủ sân / Quản trị viên) */}
+                  {canTestCustomQr && (
+                  <>
                   <button
                     type="button"
                     onClick={() => setShowCustomTestQr((v) => !v)}
@@ -1609,6 +1637,8 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
                       />
                     </div>
                   )}
+                  </>
+                  )}
                 </div>
               )}
 
@@ -1630,12 +1660,12 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
                 </div>
               )}
 
-              {/* Trang bị đã chọn (nếu có) */}
-              {bookingConfirmed?.addOnsList && bookingConfirmed.addOnsList.length > 0 && (
-                <div className="p-2.5 rounded bg-sky-50 border border-sky-200 text-[13px] flex items-center justify-between">
+              {/* Trang bị đã chọn (nếu có) — hỗ trợ cả addOnsList (offline) lẫn addOnsSummary (backend) */}
+              {addOnsDisplay && (
+                <div className="p-3 rounded-md bg-sky-50 border border-sky-200 text-[13px] flex flex-col gap-1">
                   <span className="font-bold text-sky-900">Trang bị chuẩn bị sẵn:</span>
-                  <span className="text-slate-800 font-medium text-right">
-                    {bookingConfirmed.addOnsList.join(", ")}
+                  <span className="text-slate-800 font-medium leading-relaxed">
+                    {addOnsDisplay}
                   </span>
                 </div>
               )}
@@ -1691,15 +1721,15 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
                     type="button"
                     disabled={sendingClubChat}
                     onClick={sendToClubChat}
-                    className="flex-1 py-2 px-3 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[13px] flex items-center justify-center gap-1.5 cursor-pointer transition-colors shadow-xs disabled:opacity-50"
+                    className="flex-1 py-2 px-3 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[13px] flex items-center justify-center gap-1.5 cursor-pointer transition-colors shadow-xs disabled:opacity-50 whitespace-nowrap"
                   >
-                    <Send className="w-4 h-4" />
+                    <Send className="w-4 h-4 shrink-0" />
                     <span>
                       {sendingClubChat
                         ? "Đang gửi..."
                         : myClubs.length > 0
-                        ? `Gửi Vào Chat CLB${myClubs.length === 1 ? ` (${myClubs[0].name})` : ""}`
-                        : "Gửi Vào Phòng Chat Kèo Nhanh"}
+                        ? `Gửi Chat CLB${myClubs.length === 1 ? ` (${myClubs[0].name})` : ""}`
+                        : "Gửi Chat Kèo Nhanh"}
                     </span>
                   </button>
                   <button
@@ -1718,13 +1748,19 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
                     <span className="font-semibold text-emerald-800">
                       ✓ Đã gửi thông báo ca đá vào <strong>{clubChatSentTarget}</strong>
                     </span>
-                    <a
-                      href={myClubs.length > 0 ? "/?tab=club" : "/?tab=community"}
-                      className="font-bold text-[#0369a1] hover:underline flex items-center gap-1"
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const targetTab = myClubs.length > 0 ? "team-management" : "community";
+                        window.dispatchEvent(
+                          new CustomEvent("turfzone:navigate-tab", { detail: { tab: targetTab } })
+                        );
+                      }}
+                      className="font-bold text-[#0369a1] hover:underline flex items-center gap-1 cursor-pointer"
                     >
                       <MessageCircle className="w-3.5 h-3.5" />
                       <span>Mở Chat CLB</span>
-                    </a>
+                    </button>
                   </div>
                 )}
               </div>

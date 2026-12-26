@@ -72,11 +72,17 @@ export default function TurfzoneAiAssistant() {
 
   const navigateFromAi = (href: string) => {
     if (!href) return;
-    if (href.startsWith("/admin") || href.startsWith("/notifications") || href.startsWith("/register") || href.startsWith("/tournaments")) {
+    if (
+      href.startsWith("/admin") ||
+      href.startsWith("/notifications") ||
+      href.startsWith("/register") ||
+      href.startsWith("/tournaments")
+    ) {
       router.push(href);
       return;
     }
     const [rawPath, rawQuery] = href.split("?");
+    const params = new URLSearchParams(rawQuery || "");
     const SLUG_TO_TAB: Record<string, string> = {
       "/": "home",
       "/trang-chu": "home",
@@ -84,20 +90,33 @@ export default function TurfzoneAiAssistant() {
       "/cho-keo": "matchmaking",
       "/cong-dong": "community",
       "/giai-dau": "tournaments",
-      "/cau-lac-bo": "club",
+      "/cau-lac-bo": "team-management",
+      "/dieu-hanh-giai": "organizer",
       "/ho-so": "profile",
-      "/hoat-dong": "my-activities",
+      "/quan-tri-san": "admin",
+      "/hoat-dong": "profile",
     };
-    const tab = SLUG_TO_TAB[rawPath];
+    const normalizeTab = (t: string | null | undefined): string | null => {
+      if (!t) return null;
+      const key = t.trim().toLowerCase();
+      if (key === "club") return "team-management";
+      if (key === "my-activities") return "profile";
+      return key;
+    };
+
+    // Ưu tiên ?tab=... khi href là dạng "/?tab=club" / "/?tab=community" / "/?tab=tournaments&tournamentId=..."
+    const queryTab = normalizeTab(params.get("tab"));
+    const tab = (rawPath === "/" && queryTab) ? queryTab : normalizeTab(SLUG_TO_TAB[rawPath]);
     if (!tab) {
       router.push(href);
       return;
     }
-    const params = new URLSearchParams(rawQuery || "");
+
     const tidRaw = params.get("tournamentId");
     const tournamentId = tidRaw && !isNaN(Number(tidRaw)) ? Number(tidRaw) : null;
     const currentPath = typeof window !== "undefined" ? window.location.pathname : "/";
     const isOnHomeShell = currentPath === "/" || Boolean(SLUG_TO_TAB[currentPath]);
+
     if (isOnHomeShell && !params.get("pitchId")) {
       window.dispatchEvent(new CustomEvent("turfzone:navigate-tab", { detail: { tab, tournamentId } }));
     } else {
