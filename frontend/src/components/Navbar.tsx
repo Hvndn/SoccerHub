@@ -258,8 +258,8 @@ const rawMobileNav: MobileNavItem[] =
   user?.role === "ORGANIZER"
   ? [
   { key: "home", label: "Trang chủ", tab: "home", icon: Home },
-  { key: "organizer", label: "Điều hành", tab: "organizer", icon: ShieldCheck },
-  { key: "tournaments", label: "Giải đấu", tab: "tournaments", icon: Trophy },
+  { key: "organizer", label: "Quản lý giải", tab: "organizer", icon: ShieldCheck },
+  { key: "tournaments", label: "Công khai", tab: "tournaments", icon: Trophy },
   { key: "community", label: "Cộng đồng", tab: "community", icon: MessageCircle },
   { key: "profile", label: "Hồ sơ", tab: "profile", icon: User },
   ]
@@ -413,14 +413,7 @@ const mobileNav = rawMobileNav.filter((item) => {
  }`}
  >
  <Trophy className={`w-4 h-4 xl:w-[18px] xl:h-[18px] shrink-0 ${activeTab === "organizer" ? "text-white" : "text-sky-700"}`} />
- <span>Điều Hành Giải Đấu</span>
- <span className={`px-1.5 py-0.5 rounded text-[11px] font-bold leading-none ${
- activeTab === "organizer"
- ? "bg-white/20 text-white"
- : "bg-[#0369a1] text-white shadow-xs"
- }`}>
- BTC
- </span>
+ <span>Quản Lý Giải</span>
  </button>
 
  <button
@@ -433,7 +426,7 @@ const mobileNav = rawMobileNav.filter((item) => {
  }`}
  >
  <Award className={`w-4 h-4 xl:w-[18px] xl:h-[18px] shrink-0 ${activeTab === "tournaments" ? "text-white" : "text-amber-700"}`} />
- <span>Giải Đấu</span>
+ <span>Giải Công Khai</span>
  </button>
 
 
@@ -441,13 +434,13 @@ const mobileNav = rawMobileNav.filter((item) => {
   <button
   type="button"
   onClick={() => handleSelectSubTab("community")}
-  className={`flex items-center space-x-1.5 xl:space-x-2 px-3 xl:px-4 py-2 rounded-xl text-[14px] xl:text-sm font-bold transition-colors ${
+  className={`flex items-center space-x-1.5 xl:space-x-2 px-3 xl:px-4 py-2 rounded-xl text-[14px] xl:text-sm font-bold transition-colors whitespace-nowrap ${
   activeTab === "community"
   ? "bg-[#0369a1] text-white shadow-sm font-bold"
   : "text-slate-700 hover:bg-slate-100"
   }`}
   >
-  <MessageCircle className="w-4 h-4 xl:w-[18px] xl:h-[18px] text-[#0369a1] shrink-0" />
+  <MessageCircle className={`w-4 h-4 xl:w-[18px] xl:h-[18px] shrink-0 ${activeTab === "community" ? "text-white" : "text-[#0369a1]"}`} />
   <span>Cộng Đồng</span>
   </button>
 
