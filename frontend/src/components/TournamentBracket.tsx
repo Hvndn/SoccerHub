@@ -1226,7 +1226,7 @@ const [addCount, setAddCount] = useState("4");
  </h1>
  <p className="text-slate-600 text-[14px] sm:text-sm mt-1 max-w-2xl">
  {selected
- ? `${sportLabel(selected?.sportType)} • ${formatLabel(selected?.format)} • ${teamCount}/${teamCap || "—"} đội • Khởi tranh ${formatDate(selected?.startDate)}`
+ ? `${sportLabel(selected?.sportType)} • ${Boolean((bracket as any)?.groups?.length) ? "Chia Bảng & Loại Trực Tiếp" : formatLabel(selected?.format)} • ${teamCount}/${teamCap || "—"} đội • Khởi tranh ${formatDate(selected?.startDate)}`
  : canManage
  ? "Chọn một giải đấu để quản lý nhánh đấu và xếp lịch."
  : "Chọn giải đấu để theo dõi bảng đấu, nhánh thi đấu và phong độ các đội."}
@@ -2009,7 +2009,7 @@ const [addCount, setAddCount] = useState("4");
           
           {/* TAB 4: ĐỘI BÓNG CỦA TÔI (DÀNH CHO CẦU THỦ / ĐỘI TRƯỞNG / KHÁN GIẢ) */}
           {!(authUser?.role === "OWNER" || authUser?.role === "ORGANIZER" || authUser?.role === "ADMIN") && activeTab === "my_team" && selected && (
-            <div className="space-y-4 animate-fade-in">
+            <div className="space-y-4 t-tab-enter">
               {/* 1. Lời mời tham gia giải (nếu email của Cầu thủ có trong danh sách mời và chưa đăng ký đội) */}
      {isInvited && !myTeam && !isClosed && (
        <div className="rounded-xl border border-sky-300 bg-sky-50 p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xs">
@@ -2296,7 +2296,42 @@ const [addCount, setAddCount] = useState("4");
            </div>
          )}
 
-         {/* C. Trận Cầu Tâm Điểm nếu giải đang thi đấu */}
+         {/* C. Trạng thái rõ ràng khi người dùng chưa có đội và giải đã đủ suất / đang diễn ra */}
+         {!myTeam && !isInvited && !isClosed && teamCount >= (selected?.totalTeams || teamCap || 16) && (
+           <div className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 text-center space-y-3 shadow-xs">
+             <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-500 flex items-center justify-center mx-auto">
+               <Users className="w-6 h-6" />
+             </div>
+             <h3 className="text-base sm:text-lg font-bold text-slate-900">
+               Bạn chưa có đội tham gia giải đấu này
+             </h3>
+             <p className="text-[14px] text-slate-600 max-w-md mx-auto">
+               {teamCap > 0 && teamCount >= teamCap
+                 ? `Giải “${selected?.title}” đã đủ ${teamCount}/${teamCap} đội và đang diễn ra. Bạn vẫn có thể theo dõi lịch thi đấu và bảng xếp hạng.`
+                 : `Bạn chưa đăng ký đội bóng vào giải “${selected?.title}”.`}
+             </p>
+             <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+               <button
+                 type="button"
+                 onClick={() => setActiveTab("schedule")}
+                 className="px-4 py-2 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-semibold text-[13px] cursor-pointer"
+               >
+                 Xem Lịch Thi Đấu ({allScheduledMatches.length})
+               </button>
+               {selected?.format !== "KNOCKOUT" && selected?.format !== "SINGLE_ELIMINATION" && (
+                 <button
+                   type="button"
+                   onClick={() => setActiveTab("standings")}
+                   className="px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 font-semibold text-[13px] cursor-pointer"
+                 >
+                   Xem Bảng Xếp Hạng
+                 </button>
+               )}
+             </div>
+           </div>
+         )}
+
+         {/* D. Trận Cầu Tâm Điểm nếu giải đang thi đấu */}
          {guestSpotlightMatch && (!tournamentChampion || !isClosed) && (
            <div className="rounded-2xl border border-sky-200 bg-sky-50/70 p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
              <div className="flex items-center gap-2.5 flex-wrap">

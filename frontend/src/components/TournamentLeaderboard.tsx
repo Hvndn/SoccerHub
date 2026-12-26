@@ -356,53 +356,19 @@ export const TournamentLeaderboard: React.FC<TournamentLeaderboardProps> = ({
           )}
         </div>
 
-        {/* 4 Tab chức năng chính của trang Giải Đấu - Cuộn ngang mượt mà trên mobile */}
-        <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-1 max-w-full no-scrollbar scroll-smooth" role="tablist">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "open"}
-            onClick={() => setActiveTab("open")}
-            className={`flex items-center gap-1.5 sm:gap-2 px-3 py-1.5 sm:px-4 sm:py-2 rounded-md text-[13px] sm:text-[14px] font-bold border transition-colors cursor-pointer shrink-0 whitespace-nowrap ${
-              activeTab === "open"
-                ? "bg-[#0369a1] text-white border-[#0369a1]"
-                : "bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100"
-            }`}
-          >
-            <Trophy className="w-4 h-4" />
-            <span>Danh Sách</span>
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "bracket"}
-            onClick={() => setActiveTab("bracket")}
-            className={`flex items-center gap-2 px-4 py-2 rounded-md text-[14px] font-bold border transition-colors cursor-pointer shrink-0 whitespace-nowrap ${
-              activeTab === "bracket"
-                ? "bg-[#0369a1] text-white border-[#0369a1]"
-                : "bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100"
-            }`}
-          >
-            <Award className="w-4 h-4" />
-            <span>Bảng Đấu &amp; Nhánh Đấu</span>
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "live"}
-            onClick={() => setActiveTab("live")}
-            className={`flex items-center gap-2 px-4 py-2 rounded-md text-[14px] font-bold border transition-colors cursor-pointer shrink-0 whitespace-nowrap ${
-              activeTab === "live"
-                ? "bg-[#0369a1] text-white border-[#0369a1]"
-                : "bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100"
-            }`}
-          >
-            <Calendar className="w-4 h-4" />
-            <span>Lịch Thi Đấu &amp; Kết Quả</span>
-          </button>
-        </div>
+        {/* Chỉ hiện 1 nút quay lại khi đang xem chi tiết giải (bỏ 3 tab thừa gây lặp) */}
+        {activeTab !== "open" && (
+          <div className="pt-1">
+            <button
+              type="button"
+              onClick={() => setActiveTab("open")}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-[13px] font-semibold bg-slate-50 text-slate-700 border border-slate-300 hover:bg-slate-100 transition-colors cursor-pointer"
+            >
+              <ChevronLeft className="w-4 h-4" />
+              <span>Danh sách giải đấu</span>
+            </button>
+          </div>
+        )}
       </section>
 
       {/* Thông báo thao tác hoặc lỗi tải dữ liệu */}
