@@ -658,16 +658,16 @@ const handleTabChange = (newTab: string, tournamentId?: number | null) => {
 
  {/* Main Content Body */}
  <main
-   className={`flex-1 max-w-[1720px] w-full mx-auto px-3 sm:px-6 xl:px-8 2xl:px-[50px] pb-12 lg:pb-14 space-y-5 sm:space-y-12 pt-3 sm:pt-5 ${showBottomNav ? "pb-28 lg:pb-14" : ""}`}
+   className={`flex-1 max-w-[1720px] w-full mx-auto px-3 sm:px-6 xl:px-8 2xl:px-[50px] pb-10 lg:pb-12 space-y-4 sm:space-y-6 pt-2 sm:pt-3 ${showBottomNav ? "pb-28 lg:pb-12" : ""}`}
    style={{ maxWidth: config.theme.containerWidth || "1720px" }}
  >
   {/* AnimatePresence đã bỏ: exit animation treo khi đổi tab (motion.div cũ không được gỡ -> 2 nội dung chồng nhau, đọc sai trạng thái). Giữ animation khi vào tab. */}
   <MotionConfig reducedMotion={config.theme.enableAnimations ? "never" : "always"}>
  <motion.div
  key={activeTab}
- initial={hasNavigatedRef.current ? { opacity: 0, y: 16 } : false}
+ initial={hasNavigatedRef.current ? { opacity: 0, y: 10 } : false}
  animate={{ opacity: 1, y: 0 }}
- transition={{ duration: 0.52, ease: [0.22, 1, 0.36, 1] }}
+ transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
  >
  {(activeTab === "home" || activeTab === "landing") && (() => {
   const activePromoBanners = config.banners.promoBanners.filter((b) => {
