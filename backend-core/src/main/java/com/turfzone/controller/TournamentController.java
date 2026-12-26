@@ -69,6 +69,7 @@ public class TournamentController {
     private final TournamentRefereeRepository refereeRepository;
     private final com.turfzone.repository.PitchRepository pitchRepository;
     private final com.turfzone.repository.BookingRepository bookingRepository;
+    private final com.turfzone.repository.UserRepository userRepository;
     private final TeamFormService teamFormService;
     private final NotificationService notificationService;
     private final com.turfzone.service.ScopedActivityNotifyService scopedActivityNotifyService;
@@ -152,10 +153,11 @@ public class TournamentController {
     }
 
     /**
-     * Kiểm tra quyền sở hữu giải đấu (Ownership Guard):
+     * Kiểm tra quyền sở hữu / ủy quyền giải đấu (Strict Ownership Guard):
      * - ADMIN luôn có quyền điều hành toàn hệ thống.
-     * - Dữ liệu cũ chưa gắn organizer: cho phép tương thích ngược.
-     * - Ban Tổ Chức (ORGANIZER) / Chủ Sân (OWNER) chỉ có quyền trên giải do chính mình tạo ra.
+     * - Ban Tổ Chức (ORGANIZER) / Chủ Sân (OWNER) chỉ quản lý giải do chính mình tạo ra
+     *   HOẶC giải được BTC ủy quyền trực tiếp (delegatedOwnerId / delegatedOwnerEmail).
+     * - Các giải khác Chủ sân chỉ xem như cầu thủ bình thường.
      */
     private boolean canManageTournament(Tournament t, com.turfzone.model.User me) {
         if (t == null) return false;
@@ -164,13 +166,18 @@ public class TournamentController {
         if ("ADMIN".equalsIgnoreCase(role)) {
             return true;
         }
-        if (t.getOrganizerId() == null && (t.getOrganizerEmail() == null || t.getOrganizerEmail().isBlank())) {
-            return true;
-        }
         if (t.getOrganizerId() != null && t.getOrganizerId().equals(me.getId())) {
             return true;
         }
-        if (t.getOrganizerEmail() != null && t.getOrganizerEmail().equalsIgnoreCase(me.getEmail())) {
+        if (t.getOrganizerEmail() != null && me.getEmail() != null
+                && t.getOrganizerEmail().equalsIgnoreCase(me.getEmail())) {
+            return true;
+        }
+        if (t.getDelegatedOwnerId() != null && t.getDelegatedOwnerId().equals(me.getId())) {
+            return true;
+        }
+        if (t.getDelegatedOwnerEmail() != null && me.getEmail() != null
+                && t.getDelegatedOwnerEmail().equalsIgnoreCase(me.getEmail())) {
             return true;
         }
         return false;
@@ -4276,5 +4283,61 @@ public class TournamentController {
 
         refereeRepository.deleteByIdAndTournamentId(refId, id);
         return ResponseEntity.ok(Map.of("message", "Đã xóa trọng tài.", "id", refId));
+    }
+
+    /** BTC hoặc ADMIN ủy quyền (hoặc gỡ ủy quyền) cho một Chủ sân quản lý giải đấu này. */
+    @PutMapping("/{id}/delegate")
+    @PreAuthorize("hasAnyRole('ORGANIZER', 'ADMIN')")
+    public ResponseEntity<?> delegateTournament(
+            @PathVariable Long id,
+            @RequestBody Map<String, Object> req,
+            @AuthenticationPrincipal User me) {
+        Tournament t = tournamentRepository.findById(id).orElse(null);
+        if (t == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("message", "Giải đấu không tồn tại."));
+        }
+        boolean isAdmin = me != null && me.getRole() != null && "ADMIN".equalsIgnoreCase(me.getRole().name());
+        boolean isCreator = me != null
+                && ((t.getOrganizerId() != null && t.getOrganizerId().equals(me.getId()))
+                || (t.getOrganizerEmail() != null && me.getEmail() != null
+                && t.getOrganizerEmail().equalsIgnoreCase(me.getEmail())));
+        if (!isAdmin && !isCreator) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("message", "Chỉ người tạo giải hoặc Quản trị viên mới có quyền ủy quyền giải đấu."));
+        }
+
+        String email = req.get("email") == null ? "" : String.valueOf(req.get("email")).trim().toLowerCase();
+        if (email.isEmpty()) {
+            t.setDelegatedOwnerId(null);
+            t.setDelegatedOwnerEmail(null);
+            tournamentRepository.save(t);
+            return ResponseEntity.ok(Map.of("message", "Đã gỡ ủy quyền quản lý giải đấu."));
+        }
+
+        User target = userRepository.findByEmail(email).orElse(null);
+        if (target == null) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("message", "Không tìm thấy tài khoản Chủ sân với email: " + email));
+        }
+        String targetRole = target.getRole() != null ? target.getRole().name() : "";
+        if (!"OWNER".equalsIgnoreCase(targetRole) && !"ORGANIZER".equalsIgnoreCase(targetRole) && !"ADMIN".equalsIgnoreCase(targetRole)) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("message", "Tài khoản này không phải Chủ sân hoặc Ban Tổ Chức."));
+        }
+
+        t.setDelegatedOwnerId(target.getId());
+        t.setDelegatedOwnerEmail(target.getEmail());
+        tournamentRepository.save(t);
+
+        notificationService.notify(target.getEmail(),
+                "Bạn được ủy quyền quản lý giải " + t.getTitle(),
+                "Ban Tổ Chức đã ủy quyền cho bạn quản lý giải đấu " + t.getTitle() + ".",
+                "TOURNAMENT", "/?tab=tournaments&tournamentId=" + t.getId());
+
+        return ResponseEntity.ok(Map.of(
+                "message", "Đã ủy quyền giải đấu cho " + target.getFullName() + " (" + target.getEmail() + ").",
+                "delegatedOwnerId", target.getId(),
+                "delegatedOwnerEmail", target.getEmail()));
     }
 }

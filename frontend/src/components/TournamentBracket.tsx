@@ -92,8 +92,6 @@ export default function TournamentBracket({
 
  // Quyền quản trị giải đấu — backend chỉ cho ADMIN / ORGANIZER / OWNER.
  const { user: authUser } = useAuth();
- const canManage =
-  authUser?.role === "ORGANIZER" || authUser?.role === "ADMIN" || authUser?.role === "OWNER";
  const [fillBusy, setFillBusy] = useState(false);
 // Số đội Test muốn thêm vào giải đang chọn (API fill-teams nhận {"count": n}).
 const [addCount, setAddCount] = useState("4");
@@ -267,6 +265,23 @@ const [addCount, setAddCount] = useState("4");
     loadTopScorers(selected.id);
   }
  }, [selected?.id, activeTab]);
+
+  // Quyền quản trị nghiêm ngặt: ADMIN, người tạo giải, hoặc Chủ sân được BTC ủy quyền.
+  // Giải khác -> Chủ sân chỉ xem như cầu thủ bình thường.
+  const canManage = useMemo(() => {
+    if (!authUser || !selected) return false;
+    const role = String(authUser.role || "").toUpperCase();
+    if (role === "ADMIN") return true;
+    const myId = authUser.id != null ? Number(authUser.id) : null;
+    const myEmail = String(authUser.email || "").trim().toLowerCase();
+    const isCreator =
+      (myId !== null && selected.organizerId != null && Number(selected.organizerId) === myId) ||
+      (Boolean(myEmail) && String(selected.organizerEmail || "").trim().toLowerCase() === myEmail);
+    const isDelegated =
+      (myId !== null && selected.delegatedOwnerId != null && Number(selected.delegatedOwnerId) === myId) ||
+      (Boolean(myEmail) && String(selected.delegatedOwnerEmail || "").trim().toLowerCase() === myEmail);
+    return isCreator || isDelegated;
+  }, [authUser, selected]);
 
   // Kiểm tra giải đấu đã kết thúc hoặc hết thời gian tổ chức
   const isClosed = Boolean(

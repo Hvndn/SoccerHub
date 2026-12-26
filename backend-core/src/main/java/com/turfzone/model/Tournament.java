@@ -96,6 +96,12 @@ public class Tournament {
     /** Email tài khoản người tạo giải (dùng để kiểm tra quyền sở hữu giải đấu). */
     private String organizerEmail;
 
+    /** ID Chủ sân được BTC ủy quyền quản lý giải đấu (nếu giải không do Chủ sân tạo). */
+    private Long delegatedOwnerId;
+
+    /** Email Chủ sân được BTC ủy quyền quản lý giải đấu. */
+    private String delegatedOwnerEmail;
+
     @Builder.Default
     private LocalDateTime createdAt = LocalDateTime.now();
 

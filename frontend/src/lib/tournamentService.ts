@@ -53,6 +53,10 @@ export interface Tournament {
   approvalPolicy?: "AUTO_APPROVE" | "MANUAL_REVIEW" | "LEVEL_BASED" | "INVITE_ONLY" | null;
   /** Danh sách email được BTC mời (chỉ có ý nghĩa khi joinMode = INVITE_ONLY). */
   invitedEmails?: string[] | null;
+  organizerId?: number | null;
+  organizerEmail?: string | null;
+  delegatedOwnerId?: number | null;
+  delegatedOwnerEmail?: string | null;
   bankCode?: string | null;
   bankAccount?: string | null;
   accountName?: string | null;

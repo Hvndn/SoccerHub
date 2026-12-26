@@ -124,7 +124,7 @@ export default function TournamentOrganizerPortal({
   const [filterStatus, setFilterStatus] = useState<string>("ALL");
   const [filterFormat, setFilterFormat] = useState<string>("ALL");
   const [filterSport, setFilterSport] = useState<string>("ALL");
-  const [ownerScope, setOwnerScope] = useState<"mine" | "unassigned">("mine");
+  const [ownerScope, setOwnerScope] = useState<"mine" | "delegated">("mine");
   const [tournamentPage, setTournamentPage] = useState<number>(1);
   const TOURNAMENTS_PER_PAGE = 6;
 
@@ -222,7 +222,7 @@ export default function TournamentOrganizerPortal({
     }
   }, [initialTournamentId]);
 
- // Danh sách giải lấy từ DB — chỉ ADMIN xem toàn hệ thống; OWNER/ORGANIZER chỉ xem giải do mình quản lý.
+ // Danh sách giải lấy từ DB — chỉ ADMIN xem toàn hệ thống; OWNER/ORGANIZER chỉ xem giải do mình tạo hoặc được ủy quyền.
  const visibleDbTournaments = useMemo(() => {
    if (!user) return [];
    const role = String(user.role || "").toUpperCase();
@@ -232,10 +232,10 @@ export default function TournamentOrganizerPortal({
    return dbTournaments.filter((t: any) => {
      const orgId = t?.organizerId != null ? Number(t.organizerId) : null;
      const orgEmail = (t?.organizerEmail || "").trim().toLowerCase();
-     // Giải cũ chưa gắn organizerId/organizerEmail giữ tương thích ngược
-     if (orgId === null && !orgEmail) return true;
-     if (myId !== null && orgId === myId) return true;
-     if (myEmail && orgEmail === myEmail) return true;
+     const delId = t?.delegatedOwnerId != null ? Number(t.delegatedOwnerId) : null;
+     const delEmail = (t?.delegatedOwnerEmail || "").trim().toLowerCase();
+     if (myId !== null && (orgId === myId || delId === myId)) return true;
+     if (myEmail && (orgEmail === myEmail || delEmail === myEmail)) return true;
      return false;
    });
  }, [dbTournaments, user]);
@@ -251,12 +251,15 @@ export default function TournamentOrganizerPortal({
  const st = t.status ?? "OPEN";
  const orgId = t?.organizerId != null ? Number(t.organizerId) : null;
  const orgEmail = (t?.organizerEmail || "").trim().toLowerCase();
+ const delId = t?.delegatedOwnerId != null ? Number(t.delegatedOwnerId) : null;
+ const delEmail = (t?.delegatedOwnerEmail || "").trim().toLowerCase();
  const myId = user?.id != null ? Number(user.id) : null;
  const myEmail = (user?.email || "").trim().toLowerCase();
- const isUnassigned = orgId === null && !orgEmail;
  const isHostedByMe =
-   !isUnassigned &&
-   ((myId !== null && orgId === myId) || (Boolean(myEmail) && orgEmail === myEmail));
+   (myId !== null && orgId === myId) || (Boolean(myEmail) && orgEmail === myEmail);
+ const isDelegatedToMe =
+   !isHostedByMe &&
+   ((myId !== null && delId === myId) || (Boolean(myEmail) && delEmail === myEmail));
  return {
  id: String(t.id),
  sport: t.sportType ?? "SAN_7",
@@ -264,7 +267,7 @@ export default function TournamentOrganizerPortal({
  sportName: sportLabel(t.sportType),
  formatName: formatLabel(t.format),
  isHostedByMe,
- isUnassigned,
+ isDelegatedToMe,
  teamsCount: teams.length,
  pendingCount: pending,
  cap,
@@ -291,8 +294,8 @@ export default function TournamentOrganizerPortal({
    () => tournaments.filter((t: any) => t.isHostedByMe).length,
    [tournaments]
  );
- const unassignedCount = useMemo(
-   () => tournaments.filter((t: any) => t.isUnassigned).length,
+ const delegatedCount = useMemo(
+   () => tournaments.filter((t: any) => t.isDelegatedToMe).length,
    [tournaments]
  );
 
@@ -349,26 +352,19 @@ export default function TournamentOrganizerPortal({
           drawBtn: "Bốc Thăm Cặp Đấu Ngay",
         };
 
-  /** Kiểm tra quyền sở hữu giải đấu (Ownership Guard) */
+  /** Kiểm tra quyền sở hữu / ủy quyền giải đấu (Strict Ownership Guard) */
   const isMyTournament = useMemo(() => {
     if (!activeTournament) return true;
     if (user?.role === "ADMIN") return true;
-    if (!activeTournament.organizerEmail && !activeTournament.organizerId) return true;
-    if (
-      activeTournament.organizerEmail &&
-      user?.email &&
-      activeTournament.organizerEmail.toLowerCase() === user.email.toLowerCase()
-    ) {
-      return true;
-    }
-    if (
-      activeTournament.organizerId &&
-      user?.id &&
-      String(activeTournament.organizerId) === String(user.id)
-    ) {
-      return true;
-    }
-    return false;
+    const myId = user?.id != null ? Number(user.id) : null;
+    const myEmail = (user?.email || "").trim().toLowerCase();
+    const isCreator =
+      (myId !== null && activeTournament.organizerId != null && Number(activeTournament.organizerId) === myId) ||
+      (Boolean(myEmail) && String(activeTournament.organizerEmail || "").trim().toLowerCase() === myEmail);
+    const isDelegated =
+      (myId !== null && activeTournament.delegatedOwnerId != null && Number(activeTournament.delegatedOwnerId) === myId) ||
+      (Boolean(myEmail) && String(activeTournament.delegatedOwnerEmail || "").trim().toLowerCase() === myEmail);
+    return isCreator || isDelegated;
   }, [activeTournament, user]);
 
   const kpiStats = useMemo(() => {
@@ -1824,7 +1820,7 @@ setVarNotice('Đã tạo giải test và bốc thăm thành công.');
       // 0. Phạm vi quản lý dành riêng cho Chủ sân (OWNER)
       if (isOwner) {
         if (ownerScope === "mine" && !t.isHostedByMe) return false;
-        if (ownerScope === "unassigned" && !t.isUnassigned) return false;
+        if (ownerScope === "delegated" && !t.isDelegatedToMe) return false;
       }
       // 1. Từ khóa tìm kiếm
       const q = filterSearch.trim().toLowerCase();
@@ -1970,7 +1966,7 @@ setVarNotice('Đã tạo giải test và bốc thăm thành công.');
 
     {/* THANH BỘ LỌC CHI TIẾT GIẢI ĐẤU (SMART FILTER STRIP) */}
     <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 shadow-xs p-3.5 sm:p-4 space-y-3">
-      {/* Tách riêng giải do Chủ sân tổ chức vs giải cũ chưa gắn BTC */}
+      {/* Tách riêng giải do Chủ sân tổ chức vs giải được BTC ủy quyền */}
       {isOwner && (
         <div className="flex flex-wrap items-center gap-2 pb-2.5 border-b border-slate-100">
           <button
@@ -1986,14 +1982,14 @@ setVarNotice('Đã tạo giải test và bốc thăm thành công.');
           </button>
           <button
             type="button"
-            onClick={() => setOwnerScope("unassigned")}
+            onClick={() => setOwnerScope("delegated")}
             className={`px-3.5 py-1.5 rounded-xl text-[13px] font-bold transition-colors cursor-pointer ${
-              ownerScope === "unassigned"
+              ownerScope === "delegated"
                 ? "bg-[#0369a1] text-white shadow-xs"
                 : "bg-slate-100 text-slate-700 hover:bg-slate-200"
             }`}
           >
-            Giải chưa gắn BTC ({unassignedCount})
+            Giải được ủy quyền ({delegatedCount})
           </button>
         </div>
       )}
@@ -2123,13 +2119,13 @@ setVarNotice('Đã tạo giải test và bốc thăm thành công.');
                   <Plus className="w-4 h-4" />
                   <span>Tạo Giải Mới</span>
                 </Link>
-                {unassignedCount > 0 && (
+                {delegatedCount > 0 && (
                   <button
                     type="button"
-                    onClick={() => setOwnerScope("unassigned")}
+                    onClick={() => setOwnerScope("delegated")}
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-[13px] font-semibold hover:bg-slate-200 transition-colors cursor-pointer"
                   >
-                    <span>Xem giải chưa gắn BTC ({unassignedCount})</span>
+                    <span>Xem giải được ủy quyền ({delegatedCount})</span>
                   </button>
                 )}
               </>
@@ -3924,10 +3920,14 @@ setVarNotice('Đã tạo giải test và bốc thăm thành công.');
         </div>
         <div>
           <h4 className="text-[14px] font-bold text-slate-900">
-            Quản Lý & Duyệt Đội Tham Gia ({confirmedCount(activeTournament)}/{activeTournament.totalTeams ?? "—"} đội)
+            Quản Lý &amp; Duyệt Đội ({confirmedCount(activeTournament)}/{activeTournament.totalTeams ?? "—"} đội)
           </h4>
           <p className="text-[13px] text-slate-500">
-            Duyệt hồ sơ đội đăng ký, kiểm tra nộp lệ phí và quản lý danh sách đội thi đấu
+            {activeTournament.format === "GROUP_STAGE"
+              ? "Thể thức Chia bảng & Knockout — nên đủ 8, 12 hoặc 16 đội để chia bảng đều."
+              : activeTournament.format === "ROUND_ROBIN"
+              ? "Thể thức Vòng tròn tính điểm — tối thiểu 3 đội để xếp lịch đá lượt."
+              : "Thể thức Loại trực tiếp — bốc thăm tự động theo nhánh (ưu tiên 4, 8, 16 đội)."}
           </p>
         </div>
       </div>
@@ -4180,9 +4180,9 @@ setVarNotice('Đã tạo giải test và bốc thăm thành công.');
           Đang nạp danh sách đội chờ duyệt…
         </div>
       ) : pendingTeams.length === 0 ? (
-        <div className="p-4 rounded-lg bg-slate-50 border border-slate-200 text-center text-[13px] text-slate-500">
-          Không có đội nào đang chờ duyệt hồ sơ. Các đội mới nộp đơn sẽ xuất hiện tại đây.
-        </div>
+        <p className="text-[13px] text-slate-500 px-1">
+          Không có hồ sơ nào đang chờ duyệt.
+        </p>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {pendingTeams.map((pt) => (
@@ -4254,9 +4254,9 @@ setVarNotice('Đã tạo giải test và bốc thăm thành công.');
       </div>
 
       {(activeTournament.teams ?? []).filter((z: any) => z.registrationStatus === "PENDING_PAYMENT").length === 0 ? (
-        <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200 text-center text-[13px] text-slate-500">
+        <p className="text-[13px] text-slate-500 px-1">
           Không có đội nào đang chờ xác nhận lệ phí.
-        </div>
+        </p>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {(activeTournament.teams ?? [])
@@ -4344,12 +4344,12 @@ setVarNotice('Đã tạo giải test và bốc thăm thành công.');
                     title={`Thêm đúng ${remaining} đội ngẫu nhiên cho đủ ${cap} đội quy mô giải. Giữ nguyên 100% các đội thủ công đã nhập.`}
                   >
                     <UserPlus className="w-3.5 h-3.5" />
-                    <span>+ Điền Ngẫu Nhiên (${remaining} đội còn lại)</span>
+                    <span>+ Điền Ngẫu Nhiên ({remaining} đội còn lại)</span>
                   </button>
                 ) : (
                   <span className="text-[13px] font-bold px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 flex items-center gap-1">
                     <Check className="w-3.5 h-3.5" />
-                    <span>Đã đủ ${cap} đội</span>
+                    <span>Đã đủ {cap} đội</span>
                   </span>
                 )}
 
