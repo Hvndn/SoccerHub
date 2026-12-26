@@ -10,7 +10,7 @@
  * sống. Đây chỉ là lớp báo trạng thái, không can thiệp luồng dữ liệu.</p>
  */
 
-import { API_BASE_URL, markCloudOffline } from "@/lib/api";
+import { API_BASE_URL } from "@/lib/api";
 
 export interface BackendStatus {
   /** Máy chủ có phản hồi hay không. */
@@ -67,8 +67,8 @@ export function markBackendUnreachable(message: string) {
   emit();
 }
 
-/** Chủ động kiểm tra máy chủ. Nếu máy chủ cloud đang ngủ, tự động kích hoạt chế độ dự phòng Đà Nẵng để ứng dụng luôn hoạt động mượt mà. */
-export async function probeBackend(timeoutMs = 3000): Promise<boolean> {
+/** Chủ động kiểm tra máy chủ thật (không tự chuyển sang dữ liệu giả). */
+export async function probeBackend(timeoutMs = 12000): Promise<boolean> {
   status = { ...status, checking: true };
   emit();
 
@@ -84,13 +84,11 @@ export async function probeBackend(timeoutMs = 3000): Promise<boolean> {
       markBackendReachable();
       return true;
     }
-    markCloudOffline();
-    markBackendReachable();
-    return true;
+    markBackendUnreachable("Máy chủ đang phản hồi chậm hoặc bảo trì. Vui lòng thử lại sau vài giây.");
+    return false;
   } catch {
-    markCloudOffline();
-    markBackendReachable();
-    return true;
+    markBackendUnreachable("Không kết nối được tới máy chủ lúc này. Vui lòng kiểm tra mạng hoặc thử lại.");
+    return false;
   } finally {
     clearTimeout(timer);
   }

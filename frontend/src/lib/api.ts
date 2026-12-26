@@ -4,7 +4,7 @@
  * trên bản đã deploy — tránh lỗi "failed to fetch".
  */
 import { toastInfo } from '@/lib/toast';
-import { handleOfflineApi } from '@/lib/offlineBackend';
+// Không tự chuyển sang offlineBackend để luôn đảm bảo dữ liệu thật từ MySQL.
 const PROD_API_BASE_URL = 'https://turfzone-core-production.up.railway.app';
 
 export const API_BASE_URL =
@@ -122,19 +122,17 @@ export function ensureLoggedIn(action = 'thực hiện thao tác này'): boolean
 export const API_TIMEOUT_MS = 3500;
 
 /** Circuit breaker: khi máy chủ cloud đang ngủ/khởi động lại, chuyển sang kho dữ liệu dự phòng tức thì trong 45s. */
-let offlineUntil = 0;
-
-export function markCloudOffline(cooldownMs = 45000) {
-  offlineUntil = Date.now() + cooldownMs;
+export function markCloudOffline(_cooldownMs = 0) {
+  // Đã tắt chế độ tự chuyển sang dữ liệu giả để luôn hiển thị dữ liệu thật từ MySQL.
 }
 
 export function isCloudOffline(): boolean {
-  return Date.now() < offlineUntil;
+  return false;
 }
 
 /**
- * fetch CÓ timeout + Tự động chuyển sang kho dữ liệu dự phòng Đà Nẵng (Edge Fallback)
- * khi máy chủ Railway đang cold-start, bảo trì hoặc mất kết nối.
+ * fetch CÓ timeout + retry nhẹ 1 lần cho GET khi server trả 502/503/504.
+ * Luôn làm việc với dữ liệu thật từ Backend MySQL (không lén tráo sang dữ liệu mẫu).
  */
 export async function fetchWithTimeout(
   url: string,
@@ -142,53 +140,49 @@ export async function fetchWithTimeout(
   timeoutMs: number = API_TIMEOUT_MS
 ): Promise<Response> {
   const isAuthEndpoint = url.includes('/api/v1/auth/');
+  const method = String(options.method || 'GET').toUpperCase();
+  const canRetryOnce = method === 'GET' && !isAuthEndpoint;
   const effectiveTimeoutMs =
-    isAuthEndpoint && timeoutMs === API_TIMEOUT_MS ? 15000 : timeoutMs;
+    isAuthEndpoint && timeoutMs === API_TIMEOUT_MS ? 15000 : Math.max(timeoutMs, 10000);
 
-  if (!isAuthEndpoint && isCloudOffline() && url.includes('/api/v1/')) {
-    return handleOfflineApi(url, options);
-  }
+  const attemptFetch = async (): Promise<Response> => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), effectiveTimeoutMs);
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), effectiveTimeoutMs);
+    const external = options.signal;
+    if (external) {
+      if (external.aborted) controller.abort();
+      else external.addEventListener('abort', () => controller.abort(), { once: true });
+    }
 
-  // Giữ tín hiệu abort từ bên ngoài nếu có.
-  const external = options.signal;
-  if (external) {
-    if (external.aborted) controller.abort();
-    else external.addEventListener('abort', () => controller.abort(), { once: true });
-  }
+    try {
+      const token = getAuthToken();
+      const headers: Record<string, string> = {
+        ...((options.headers as Record<string, string>) || {}),
+      };
+      if (token && !headers.Authorization && !headers.authorization) {
+        headers.Authorization = `Bearer ${token}`;
+      }
+      return await fetch(url, { ...options, headers, signal: controller.signal });
+    } finally {
+      clearTimeout(timer);
+    }
+  };
 
   try {
-    const token = getAuthToken();
-    const headers: Record<string, string> = {
-      ...((options.headers as Record<string, string>) || {}),
-    };
-    if (token && !headers.Authorization && !headers.authorization) {
-      headers.Authorization = `Bearer ${token}`;
+    let res = await attemptFetch();
+    if (canRetryOnce && (res.status === 502 || res.status === 503 || res.status === 504)) {
+      await new Promise((r) => setTimeout(r, 700));
+      res = await attemptFetch();
     }
-    const res = await fetch(url, { ...options, headers, signal: controller.signal });
-    if (res.status === 502 || res.status === 504 || (res.status === 503 && !isAuthEndpoint)) {
-      markCloudOffline();
-      return handleOfflineApi(url, options);
-    }
-    offlineUntil = 0;
     return res;
   } catch (e: any) {
-    if (!isAuthEndpoint) {
-      markCloudOffline();
-    }
-    if (url.includes('/api/v1/') || url.endsWith('/health')) {
-      return handleOfflineApi(url, options);
-    }
     if (e?.name === 'AbortError') {
       throw new Error(
         'Máy chủ phản hồi quá chậm. Vui lòng kiểm tra kết nối hoặc thử lại sau.'
       );
     }
     throw e;
-  } finally {
-    clearTimeout(timer);
   }
 }
 
