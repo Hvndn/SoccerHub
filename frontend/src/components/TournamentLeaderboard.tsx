@@ -355,20 +355,6 @@ export const TournamentLeaderboard: React.FC<TournamentLeaderboardProps> = ({
           </Link>
           )}
         </div>
-
-        {/* Chỉ hiện 1 nút quay lại khi đang xem chi tiết giải (bỏ 3 tab thừa gây lặp) */}
-        {activeTab !== "open" && (
-          <div className="pt-1">
-            <button
-              type="button"
-              onClick={() => setActiveTab("open")}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-[13px] font-semibold bg-slate-50 text-slate-700 border border-slate-300 hover:bg-slate-100 transition-colors cursor-pointer"
-            >
-              <ChevronLeft className="w-4 h-4" />
-              <span>Danh sách giải đấu</span>
-            </button>
-          </div>
-        )}
       </section>
 
       {/* Thông báo thao tác hoặc lỗi tải dữ liệu */}

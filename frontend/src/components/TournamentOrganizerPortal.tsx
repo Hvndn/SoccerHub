@@ -2122,12 +2122,12 @@ setVarNotice('Đã tạo giải test và bốc thăm thành công.');
         <div className="md:col-span-3 rounded-2xl p-8 sm:p-12 text-center border border-dashed border-slate-300 bg-white space-y-3">
           <Trophy className="w-10 h-10 text-slate-300 mx-auto" />
           <p className="text-base font-bold text-slate-700">
-            {isOwner && ownerScope === "mine" && myHostedCount === 0
+            {(isOwner && ownerScope === "mine" && myHostedCount === 0) || (!isOwner && tournaments.length === 0)
               ? "Bạn chưa tổ chức giải đấu nào."
               : "Không tìm thấy giải đấu phù hợp với bộ lọc hiện tại."}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-2.5">
-            {isOwner && ownerScope === "mine" && myHostedCount === 0 ? (
+            {(isOwner && ownerScope === "mine" && myHostedCount === 0) || (!isOwner && tournaments.length === 0) ? (
               <>
                 <Link
                   href="/tournaments/new"

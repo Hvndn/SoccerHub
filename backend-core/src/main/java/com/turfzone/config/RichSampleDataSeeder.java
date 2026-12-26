@@ -537,8 +537,23 @@ public class RichSampleDataSeeder {
 
         List<Tournament> existing = tournamentRepository.findAll();
         Set<String> existingTitles = new HashSet<>();
+        User defaultOrganizer = userRepository.findByEmail("organizer@Turfzone.vn")
+                .or(() -> userRepository.findByEmail("organizer@turfzone.vn"))
+                .or(() -> userRepository.findByEmail("btc.danang@turfzone.vn"))
+                .orElseGet(() -> userRepository.findAll().stream()
+                        .filter(u -> u.getRole() == UserRole.ORGANIZER)
+                        .findFirst()
+                        .orElse(null));
         for (Tournament t : existing) {
             if (t.getTitle() != null) existingTitles.add(t.getTitle().trim().toLowerCase());
+            // Backfill legacy sample tournaments with no organizer so the demo BTC owns them under strict RBAC
+            if (defaultOrganizer != null
+                    && t.getOrganizerId() == null
+                    && (t.getOrganizerEmail() == null || t.getOrganizerEmail().isBlank())) {
+                t.setOrganizerId(defaultOrganizer.getId());
+                t.setOrganizerEmail(defaultOrganizer.getEmail());
+                tournamentRepository.save(t);
+            }
         }
 
         String[] teamPool = {
@@ -595,6 +610,8 @@ public class RichSampleDataSeeder {
                     .bankCode("970436")
                     .bankAccount("190020269999")
                     .accountName("BTC TURFZONE DA NANG")
+                    .organizerId(defaultOrganizer != null ? defaultOrganizer.getId() : null)
+                    .organizerEmail(defaultOrganizer != null ? defaultOrganizer.getEmail() : null)
                     .teams(teams)
                     .build());
 
