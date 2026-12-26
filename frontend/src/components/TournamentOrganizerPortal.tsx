@@ -221,13 +221,32 @@ export default function TournamentOrganizerPortal({
     }
   }, [initialTournamentId]);
 
- // Danh sách giải lấy  — không dùng dữ liệu giả.
+ // Danh sách giải lấy từ DB — chỉ ADMIN xem toàn hệ thống; OWNER/ORGANIZER chỉ xem giải do mình quản lý.
+ const visibleDbTournaments = useMemo(() => {
+   if (!user) return [];
+   const role = String(user.role || "").toUpperCase();
+   if (role === "ADMIN") return dbTournaments;
+   const myId = user.id != null ? Number(user.id) : null;
+   const myEmail = (user.email || "").trim().toLowerCase();
+   return dbTournaments.filter((t: any) => {
+     const orgId = t?.organizerId != null ? Number(t.organizerId) : null;
+     const orgEmail = (t?.organizerEmail || "").trim().toLowerCase();
+     // Giải cũ chưa gắn organizerId/organizerEmail giữ tương thích ngược
+     if (orgId === null && !orgEmail) return true;
+     if (myId !== null && orgId === myId) return true;
+     if (myEmail && orgEmail === myEmail) return true;
+     return false;
+   });
+ }, [dbTournaments, user]);
+
  const tournaments = useMemo(
  () =>
- dbTournaments.map((t: any) => {
+ visibleDbTournaments.map((t: any) => {
  const teams = t.teams ?? [];
  const cap = t.totalTeams ?? 0;
- const progress = cap ? Math.min(100, Math.round((confirmedCount(t) / cap) * 100)) : 0;
+ const confirmed = confirmedCount(t);
+ const pending = Math.max(0, teams.length - confirmed);
+ const progress = cap ? Math.min(100, Math.round((confirmed / cap) * 100)) : 0;
  const st = t.status ?? "OPEN";
  return {
  id: String(t.id),
@@ -235,15 +254,16 @@ export default function TournamentOrganizerPortal({
  sportName: sportLabel(t.sportType),
  formatName: formatLabel(t.format),
  teamsCount: teams.length,
+ pendingCount: pending,
  cap,
- confirmedCount: confirmedCount(t),
+ confirmedCount: confirmed,
  prizeFormatted: formatMoney(t.prizePool ?? 0),
  rawStatus: st,
  sportBadge: `${sportLabel(t.sportType)} • ${
  st === "ONGOING" ? "Đang diễn ra" : st === "COMPLETED" ? "Đã kết thúc" : "Đang mở"
  }`,
  title: t.title,
- subtitle: `${teams.length}${cap ? `/${cap}` : ""} đội • ${formatLabel(t.format)} • Thưởng ${formatMoney(
+ subtitle: `${confirmed}${cap ? `/${cap}` : ""} đội • ${formatLabel(t.format)} • Thưởng ${formatMoney(
  t.prizePool ?? 0
  )}`,
  progress,
@@ -252,7 +272,7 @@ export default function TournamentOrganizerPortal({
  hasBracket: !!t.bracketJson,
  };
  }),
- [dbTournaments]
+ [visibleDbTournaments]
  );
 
  const SPORT_FILTERS = [
@@ -1839,7 +1859,7 @@ setVarNotice('Đã tạo giải test và bốc thăm thành công.');
                 Quản Lý Giải Đấu
               </h1>
               <p className="text-[12px] text-slate-500 font-medium">
-                {loadingDb ? "Đang tải…" : `${dbTournaments.length} giải đang quản lý`}
+                {loadingDb ? "Đang tải…" : `${tournaments.length} giải đang quản lý`}
               </p>
             </div>
           </div>
@@ -1875,7 +1895,7 @@ setVarNotice('Đã tạo giải test và bốc thăm thành công.');
             Quản Lý Giải Đấu
           </h1>
           <p className="text-[13px] text-slate-500 mt-1">
-            {loadingDb ? "Đang tải danh sách giải..." : `${dbTournaments.length} giải đang quản lý · Bốc thăm, duyệt đội và điều hành kết quả.`}
+            {loadingDb ? "Đang tải danh sách giải..." : `${tournaments.length} giải đang quản lý · Bốc thăm, duyệt đội và điều hành kết quả.`}
           </p>
         </div>
 
@@ -2089,8 +2109,8 @@ setVarNotice('Đã tạo giải test và bốc thăm thành công.');
 
               <div className="space-y-3 relative z-10">
                 {/* Hàng 1: Badge Trạng Thái + Cụm Sân */}
-                <div className="flex items-center justify-between gap-2">
-                  <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[13px] font-bold ${
+                <div className="flex items-center justify-between gap-2 min-w-0">
+                  <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[13px] font-bold shrink-0 whitespace-nowrap ${
                     t.status === "live"
                       ? "bg-rose-50 text-rose-700 border border-rose-200"
                       : t.rawStatus === "OPEN" || t.status === "active"
@@ -2099,12 +2119,12 @@ setVarNotice('Đã tạo giải test và bốc thăm thành công.');
                   }`}>
                     {t.status === "live" ? (
                       <>
-                        <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping" />
+                        <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping shrink-0" />
                         <span>Trực Tiếp</span>
                       </>
                     ) : t.rawStatus === "OPEN" || t.status === "active" ? (
                       <>
-                        <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                        <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
                         <span>Đang Mở Đăng Ký</span>
                       </>
                     ) : (
@@ -2112,7 +2132,7 @@ setVarNotice('Đã tạo giải test và bốc thăm thành công.');
                     )}
                   </span>
 
-                  <div className="flex items-center gap-1 text-[13px] font-semibold text-slate-500 max-w-[55%] truncate" title={t.courts}>
+                  <div className="flex items-center gap-1 text-[13px] font-semibold text-slate-500 min-w-0 flex-1 justify-end" title={t.courts}>
                     <MapPin className="w-3.5 h-3.5 text-rose-500 shrink-0" />
                     <span className="truncate">{t.courts}</span>
                   </div>
@@ -2132,7 +2152,10 @@ setVarNotice('Đã tạo giải test và bốc thăm thành công.');
                 <div className="pt-2 border-t border-slate-100 space-y-2">
                   <div className="flex items-center justify-between gap-2 text-[13px]">
                     <span className="text-slate-500 tabular-nums">
-                      Ghi danh: <strong className="font-mono text-slate-900">{t.teamsCount ?? 0}{t.cap ? `/${t.cap}` : ""} đội</strong>
+                      Đã duyệt: <strong className="font-mono text-slate-900">{t.confirmedCount ?? 0}{t.cap ? `/${t.cap}` : ""} đội</strong>
+                      {t.pendingCount > 0 && (
+                        <span className="ml-1 text-[12px] font-semibold text-amber-700">(+{t.pendingCount} chờ)</span>
+                      )}
                     </span>
                     <span className="text-slate-500 tabular-nums truncate">
                       Thưởng: <strong className="font-mono text-[#0369a1]">{t.prizeFormatted || "0đ"}</strong>

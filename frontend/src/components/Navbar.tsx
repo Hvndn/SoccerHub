@@ -360,13 +360,13 @@ const mobileNav = rawMobileNav.filter((item) => {
   <button
   type="button"
   onClick={() => handleSelectSubTab("organizer")}
-  className={`flex items-center space-x-2 px-4 py-2 rounded-xl text-sm font-bold transition-colors ${
+  className={`flex items-center space-x-2 px-4 py-2 rounded-xl text-sm font-bold transition-colors whitespace-nowrap ${
   activeTab === "organizer"
   ? "bg-[#0369a1] text-white shadow-md"
   : "text-slate-700 hover:bg-slate-100 "
-  }}`}
+  }`}
   >
-  <Trophy className="w-[18px] h-[18px] text-sky-700 shrink-0" />
+  <Trophy className={`w-[18px] h-[18px] shrink-0 ${activeTab === "organizer" ? "text-white" : "text-sky-700"}`} />
   <span>Điều Hành Giải Đấu</span>
   </button>
   )}
