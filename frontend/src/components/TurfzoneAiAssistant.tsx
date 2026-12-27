@@ -276,7 +276,7 @@ export default function TurfzoneAiAssistant() {
       apiRequest<any[]>("/api/v1/pitches").catch(() => []),
       apiRequest<any[]>("/api/v1/tournaments").catch(() => []),
       apiRequest<any[]>("/api/v1/community/matchmaking-posts").catch(() => []),
-      apiRequest<any[]>("/api/v1/clubs").catch(() => []),
+      apiRequest<any[]>("/api/v1/clubs/discover").catch(() => []),
       apiRequest<any[]>("/api/v1/tournaments/top-scorers?limit=20").catch(() => []),
       user
         ? apiRequest<any[]>("/api/v1/pitches/bookings/my-bookings").catch(() => [])

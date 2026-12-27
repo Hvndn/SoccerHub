@@ -3484,9 +3484,6 @@ public class TournamentController {
         if (isTournamentClosed(tournament)) {
             return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu này đã kết thúc hoặc hết thời gian tổ chức, chỉ có thể xem dữ liệu và không thể chỉnh sửa thêm."));
         }
-        if (!"INVITE_ONLY".equalsIgnoreCase(tournament.getJoinMode())) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Giải đấu này đang mở tự do (PUBLIC). Chỉ những giải có thiết lập ràng buộc 'Chỉ mời qua email' (INVITE_ONLY) mới gửi thư mời email."));
-        }
 
         String rawEmail = body.get("email") != null ? body.get("email").toString() : "";
         String customMsg = body.get("message") != null ? body.get("message").toString().trim() : "";
@@ -3518,7 +3515,8 @@ public class TournamentController {
         // Gửi email HTML lời mời giải đấu cho từng email
         int sentCount = 0;
         String subject = "[Turfzone] Lời Mời Tham Gia Giải Đấu: " + tournament.getTitle();
-        String regUrl = "http://localhost:3000/tournaments/register?tournamentId=" + tournament.getId();
+        String frontendBase = System.getenv().getOrDefault("FRONTEND_URL", "https://turfzonedn.vercel.app").replaceAll("/+$", "");
+        String regUrl = frontendBase + "/tournaments/register?tournamentId=" + tournament.getId();
 
         String htmlContent = "<div style=\"font-family:Segoe UI,Arial,sans-serif;max-width:620px;margin:0 auto;border:1px solid #e2e8f0;border-radius:18px;overflow:hidden;background:#ffffff\">"
                 + "  <div style=\"background:linear-gradient(135deg,#0369a1,#0284c7);color:#ffffff;padding:24px 28px;text-align:center\">"

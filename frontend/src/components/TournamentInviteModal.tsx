@@ -43,6 +43,8 @@ export default function TournamentInviteModal({
     ? String(tournament.id)
     : inviteOnlyTourneys.length > 0
     ? String(inviteOnlyTourneys[0].id)
+    : tournaments.length > 0
+    ? String(tournaments[0].id)
     : "";
 
   const [selectedTournamentId, setSelectedTournamentId] = useState<string>(initialId);
@@ -73,7 +75,7 @@ export default function TournamentInviteModal({
   }, [tournament, inviteOnlyTourneys, selectedTournamentId]);
 
   useEffect(() => {
-    if (!isOpen || !selectedTournamentId || !isInviteOnly) return;
+    if (!isOpen || !selectedTournamentId) return;
     let alive = true;
     setIsLoadingList(true);
     setFeedback(null);
@@ -92,7 +94,7 @@ export default function TournamentInviteModal({
     return () => {
       alive = false;
     };
-  }, [isOpen, selectedTournamentId, isInviteOnly]);
+  }, [isOpen, selectedTournamentId]);
 
   if (!isOpen) return null;
 
@@ -108,14 +110,6 @@ export default function TournamentInviteModal({
   const handleSendInvites = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedTournamentId || !emailInput.trim()) return;
-
-    if (!isInviteOnly) {
-      setFeedback({
-        type: "error",
-        text: "Giải đấu này không có ràng buộc mời email. Chỉ các giải 'INVITE_ONLY' mới có thể gửi thư mời.",
-      });
-      return;
-    }
 
     const emails = emailInput
       .split(/[,;\s]+/)
@@ -245,16 +239,10 @@ export default function TournamentInviteModal({
           </div>
         )}
 
-        {/* Cảnh báo nếu giải đang chọn KHÔNG PHẢI là INVITE_ONLY */}
+        {/* Ghi chú chế độ giải */}
         {!isInviteOnly && (
-          <div className="p-3 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 text-[13px] space-y-1">
-            <div className="flex items-center gap-2 font-bold">
-              <AlertCircle className="w-4 h-4 text-amber-700 shrink-0" />
-              <span>Giải đấu này đang mở tự do (Ai cũng có thể tham gia)</span>
-            </div>
-            <p className="text-slate-600 leading-relaxed">
-              Nếu bạn muốn giới hạn danh sách tham gia qua email, hãy chuyển sang chế độ <strong>“Chỉ mời qua email (INVITE_ONLY)”</strong> trong bảng điều hành giải.
-            </p>
+          <div className="p-3 rounded-lg bg-sky-50 border border-sky-200 text-sky-900 text-[13px] leading-relaxed">
+            Giải đang mở tự do — email mời và thông báo trên chuông vẫn sẽ gửi trực tiếp tới cầu thủ để xem giải và đăng ký nhanh.
           </div>
         )}
 
@@ -316,15 +304,14 @@ export default function TournamentInviteModal({
         )}
 
         {/* Form nhập email và gửi thư mời */}
-        {isInviteOnly && (
-          <form onSubmit={handleSendInvites} className="space-y-3">
+        <form onSubmit={handleSendInvites} className="space-y-3">
             <div className="space-y-1">
               <div className="flex items-center justify-between">
                 <label className="text-[13px] font-bold text-slate-800">
-                  Địa Chỉ Email Đội Trưởng / Cầu Thủ Được Phép Tham Gia:
+                  Địa Chỉ Email Đội Trưởng / Cầu Thủ:
                 </label>
-                <span className="text-[12px] text-slate-500">
-                  Nhiều email cách nhau bởi dấu phẩy (,)
+                <span className="text-[13px] text-slate-500">
+                  Cách nhau bởi dấu phẩy (,)
                 </span>
               </div>
               <textarea
@@ -376,22 +363,20 @@ export default function TournamentInviteModal({
               </button>
             </div>
           </form>
-        )}
 
         {/* Danh sách các email đã được mời tham gia giải */}
-        {isInviteOnly && (
-          <div className="border-t border-slate-200 pt-3 space-y-2">
+        <div className="border-t border-slate-200 pt-3 space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-[13px] font-bold text-slate-800 flex items-center gap-1.5">
                 <Users className="w-4 h-4 text-slate-500" />
-                Danh Sách Email Đã Được Phép Đăng Ký ({invitedList.length})
+                Danh Sách Email Đã Mời ({invitedList.length})
               </span>
               {isLoadingList && <Loader2 className="w-3.5 h-3.5 animate-spin text-slate-400" />}
             </div>
 
             {invitedList.length === 0 ? (
               <p className="text-[13px] text-slate-500 py-1">
-                Chưa có email nào trong danh sách mời. Nhập email ở trên để cấp quyền tham gia giải.
+                Chưa có email nào trong danh sách mời. Nhập email ở trên để gửi thư mời & thông báo.
               </p>
             ) : (
               <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto p-1">
@@ -414,7 +399,6 @@ export default function TournamentInviteModal({
               </div>
             )}
           </div>
-        )}
       </div>
     </div>
   );

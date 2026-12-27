@@ -48,7 +48,7 @@ public class SecurityConfig {
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/", "/health", "/api/v1/health", "/api/v1/auth/**", "/api/v1/public/**", "/h2-console/**", "/error", "/api/v1/chat/files/**").permitAll()
-                .requestMatchers("/api/v1/pitches/**", "/api/v1/tournaments/**", "/api/v1/community/**").permitAll()
+                .requestMatchers("/api/v1/pitches/**", "/api/v1/tournaments/**", "/api/v1/community/**", "/api/v1/clubs/discover").permitAll()
                 .anyRequest().authenticated()
             );
 

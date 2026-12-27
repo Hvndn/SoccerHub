@@ -2450,7 +2450,7 @@ setVarNotice('Đã tạo giải test và bốc thăm thành công.');
      { id: "var_logs", label: "Kết Quả & Ghi Bàn", badge: null, visible: orgTabs.varLogs },
      { id: "info", label: "Thông Tin Giải Đấu", badge: null, visible: true },
      { id: "referees", label: "Tổ Trọng Tài", badge: referees.length > 0 ? referees.length : null, visible: isProOrganizer && orgTabs.referees },
-     { id: "invites", label: "Mời Giải Qua Email", badge: isInviteOnly ? inviteEmails.length : null, visible: isProOrganizer && !isCompleted && (isInviteOnly || tStatus === "OPEN") },
+     { id: "invites", label: "Mời Giải Qua Email", badge: isInviteOnly ? inviteEmails.length : null, visible: isMyTournament && !isCompleted && (isInviteOnly || tStatus === "OPEN") },
      { id: "broadcast", label: "Thông Báo BTC", badge: null, visible: isProOrganizer && orgTabs.broadcast },
      { id: "finance", label: "Tài Chính Giải", badge: null, visible: isProOrganizer && orgTabs.finance },
    ].filter((t) => t.visible);
@@ -2578,7 +2578,7 @@ setVarNotice('Đã tạo giải test và bốc thăm thành công.');
  })()}
 
  <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
-  {isMyTournament && activeTournament?.joinMode === "INVITE_ONLY" && (
+  {isMyTournament && activeTournament?.status !== "COMPLETED" && (
                     <button
                       type="button"
                       onClick={() => {
@@ -2587,7 +2587,7 @@ setVarNotice('Đã tạo giải test và bốc thăm thành công.');
                       }}
                       disabled={!activeTournament}
                       className="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-[13px] font-semibold transition-colors active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5 cursor-pointer"
-                      title="Giải có ràng buộc mời qua email — Gửi thư mời tham gia"
+                      title="Gửi thư mời & thông báo tham gia giải qua email"
                     >
                       <Mail className="w-3.5 h-3.5 text-amber-700" />
                       <span>Mời Email</span>

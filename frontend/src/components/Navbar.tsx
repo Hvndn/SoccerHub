@@ -852,7 +852,41 @@ const mobileNav = rawMobileNav.filter((item) => {
                               </div>
                             )}
 
-                            {notif.link && (
+                            {notif.type === "TOURNAMENT_INVITE" && (() => {
+                              const m = String(notif.link || "").match(/tournamentId=(\d+)/);
+                              const inviteTid = m ? m[1] : null;
+                              return (
+                                <div className="flex flex-wrap items-center gap-2 pt-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleNotificationClick(notif);
+                                    }}
+                                    className="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 text-[13px] font-semibold transition-colors cursor-pointer"
+                                  >
+                                    Xem giải
+                                  </button>
+                                  {inviteTid && (
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        if (!notif.read) markSingleRead(notif.id);
+                                        setShowNotifications(false);
+                                        triggerRouteLoading("Đang mở trang đăng ký giải…");
+                                        router.push(`/tournaments/register?tournamentId=${inviteTid}`);
+                                      }}
+                                      className="px-3 py-1.5 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-white text-[13px] font-semibold transition-colors cursor-pointer shadow-xs"
+                                    >
+                                      Đồng ý tham gia
+                                    </button>
+                                  )}
+                                </div>
+                              );
+                            })()}
+
+                            {notif.link && notif.type !== "TOURNAMENT_INVITE" && (
                               <p className="text-[13px] font-bold text-[#0369a1] hover:underline inline-flex items-center gap-1 pt-0.5">
                                 <span>{getRoleNotificationActionText(notif.type, user?.role)}</span>
                               </p>
