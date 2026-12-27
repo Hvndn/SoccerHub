@@ -31,9 +31,9 @@ def haversine_distance(lat1: float, lon1: float, lat2: float, lon2: float) -> fl
 def score_pitch_cluster(cluster: Dict[str, Any], user_pref: Dict[str, Any]) -> float:
     """
     Compute recommendation compatibility score (0 to 100) for a pitch cluster based on:
-    - Distance proximity (40% weight)
-    - Budget compatibility (25% weight)
-    - Pitch type match (20% weight)
+    - Distance proximity (32% weight)
+    - Budget compatibility (23% weight)
+    - Pitch type match (30% weight)
     - Average user rating & popularity (15% weight)
     """
     # 1. Distance Score
@@ -76,8 +76,9 @@ def score_pitch_cluster(cluster: Dict[str, Any], user_pref: Dict[str, Any]) -> f
         else:
             type_score = 0.0
 
-    # 4. Rating & Quality Score
-    rating = cluster.get("rating", 4.5)
+    # 4. Rating & Quality Score (neutral 3.5 default when a pitch has no reviews yet)
+    raw_rating = cluster.get("rating")
+    rating = float(raw_rating) if raw_rating not in (None, 0, "") else 3.5
     rating_score = (rating / 5.0) * 100.0
 
     # Final Weighted Formula

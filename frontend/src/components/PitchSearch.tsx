@@ -492,75 +492,82 @@ export default function PitchSearch({ user, onOpenAuth, initialQuickFilter }: Pi
         longitude: Number(p.longitude || targetCoords.lng),
         avg_price_per_hour: Number(p.priceDiscounted || p.priceOriginal || 300000),
         pitch_types: p.pitchTypes || [p.sport || "SAN_7"],
-        rating: Number(p.rating || 4.5),
+        rating: p.rating && Number(p.rating) > 0 ? Number(p.rating) : 3.5,
         address: p.address,
         image_url: p.imageUrl,
       }));
 
+      // Score ALL candidates before applying aiPriority re-weighting and slicing to Top N
+      // so the nearest / cheapest / highest-rated pitch is never dropped prematurely.
       const res = await recommendPitches(clusters, {
         latitude: targetCoords.lat,
         longitude: targetCoords.lng,
         max_budget: aiTargetBudget,
         pitch_type: aiPitchType,
-        top_n: aiTopN,
+        top_n: clusters.length,
       });
 
       const effectiveRecs =
         res && res.recommendations && res.recommendations.length > 0
           ? res.recommendations
-          : clusters
-              .map((c) => {
-                const dist = calcDistanceKm(targetCoords.lat, targetCoords.lng, c.latitude, c.longitude);
-                const distScore = Math.max(0, 100 * (1 - dist / 20));
-                const price = c.avg_price_per_hour || 300000;
-                const budgetScore =
-                  aiTargetBudget <= 0
-                    ? 0
-                    : price <= aiTargetBudget
-                    ? 100
-                    : Math.min(100, Math.max(0, 100 * (1 - (price - aiTargetBudget) / aiTargetBudget)));
-                const normTypes = (c.pitch_types || []).map((t) => String(t).trim().toUpperCase());
-                const typeScore =
-                  aiPitchType === "ALL"
-                    ? 100
-                    : normTypes[0] === aiPitchType
-                    ? 100
-                    : normTypes.includes(aiPitchType)
-                    ? 82
-                    : 0;
-                const ratingScore = ((c.rating || 4.5) / 5) * 100;
-                const total = Math.round(0.32 * distScore + 0.23 * budgetScore + 0.3 * typeScore + 0.15 * ratingScore);
-                return { ...c, compatibility_score: total, distance_km: Math.round(dist * 100) / 100 };
-              })
-              .sort((a, b) => (b.compatibility_score ?? 0) - (a.compatibility_score ?? 0))
-              .slice(0, aiTopN);
+          : clusters.map((c) => {
+              const dist = calcDistanceKm(targetCoords.lat, targetCoords.lng, c.latitude, c.longitude);
+              const distScore = Math.max(0, 100 * (1 - dist / 20));
+              const price = c.avg_price_per_hour || 300000;
+              const budgetScore =
+                aiTargetBudget <= 0
+                  ? 0
+                  : price <= aiTargetBudget
+                  ? 100
+                  : Math.min(100, Math.max(0, 100 * (1 - (price - aiTargetBudget) / aiTargetBudget)));
+              const normTypes = (c.pitch_types || []).map((t) => String(t).trim().toUpperCase());
+              const typeScore =
+                aiPitchType === "ALL"
+                  ? 100
+                  : normTypes[0] === aiPitchType
+                  ? 100
+                  : normTypes.includes(aiPitchType)
+                  ? 82
+                  : 0;
+              const ratingScore = ((c.rating || 3.5) / 5) * 100;
+              const total = Math.round(0.32 * distScore + 0.23 * budgetScore + 0.3 * typeScore + 0.15 * ratingScore);
+              return { ...c, compatibility_score: total, distance_km: Math.round(dist * 100) / 100 };
+            });
 
       if (effectiveRecs.length > 0) {
+        const rankedRecs = effectiveRecs
+          .map((item: any) => {
+            const dist = Number(item.distance_km ?? 0);
+            let score = Number(item.compatibility_score ?? 70);
+            if (aiPriority === "NEAREST") {
+              score = Math.round(score * 0.55 + Math.max(0, 100 - dist * 8) * 0.45);
+            } else if (aiPriority === "CHEAPEST") {
+              const priceRatio = Math.max(0, 1 - Number(item.avg_price_per_hour || 300000) / Math.max(aiTargetBudget, 200000));
+              score = Math.round(score * 0.55 + (50 + priceRatio * 50) * 0.45);
+            } else if (aiPriority === "TOP_RATED") {
+              score = Math.round(score * 0.5 + (Number(item.rating || 3.5) / 5) * 100 * 0.5);
+            } else {
+              score = Math.round(score);
+            }
+            return {
+              id: String(item.id),
+              score: Math.min(99, Math.max(10, score)),
+              distance: dist,
+            };
+          })
+          .sort((a: { score: number }, b: { score: number }) => b.score - a.score)
+          .slice(0, aiTopN);
+
         const map: Record<string, { score: number; distance: number }> = {};
-        effectiveRecs.forEach((item: any) => {
-          const dist = Number(item.distance_km ?? 0);
-          let score = Number(item.compatibility_score ?? 75);
-          if (aiPriority === "NEAREST") {
-            score = Math.round(score * 0.55 + Math.max(0, 100 - dist * 8) * 0.45);
-          } else if (aiPriority === "CHEAPEST") {
-            const priceRatio = Math.max(0, 1 - Number(item.avg_price_per_hour || 300000) / Math.max(aiTargetBudget, 200000));
-            score = Math.round(score * 0.55 + (50 + priceRatio * 50) * 0.45);
-          } else if (aiPriority === "TOP_RATED") {
-            score = Math.round(score * 0.5 + (Number(item.rating || 4.5) / 5) * 100 * 0.5);
-          } else {
-            score = Math.round(score);
-          }
-          map[String(item.id)] = {
-            score: Math.min(99, Math.max(10, score)),
-            distance: dist,
-          };
+        rankedRecs.forEach((r: { id: string; score: number; distance: number }) => {
+          map[r.id] = { score: r.score, distance: r.distance };
         });
         setSortMode("DEFAULT");
         setAiResultsMap(map);
         toastOk(
           usedRelaxed
-            ? `AI đã mở rộng tìm Top ${effectiveRecs.length} sân gần và phù hợp nhất!`
-            : `AI đã phân tích ${candidates.length} sân phù hợp và xếp hạng Top ${effectiveRecs.length} sân tối ưu nhất!`
+            ? `AI đã mở rộng tìm Top ${rankedRecs.length} sân phù hợp nhất.`
+            : `AI đã phân tích ${candidates.length} sân và xếp hạng Top ${rankedRecs.length} sân tối ưu.`
         );
       } else {
         toastInfo("Hiện chưa có dữ liệu sân phù hợp.");
@@ -942,18 +949,18 @@ export default function PitchSearch({ user, onOpenAuth, initialQuickFilter }: Pi
 
         {/* BẢNG ĐIỀU KHIỂN AI GỢI Ý CỤM SÂN TỐI ƯU (INLINE ZERO-MODAL) */}
         {showAiPanel && (
-          <div className="bg-amber-50/40 p-5 sm:p-6 rounded-xl border border-amber-300 space-y-5 animate-fade-in shadow-xs">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-amber-200">
+          <div className="bg-white p-5 rounded-2xl border border-slate-200 space-y-4 t-tab-enter shadow-xs">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
               <div className="flex items-center gap-3">
-                <span className="p-2 rounded-lg bg-amber-100 text-amber-800 shrink-0">
-                  <Sparkles className="w-5 h-5 text-amber-600" />
+                <span className="p-2 rounded-xl bg-sky-50 border border-sky-200 text-[#0369a1] shrink-0">
+                  <Sparkles className="w-5 h-5" />
                 </span>
                 <div>
-                  <h3 className="text-[16px] font-semibold text-slate-900">
-                    AI Gợi Ý Cụm Sân Tối Ưu
+                  <h3 className="text-[16px] font-bold text-slate-900">
+                    AI Gợi Ý Cụm Sân
                   </h3>
-                  <p className="text-[13px] text-slate-600">
-                    Phân tích đa tiêu chí: vị trí GPS, bán kính, khung giờ trống, số sao, ngân sách và tiện ích sân
+                  <p className="text-[13px] text-slate-500">
+                    Chấm điểm theo khoảng cách GPS, loại sân, ngân sách, đánh giá và tiện ích
                   </p>
                 </div>
               </div>
@@ -981,8 +988,8 @@ export default function PitchSearch({ user, onOpenAuth, initialQuickFilter }: Pi
             {/* Hàng 1: Vị trí, Bán kính, Loại sân, Khung giờ */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-[13px]">
               <div className="space-y-1.5">
-                <label className="block text-[13px] font-bold text-slate-800">
-                  1. Vị trí của bạn
+                <label className="block text-[13px] font-semibold text-slate-700">
+                  Vị trí của bạn
                 </label>
                 <button
                   type="button"
@@ -1015,8 +1022,8 @@ export default function PitchSearch({ user, onOpenAuth, initialQuickFilter }: Pi
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-[13px] font-bold text-slate-800">
-                  2. Bán kính tìm kiếm
+                <label className="block text-[13px] font-semibold text-slate-700">
+                  Bán kính tìm kiếm
                 </label>
                 <CustomSelect
                   aria-label="Bán kính tối đa"
@@ -1035,8 +1042,8 @@ export default function PitchSearch({ user, onOpenAuth, initialQuickFilter }: Pi
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-[13px] font-bold text-slate-800">
-                  3. Loại sân mong muốn
+                <label className="block text-[13px] font-semibold text-slate-700">
+                  Loại sân mong muốn
                 </label>
                 <CustomSelect
                   aria-label="Loại sân AI"
@@ -1053,8 +1060,8 @@ export default function PitchSearch({ user, onOpenAuth, initialQuickFilter }: Pi
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-[13px] font-bold text-slate-800">
-                  4. Khung giờ mong muốn
+                <label className="block text-[13px] font-semibold text-slate-700">
+                  Khung giờ mong muốn
                 </label>
                 <CustomSelect
                   aria-label="Khung giờ AI"
@@ -1083,8 +1090,8 @@ export default function PitchSearch({ user, onOpenAuth, initialQuickFilter }: Pi
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-[13px]">
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <label className="text-[13px] font-bold text-slate-800">
-                    5. Ngân sách tối đa / giờ
+                  <label className="text-[13px] font-semibold text-slate-700">
+                    Ngân sách tối đa / giờ
                   </label>
                   <span className="font-mono font-bold text-[#0369a1] text-[13px]">
                     {aiTargetBudget.toLocaleString("vi-VN")}đ
@@ -1107,8 +1114,8 @@ export default function PitchSearch({ user, onOpenAuth, initialQuickFilter }: Pi
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-[13px] font-bold text-slate-800">
-                  6. Đánh giá tối thiểu
+                <label className="block text-[13px] font-semibold text-slate-700">
+                  Đánh giá tối thiểu
                 </label>
                 <CustomSelect
                   aria-label="Số sao tối thiểu AI"
@@ -1124,8 +1131,8 @@ export default function PitchSearch({ user, onOpenAuth, initialQuickFilter }: Pi
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-[13px] font-bold text-slate-800">
-                  7. Ưu tiên xếp hạng
+                <label className="block text-[13px] font-semibold text-slate-700">
+                  Ưu tiên xếp hạng
                 </label>
                 <CustomSelect
                   aria-label="Ưu tiên xếp hạng AI"
@@ -1141,8 +1148,8 @@ export default function PitchSearch({ user, onOpenAuth, initialQuickFilter }: Pi
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-[13px] font-bold text-slate-800">
-                  8. Số lượng sân gợi ý
+                <label className="block text-[13px] font-semibold text-slate-700">
+                  Số kết quả hiển thị
                 </label>
                 <CustomSelect
                   aria-label="Số lượng sân gợi ý"
@@ -1158,10 +1165,10 @@ export default function PitchSearch({ user, onOpenAuth, initialQuickFilter }: Pi
             </div>
 
             {/* Hàng 3: Tiện ích ưu tiên + Nút chạy AI lớn */}
-            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pt-2 border-t border-amber-200/80">
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pt-3 border-t border-slate-100">
               <div className="space-y-2 flex-1">
-                <label className="block text-[13px] font-bold text-slate-800">
-                  9. Tiện ích ưu tiên (chọn nhiều nếu cần)
+                <label className="block text-[13px] font-semibold text-slate-700">
+                  Tiện ích ưu tiên
                 </label>
                 <div className="flex flex-wrap gap-2">
                   {["Đèn chiếu sáng", "Bãi xe", "Phòng thay đồ", "Căng tin", "Nước uống", "WiFi"].map((am) => {
@@ -1209,7 +1216,7 @@ export default function PitchSearch({ user, onOpenAuth, initialQuickFilter }: Pi
                   type="button"
                   onClick={handleRunAiRecommendation}
                   disabled={isAiLoading}
-                  className="px-6 py-2.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-[14px] flex items-center justify-center gap-2 shadow-sm transition-colors cursor-pointer disabled:opacity-50"
+                  className="px-6 py-2.5 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[14px] flex items-center justify-center gap-2 shadow-sm transition-colors cursor-pointer disabled:opacity-50"
                 >
                   {isAiLoading ? (
                     <>
