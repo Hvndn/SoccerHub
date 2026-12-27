@@ -853,7 +853,6 @@ export default function PitchSearch({ user, onOpenAuth, initialQuickFilter }: Pi
                       }`}
                     >
                       <span>{tab.name}</span>
-                      <Camera className="w-3.5 h-3.5 text-slate-400 group-hover:text-sky-500" />
                     </button>
                   </PitchHoverPreview>
                 )
@@ -1404,10 +1403,9 @@ export default function PitchSearch({ user, onOpenAuth, initialQuickFilter }: Pi
                     <PitchHoverPreview pitchType={pitch.pitchTypes?.[0] || pitch.sportBadge} customTitle={pitch.name} customImageUrl={pitch.imageUrl}>
                       <h3
                         onClick={() => handleOpenPitch(pitch)}
-                        className="text-[15px] font-bold text-slate-900 hover:text-[#0369a1] cursor-pointer mt-1 truncate flex items-center gap-1.5"
+                        className="text-[15px] font-bold text-slate-900 hover:text-[#0369a1] cursor-pointer mt-1 truncate"
                       >
-                        <span>{pitch.name}</span>
-                        <Camera className="w-3.5 h-3.5 text-slate-400 hover:text-[#0369a1] shrink-0" />
+                        {pitch.name}
                       </h3>
                     </PitchHoverPreview>
                   </div>
@@ -1443,8 +1441,8 @@ export default function PitchSearch({ user, onOpenAuth, initialQuickFilter }: Pi
                           <span className="font-normal text-slate-500">({pitch.reviewsCount})</span>
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded text-[13px] font-semibold text-slate-500 shrink-0">
-                          Chưa có đánh giá
+                        <span className="text-[13px] font-medium text-slate-400 shrink-0">
+                          Mới
                         </span>
                       )
                     ) : null}
@@ -1578,10 +1576,9 @@ export default function PitchSearch({ user, onOpenAuth, initialQuickFilter }: Pi
                     <PitchHoverPreview pitchType={pitch.pitchTypes?.[0] || pitch.sportBadge} customTitle={pitch.name} customImageUrl={pitch.imageUrl}>
                       <h2
                         onClick={() => handleOpenPitch(pitch)}
-                        className="text-base sm:text-lg font-bold text-slate-900 hover:text-[#0369a1] cursor-pointer leading-snug line-clamp-1 flex items-center gap-1.5"
+                        className="text-base sm:text-lg font-bold text-slate-900 hover:text-[#0369a1] cursor-pointer leading-snug line-clamp-2"
                       >
-                        <span>{pitch.name}</span>
-                        <Camera className="w-3.5 h-3.5 text-slate-400 hover:text-[#0369a1] shrink-0" />
+                        {pitch.name}
                       </h2>
                     </PitchHoverPreview>
                     {canSeeRating ? (
@@ -1595,8 +1592,8 @@ export default function PitchSearch({ user, onOpenAuth, initialQuickFilter }: Pi
                           <span className="font-normal text-slate-500">({pitch.reviewsCount})</span>
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 bg-slate-100 border border-slate-200 px-2.5 py-0.5 rounded text-[13px] font-semibold text-slate-500 shrink-0">
-                          Chưa có đánh giá
+                        <span className="text-[13px] font-medium text-slate-400 shrink-0">
+                          Mới
                         </span>
                       )
                     ) : null}
@@ -1609,10 +1606,10 @@ export default function PitchSearch({ user, onOpenAuth, initialQuickFilter }: Pi
                     </div>
                   )}
 
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center justify-between gap-3">
                     {canSeeAddress && (
-                    <p className="text-[14px] text-slate-600 flex items-start gap-1.5 line-clamp-1 flex-1">
-                      <MapPin className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
+                    <p className="text-[14px] text-slate-600 flex items-center gap-1.5 min-w-0 flex-1 pr-1">
+                      <MapPin className="w-4 h-4 text-slate-500 shrink-0" />
                       <span className="truncate">{pitch.address}</span>
                     </p>
                     )}

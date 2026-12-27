@@ -253,6 +253,8 @@ export default function AdminDashboard({ onBackToHome, onNavigateTab, onStartDm 
   const removeCanteenItem = async (id: number) => {
   try {
   await deleteCanteenItem(id);
+  const removed = canteenItems.find((x: any) => x.id === id);
+  if (removed) appendStockLog("DELETE", removed.name, Number(removed.stock) || 0, "Xóa mặt hàng khỏi kho");
   showToast("Đã xoá món khỏi kho.");
   await loadCanteen();
   } catch (e: any) {
@@ -263,6 +265,8 @@ export default function AdminDashboard({ onBackToHome, onNavigateTab, onStartDm 
   const sellOneCanteenItem = async (id: number) => {
   try {
   await sellCanteenItem(id, 1);
+  const sold = canteenItems.find((x: any) => x.id === id);
+  if (sold) appendStockLog("EXPORT", sold.name, 1, `Bán/Xuất 1 ${sold.unit || "đơn vị"}`);
   await loadCanteen();
   } catch (e: any) {
   showToast("Lỗi: " + (e?.message || "không bán được."));
@@ -276,6 +280,48 @@ export default function AdminDashboard({ onBackToHome, onNavigateTab, onStartDm 
   const [showAddWarehouseForm, setShowAddWarehouseForm] = useState<boolean>(false);
   const [restockInlineId, setRestockInlineId] = useState<number | null>(null);
   const [customRestockQty, setCustomRestockQty] = useState<string>("12");
+
+  // Nhật ký biến động Xuất – Nhập – Tồn trong ngày (lưu theo từng cụm sân ở localStorage)
+  type StockLogEntry = { id: string; time: string; action: "IMPORT" | "EXPORT" | "CREATE" | "DELETE"; itemName: string; qty: number; note: string };
+  const [stockLogs, setStockLogs] = useState<StockLogEntry[]>([]);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !activePitch?.id) {
+      setStockLogs([]);
+      return;
+    }
+    try {
+      const raw = localStorage.getItem(`tz_stock_logs_${activePitch.id}`);
+      const parsed = raw ? JSON.parse(raw) : [];
+      setStockLogs(Array.isArray(parsed) ? parsed : []);
+    } catch {
+      setStockLogs([]);
+    }
+  }, [activePitch?.id]);
+
+  const appendStockLog = (action: StockLogEntry["action"], itemName: string, qty: number, note: string) => {
+    if (!activePitch?.id) return;
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, "0");
+    const mm = String(now.getMinutes()).padStart(2, "0");
+    const entry: StockLogEntry = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      time: `${hh}:${mm}`,
+      action,
+      itemName,
+      qty,
+      note,
+    };
+    setStockLogs((prev) => {
+      const next = [entry, ...prev].slice(0, 20);
+      try {
+        localStorage.setItem(`tz_stock_logs_${activePitch.id}`, JSON.stringify(next));
+      } catch {
+        /* ignore quota errors */
+      }
+      return next;
+    });
+  };
 
   const detectCategory = (item: any): "CANTEEN" | "EQUIPMENT" | "MAINTENANCE" => {
     const text = `${item.name || ""} ${item.unit || ""}`.toLowerCase();
@@ -311,6 +357,7 @@ export default function AdminDashboard({ onBackToHome, onNavigateTab, onStartDm 
       setCanteenBusy(true);
       const newStock = (item.stock ?? 0) + addQty;
       await updateCanteenItem(item.id, { stock: newStock });
+      appendStockLog("IMPORT", item.name, addQty, `Nhập thêm +${addQty} ${item.unit || "đơn vị"} (tồn: ${newStock})`);
       showToast(`📦 Đã nhập thêm +${addQty} ${item.unit || "sản phẩm"} cho [${item.name}]. Tồn kho: ${newStock}`);
       setRestockInlineId(null);
       await loadCanteen();
@@ -4845,6 +4892,30 @@ const handleConfirmCheckin = async (slot: any) => {
 
           {!hasAdminSubPage && (
           <>
+          {/* Tóm tắt 3 quy trình nghiệp vụ kho & doanh thu bán trong ngày */}
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-2.5 text-[13px]">
+            <div className="rounded-xl bg-sky-50/70 border border-sky-200 px-3.5 py-2.5">
+              <p className="font-bold text-[#0369a1]">Nước &amp; Canteen</p>
+              <p className="text-slate-600 mt-0.5">Bán đứt tại quầy, tự trừ tồn kho và cộng doanh thu ngày.</p>
+            </div>
+            <div className="rounded-xl bg-amber-50/70 border border-amber-200 px-3.5 py-2.5">
+              <p className="font-bold text-amber-800">Đồ cho mượn / thuê</p>
+              <p className="text-slate-600 mt-0.5">Bóng, áo bib, giày — xuất khi khách mượn, nhập lại khi thu hồi.</p>
+            </div>
+            <div className="rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5">
+              <p className="font-bold text-slate-800">Vật tư bảo trì sân</p>
+              <p className="text-slate-600 mt-0.5">Lưới, hạt cao su — xuất dùng nội bộ, cảnh báo khi tồn ≤ 5.</p>
+            </div>
+            <div className="rounded-xl bg-emerald-50/70 border border-emerald-200 px-3.5 py-2.5 flex flex-col justify-center">
+              <p className="text-emerald-700 font-semibold">Doanh thu quầy hôm nay</p>
+              <p className="text-base font-bold text-emerald-900 font-mono tabular-nums mt-0.5">
+                {canteenItems
+                  .reduce((sum: number, it: any) => sum + (Number(it.soldToday) || 0) * (Number(it.price) || 0), 0)
+                  .toLocaleString("vi-VN")}đ
+              </p>
+            </div>
+          </div>
+
           {/* BỘ LỌC DANH MỤC & TÌM KIẾM THEO TÊN (ĐỒNG BỘ TOÀN BỘ VỀ TONE SLATE VÀ TURF BLUE) */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
             {/* 5 Chips phân loại */}
@@ -5176,6 +5247,59 @@ const handleConfirmCheckin = async (slot: any) => {
               );
             })()
           )}
+
+          {/* Nhật ký Xuất – Nhập – Tồn gần đây */}
+          <div className="pt-4 border-t border-slate-200 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <h4 className="text-[14px] font-bold text-slate-900">
+                Nhật ký Xuất – Nhập – Tồn ({stockLogs.length})
+              </h4>
+              {stockLogs.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStockLogs([]);
+                    if (activePitch?.id) {
+                      try { localStorage.removeItem(`tz_stock_logs_${activePitch.id}`); } catch {}
+                    }
+                  }}
+                  className="text-[13px] font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
+                >
+                  Xóa nhật ký
+                </button>
+              )}
+            </div>
+            {stockLogs.length === 0 ? (
+              <p className="text-[13px] text-slate-500">
+                Chưa có biến động kho trong phiên này. Mọi thao tác Nhập kho / Bán / Xóa sẽ tự ghi tại đây.
+              </p>
+            ) : (
+              <div className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white overflow-hidden">
+                {stockLogs.slice(0, 8).map((lg) => (
+                  <div key={lg.id} className="px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-[13px]">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="font-mono text-slate-400 shrink-0">{lg.time}</span>
+                      <span
+                        className={`px-2 py-0.5 rounded font-semibold shrink-0 ${
+                          lg.action === "IMPORT"
+                            ? "bg-emerald-50 text-emerald-700"
+                            : lg.action === "EXPORT"
+                            ? "bg-sky-50 text-[#0369a1]"
+                            : lg.action === "DELETE"
+                            ? "bg-rose-50 text-rose-700"
+                            : "bg-slate-100 text-slate-700"
+                        }`}
+                      >
+                        {lg.action === "IMPORT" ? "Nhập kho" : lg.action === "EXPORT" ? "Bán / Xuất" : lg.action === "DELETE" ? "Xóa" : "Thêm mới"}
+                      </span>
+                      <span className="font-semibold text-slate-800 truncate">{lg.itemName}</span>
+                    </div>
+                    <span className="text-slate-500">{lg.note}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
           </>
           )}
         </div>

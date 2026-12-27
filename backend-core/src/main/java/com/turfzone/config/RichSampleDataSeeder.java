@@ -26,6 +26,7 @@ public class RichSampleDataSeeder {
     private final MatchmakingPostRepository matchmakingPostRepository;
     private final MatchResultRepository matchResultRepository;
     private final TournamentRepository tournamentRepository;
+    private final CanteenItemRepository canteenItemRepository;
     private final PasswordEncoder passwordEncoder;
 
     private static final String[] DN_AREAS = {
@@ -72,10 +73,11 @@ public class RichSampleDataSeeder {
         seedExtraBookings(allPitches);
         seedExtraMatchmakingPosts();
         seedExtraTournamentsAndResults(allPitches);
+        seedExtraCanteenItems(allPitches);
 
-        log.info("[RichSampleDataSeeder] Hoàn tất dữ liệu mẫu Đà Nẵng (Users={}, Pitches={}, Bookings={}, MatchPosts={}, Tournaments={}).",
+        log.info("[RichSampleDataSeeder] Hoàn tất dữ liệu mẫu Đà Nẵng (Users={}, Pitches={}, Bookings={}, MatchPosts={}, Tournaments={}, CanteenItems={}).",
                 userRepository.count(), pitchRepository.count(), bookingRepository.count(),
-                matchmakingPostRepository.count(), tournamentRepository.count());
+                matchmakingPostRepository.count(), tournamentRepository.count(), canteenItemRepository.count());
     }
 
     /**
@@ -638,6 +640,52 @@ public class RichSampleDataSeeder {
                             .playedAt(LocalDateTime.now().minusDays(m + 1))
                             .build());
                 }
+            }
+        }
+    }
+
+    /**
+     * Tự động khởi tạo dữ liệu mẫu Kho vật tư & Canteen (8 mặt hàng đủ 3 nhóm)
+     * cho mọi cụm sân chưa có mặt hàng nào. Idempotent — không bao giờ ghi đè dữ liệu thật.
+     */
+    private void seedExtraCanteenItems(List<Pitch> pitches) {
+        if (pitches == null || pitches.isEmpty()) return;
+        // Fallback owner if a legacy pitch has ownerId == null
+        Long fallbackOwnerId = userRepository.findByEmail("owner@Turfzone.vn")
+                .or(() -> userRepository.findByEmail("owner@turfzone.vn"))
+                .map(User::getId)
+                .orElse(null);
+
+        // {name, unit, price, stock, soldToday}
+        Object[][] templates = {
+                {"Nước điện giải Revive chanh muối 500ml", "chai", 15000, 48, 12},
+                {"Nước suối Dasani 500ml", "chai", 10000, 60, 18},
+                {"Nước tăng lực Redbull Thái 250ml", "lon", 20000, 4, 9},
+                {"Bóng đá Động Lực số 5", "quả", 35000, 8, 2},
+                {"Bộ áo bib phân đội (7 áo)", "bộ", 30000, 6, 3},
+                {"Thuê giày đinh TF", "đôi", 40000, 3, 1},
+                {"Lưới khung thành sân 7", "cái", 650000, 4, 0},
+                {"Bao hạt cao su bảo trì sân (25kg)", "bao", 220000, 14, 0}
+        };
+
+        LocalDateTime now = LocalDateTime.now();
+        for (Pitch p : pitches) {
+            if (p == null || p.getId() == null) continue;
+            if (!canteenItemRepository.findByPitchIdOrderByNameAsc(p.getId()).isEmpty()) continue;
+            Long ownerId = p.getOwnerId() != null ? p.getOwnerId() : fallbackOwnerId;
+            if (ownerId == null) continue;
+
+            for (Object[] tpl : templates) {
+                canteenItemRepository.save(CanteenItem.builder()
+                        .pitchId(p.getId())
+                        .ownerId(ownerId)
+                        .name((String) tpl[0])
+                        .unit((String) tpl[1])
+                        .price((Integer) tpl[2])
+                        .stock((Integer) tpl[3])
+                        .soldToday((Integer) tpl[4])
+                        .soldDate(now)
+                        .build());
             }
         }
     }

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Send, X, MessageCircle, ArrowUpRight, Bot, RotateCcw, Sparkles, ChevronUp, ChevronDown } from "lucide-react";
 import { queryAiAssistant, type AiAssistantCard } from "@/lib/aiService";
@@ -51,19 +51,66 @@ function stripHeavyFields<T extends Record<string, any>>(items: T[]): T[] {
   });
 }
 
-const QUICK_PROMPTS = [
-  "Sân nào còn trống tối nay?",
-  "BXH phong độ đội bóng",
-  "Tìm kèo giao hữu sân 7",
-  "Cách đặt cọc VietQR",
-];
-
 const CONTEXT_CACHE_TTL_MS = 3 * 60 * 1000;
+
+function getRolePreset(role?: string) {
+  const r = String(role || "PLAYER").toUpperCase();
+  if (r === "OWNER") {
+    return {
+      subtitle: "Trợ lý vận hành cụm sân",
+      welcome:
+        "Xin chào Chủ sân! Tôi hỗ trợ tra cứu lịch ca trống, đánh giá cụm sân, cách đối soát cọc và các giải đấu đang diễn ra.",
+      prompts: [
+        "Sân nào còn trống tối nay?",
+        "Giải đấu nào đang diễn ra?",
+        "Cách đặt cọc VietQR",
+        "Đánh giá các cụm sân",
+      ],
+    };
+  }
+  if (r === "ORGANIZER") {
+    return {
+      subtitle: "Trợ lý điều hành giải đấu",
+      welcome:
+        "Xin chào Ban Tổ Chức! Tôi hỗ trợ tra cứu giải đấu, đội đăng ký, vua phá lưới và tìm cụm sân phù hợp tại Đà Nẵng.",
+      prompts: [
+        "Giải nào đang mở đăng ký?",
+        "BXH vua phá lưới",
+        "Tìm sân 7 ở Hải Châu giá rẻ",
+        "BXH phong độ đội bóng",
+      ],
+    };
+  }
+  if (r === "ADMIN") {
+    return {
+      subtitle: "Trợ lý giám sát hệ thống",
+      welcome:
+        "Xin chào Quản trị viên! Tôi hỗ trợ tra cứu nhanh dữ liệu cụm sân, giải đấu, kèo giao hữu và thành viên toàn hệ thống.",
+      prompts: [
+        "Giải nào đang mở đăng ký?",
+        "Sân nào đánh giá cao nhất?",
+        "Kèo gấp đang chờ đối",
+        "BXH phong độ đội bóng",
+      ],
+    };
+  }
+  return {
+    subtitle: "Trực tuyến • Tra cứu sân, giải & kèo",
+    welcome:
+      "Xin chào! Tôi là Trợ lý Tra Cứu AI Turfzone. Bạn cần tìm sân, xem giải đấu, tìm kèo giao hữu hay hỏi cách đặt cọc VietQR?",
+    prompts: [
+      "Sân nào còn trống tối nay?",
+      "BXH phong độ đội bóng",
+      "Tìm kèo giao hữu sân 7",
+      "Cách đặt cọc VietQR",
+    ],
+  };
+}
 
 const WELCOME_MESSAGE: ChatMessage = {
   id: "welcome",
   role: "assistant",
-  text: "Xin chào! Tôi là Trợ lý Tra Cứu AI Turfzone. Bạn cần tìm sân, xem giải đấu, tìm kèo giao hữu hay hỏi cách đặt cọc VietQR?",
+  text: getRolePreset("PLAYER").welcome,
 };
 
 export default function TurfzoneAiAssistant() {
@@ -130,8 +177,21 @@ export default function TurfzoneAiAssistant() {
   const [busy, setBusy] = useState(false);
   const [showQuickPrompts, setShowQuickPrompts] = useState(true);
   const [typingMsgId, setTypingMsgId] = useState<string | null>(null);
+  const rolePreset = useMemo(() => getRolePreset(user?.role), [user?.role]);
   const [typedText, setTypedText] = useState("");
-  const [messages, setMessages] = useState<ChatMessage[]>([WELCOME_MESSAGE]);
+  const [messages, setMessages] = useState<ChatMessage[]>([
+    { ...WELCOME_MESSAGE, text: getRolePreset(user?.role).welcome },
+  ]);
+
+  // Update welcome message automatically when user switches role/account before sending anything
+  useEffect(() => {
+    setMessages((prev) => {
+      if (prev.length === 1 && prev[0].id === "welcome") {
+        return [{ ...WELCOME_MESSAGE, text: rolePreset.welcome }];
+      }
+      return prev;
+    });
+  }, [rolePreset.welcome]);
 
   const contextRef = useRef<{
     loaded: boolean;
@@ -675,7 +735,7 @@ export default function TurfzoneAiAssistant() {
     setTypingMsgId(null);
     setTypedText("");
     setBusy(false);
-    setMessages([WELCOME_MESSAGE]);
+    setMessages([{ ...WELCOME_MESSAGE, text: rolePreset.welcome }]);
     setShowQuickPrompts(true);
   };
 
@@ -722,7 +782,7 @@ export default function TurfzoneAiAssistant() {
           <div className="min-w-0">
             <p className="text-[15px] font-bold leading-tight truncate">Trợ Lý Turfzone</p>
             <p className="text-[13px] text-sky-100/95 leading-tight truncate mt-0.5">
-              Trực tuyến • Tra cứu sân, giải & kèo
+              {rolePreset.subtitle}
             </p>
           </div>
         </div>
@@ -845,7 +905,7 @@ export default function TurfzoneAiAssistant() {
 
         {showQuickPrompts && (
           <div className="flex flex-wrap gap-1.5 pb-1.5">
-            {QUICK_PROMPTS.map((prompt) => (
+            {rolePreset.prompts.map((prompt) => (
               <button
                 key={prompt}
                 type="button"
