@@ -102,6 +102,7 @@ export default function AdminDashboard({ onBackToHome, onNavigateTab, onStartDm 
  const { config: siteConfig } = useSiteConfig();
  const [mounted, setMounted] = useState(false);
  const [realPitches, setRealPitches] = useState<any[]>([]);
+ const [pitchesLoadError, setPitchesLoadError] = useState<string | null>(null);
  const [activePitch, setActivePitch] = useState<any | null>(null);
  const [isLoadingBackend, setIsLoadingBackend] = useState<boolean>(true);
  const [pitchStats, setPitchStats] = useState({
@@ -1228,8 +1229,9 @@ setIsSavingInfo(false);
  }
  };
 
- const fetchRealData = async () => {
+ const fetchRealData = async (retry = true) => {
  setIsLoadingBackend(true);
+ setPitchesLoadError(null);
  try {
     // Chỉ lấy CỤM SÂN CỦA CHỦ SÂN này — dùng /pitches sẽ nạp sân của người khác
     // và các thao tác ghi (giờ mở cửa, đặt ca tại quầy, thêm sân con) sẽ rơi vào sân #1.
@@ -1242,6 +1244,11 @@ setIsSavingInfo(false);
  }
  } catch (err: any) {
  console.warn("Backend API sync notice:", err.message);
+ if (retry) {
+   window.setTimeout(() => fetchRealData(false), 2000);
+   return;
+ }
+ setPitchesLoadError(err?.message || "Máy chủ đang khởi động lại hoặc phản hồi chậm.");
  } finally {
  setIsLoadingBackend(false);
  }
@@ -2647,7 +2654,7 @@ const handleConfirmCheckin = async (slot: any) => {
 
             <button
               type="button"
-              onClick={fetchRealData}
+              onClick={() => fetchRealData(false)}
               title="Đồng bộ dữ liệu thật"
               className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors border border-slate-200 shrink-0 cursor-pointer"
             >
@@ -2788,7 +2795,7 @@ const handleConfirmCheckin = async (slot: any) => {
 
               <button
                 type="button"
-                onClick={fetchRealData}
+                onClick={() => fetchRealData(false)}
                 title="Đồng bộ dữ liệu từ hệ thống"
                 className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors active:scale-95 border border-slate-200 cursor-pointer"
               >
@@ -3765,6 +3772,26 @@ const handleConfirmCheckin = async (slot: any) => {
  {filteredMatrix.length === 0 ? (
  <div className="py-10 text-center text-sm text-slate-500 bg-slate-50/60 rounded-xl border border-dashed border-slate-200 flex flex-col items-center justify-center space-y-2">
  {!activePitch ? (
+ isLoadingBackend ? (
+ <>
+ <RefreshCw className="w-6 h-6 text-[#0369a1] animate-spin" />
+ <span className="font-semibold text-slate-700">Đang tải danh sách cụm sân...</span>
+ </>
+ ) : pitchesLoadError ? (
+ <>
+ <AlertCircle className="w-7 h-7 text-rose-500" />
+ <span className="font-semibold text-slate-800">Không thể tải danh sách cụm sân</span>
+ <span className="text-[13px] max-w-md">{pitchesLoadError}</span>
+ <button
+ type="button"
+ onClick={() => fetchRealData(false)}
+ className="mt-1 px-4 py-2 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-white text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+ >
+ <RefreshCw className="w-4 h-4" />
+ <span>Tải lại cụm sân</span>
+ </button>
+ </>
+ ) : (
  <>
  <Building className="w-7 h-7 text-slate-400" />
  <span className="font-semibold text-slate-800">Chưa có cụm sân nào</span>
@@ -3779,6 +3806,7 @@ const handleConfirmCheckin = async (slot: any) => {
  </button>
  )}
  </>
+ )
  ) : (
  <>
  <AlertCircle className="w-7 h-7 text-amber-600" />
