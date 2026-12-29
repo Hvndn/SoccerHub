@@ -1975,9 +1975,10 @@ public ResponseEntity<?> rescheduleBooking(
             @PathVariable Long bookingId,
             @RequestBody(required = false) Map<String, Object> req
     ) {
-        String reason = (req != null && req.get("reason") != null && !req.get("reason").toString().trim().isEmpty())
+        String rawReason = (req != null && req.get("reason") != null && !req.get("reason").toString().trim().isEmpty())
                 ? req.get("reason").toString().trim()
                 : "Người đặt tự hủy";
+        String reason = rawReason.length() > 300 ? rawReason.substring(0, 300) : rawReason;
 
         return bookingRepository.findById(bookingId).map(b -> {
             String ownerPhone = currentUser != null && currentUser.getPhone() != null
@@ -2002,9 +2003,10 @@ public ResponseEntity<?> rescheduleBooking(
                         "message", "Ca đã bắt đầu hoặc đã diễn ra nên không thể tự hủy. Vui lòng trao đổi với chủ sân."));
             }
             try {
-                if (LocalDate.parse(b.getBookingDate()).isBefore(LocalDate.now())) {
+                if (LocalDate.parse(b.getBookingDate()).isBefore(LocalDate.now())
+                        || isPastSlotToday(b.getBookingDate(), b.getTimeSlot())) {
                     return ResponseEntity.badRequest().body(Map.of(
-                            "message", "Ca đã qua không thể tự hủy trực tuyến. Vui lòng liên hệ chủ sân."));
+                            "message", "Ca đã bắt đầu hoặc đã qua giờ nên không thể tự hủy trực tuyến. Vui lòng liên hệ chủ sân."));
                 }
             } catch (Exception parseErr) {
                 // Ngày lưu không đúng định dạng thì cho qua, không chặn người dùng

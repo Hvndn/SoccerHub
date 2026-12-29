@@ -670,8 +670,17 @@ export const ActivitySchedule: React.FC<ActivityScheduleProps> = ({
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {myBookings.map((b) => {
+                const nowLocal = new Date();
+                const todayIso = `${nowLocal.getFullYear()}-${String(nowLocal.getMonth() + 1).padStart(2, "0")}-${String(nowLocal.getDate()).padStart(2, "0")}`;
+                const startMatch = String(b.timeSlot || "").match(/(\d{1,2}):(\d{2})/);
+                const isSlotPastToday =
+                  b.bookingDate === todayIso &&
+                  startMatch !== null &&
+                  nowLocal.getHours() * 60 + nowLocal.getMinutes() >=
+                    Number(startMatch[1]) * 60 + Number(startMatch[2]);
+                const isExpired = isPastDay(b.bookingDate) || isSlotPastToday;
                 const started =
-                  b.status === "PLAYING" || b.status === "COMPLETED" || isPastDay(b.bookingDate);
+                  b.status === "PLAYING" || b.status === "COMPLETED" || isExpired;
                 const canCancel =
                   b.status === "BOOKED" || b.status === "PENDING_PAYMENT" || b.status === "RESALE";
                 const statusVi =
@@ -679,6 +688,8 @@ export const ActivitySchedule: React.FC<ActivityScheduleProps> = ({
                     ? "Đã hủy"
                     : b.status === "COMPLETED"
                     ? "Đã hoàn thành"
+                    : isExpired && b.status !== "PLAYING"
+                    ? "Đã qua ngày"
                     : b.status === "PENDING_PAYMENT"
                     ? "Chờ xác nhận cọc"
                     : b.status === "PLAYING"
@@ -704,8 +715,10 @@ export const ActivitySchedule: React.FC<ActivityScheduleProps> = ({
                         className={`px-2.5 py-0.5 rounded text-[13px] font-bold border shrink-0 ${
                           b.status === "CANCELLED"
                             ? "bg-rose-50 text-rose-700 border-rose-200"
-                            : b.status === "COMPLETED"
-                            ? "bg-slate-100 text-slate-700 border-slate-300"
+                            : b.status === "COMPLETED" || (isExpired && b.status !== "PLAYING")
+                            ? "bg-slate-100 text-slate-600 border-slate-300"
+                            : b.status === "PENDING_PAYMENT"
+                            ? "bg-amber-50 text-amber-800 border-amber-200"
                             : "bg-emerald-50 text-emerald-800 border-emerald-200"
                         }`}
                       >
@@ -730,8 +743,8 @@ export const ActivitySchedule: React.FC<ActivityScheduleProps> = ({
                       )}
                     </div>
 
-                    {/* Tiện ích Zalo & Chỉ đường cho vé đang hoạt động */}
-                    {b.status !== "CANCELLED" && (
+                    {/* Tiện ích Zalo & Chỉ đường cho vé còn hiệu lực */}
+                    {b.status !== "CANCELLED" && !isExpired && (
                       <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
                         <button
                           type="button"
