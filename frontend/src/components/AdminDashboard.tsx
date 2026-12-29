@@ -20,6 +20,7 @@ import { simulateBookings } from "@/lib/adminService";
 import BusinessContacts from "@/components/BusinessContacts";
 import OwnerReportExport from "@/components/OwnerReportExport";
 import OwnerCharts from "@/components/OwnerCharts";
+import OwnerBookingHistory from "@/components/OwnerBookingHistory";
 import {
  ShieldCheck,
  TrendingUp,
@@ -112,7 +113,21 @@ export default function AdminDashboard({ onBackToHome, onNavigateTab, onStartDm 
  counterBookings: 0
  });
 
- const [activeSubTab, setActiveSubTab] = useState<"matrix" | "pitches" | "pricing" | "canteen" | "reports" | "vip">("matrix");
+ const [activeSubTab, setActiveSubTab] = useState<"matrix" | "pitches" | "pricing" | "canteen" | "reports" | "vip" | "history">("matrix");
+ const [initialHistoryCode, setInitialHistoryCode] = useState<string>("");
+
+ useEffect(() => {
+   if (typeof window === "undefined") return;
+   const params = new URLSearchParams(window.location.search);
+   const tab = params.get("tab");
+   const bCode = params.get("bookingCode");
+   if (bCode) {
+     setInitialHistoryCode(bCode);
+     setActiveSubTab("history");
+   } else if (tab === "history") {
+     setActiveSubTab("history");
+   }
+ }, []);
  const [matrixFilterStatus, setMatrixFilterStatus] = useState<string>("ALL");
  const [matrixFilterType, setMatrixFilterType] = useState<string>("ALL");
  const [matrixFilterTime, setMatrixFilterTime] = useState<string>("ALL");
@@ -2953,6 +2968,19 @@ const handleConfirmCheckin = async (slot: any) => {
               {vipTeams.length}
             </span>
           </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveSubTab("history")}
+            className={`px-3.5 py-2 rounded-xl text-[13px] sm:text-sm font-semibold transition-colors flex items-center space-x-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
+              activeSubTab === "history"
+                ? "bg-white text-[#0369a1] shadow-xs"
+                : "text-slate-600 hover:text-slate-900 hover:bg-white/60"
+            }`}
+          >
+            <Calendar className={`w-4 h-4 shrink-0 ${activeSubTab === "history" ? "text-[#0369a1]" : "text-slate-400"}`} />
+            <span>Lịch Sử Đơn</span>
+          </button>
         </div>
       </div>
 
@@ -5305,6 +5333,11 @@ const handleConfirmCheckin = async (slot: any) => {
         </div>
       )}
 
+
+      {/* --- SUB-TAB CONTENT 7: LỊCH SỬ ĐẶT ĐƠN --- */}
+      {!hasAdminSubPage && activeSubTab === "history" && (
+        <OwnerBookingHistory pitches={realPitches} initialBookingCode={initialHistoryCode} />
+      )}
 
       {/* --- SUB-TAB CONTENT 6: QUẢN LÝ ĐỘI BÓNG RUỘT & THẺ VIP --- */}
       {!hasAdminSubPage && activeSubTab === "vip" && (

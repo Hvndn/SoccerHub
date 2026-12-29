@@ -1019,6 +1019,15 @@ const mobileNav = rawMobileNav.filter((item) => {
  <span>Khởi Tạo Cụm Sân Mới</span>
  </button>
 
+ <a
+ href="/quan-tri-san?tab=history"
+ onClick={() => setShowUserDropdown(false)}
+ className="w-full text-left px-3 py-2 rounded-xl text-[13.5px] font-semibold text-slate-700 hover:bg-slate-100 flex items-center gap-2.5 transition-colors cursor-pointer whitespace-nowrap"
+ >
+ <Calendar className="w-4 h-4 text-[#0369a1] shrink-0" />
+ <span>Lịch Sử Đặt Đơn</span>
+ </a>
+
  <button
  type="button"
  onClick={() => {
