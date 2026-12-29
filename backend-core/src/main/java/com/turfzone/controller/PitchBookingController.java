@@ -1226,28 +1226,27 @@ public class PitchBookingController {
                     "Khung giờ này vừa được đặt. Vui lòng chọn giờ khác."));
         }
 
-        // Gửi thông báo 2 chiều khi vừa tạo đơn giữ chỗ 15 phút.
-        if (pitch.getOwnerId() != null) {
-            userRepository.findById(pitch.getOwnerId()).ifPresent(ownerUser -> {
-                if (ownerUser.getEmail() != null && !ownerUser.getEmail().isBlank()) {
-                    notificationService.notify("OWNER", ownerUser.getEmail(),
-                            "Có đơn đặt sân mới chờ cọc: " + effectiveCourtName,
-                            customerName + " (" + normalizedPhone + ") vừa giữ chỗ " + effectiveCourtName
-                                    + " ngày " + bookingDate + " (" + effectiveTimeSlot + "). Mã đơn: " + code + ".",
-                            "BOOKING", "/dat-san?pitchId=" + id);
-                }
-            });
-        }
-        if (me != null && me.getEmail() != null && !me.getEmail().isBlank()) {
-            String playerMsg = isCashAtPitch
-                    ? "Đơn " + code + " (" + effectiveCourtName + " • " + bookingDate + " " + effectiveTimeSlot
-                            + "). Bạn đã chọn thanh toán tại sân — vui lòng chờ chủ sân xác nhận ca."
-                    : "Đơn " + code + " (" + effectiveCourtName + " • " + bookingDate + " " + effectiveTimeSlot
-                            + "). Vui lòng chuyển khoản cọc " + String.format("%,d", depositPaid) + "đ trong 15 phút để khóa ca.";
-            notificationService.notify("PLAYER", me.getEmail(),
-                    isCashAtPitch ? "Đã gửi yêu cầu giữ ca: " + pitch.getName() : "Đã giữ chỗ 15 phút: " + pitch.getName(),
-                    playerMsg,
-                    "BOOKING", "/dat-san?pitchId=" + id);
+        // Chỉ gửi thông báo ngay cho đơn thanh toán tiền mặt tại sân.
+        // Đơn VietQR sẽ gửi thông báo "Đã đặt sân thành công" khi khách bấm Hoàn tất thanh toán (tránh lặp thông báo "chờ cọc").
+        if (isCashAtPitch) {
+            if (pitch.getOwnerId() != null) {
+                userRepository.findById(pitch.getOwnerId()).ifPresent(ownerUser -> {
+                    if (ownerUser.getEmail() != null && !ownerUser.getEmail().isBlank()) {
+                        notificationService.notify("OWNER", ownerUser.getEmail(),
+                                "Đơn đặt sân mới: " + effectiveCourtName,
+                                customerName + " (" + normalizedPhone + ") vừa đặt " + effectiveCourtName
+                                        + " ngày " + bookingDate + " (" + effectiveTimeSlot + "). Mã đơn: " + code + ".",
+                                "BOOKING", "/quan-tri-san?bookingCode=" + code);
+                    }
+                });
+            }
+            if (me != null && me.getEmail() != null && !me.getEmail().isBlank()) {
+                notificationService.notify("PLAYER", me.getEmail(),
+                        "Đã đặt sân: " + pitch.getName(),
+                        "Đơn " + code + " (" + effectiveCourtName + " • " + bookingDate + " " + effectiveTimeSlot
+                                + "). Thanh toán trực tiếp tại sân.",
+                        "BOOKING", "/?tab=booking&bookingCode=" + code);
+            }
         }
 
         return ResponseEntity.status(HttpStatus.CREATED).body(saved);
