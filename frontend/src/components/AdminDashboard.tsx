@@ -2477,60 +2477,7 @@ const handleConfirmCheckin = async (slot: any) => {
  </div>
  )}
 
- {/* POPUP THÔNG BÁO ĐƠN ĐẶT SÂN REALTIME TỪ CẦU THỦ */}
- {realtimeAlert && (
- <div className="bg-white text-slate-900 p-4 sm:p-5 rounded-lg shadow-2xl border-2 border-sky-400 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 sm:gap-4 animate-modal-pop relative overflow-hidden">
- 
- 
- <div className="flex items-start space-x-3.5 relative z-10">
- <div className="w-12 h-12 rounded-2xl bg-[#0369a1] text-white flex items-center justify-center shrink-0 shadow-lg animate-bell-wiggle">
- <Bell className="w-6 h-6 fill-white text-white" />
- </div>
- <div className="space-y-1">
- <div className="flex items-center space-x-2">
- <span className="px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 font-bold text-[14px] tracking-wider shadow-xs">
- Đơn đặt sân mới tức thời
- </span>
- <span className="text-[14px] font-mono text-sky-800 font-bold">Vừa đặt cọc xong</span>
- </div>
- <h3 className="text-base sm:text-lg font-bold text-slate-900 ">
- Khách hàng <span className="text-amber-600 underline underline-offset-2">{realtimeAlert.customerName}</span> ({realtimeAlert.customerPhone}) vừa cọc ca thi đấu
- </h3>
- <p className="text-[14px] text-sky-800 font-medium flex flex-wrap items-center gap-x-2">
- <span>{pitchTypeLabel(realtimeAlert.courtName) || realtimeAlert.courtName}</span>
- <span>•</span>
- <span>Ca: <strong className="text-slate-900 font-mono">{realtimeAlert.timeSlot}</strong></span>
- <span>•</span>
- <span>Đã cọc: <strong className="text-amber-600 font-mono font-bold">{(realtimeAlert.depositPaid || 0).toLocaleString('vi-VN')}đ</strong></span>
- <span>•</span>
- <span>Qua: <strong className="text-slate-900 ">{realtimeAlert.via || "Tại quầy"}</strong></span>
- </p>
- </div>
- </div>
-
- <div className="flex items-center space-x-2 w-full md:w-auto shrink-0 relative z-10">
- <button
- type="button"
- onClick={() => playNotificationChime()}
- className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[14px] flex items-center space-x-1 transition-colors cursor-pointer"
- title="Phát lại âm thanh chuông thông báo"
- >
- <Volume2 className="w-4 h-4" />
- <span>Phát lại chuông</span>
- </button>
- <button
- type="button"
- onClick={() => {
- setRealtimeAlert(null);
- showToast("✓ Đã xác nhận đơn! Ma trận ca sân đã cập nhật trạng thái mới nhất.");
- }}
- className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-[14px] shadow-lg transition-colors active:scale-95 cursor-pointer"
- >
- Đã Nhận Đơn ✓
- </button>
- </div>
- </div>
- )}
+ {/* Đã gỡ banner lớn đơn đặt sân tức thời — chỉ giữ thông báo gọn ở chuông Navbar */}
 
  {/* Real-time Order Notification Banner */}
  {notification && (
