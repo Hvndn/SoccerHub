@@ -28,17 +28,16 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 /**
- * Cache hồ sơ người dùng trong localStorage. Mỗi route mount một AuthProvider mới,
- * nên nếu không cache thì mọi lần điều hướng đều phải chờ gọi /auth/me mới hiện nội
- * dung — đây chính là nguyên nhân trang "Khởi tạo hồ sơ cầu thủ" đứng rất lâu khi
- * máy chủ chậm.
+ * Cache hồ sơ người dùng trong sessionStorage (tách riêng theo từng tab trình duyệt).
+ * Nhờ vậy có thể đăng nhập 3 vai trò khác nhau trên 3 tab của cùng một cửa sổ
+ * mà không bị ghi đè phiên đăng nhập giữa các tab.
  */
 const USER_CACHE_KEY = 'Turfzone_user';
 
 function readCachedUser(): UserProfile | null {
   if (typeof window === 'undefined') return null;
   try {
-    const raw = localStorage.getItem(USER_CACHE_KEY);
+    const raw = sessionStorage.getItem(USER_CACHE_KEY);
     return raw ? (JSON.parse(raw) as UserProfile) : null;
   } catch {
     return null;
@@ -48,8 +47,8 @@ function readCachedUser(): UserProfile | null {
 function writeCachedUser(user: UserProfile | null) {
   if (typeof window === 'undefined') return;
   try {
-    if (user) localStorage.setItem(USER_CACHE_KEY, JSON.stringify(user));
-    else localStorage.removeItem(USER_CACHE_KEY);
+    if (user) sessionStorage.setItem(USER_CACHE_KEY, JSON.stringify(user));
+    else sessionStorage.removeItem(USER_CACHE_KEY);
   } catch {
     /* ignore */
   }
@@ -165,6 +164,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     writeCachedUser(null);
     setUser(null);
     if (typeof window !== 'undefined') {
+      sessionStorage.removeItem(USER_CACHE_KEY);
       localStorage.removeItem(USER_CACHE_KEY);
       sessionStorage.removeItem('turfzone_active_tab');
       sessionStorage.removeItem('Turfzone_token');
