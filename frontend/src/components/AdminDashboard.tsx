@@ -3991,6 +3991,15 @@ const handleConfirmCheckin = async (slot: any) => {
  </div>
  ) : (
  pitch.slots.map((slot: any) => {
+ const nowLocal = new Date();
+ const todayIso = `${nowLocal.getFullYear()}-${String(nowLocal.getMonth() + 1).padStart(2, "0")}-${String(nowLocal.getDate()).padStart(2, "0")}`;
+ const slotStartMatch = String(slot.time || "").match(/(\d{1,2}):(\d{2})/);
+ const isPastTodaySlot =
+   matrixDate === todayIso &&
+   slotStartMatch !== null &&
+   nowLocal.getHours() * 60 + nowLocal.getMinutes() >=
+     Number(slotStartMatch[1]) * 60 + Number(slotStartMatch[2]);
+ const isPastEmptySlot = slot.status === "empty" && (matrixDate < todayIso || isPastTodaySlot);
  const isThisSlotSelected =
    selectedSlotForAction &&
    selectedSlotForAction.targetPitchName === pitch.pitchName &&
@@ -3999,6 +4008,7 @@ const handleConfirmCheckin = async (slot: any) => {
  <React.Fragment key={slot.id}>
  <div
  onClick={() => {
+ if (isPastEmptySlot) return;
  if (slot.status === "empty") {
  openAdminSubPage("Đang mở trang đặt ca tại quầy…", () => {
   setOfflinePitchId(pitch.pitchName);
@@ -4016,16 +4026,18 @@ const handleConfirmCheckin = async (slot: any) => {
  });
  }
  }}
- className={`p-3 rounded-xl border space-y-1.5 transition-colors cursor-pointer shadow-2xs ${
- slot.status === "playing"
- ? "bg-white border-l-4 border-l-rose-500 border-slate-200 text-slate-900"
+ className={`p-3 rounded-xl border space-y-1.5 transition-colors shadow-2xs ${
+ isPastEmptySlot
+ ? "bg-slate-50 border-slate-200 text-slate-400 opacity-65 cursor-not-allowed"
+ : slot.status === "playing"
+ ? "bg-white border-l-4 border-l-rose-500 border-slate-200 text-slate-900 cursor-pointer"
  : slot.status === "pending_payment"
- ? "bg-white border-l-4 border-l-amber-500 border-slate-200 text-slate-900"
+ ? "bg-white border-l-4 border-l-amber-500 border-slate-200 text-slate-900 cursor-pointer"
  : slot.status === "booked" || slot.isContinuation
- ? "bg-white border-l-4 border-l-[#0369a1] border-slate-200 text-slate-900"
+ ? "bg-white border-l-4 border-l-[#0369a1] border-slate-200 text-slate-900 cursor-pointer"
  : slot.isGapSlot
- ? "bg-white border-dashed border-slate-300 text-slate-700 hover:border-amber-400"
- : "bg-white border-slate-200 text-slate-500 hover:border-sky-400 hover:bg-sky-50/20"
+ ? "bg-white border-dashed border-slate-300 text-slate-700 hover:border-amber-400 cursor-pointer"
+ : "bg-white border-slate-200 text-slate-500 hover:border-sky-400 hover:bg-sky-50/20 cursor-pointer"
  }`}
  >
  <div className="flex justify-between items-center text-[13px] font-mono">
@@ -4048,7 +4060,7 @@ const handleConfirmCheckin = async (slot: any) => {
  
  <div className="flex items-center gap-1.5 flex-wrap">
  <p className={`font-bold truncate text-sm ${slot.status === "empty" ? "text-slate-500" : "text-slate-900"}`}>
- {slot.status === "empty" ? "+ Đặt tại quầy" : slot.customer}
+ {isPastEmptySlot ? "Đã qua giờ" : slot.status === "empty" ? "+ Đặt tại quầy" : slot.customer}
  </p>
  {slot.isContinuation && (
  <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[13px] font-medium border border-slate-200">
@@ -4089,14 +4101,16 @@ const handleConfirmCheckin = async (slot: any) => {
  </div>
 
  <div className="flex items-center justify-between text-[13px] pt-1.5 border-t border-slate-100 text-slate-500">
- <span className="truncate font-medium">{slot.isContinuation ? "Ca lấn giờ tiếp nối" : slot.via}</span>
- <ChevronRight className="w-3.5 h-3.5 shrink-0 text-slate-400" />
+ <span className="truncate font-medium">
+   {isPastEmptySlot ? "Hết khung giờ nhận khách" : slot.isContinuation ? "Ca lấn giờ tiếp nối" : slot.via}
+ </span>
+ {!isPastEmptySlot && <ChevronRight className="w-3.5 h-3.5 shrink-0 text-slate-400" />}
  </div>
  </div>
  {isThisSlotSelected && typeof document !== "undefined" && createPortal(
    <div
      id={`admin-inline-slot-${pitch.pitchId}-${slot.id}`}
-     className="fixed inset-0 z-[120] flex items-center justify-center p-4 sm:p-6 bg-slate-950/60 backdrop-blur-xs animate-fade-in overflow-y-auto"
+     className="fixed inset-0 z-[120] flex items-center justify-center p-4 sm:p-6 bg-slate-950/60 backdrop-blur-xs t-backdrop-in overflow-y-auto"
      onMouseDown={(e) => {
        if (e.target === e.currentTarget) setSelectedSlotForAction(null);
      }}

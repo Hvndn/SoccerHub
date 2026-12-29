@@ -1297,10 +1297,14 @@ public class PitchBookingController {
                     "Sân con không thuộc cụm sân này. Vui lòng chọn ca của sân trong cụm."));
         }
         final String effectiveCourtName = resolveCourtName(ownerPitch, courtName);
-        // Ngay dat phai chua qua.
+        // Ngay dat & khung gio phai chua qua.
         if (!isBookableDate(bookingDate)) {
             return ResponseEntity.badRequest().body(Map.of("message",
                     "Ngày đặt không hợp lệ hoặc đã qua. Vui lòng chọn ngày từ hôm nay trở đi."));
+        }
+        if (isPastSlotToday(bookingDate, timeSlot)) {
+            return ResponseEntity.badRequest().body(Map.of("message",
+                    "Khung giờ này đã bắt đầu hoặc đã qua. Vui lòng chọn ca tiếp theo hoặc ngày khác."));
         }
         // Khung gio phai trong gio mo cua cum san.
         if (!isWithinOpeningHours(ownerPitch, timeSlot)) {
