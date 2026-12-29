@@ -3871,116 +3871,141 @@ const handleConfirmCheckin = async (slot: any) => {
 </div>
  </div>
 
- {/* PANEL INLINE QUẢN LÝ ALBUM ẢNH CHO SÂN CON NÀY */}
-{activeEditingCourt === pitch.pitchName && (
-  <div className="bg-sky-50/70 border-2 border-sky-300 rounded-xl p-3.5 sm:p-4 space-y-3 animate-fade-in shadow-xs">
-    <div className="flex items-center justify-between pb-2 border-b border-sky-200">
-      <div className="flex items-center gap-2">
-        <Camera className="w-4 h-4 text-[#0369a1]" />
-        <h4 className="font-bold text-slate-900 text-sm">
-          Album Hình Ảnh Sân Con: <span className="text-[#0369a1]">{pitch.pitchName}</span> ({(courtImagesMap[pitch.pitchName] || pitch.images || []).length} ảnh)
-        </h4>
-      </div>
-      <button
-        type="button"
-        onClick={() => setActiveEditingCourt(null)}
-        className="p-1 rounded-md text-slate-400 hover:text-slate-700 hover:bg-sky-100 transition-colors"
-      >
-        <X className="w-4 h-4" />
-      </button>
-    </div>
-
-    {/* Lưới ảnh hiện có của sân con */}
-    <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2">
-      {((courtImagesMap[pitch.pitchName] || pitch.images || []).length === 0) ? (
-        <p className="col-span-full text-[13px] text-slate-500 bg-white p-2.5 rounded-lg border border-slate-200">
-          Sân này chưa có ảnh riêng. Đang hiển thị ảnh mặc định theo loại sân. Hãy thêm ảnh bên dưới
-        </p>
-      ) : (
-        (courtImagesMap[pitch.pitchName] || pitch.images || []).map((imgUrl, iIdx) => (
-          <div key={iIdx} className="relative group rounded-lg overflow-hidden border border-slate-300 bg-slate-900 h-20 shadow-2xs">
-            <img src={imgUrl} alt={pitch.pitchName} className="w-full h-full object-cover" />
-            <button
-              type="button"
-              onClick={() => handleRemoveCourtImage(pitch.pitchName, iIdx)}
-              className="absolute top-1 right-1 p-1 rounded bg-rose-600/90 text-white opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity hover:bg-rose-700"
-              title="Xóa ảnh này"
-            >
-              <X className="w-3 h-3" />
-            </button>
-            <span className="absolute bottom-1 left-1 px-1.5 py-0.2 rounded bg-black/70 text-white text-[13px] font-mono font-bold">
-              #{iIdx + 1}
-            </span>
-          </div>
-        ))
-      )}
-    </div>
-
-    {/* Form thêm ảnh mới inline */}
-    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1">
-      <input
-        ref={courtFileInputRef}
-        type="file"
-        accept="image/*"
-        className="hidden"
-        onChange={(e) => handlePickCourtFile(e, pitch.pitchName)}
-      />
-      <button
-        type="button"
-        disabled={isUploadingPhoto}
-        onClick={() => courtFileInputRef.current?.click()}
-        className="px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[13px] font-bold flex items-center justify-center gap-1.5 cursor-pointer shrink-0 disabled:opacity-50 shadow-xs"
-        title="Tải ảnh từ máy tính hoặc điện thoại lên cho sân này"
-      >
-        {isUploadingPhoto ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
-        <span>📁 Tải từ máy</span>
-      </button>
-      <input
-        type="text"
-        inputMode="url"
-        value={newCourtImgInput}
-        onChange={(e) => setNewCourtImgInput(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            handleAddCourtImage(pitch.pitchName, newCourtImgInput);
-          }
-        }}
-        placeholder="Hoặc dán link ảnh mặt cỏ / khung thành (https://...)"
-        className="flex-1 p-2 rounded-lg border border-slate-300 bg-white text-slate-900 text-[13px] focus:outline-none focus:border-[#0369a1]"
-      />
-      <button
-        type="button"
-        onClick={() => handleAddCourtImage(pitch.pitchName, newCourtImgInput)}
-        className="px-3 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[13px] font-bold flex items-center justify-center gap-1 cursor-pointer shrink-0"
-      >
-        <Plus className="w-3.5 h-3.5" />
-        <span>Thêm</span>
-      </button>
-      <button
-        type="button"
-        onClick={() => handleSaveCourtImages(pitch.pitchName)}
-        className="px-3.5 py-2 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-white text-[13px] font-bold shadow-xs cursor-pointer shrink-0"
-      >
-        💾 Lưu album sân
-      </button>
-    </div>
-
-    {/* Chọn nhanh ảnh thực tế mẫu */}
-    <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-      <span className="text-[13px] font-bold text-slate-600">Chọn nhanh ảnh mẫu:</span>
-      {SAMPLE_PITCH_PHOTOS.slice(2, 7).map((sp, spIdx) => (
+ {/* POPUP PORTAL QUẢN LÝ ALBUM ẢNH CHO SÂN CON NÀY */}
+{activeEditingCourt === pitch.pitchName && typeof document !== "undefined" && createPortal(
+  <div
+    className="fixed inset-0 z-[120] flex items-center justify-center p-4 sm:p-6 bg-slate-950/60 backdrop-blur-xs t-backdrop-in overflow-y-auto"
+    onMouseDown={(e) => {
+      if (e.target === e.currentTarget) setActiveEditingCourt(null);
+    }}
+  >
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Album hình ảnh sân ${pitch.pitchName}`}
+      className="t-modal-in w-full max-w-2xl rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden my-auto max-h-[88vh] flex flex-col"
+    >
+      <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
+        <div className="flex items-center gap-2 min-w-0">
+          <Camera className="w-5 h-5 text-[#0369a1] shrink-0" />
+          <h4 className="font-bold text-slate-900 text-[16px] truncate">
+            Album ảnh sân: <span className="text-[#0369a1]">{pitch.pitchName}</span> ({(courtImagesMap[pitch.pitchName] || pitch.images || []).length} ảnh)
+          </h4>
+        </div>
         <button
-          key={spIdx}
           type="button"
-          onClick={() => handleAddCourtImage(pitch.pitchName, sp.url)}
-          className="px-2 py-0.5 rounded bg-white hover:bg-sky-100 text-slate-700 text-[13px] font-medium border border-slate-300 transition-colors cursor-pointer"
+          onClick={() => setActiveEditingCourt(null)}
+          aria-label="Đóng album ảnh"
+          className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-colors cursor-pointer shrink-0"
         >
-          + {sp.label}
+          <X className="w-4 h-4" />
         </button>
-      ))}
+      </div>
+
+      <div className="p-5 space-y-4 overflow-y-auto">
+        {/* Lưới ảnh hiện có của sân con */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          {((courtImagesMap[pitch.pitchName] || pitch.images || []).length === 0) ? (
+            <p className="col-span-full text-[13px] text-slate-500 bg-slate-50 p-3.5 rounded-xl border border-dashed border-slate-200 text-center">
+              Sân này chưa có ảnh riêng. Đang hiển thị ảnh mặc định theo loại sân.
+            </p>
+          ) : (
+            (courtImagesMap[pitch.pitchName] || pitch.images || []).map((imgUrl, iIdx) => (
+              <div key={iIdx} className="relative group rounded-xl overflow-hidden border border-slate-200 bg-slate-900 h-24">
+                <img src={imgUrl} alt={pitch.pitchName} className="w-full h-full object-cover" />
+                <button
+                  type="button"
+                  onClick={() => handleRemoveCourtImage(pitch.pitchName, iIdx)}
+                  className="absolute top-1.5 right-1.5 p-1 rounded-md bg-rose-600/90 text-white opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity hover:bg-rose-700 cursor-pointer"
+                  title="Xóa ảnh này"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+                <span className="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/70 text-white text-[13px] font-mono font-semibold">
+                  #{iIdx + 1}
+                </span>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Form thêm ảnh mới */}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+          <input
+            ref={courtFileInputRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => handlePickCourtFile(e, pitch.pitchName)}
+          />
+          <button
+            type="button"
+            disabled={isUploadingPhoto}
+            onClick={() => courtFileInputRef.current?.click()}
+            className="px-3.5 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[13px] font-semibold flex items-center justify-center gap-1.5 cursor-pointer shrink-0 disabled:opacity-50"
+          >
+            {isUploadingPhoto ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
+            <span>Tải từ máy</span>
+          </button>
+          <input
+            type="text"
+            inputMode="url"
+            value={newCourtImgInput}
+            onChange={(e) => setNewCourtImgInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                handleAddCourtImage(pitch.pitchName, newCourtImgInput);
+              }
+            }}
+            placeholder="Hoặc dán link ảnh (https://...)"
+            className="flex-1 px-3 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-900 text-[13px] focus:outline-none focus:border-[#0369a1]"
+          />
+          <button
+            type="button"
+            onClick={() => handleAddCourtImage(pitch.pitchName, newCourtImgInput)}
+            className="px-3.5 py-2.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[13px] font-semibold flex items-center justify-center gap-1 cursor-pointer shrink-0"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Thêm</span>
+          </button>
+        </div>
+
+        {/* Chọn nhanh ảnh mẫu */}
+        <div className="flex flex-wrap items-center gap-1.5 pt-1">
+          <span className="text-[13px] font-semibold text-slate-600">Ảnh mẫu:</span>
+          {SAMPLE_PITCH_PHOTOS.slice(2, 7).map((sp, spIdx) => (
+            <button
+              key={spIdx}
+              type="button"
+              onClick={() => handleAddCourtImage(pitch.pitchName, sp.url)}
+              className="px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-sky-50 text-slate-700 text-[13px] font-medium border border-slate-200 transition-colors cursor-pointer"
+            >
+              + {sp.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2">
+        <button
+          type="button"
+          onClick={() => setActiveEditingCourt(null)}
+          className="px-4 py-2 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-[13px] font-semibold cursor-pointer"
+        >
+          Đóng
+        </button>
+        <button
+          type="button"
+          onClick={() => handleSaveCourtImages(pitch.pitchName)}
+          className="px-4 py-2 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-white text-[13px] font-semibold cursor-pointer"
+        >
+          Lưu album sân
+        </button>
+      </div>
     </div>
-  </div>
+  </div>,
+  document.body
 )}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-sm">
