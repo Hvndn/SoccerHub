@@ -89,7 +89,7 @@ export default function NotificationsCenter({
 
   const openLink = (n: AppNotification) => {
     if (!n.read) onMarkRead?.(n.id);
-    const target = resolveRoleNotificationLink(n.link, n.type, user?.role);
+    const target = resolveRoleNotificationLink(n.link, n.type, user?.role, n.message);
     if (!target) return;
     if (/^https?:\/\//i.test(target)) window.location.href = target;
     else window.location.assign(target);
@@ -197,7 +197,7 @@ export default function NotificationsCenter({
                       {formatNotifTime(n.time)}
                     </p>
                     <div className="flex items-center gap-1.5">
-                      {n.link && (
+                      {resolveRoleNotificationLink(n.link, n.type, user?.role, n.message) && (
                         <button
                           type="button"
                           onClick={(e) => {

@@ -147,7 +147,7 @@ export default function Navbar({
       markSingleRead(notif.id);
     }
     setShowNotifications(false);
-    const targetLink = resolveRoleNotificationLink(notif.link, notif.type, user?.role);
+    const targetLink = resolveRoleNotificationLink(notif.link, notif.type, user?.role, notif.message);
     if (!targetLink) return;
 
     if (/^https?:\/\//i.test(targetLink)) {
@@ -886,7 +886,7 @@ const mobileNav = rawMobileNav.filter((item) => {
                               );
                             })()}
 
-                            {notif.link && notif.type !== "TOURNAMENT_INVITE" && (
+                            {notif.type !== "TOURNAMENT_INVITE" && resolveRoleNotificationLink(notif.link, notif.type, user?.role, notif.message) && (
                               <p className="text-[13px] font-bold text-[#0369a1] hover:underline inline-flex items-center gap-1 pt-0.5">
                                 <span>{getRoleNotificationActionText(notif.type, user?.role)}</span>
                               </p>

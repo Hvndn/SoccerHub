@@ -76,56 +76,109 @@ export function getRoleNotificationActionText(type?: string, role?: string): str
   const r = (role || "PLAYER").toUpperCase();
 
   if (t.startsWith("BOOKING") || t.startsWith("WAITLIST")) {
-    return r === "OWNER" ? "Quản lý đơn đặt sân →" : "Xem lịch đặt sân →";
+    if (r === "OWNER") return "Quản lý đơn đặt sân →";
+    if (r === "ADMIN") return "Xem đơn trên Quản trị →";
+    return "Xem lịch đặt sân →";
   }
   if (t.startsWith("TOURNAMENT") || t.startsWith("BRACKET") || t.startsWith("SCHEDULE")) {
+    if (r === "ADMIN") return "Quản lý giải đấu →";
     if (r === "ORGANIZER" || r === "OWNER") return "Vào điều hành giải →";
     return "Xem giải đấu ngay →";
   }
   if (t.includes("MATCH_INVITE")) return "Xem lời mời & nhận kèo →";
-  if (t.startsWith("MATCH") || t.includes("COMMUNITY") || t.includes("SOS")) return "Xem chi tiết kèo →";
+  if (t.startsWith("MATCH") || t.includes("COMMUNITY") || t.includes("SOS")) {
+    return r === "ADMIN" ? "Kiểm duyệt kèo →" : "Xem chi tiết kèo →";
+  }
   if (t.startsWith("TEAM") || t.startsWith("CLUB")) return "Xem câu lạc bộ →";
+  if (r === "ADMIN") return "Mở trang quản trị →";
   return "Xem chi tiết →";
 }
 
-/** Điều hướng link thông báo an toàn theo đúng phân quyền role. */
-export function resolveRoleNotificationLink(link: string | undefined, type?: string, role?: string): string | undefined {
-  if (!link) return undefined;
-  let target = link === "/tournaments" ? "/?tab=tournaments" : link;
-  if (/^https?:\/\//i.test(target)) return target;
+function defaultLinkForRoleAndType(type?: string, role?: string, message?: string): string {
+  const t = (type || "").toUpperCase();
+  const r = (role || "PLAYER").toUpperCase();
+  const codeMatch = String(message || "").match(/\b(VS-\d+-[A-Z0-9]+)\b/i);
+  const bookingCode = codeMatch ? codeMatch[1].toUpperCase() : null;
 
+  if (t.startsWith("BOOKING") || t.startsWith("WAITLIST")) {
+    if (r === "OWNER") {
+      return bookingCode ? `/quan-tri-san?bookingCode=${encodeURIComponent(bookingCode)}` : "/quan-tri-san";
+    }
+    if (r === "ORGANIZER") return "/?tab=organizer";
+    if (r === "ADMIN") return "/admin";
+    return bookingCode ? `/?tab=booking&bookingCode=${encodeURIComponent(bookingCode)}` : "/?tab=booking";
+  }
+  if (t.startsWith("TOURNAMENT") || t.startsWith("BRACKET") || t.startsWith("SCHEDULE")) {
+    if (r === "ADMIN") return "/admin";
+    if (r === "ORGANIZER" || r === "OWNER") return "/?tab=organizer";
+    return "/?tab=tournaments";
+  }
+  if (t.includes("MATCH_INVITE") || t.startsWith("MATCH") || t.includes("COMMUNITY") || t.includes("SOS")) {
+    if (r === "ADMIN") return "/admin";
+    if (r === "OWNER" || r === "ORGANIZER") return "/?tab=community";
+    return "/?tab=matchmaking";
+  }
+  if (t.startsWith("TEAM") || t.startsWith("CLUB")) {
+    if (r === "ADMIN") return "/admin";
+    if (r === "OWNER" || r === "ORGANIZER") return "/?tab=community";
+    return "/?tab=team-management";
+  }
+  if (r === "ADMIN") return "/admin";
+  if (r === "OWNER") return "/quan-tri-san";
+  if (r === "ORGANIZER") return "/?tab=organizer";
+  return "/notifications";
+}
+
+/** Điều hướng link thông báo an toàn theo đúng phân quyền role (tự suy ra đích nếu DB thiếu link). */
+export function resolveRoleNotificationLink(
+  link: string | undefined,
+  type?: string,
+  role?: string,
+  message?: string
+): string | undefined {
   const r = (role || "PLAYER").toUpperCase();
   const t = (type || "").toUpperCase();
+
+  let target = link && link.trim()
+    ? (link.trim() === "/tournaments" ? "/?tab=tournaments" : link.trim())
+    : defaultLinkForRoleAndType(type, role, message);
+
+  if (/^https?:\/\//i.test(target)) return target;
 
   try {
     const url = new URL(target, "http://localhost");
     const tab = url.searchParams.get("tab");
 
+    if (r === "ADMIN") {
+      if (tab === "admin" || url.pathname === "/quan-tri-san") return "/admin";
+      if (tab === "organizer" || tab === "tournaments" || tab === "booking") return "/admin";
+      return url.pathname + url.search;
+    }
+
     if (r === "ORGANIZER") {
-      if (tab === "tournaments") {
-        url.searchParams.set("tab", "organizer");
-        return url.pathname + url.search;
-      }
-      if (tab === "admin" || tab === "booking") {
+      if (tab === "tournaments" || tab === "admin" || tab === "booking") {
         url.searchParams.set("tab", "organizer");
         return url.pathname + url.search;
       }
     } else if (r === "OWNER") {
-      if (tab === "booking" || t.startsWith("BOOKING")) {
-        url.searchParams.set("tab", "admin");
-        return url.pathname + url.search;
+      if (tab === "booking" || t.startsWith("BOOKING") || t.startsWith("WAITLIST")) {
+        const codeMatch = String(message || "").match(/\b(VS-\d+-[A-Z0-9]+)\b/i);
+        const existingCode = url.searchParams.get("bookingCode") || (codeMatch ? codeMatch[1].toUpperCase() : null);
+        return existingCode ? `/quan-tri-san?bookingCode=${encodeURIComponent(existingCode)}` : "/quan-tri-san";
       }
     } else if (r === "PLAYER") {
-      if (tab === "admin") {
+      if (tab === "admin" || url.pathname === "/quan-tri-san") {
+        url.pathname = "/";
         url.searchParams.set("tab", "booking");
         return url.pathname + url.search;
       }
       if (tab === "organizer") {
+        url.pathname = "/";
         url.searchParams.set("tab", "tournaments");
         return url.pathname + url.search;
       }
     }
-    return target;
+    return url.pathname + url.search;
   } catch {
     return target;
   }
