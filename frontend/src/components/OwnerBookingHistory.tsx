@@ -115,6 +115,7 @@ export default function OwnerBookingHistory({
   const [pitchFilter, setPitchFilter] = useState<string>("ALL");
   const [methodFilter, setMethodFilter] = useState<"ALL" | "VIETQR" | "CASH">("ALL");
   const [dateRange, setDateRange] = useState<"ALL" | "TODAY" | "7D" | "30D">("ALL");
+  const [sortOrder, setSortOrder] = useState<"SOONEST" | "LATEST" | "PRICE_DESC">("SOONEST");
   const [searchQuery, setSearchQuery] = useState<string>(initialBookingCode);
 
   useEffect(() => {
@@ -237,8 +238,35 @@ export default function OwnerBookingHistory({
         if (!hay.includes(q)) return false;
       }
       return true;
+    }).sort((a, b) => {
+      if (sortOrder === "PRICE_DESC") {
+        return Number(b.totalPrice || 0) - Number(a.totalPrice || 0);
+      }
+      const getStartMs = (row: BookingRow) => {
+        const m = String(row.timeSlot || "").match(/(\d{1,2}):(\d{2})/);
+        const hh = m ? String(m[1]).padStart(2, "0") : "00";
+        const mm = m ? String(m[2]).padStart(2, "0") : "00";
+        const t = new Date(`${row.bookingDate || "2099-12-31"}T${hh}:${mm}:00`).getTime();
+        return Number.isNaN(t) ? Number.MAX_SAFE_INTEGER : t;
+      };
+      if (sortOrder === "LATEST") {
+        return getStartMs(b) - getStartMs(a);
+      }
+      // SOONEST (mặc định): ca đang hiệu lực sớm nhất lên đầu -> đã qua ngày -> đã hủy
+      const nowMs = Date.now();
+      const getRank = (row: BookingRow) => {
+        const st = normalizeStatusKey(row);
+        if (st === "CANCELLED") return 2;
+        if (st === "COMPLETED" || (st !== "PLAYING" && getStartMs(row) < nowMs)) return 1;
+        return 0;
+      };
+      const ra = getRank(a);
+      const rb = getRank(b);
+      if (ra !== rb) return ra - rb;
+      if (ra === 0) return getStartMs(a) - getStartMs(b);
+      return getStartMs(b) - getStartMs(a);
     });
-  }, [rows, statusFilter, pitchFilter, methodFilter, dateRange, searchQuery]);
+  }, [rows, statusFilter, pitchFilter, methodFilter, dateRange, searchQuery, sortOrder]);
 
   const handleExportCsv = () => {
     const header = [
@@ -417,7 +445,7 @@ export default function OwnerBookingHistory({
 
         {/* Search + dropdown filters */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5">
-          <div className="lg:col-span-5 relative">
+          <div className="lg:col-span-3 relative">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
@@ -478,6 +506,18 @@ export default function OwnerBookingHistory({
               <option value="TODAY">Hôm nay</option>
               <option value="7D">Trong 7 ngày</option>
               <option value="30D">Trong 30 ngày</option>
+            </CustomSelect>
+          </div>
+
+          <div className="lg:col-span-2">
+            <CustomSelect
+              value={sortOrder}
+              onChange={(e) => setSortOrder(e.target.value as any)}
+              className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-[14px] font-medium text-slate-800"
+            >
+              <option value="SOONEST">Ca sớm nhất trước</option>
+              <option value="LATEST">Mới nhất trước</option>
+              <option value="PRICE_DESC">Giá cao → thấp</option>
             </CustomSelect>
           </div>
         </div>
