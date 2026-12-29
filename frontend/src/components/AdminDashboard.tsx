@@ -119,12 +119,15 @@ export default function AdminDashboard({ onBackToHome, onNavigateTab, onStartDm 
 
  useEffect(() => {
    if (typeof window === "undefined") return;
-   const params = new URLSearchParams(window.location.search);
-   const tab = params.get("tab");
-   const bCode = params.get("bookingCode");
+   const url = new URL(window.location.href);
+   const tab = url.searchParams.get("tab");
+   const bCode = url.searchParams.get("bookingCode");
    if (bCode) {
      setInitialHistoryCode(bCode);
      setActiveSubTab("history");
+     url.searchParams.delete("bookingCode");
+     url.searchParams.set("tab", "history");
+     window.history.replaceState(window.history.state, "", url.pathname + url.search);
    } else if (
      tab === "matrix" ||
      tab === "pitches" ||
@@ -137,6 +140,17 @@ export default function AdminDashboard({ onBackToHome, onNavigateTab, onStartDm 
      setActiveSubTab(tab);
    }
  }, []);
+
+ // Keep URL ?tab= synced with activeSubTab so navigating back always shows the intended tab
+ useEffect(() => {
+   if (typeof window === "undefined") return;
+   if (window.location.pathname !== "/quan-tri-san") return;
+   const url = new URL(window.location.href);
+   if (url.searchParams.get("tab") !== activeSubTab) {
+     url.searchParams.set("tab", activeSubTab);
+     window.history.replaceState(window.history.state, "", url.pathname + url.search);
+   }
+ }, [activeSubTab]);
  const [matrixFilterStatus, setMatrixFilterStatus] = useState<string>("ALL");
  const [matrixFilterType, setMatrixFilterType] = useState<string>("ALL");
  const [matrixFilterTime, setMatrixFilterTime] = useState<string>("ALL");
