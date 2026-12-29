@@ -30,6 +30,7 @@ import {
   Send,
   MessageCircle,
   X,
+  Download,
 } from "lucide-react";
 import PitchInteractiveMap from "./PitchInteractiveMap";
 import { apiRequest, ensureLoggedIn } from "@/lib/api";
@@ -180,6 +181,47 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
 
   const [selectedSlot, setSelectedSlot] = useState<any | null>(null);
   const [showQrModal, setShowQrModal] = useState(false);
+  const [bookingStep, setBookingStep] = useState<"select" | "checkout">("select");
+
+  const openCheckoutStep = () => {
+    setBookingStep("checkout");
+    if (typeof window !== "undefined") {
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.set("step", "checkout");
+        window.history.pushState({ bookingStep: "checkout" }, "", url.toString());
+      } catch {
+        // Ignore history errors
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
+
+  const backToSelectStep = () => {
+    setBookingStep("select");
+    if (typeof window !== "undefined") {
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.delete("step");
+        window.history.replaceState({ bookingStep: "select" }, "", url.toString());
+      } catch {
+        // Ignore history errors
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onPopState = () => {
+      const url = new URL(window.location.href);
+      if (url.searchParams.get("step") !== "checkout") {
+        setBookingStep("select");
+      }
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
 
   const [pendingSlotItem, setPendingSlotItem] = useState<{ court: any; slot: any } | null>(null);
   const [confirmCancelHold, setConfirmCancelHold] = useState(false);
@@ -1017,8 +1059,755 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
         </div>
       </section>
 
-      {/* 3. BẢNG LỊCH CHỌN CA SÂN (TRÁI 8 CỘT) & PHIẾU ĐẶT SÂN (PHẢI 4 CỘT) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      {/* 3. BẢNG LỊCH CHỌN CA SÂN (BƯỚC 1) HOẶC TRANG XÁC NHẬN PHIẾU ĐẶT SÂN (BƯỚC 2) */}
+      {(bookingStep === "checkout" && selectedSlot) || (showQrModal && bookingConfirmed) ? (
+        <section className="t-tab-enter space-y-5">
+          {/* Thanh điều hướng & tiến trình 2 bước (Unslop: sạch, ít chữ, rõ trọng tâm) */}
+          <div className="flex flex-wrap items-center justify-between gap-3 bg-white rounded-xl border border-slate-200 px-4 sm:px-5 py-3.5">
+            <button
+              type="button"
+              onClick={() => {
+                if (showQrModal && bookingConfirmed) {
+                  setShowQrModal(false);
+                }
+                backToSelectStep();
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[13px] font-semibold cursor-pointer transition-colors"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Quay lại chọn ca</span>
+            </button>
+
+            <div className="flex items-center gap-2 text-[13px] font-semibold">
+              <button
+                type="button"
+                onClick={backToSelectStep}
+                className="text-slate-500 hover:text-slate-800 cursor-pointer"
+              >
+                1. Chọn ca sân
+              </button>
+              <ChevronRight className="w-4 h-4 text-slate-300" />
+              <span className="px-2.5 py-1 rounded-full bg-sky-50 text-[#0369a1] border border-sky-200">
+                {showQrModal && bookingConfirmed ? "2. Thanh toán giữ chỗ" : "2. Xác nhận phiếu đặt"}
+              </span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {/* CỘT TRÁI: BIỂU MẪU PHIẾU ĐẶT SÂN (THOÁNG, 1 LỚP CARD, KHÔNG RỐI) */}
+            <div className="lg:col-span-7 space-y-5">
+              {/* Thẻ vé tóm tắt ca đã chọn (chuẩn Playtomic: ảnh sân + thứ/ngày + thời lượng) */}
+              <div className="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 space-y-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-start gap-3.5 min-w-0">
+                    <SafeImage
+                      src={venueData.mainImage}
+                      alt={venueData.name}
+                      className="w-20 h-20 rounded-lg object-cover border border-slate-200 shrink-0"
+                    />
+                    <div className="min-w-0 space-y-1">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-sky-50 border border-sky-200 text-[#0369a1] text-[13px] font-semibold">
+                        {bookingConfirmed?.courtName || pitchTypeLabel(selectedSlot?.courtName) || selectedSlot?.courtName}
+                      </span>
+                      <h2 className="text-[17px] font-bold text-slate-900 leading-snug line-clamp-2">
+                        {venueData.name}
+                      </h2>
+                      {venueData.address && (
+                        <p className="text-[13px] text-slate-500 flex items-center gap-1 line-clamp-1">
+                          <MapPin className="w-3.5 h-3.5 shrink-0 text-slate-400" />
+                          <span>{venueData.address}</span>
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  {!showQrModal && (
+                    <button
+                      type="button"
+                      onClick={backToSelectStep}
+                      className="text-[13px] font-semibold text-[#0369a1] hover:underline cursor-pointer shrink-0"
+                    >
+                      Đổi ca
+                    </button>
+                  )}
+                </div>
+
+                {(() => {
+                  const targetIso = bookingConfirmed?.bookingDate || selectedDate;
+                  const dayObj = upcomingDays.find((d) => d.iso === targetIso);
+                  const readableDate = dayObj ? `${dayObj.dayOfWeek}, ${dayObj.dateFormatted}` : targetIso;
+                  return (
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3.5 border-t border-dashed border-slate-200 text-[13px]">
+                      <div className="flex items-center gap-2">
+                        <Calendar className="w-4 h-4 text-[#0369a1] shrink-0" />
+                        <div>
+                          <span className="text-slate-500 block">Ngày thi đấu</span>
+                          <strong className="text-slate-900 font-semibold">{readableDate}</strong>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Clock className="w-4 h-4 text-[#0369a1] shrink-0" />
+                        <div>
+                          <span className="text-slate-500 block">Khung giờ</span>
+                          <strong className="font-mono text-[#0369a1] font-semibold">
+                            {bookingConfirmed?.timeSlot || (fullDayBooking ? fullDayRange : selectedSlot?.time)}
+                          </strong>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                        <div>
+                          <span className="text-slate-500 block">Thời lượng</span>
+                          <strong className="text-slate-900 font-semibold">
+                            {fullDayBooking ? "Trọn ngày" : `${fixedSlotDuration} phút`}
+                          </strong>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
+              </div>
+
+              {!(showQrModal && bookingConfirmed) && (
+                <>
+                  {/* Hình thức đứng tên */}
+                  <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-3.5">
+                    <h3 className="text-[15px] font-bold text-slate-900">Hình thức đứng tên đặt sân</h3>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBookingMode("INDIVIDUAL");
+                          setFullDayBooking(false);
+                        }}
+                        className={`py-2.5 px-4 rounded-lg font-semibold border text-[14px] cursor-pointer transition-colors ${
+                          bookingMode === "INDIVIDUAL"
+                            ? "bg-[#0369a1] text-white border-[#0369a1]"
+                            : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+                        }`}
+                      >
+                        Cá nhân
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setBookingMode("CLUB")}
+                        className={`py-2.5 px-4 rounded-lg font-semibold border text-[14px] cursor-pointer transition-colors ${
+                          bookingMode === "CLUB"
+                            ? "bg-[#0369a1] text-white border-[#0369a1]"
+                            : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+                        }`}
+                      >
+                        Đại diện CLB
+                      </button>
+                    </div>
+
+                    {bookingMode === "CLUB" && (
+                      <div className="pt-3 border-t border-slate-100 space-y-3 text-[14px]">
+                        <div className="space-y-1.5">
+                          <label className="text-[13px] font-semibold text-slate-700 block">
+                            Chọn hoặc nhập tên CLB / Đội bóng
+                          </label>
+                          {myClubs.length > 0 && (
+                            <CustomSelect
+                              value={selectedClubName}
+                              onChange={(e) => setSelectedClubName(e.target.value)}
+                              className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 font-medium text-[14px]"
+                            >
+                              {myClubs.map((c) => (
+                                <option key={c.id || c.name} value={c.name}>
+                                  {c.name} ({c.memberCount || 0} thành viên)
+                                </option>
+                              ))}
+                              <option value="__CUSTOM__">+ Nhập tên CLB khác...</option>
+                            </CustomSelect>
+                          )}
+
+                          {(myClubs.length === 0 || selectedClubName === "__CUSTOM__") && (
+                            <input
+                              type="text"
+                              placeholder="Nhập tên CLB / Đội bóng"
+                              value={customClubName}
+                              onChange={(e) => setCustomClubName(e.target.value)}
+                              className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 text-[14px]"
+                            />
+                          )}
+                        </div>
+
+                        <label className="flex items-start gap-2.5 p-3 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={fullDayBooking}
+                            disabled={!fullDayAvailable}
+                            onChange={(e) => setFullDayBooking(e.target.checked)}
+                            className="mt-0.5 accent-[#0369a1]"
+                          />
+                          <span className="text-[13px]">
+                            <strong className="text-slate-900 block">Bao sân cả ngày ({fullDayRange})</strong>
+                            <span className="text-slate-500">
+                              {fullDayAvailable
+                                ? `Trọn ngày: ${fullDayTotal.toLocaleString("vi-VN")}đ`
+                                : "Sân đã có ca đặt lẻ nên không thể bao cả ngày."}
+                            </span>
+                          </span>
+                        </label>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Trang bị & Dịch vụ kèm theo (lưới 2 cột thoáng, ít chữ) */}
+                  <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-3.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="text-[15px] font-bold text-slate-900">Trang bị &amp; dịch vụ kèm theo</h3>
+                      {selectedAddOns.length > 0 && (
+                        <span className="text-[13px] font-mono font-semibold text-[#0369a1]">
+                          +{addOnsTotal.toLocaleString("vi-VN")}đ
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      {AVAILABLE_ADDONS.map((item) => {
+                        const isChecked = selectedAddOns.includes(item.id);
+                        return (
+                          <label
+                            key={item.id}
+                            className={`flex items-start justify-between gap-3 p-3.5 rounded-lg border transition-colors cursor-pointer ${
+                              isChecked
+                                ? "bg-sky-50/70 border-[#0369a1] text-slate-900"
+                                : "bg-white border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50/60"
+                            }`}
+                          >
+                            <div className="flex items-start gap-2.5 min-w-0">
+                              <input
+                                type="checkbox"
+                                checked={isChecked}
+                                onChange={(e) => {
+                                  if (e.target.checked) {
+                                    setSelectedAddOns((prev) => [...prev, item.id]);
+                                  } else {
+                                    setSelectedAddOns((prev) => prev.filter((id) => id !== item.id));
+                                  }
+                                }}
+                                className="mt-0.5 accent-[#0369a1] rounded shrink-0"
+                              />
+                              <div className="min-w-0">
+                                <span className="text-[14px] font-semibold text-slate-900 block leading-snug">
+                                  {item.name}
+                                </span>
+                                <span className="text-[13px] text-slate-500 block mt-0.5">{item.desc}</span>
+                              </div>
+                            </div>
+                            <span className="text-[13px] font-mono font-semibold text-[#0369a1] shrink-0">
+                              +{item.price.toLocaleString("vi-VN")}đ
+                            </span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Ghi chú & Mức thanh toán giữ chỗ */}
+                  <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-5">
+                    <div className="space-y-1.5">
+                      <label className="text-[15px] font-bold text-slate-900 block">
+                        Ghi chú cho chủ sân <span className="font-normal text-[13px] text-slate-500">(tùy chọn)</span>
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="VD: Cần bóng số 5, bật đèn sớm 5 phút"
+                        value={bookingNote}
+                        onChange={(e) => setBookingNote(e.target.value)}
+                        className="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 bg-white text-slate-900 text-[14px] outline-none focus:border-[#0369a1]"
+                      />
+                    </div>
+
+                    <div className="space-y-2.5 pt-4 border-t border-slate-100">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[15px] font-bold text-slate-900">Mức thanh toán giữ chỗ</span>
+                        <span className="text-[13px] text-slate-500">Tối thiểu {minDepositPercent}%</span>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        {[
+                          { key: "30%" as const, pct: 30, label: "Cọc 30%" },
+                          { key: "50%" as const, pct: 50, label: "Cọc 50%" },
+                          { key: "100%" as const, pct: 100, label: "Trả đủ 100%" },
+                        ].map((opt) => {
+                          const disabled = opt.pct < minDepositPercent;
+                          const active = effectiveDepositPct === opt.pct;
+                          const amt = Math.round(totalPrice * (opt.pct / 100));
+                          return (
+                            <button
+                              key={opt.key}
+                              type="button"
+                              disabled={disabled}
+                              onClick={() => setDepositOption(opt.key)}
+                              className={`p-3.5 rounded-lg border text-left transition-colors ${
+                                disabled
+                                  ? "bg-slate-50 border-slate-200 text-slate-400 cursor-not-allowed opacity-60"
+                                  : active
+                                  ? "bg-sky-50 border-[#0369a1] text-slate-900 cursor-pointer"
+                                  : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50 cursor-pointer"
+                              }`}
+                            >
+                              <div className="text-[13px] font-semibold">{opt.label}</div>
+                              <div className={`font-mono font-bold text-[15px] mt-0.5 ${active ? "text-[#0369a1]" : "text-slate-900"}`}>
+                                {amt.toLocaleString("vi-VN")}đ
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {/* Khi đã đặt xong: hiển thị thêm thông tin liên hệ & bản đồ sân ở cột trái cho thoáng */}
+              {showQrModal && bookingConfirmed && (
+                <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[15px] font-bold text-slate-900 flex items-center gap-1.5">
+                      <MapPin className="w-4 h-4 text-[#0369a1]" />
+                      Vị trí sân thi đấu
+                    </span>
+                    <a
+                      href={`https://www.google.com/maps/dir/?api=1&destination=${pitch?.latitude || 16.0544},${pitch?.longitude || 108.2022}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[13px] font-semibold text-[#0369a1] hover:underline flex items-center gap-1"
+                    >
+                      <span>Dẫn đường</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
+                  <PitchInteractiveMap
+                    pitches={[{
+                      id: pitch?.id || 1,
+                      name: venueData.name,
+                      address: venueData.address,
+                      latitude: pitch?.latitude || 16.0544,
+                      longitude: pitch?.longitude || 108.2022,
+                      priceOriginal: pitch?.priceOriginal || 350000,
+                      imageUrl: pitch?.imageUrl,
+                      districtName: pitch?.districtName || "Đà Nẵng",
+                    }]}
+                    singlePitchMode={true}
+                    height="260px"
+                  />
+                </div>
+              )}
+            </div>
+
+            {/* CỘT PHẢI: TÓM TẮT ĐƠN HÀNG CỐ ĐỊNH HOẶC THANH TOÁN VIETQR */}
+            <aside className="lg:col-span-5 lg:sticky lg:top-20 space-y-4">
+              {showQrModal && bookingConfirmed ? (() => {
+                const pStatus = String(bookingConfirmed.paymentStatus || "UNPAID").toUpperCase();
+                const isProofSubmitted = pStatus === "PROOF_SUBMITTED";
+                const isConfirmed = pStatus === "CONFIRMED" || String(bookingConfirmed.status || "").toUpperCase() === "BOOKED";
+                const isRejected = pStatus === "REJECTED";
+                const activeBankCode = (showCustomTestQr && testBankCode.trim()) || pitchDetails?.bankCode || pitch?.bankCode || "970436";
+                const bankNameMap: Record<string, string> = {
+                  "970422": "MBBank",
+                  "970436": "Vietcombank",
+                  "970418": "BIDV",
+                  "970407": "Techcombank",
+                  "970416": "ACB",
+                  "970432": "VPBank",
+                  "970423": "TPBank",
+                  "970415": "VietinBank",
+                  "970405": "Agribank",
+                  "970441": "VIB",
+                  "970448": "OCB",
+                };
+                const activeBankLabel = bankNameMap[activeBankCode] || activeBankCode;
+                const addOnsDisplay = Array.isArray(bookingConfirmed?.addOnsList) && bookingConfirmed.addOnsList.length > 0
+                  ? bookingConfirmed.addOnsList.join(", ")
+                  : typeof bookingConfirmed?.addOnsSummary === "string" && bookingConfirmed.addOnsSummary.trim()
+                  ? bookingConfirmed.addOnsSummary.trim()
+                  : "";
+                const canTestCustomQr = user?.role === "ADMIN" || user?.role === "OWNER";
+                const activeBankAccount = (showCustomTestQr && testBankAccount.trim()) || pitchDetails?.bankAccount || pitch?.bankAccount || "190020262026";
+                const activeAccountName = (showCustomTestQr && testAccountName.trim()) || pitchDetails?.accountName || pitch?.accountName || venueData.name;
+                const qrAmount = bookingConfirmed.depositPaid || depositAmount;
+                const qrAddInfo = bookingConfirmed.code || `DATSAN-${pitchId}`;
+                const vietQrImgUrl = `https://img.vietqr.io/image/${encodeURIComponent(activeBankCode)}-${encodeURIComponent(activeBankAccount)}-compact2.png?amount=${qrAmount}&addInfo=${encodeURIComponent(qrAddInfo)}&accountName=${encodeURIComponent(activeAccountName)}`;
+                const mins = String(Math.floor(paymentCountdownSec / 60)).padStart(2, "0");
+                const secs = String(paymentCountdownSec % 60).padStart(2, "0");
+
+                return (
+                  <div className="bg-white rounded-xl p-5 border border-[#0369a1]/40 shadow-sm space-y-4">
+                    <div className="flex items-start justify-between gap-2 pb-3 border-b border-slate-100">
+                      <div>
+                        <span className={`text-[13px] font-semibold block ${
+                          isConfirmed ? "text-emerald-700" : isRejected ? "text-rose-700" : isProofSubmitted ? "text-amber-700" : "text-[#0369a1]"
+                        }`}>
+                          {isConfirmed
+                            ? "Đã xác nhận nhận cọc"
+                            : isRejected
+                            ? "Đối soát bị từ chối"
+                            : isProofSubmitted
+                            ? "Chờ chủ sân đối soát"
+                            : "Đang giữ chỗ · Chờ thanh toán"}
+                        </span>
+                        <h3 className="text-lg font-bold text-slate-900">Thanh Toán &amp; Phiếu Giữ Chỗ</h3>
+                      </div>
+                      {!isConfirmed && !isProofSubmitted && (
+                        <span className="font-mono font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2.5 py-1 rounded-lg text-[14px] shrink-0">
+                          {mins}:{secs}
+                        </span>
+                      )}
+                    </div>
+
+                    {isRejected && bookingConfirmed.paymentNote && (
+                      <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-[13px] text-rose-800 font-medium">
+                        Lý do từ chối: {bookingConfirmed.paymentNote}
+                      </div>
+                    )}
+
+                    <div className="bg-slate-50 rounded-lg p-3.5 border border-slate-200 space-y-2 text-[14px]">
+                      <div className="flex justify-between gap-2">
+                        <span className="text-slate-600">Mã đặt sân</span>
+                        <strong className="font-mono text-[#0369a1]">{bookingConfirmed.code || "—"}</strong>
+                      </div>
+                      <div className="flex justify-between gap-2 pt-2 border-t border-slate-200">
+                        <span className="font-semibold text-slate-800">Cần thanh toán ({depositOption})</span>
+                        <strong className="font-mono text-[#0369a1] font-bold text-[17px]">
+                          {qrAmount.toLocaleString("vi-VN")}đ
+                        </strong>
+                      </div>
+                    </div>
+
+                    {paymentMethod !== "CASH_AT_PITCH" && (
+                      <div className="flex flex-col items-center p-4 bg-white rounded-lg border border-slate-200 space-y-3">
+                        <img
+                          src={vietQrImgUrl}
+                          alt="Mã VietQR chuyển khoản"
+                          className="w-56 h-auto rounded-md border border-slate-100 bg-white"
+                        />
+                        <div className="w-full text-[13px] bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-1.5">
+                          <div className="flex items-start justify-between gap-2">
+                            <span className="text-slate-500 shrink-0">Chủ TK</span>
+                            <strong className="text-slate-900 text-right">{activeAccountName}</strong>
+                          </div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-slate-500 shrink-0">Số TK ({activeBankLabel})</span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                navigator.clipboard?.writeText(activeBankAccount);
+                                toastOk("Đã copy số tài khoản.");
+                              }}
+                              className="font-mono font-semibold text-[#0369a1] hover:underline cursor-pointer"
+                            >
+                              {activeBankAccount} · Sao chép
+                            </button>
+                          </div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-slate-500 shrink-0">Số tiền cọc</span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                navigator.clipboard?.writeText(String(qrAmount));
+                                toastOk("Đã copy số tiền cần chuyển.");
+                              }}
+                              className="font-mono font-semibold text-[#0369a1] hover:underline cursor-pointer"
+                            >
+                              {qrAmount.toLocaleString("vi-VN")}đ · Sao chép
+                            </button>
+                          </div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-slate-500 shrink-0">Nội dung CK</span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                navigator.clipboard?.writeText(qrAddInfo);
+                                toastOk("Đã copy nội dung chuyển khoản.");
+                              }}
+                              className="font-mono font-semibold text-slate-900 hover:underline cursor-pointer"
+                            >
+                              {qrAddInfo} · Sao chép
+                            </button>
+                          </div>
+                        </div>
+
+                        <a
+                          href={vietQrImgUrl}
+                          download={`VietQR-${qrAddInfo}.png`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="w-full py-2 px-3 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 font-semibold text-[13px] flex items-center justify-center gap-1.5 transition-colors"
+                        >
+                          <Download className="w-4 h-4 text-[#0369a1]" />
+                          <span>Tải ảnh mã QR</span>
+                        </a>
+
+                        {canTestCustomQr && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => setShowCustomTestQr((v) => !v)}
+                              className="text-[13px] font-semibold text-[#0369a1] hover:underline cursor-pointer"
+                            >
+                              {showCustomTestQr ? "Đóng cấu hình QR thử nghiệm" : "Thử với STK ngân hàng thật"}
+                            </button>
+                            {showCustomTestQr && (
+                              <div className="w-full p-3 rounded-lg bg-sky-50/70 border border-sky-200 space-y-2 text-[13px]">
+                                <CustomSelect
+                                  aria-label="Chọn ngân hàng"
+                                  value={testBankCode}
+                                  onChange={(e) => setTestBankCode(e.target.value)}
+                                  className="w-full px-2.5 py-1.5 rounded border border-slate-300 bg-white font-semibold text-slate-800"
+                                >
+                                  <option value="970422">MBBank (970422)</option>
+                                  <option value="970436">Vietcombank (970436)</option>
+                                  <option value="970418">BIDV (970418)</option>
+                                  <option value="970407">Techcombank (970407)</option>
+                                  <option value="970416">ACB (970416)</option>
+                                  <option value="970432">VPBank (970432)</option>
+                                  <option value="970423">TPBank (970423)</option>
+                                  <option value="970415">VietinBank (970415)</option>
+                                </CustomSelect>
+                                <input
+                                  type="text"
+                                  value={testBankAccount}
+                                  onChange={(e) => setTestBankAccount(e.target.value)}
+                                  placeholder="Nhập số tài khoản thật để tạo QR"
+                                  className="w-full px-2.5 py-1.5 rounded border border-slate-300 bg-white font-mono text-slate-900"
+                                />
+                                <input
+                                  type="text"
+                                  value={testAccountName}
+                                  onChange={(e) => setTestAccountName(e.target.value)}
+                                  placeholder="Tên chủ tài khoản (không dấu)"
+                                  className="w-full px-2.5 py-1.5 rounded border border-slate-300 bg-white text-slate-900"
+                                />
+                              </div>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    )}
+
+                    {!isConfirmed && (!isProofSubmitted || isRejected) && (
+                      <button
+                        type="button"
+                        disabled={submittingProof}
+                        onClick={handleSubmitPaymentProof}
+                        className="w-full py-3 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-white font-semibold text-[14px] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                      >
+                        <CheckCircle2 className="w-4 h-4" />
+                        <span>{submittingProof ? "Đang xác nhận..." : "Tôi đã chuyển khoản"}</span>
+                      </button>
+                    )}
+
+                    {isProofSubmitted && !isConfirmed && (
+                      <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-[13px] text-amber-900 font-medium">
+                        Đã báo chuyển khoản. Chủ sân sẽ kiểm tra và xác nhận ca cho bạn trong ít phút.
+                      </div>
+                    )}
+
+                    {addOnsDisplay && (
+                      <div className="p-3 rounded-lg bg-sky-50 border border-sky-200 text-[13px]">
+                        <span className="font-semibold text-sky-900 block">Trang bị chuẩn bị sẵn</span>
+                        <span className="text-slate-700">{addOnsDisplay}</span>
+                      </div>
+                    )}
+
+                    {/* Chia sẻ lịch đá */}
+                    <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-lg space-y-2.5 text-[13px]">
+                      <div className="flex items-center justify-between">
+                        <span className="font-semibold text-slate-800">Chia sẻ lịch đá &amp; chia tiền</span>
+                        <div className="flex items-center gap-1">
+                          <span className="text-slate-500">Chia:</span>
+                          <input
+                            type="number"
+                            min={1}
+                            max={40}
+                            value={splitCount}
+                            onChange={(e) => setSplitCount(Math.min(40, Math.max(1, Number(e.target.value) || 1)))}
+                            className="w-12 px-1 py-0.5 rounded border border-slate-300 bg-white font-mono font-bold text-center text-[13px]"
+                          />
+                          <span className="text-slate-500">người</span>
+                        </div>
+                      </div>
+                      <div className="p-2.5 rounded bg-white border border-slate-200 font-mono text-[13px] text-slate-700 whitespace-pre-line leading-relaxed max-h-28 overflow-y-auto select-all">
+                        {generateZaloMessage()}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={sendingClubChat}
+                          onClick={sendToClubChat}
+                          className="flex-1 py-2 px-3 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-white font-semibold text-[13px] flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                        >
+                          <Send className="w-3.5 h-3.5" />
+                          <span>{sendingClubChat ? "Đang gửi..." : myClubs.length > 0 ? "Gửi Chat CLB" : "Gửi Chat Kèo"}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={copyZaloMessage}
+                          className="py-2 px-3 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-semibold text-[13px] flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <Copy className="w-3.5 h-3.5" />
+                          <span>Sao chép</span>
+                        </button>
+                      </div>
+                      {clubChatSentTarget && (
+                        <div className="text-[13px] text-emerald-700 font-medium">
+                          Đã gửi vào {clubChatSentTarget}.
+                        </div>
+                      )}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowQrModal(false);
+                        setSelectedSlot(null);
+                        backToSelectStep();
+                      }}
+                      className="w-full py-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-[14px] cursor-pointer"
+                    >
+                      Đặt thêm ca khác
+                    </button>
+                  </div>
+                );
+              })() : (
+                <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-4 shadow-sm">
+                  <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                    <div className="flex items-center gap-2">
+                      <Receipt className="w-5 h-5 text-[#0369a1]" />
+                      <h3 className="text-[16px] font-bold text-slate-900">Tóm tắt thanh toán</h3>
+                    </div>
+                    <span className="text-[13px] text-slate-500 font-medium">Giữ chỗ 15 phút</span>
+                  </div>
+
+                  {/* Bảng tiền 3 dòng minh bạch kiểu hóa đơn (Tổng -> Cọc -> Còn lại trả tại sân) */}
+                  <div className="space-y-2.5 text-[14px]">
+                    <div className="flex justify-between gap-2">
+                      <span className="text-slate-600">Tiền sân ({fullDayBooking ? "Cả ngày" : `${fixedSlotDuration} phút`})</span>
+                      <span className="font-mono font-semibold text-slate-900">
+                        {Math.max(0, totalPrice - addOnsTotal).toLocaleString("vi-VN")}đ
+                      </span>
+                    </div>
+                    {selectedAddOns.length > 0 && (
+                      <div className="flex justify-between gap-2">
+                        <span className="text-slate-600">Trang bị kèm ({selectedAddOns.length})</span>
+                        <span className="font-mono font-semibold text-slate-900">
+                          +{addOnsTotal.toLocaleString("vi-VN")}đ
+                        </span>
+                      </div>
+                    )}
+
+                    <div className="flex justify-between items-baseline gap-2 pt-3 border-t border-dashed border-slate-200">
+                      <span className="font-bold text-slate-900">Tổng cộng</span>
+                      <strong className="font-mono text-xl font-bold text-slate-900">
+                        {totalPrice.toLocaleString("vi-VN")}đ
+                      </strong>
+                    </div>
+
+                    <div className="flex justify-between items-center gap-2 p-3 rounded-lg bg-sky-50 border border-sky-200">
+                      <span className="font-semibold text-sky-900 text-[13px]">
+                        Cọc giữ chỗ ngay ({effectiveDepositPct}%)
+                      </span>
+                      <strong className="font-mono font-bold text-[#0369a1] text-[16px]">
+                        {depositAmount.toLocaleString("vi-VN")}đ
+                      </strong>
+                    </div>
+
+                    <div className="flex justify-between gap-2 text-[13px] px-1">
+                      <span className="text-slate-500">Còn lại trả tại sân</span>
+                      <strong className="font-mono font-semibold text-slate-700">
+                        {Math.max(0, totalPrice - depositAmount).toLocaleString("vi-VN")}đ
+                      </strong>
+                    </div>
+                  </div>
+
+                  {/* Ước tính chia tiền theo đầu người (cảm hứng Playtomic) */}
+                  <div className="flex items-center justify-between gap-2 p-3 rounded-lg bg-slate-50 border border-slate-200 text-[13px]">
+                    <div>
+                      <span className="text-slate-500 block">Ước tính chia đầu người</span>
+                      <strong className="font-mono font-bold text-slate-900 text-[14px]">
+                        ~{Math.ceil(totalPrice / Math.max(1, splitCount)).toLocaleString("vi-VN")}đ / người
+                      </strong>
+                    </div>
+                    <div className="inline-flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg p-1">
+                      <button
+                        type="button"
+                        onClick={() => setSplitCount((n) => Math.max(1, n - 1))}
+                        aria-label="Giảm số người"
+                        className="w-7 h-7 rounded-md hover:bg-slate-100 text-slate-700 font-bold text-[15px] cursor-pointer"
+                      >
+                        −
+                      </button>
+                      <span className="min-w-[2.25rem] text-center font-mono font-semibold text-slate-900">
+                        {splitCount}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setSplitCount((n) => Math.min(40, n + 1))}
+                        aria-label="Tăng số người"
+                        className="w-7 h-7 rounded-md hover:bg-slate-100 text-slate-700 font-bold text-[15px] cursor-pointer"
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+
+                  <p className="text-[13px] text-slate-500 leading-relaxed flex items-start gap-2">
+                    <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                    <span>Hủy trước 24h hoàn 100%, trước 6h hoàn 50%. Hỗ trợ đổi lịch nếu mưa lớn.</span>
+                  </p>
+
+                  {!user ? (
+                    <button
+                      type="button"
+                      onClick={() => onOpenAuth?.("login", "PLAYER")}
+                      className="w-full py-3 px-4 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold text-[14px] flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                    >
+                      <Lock className="w-4 h-4" />
+                      <span>Đăng nhập để đặt sân</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleStartBooking}
+                      disabled={isBooking}
+                      className="w-full py-3 px-4 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-white font-semibold text-[15px] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 transition-colors"
+                    >
+                      {isBooking ? (
+                        <>
+                          <RefreshCw className="w-4 h-4 animate-spin" />
+                          <span>Đang xử lý...</span>
+                        </>
+                      ) : (
+                        <>
+                          <span>{fullDayBooking ? "Xác nhận bao sân cả ngày" : "Xác nhận đặt sân"}</span>
+                          <ArrowRight className="w-4 h-4" />
+                        </>
+                      )}
+                    </button>
+                  )}
+                </div>
+              )}
+
+              <div className="p-4 bg-white rounded-xl border border-slate-200 flex items-center justify-between gap-3">
+                <div>
+                  <span className="font-semibold text-[14px] text-slate-900 block">Chủ sân: {venueData.ownerName}</span>
+                  <span className="text-[13px] text-slate-500 font-mono block">{venueData.phone}</span>
+                </div>
+                <a
+                  href={`tel:${venueData.phone}`}
+                  className="px-3.5 py-2 rounded-lg bg-slate-50 hover:bg-slate-100 text-[#0369a1] border border-slate-200 font-semibold text-[13px] flex items-center gap-1.5 shrink-0"
+                >
+                  <PhoneCall className="w-4 h-4" />
+                  <span>Gọi điện</span>
+                </a>
+              </div>
+            </aside>
+          </div>
+        </section>
+      ) : (
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start t-tab-enter">
         {/* CỘT TRÁI: CHỌN NGÀY & BẢNG GIỜ TRỐNG */}
         <main className="lg:col-span-8 space-y-4">
           <div className="bg-white rounded-lg p-4 border border-slate-300 shadow-sm space-y-4">
@@ -1356,689 +2145,85 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
           </div>
         </main>
 
-        {/* CỘT PHẢI: PHIẾU ĐẶT SÂN & MÃ GIỮ CHỖ INLINE */}
+        {/* CỘT PHẢI (BƯỚC 1): TÓM TẮT GỌN — BẤM TIẾP TỤC ĐỂ MỞ TRANG PHIẾU ĐẶT SÂN */}
         <aside className="lg:col-span-4 lg:sticky lg:top-20 space-y-4">
-          {/* HIỂN THỊ MÃ GIỮ CHỖ / VÉ ĐIỆN TỬ INLINE KHI ĐÃ ĐẶT */}
-          {showQrModal && bookingConfirmed ? (() => {
-            const pStatus = String(bookingConfirmed.paymentStatus || "UNPAID").toUpperCase();
-            const isProofSubmitted = pStatus === "PROOF_SUBMITTED";
-            const isConfirmed = pStatus === "CONFIRMED" || String(bookingConfirmed.status || "").toUpperCase() === "BOOKED";
-            const isRejected = pStatus === "REJECTED";
-            const activeBankCode = (showCustomTestQr && testBankCode.trim()) || pitchDetails?.bankCode || pitch?.bankCode || "970436";
-            const bankNameMap: Record<string, string> = {
-              "970422": "MBBank",
-              "970436": "Vietcombank",
-              "970418": "BIDV",
-              "970407": "Techcombank",
-              "970416": "ACB",
-              "970432": "VPBank",
-              "970423": "TPBank",
-              "970415": "VietinBank",
-              "970405": "Agribank",
-              "970441": "VIB",
-              "970448": "OCB",
-            };
-            const activeBankLabel = bankNameMap[activeBankCode] || activeBankCode;
-            const addOnsDisplay = Array.isArray(bookingConfirmed?.addOnsList) && bookingConfirmed.addOnsList.length > 0
-              ? bookingConfirmed.addOnsList.join(", ")
-              : typeof bookingConfirmed?.addOnsSummary === "string" && bookingConfirmed.addOnsSummary.trim()
-              ? bookingConfirmed.addOnsSummary.trim()
-              : "";
-            const canTestCustomQr = user?.role === "ADMIN" || user?.role === "OWNER";
-            const activeBankAccount = (showCustomTestQr && testBankAccount.trim()) || pitchDetails?.bankAccount || pitch?.bankAccount || "190020262026";
-            const activeAccountName = (showCustomTestQr && testAccountName.trim()) || pitchDetails?.accountName || pitch?.accountName || venueData.name;
-            const qrAmount = bookingConfirmed.depositPaid || depositAmount;
-            const qrAddInfo = bookingConfirmed.code || `DATSAN-${pitchId}`;
-            const vietQrImgUrl = `https://img.vietqr.io/image/${encodeURIComponent(activeBankCode)}-${encodeURIComponent(activeBankAccount)}-compact2.png?amount=${qrAmount}&addInfo=${encodeURIComponent(qrAddInfo)}&accountName=${encodeURIComponent(activeAccountName)}`;
-            const mins = String(Math.floor(paymentCountdownSec / 60)).padStart(2, "0");
-            const secs = String(paymentCountdownSec % 60).padStart(2, "0");
-
-            return (
-            <div className="bg-white rounded-lg p-5 border-2 border-[#0369a1] shadow-sm space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-200">
-                <div>
-                  <span className={`text-[13px] font-bold block ${
-                    isConfirmed ? "text-emerald-700" : isRejected ? "text-rose-700" : isProofSubmitted ? "text-amber-700" : "text-[#0369a1]"
-                  }`}>
-                    {isConfirmed
-                      ? "Đã xác nhận nhận cọc"
-                      : isRejected
-                      ? "Đối soát bị từ chối — Vui lòng kiểm tra lại"
-                      : isProofSubmitted
-                      ? "Đã gửi minh chứng · Chờ chủ sân đối soát"
-                      : "Đơn đang giữ chỗ · Chờ thanh toán"}
-                  </span>
-                  <h3 className="text-lg font-bold text-slate-900">Thanh Toán &amp; Phiếu Giữ Chỗ</h3>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowQrModal(false)}
-                  className="text-[14px] font-bold text-slate-500 hover:text-slate-900 cursor-pointer"
-                >
-                  Đóng
-                </button>
-              </div>
-
-              {!isConfirmed && !isProofSubmitted && (
-                <div className="flex items-center justify-between px-3 py-2 rounded-md bg-amber-50 border border-amber-200 text-[13px]">
-                  <span className="font-semibold text-amber-900">Thời gian giữ chỗ còn lại:</span>
-                  <span className="font-mono font-bold text-rose-700 text-[15px]">{mins}:{secs}</span>
-                </div>
-              )}
-
-              {isRejected && bookingConfirmed.paymentNote && (
-                <div className="p-3 rounded-md bg-rose-50 border border-rose-200 text-[13px] text-rose-800 font-semibold">
-                  Lý do từ chối: {bookingConfirmed.paymentNote}
-                </div>
-              )}
-
-              <div className="bg-slate-50 rounded-md p-3.5 border border-slate-200 space-y-2 text-[14px]">
-                <div className="flex justify-between">
-                  <span className="text-slate-600">Mã đặt sân:</span>
-                  <strong className="font-mono text-[#0369a1]">{bookingConfirmed.code || "—"}</strong>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-600">Cụm sân:</span>
-                  <strong className="text-slate-900 text-right">{venueData.name}</strong>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-600">Sân &amp; Giờ đá:</span>
-                  <strong className="text-slate-900">
-                    {bookingConfirmed.courtName || selectedSlot?.courtName} •{" "}
-                    {bookingConfirmed.timeSlot || selectedSlot?.time}
-                  </strong>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-600">Phương thức:</span>
-                  <strong className="text-slate-900">
-                    {paymentMethod === "CASH_AT_PITCH" ? "Tiền mặt" : "Chuyển khoản"}
-                  </strong>
-                </div>
-                <div className="flex justify-between pt-2 border-t border-slate-200">
-                  <span className="font-bold text-slate-800">Số tiền cần cọc ({depositOption}):</span>
-                  <strong className="font-mono text-[#0369a1] font-bold text-base">
-                    {qrAmount.toLocaleString("vi-VN")}đ
-                  </strong>
-                </div>
-              </div>
-
-              {/* Mã QR VietQR thật quét được bằng app ngân hàng */}
-              {paymentMethod !== "CASH_AT_PITCH" && (
-                <div className="flex flex-col items-center justify-center p-4 bg-white rounded-md border border-slate-300 space-y-2.5">
-                  <img
-                    src={vietQrImgUrl}
-                    alt="Mã VietQR chuyển khoản thật"
-                    className="w-56 h-auto rounded-md border border-slate-200 bg-white"
-                  />
-                  <div className="w-full text-[13px] bg-slate-50 p-2.5 rounded border border-slate-200 space-y-1.5">
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="text-slate-500 shrink-0 whitespace-nowrap">Chủ TK:</span>
-                      <strong className="text-slate-900 text-right break-words">{activeAccountName}</strong>
-                    </div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-slate-500 shrink-0 whitespace-nowrap">Số TK ({activeBankLabel}):</span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          navigator.clipboard?.writeText(activeBankAccount);
-                          toastOk("Đã copy số tài khoản.");
-                        }}
-                        className="font-mono font-bold text-[#0369a1] hover:underline cursor-pointer whitespace-nowrap"
-                      >
-                        {activeBankAccount} (Copy)
-                      </button>
-                    </div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-slate-500 shrink-0 whitespace-nowrap">Nội dung CK:</span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          navigator.clipboard?.writeText(qrAddInfo);
-                          toastOk("Đã copy nội dung chuyển khoản.");
-                        }}
-                        className="font-mono font-bold text-slate-900 hover:underline cursor-pointer whitespace-nowrap"
-                      >
-                        {qrAddInfo} (Copy)
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Tùy chọn thử bằng STK ngân hàng thật (chỉ dành cho Chủ sân / Quản trị viên) */}
-                  {canTestCustomQr && (
-                  <>
-                  <button
-                    type="button"
-                    onClick={() => setShowCustomTestQr((v) => !v)}
-                    className="text-[13px] font-bold text-[#0369a1] hover:underline cursor-pointer"
-                  >
-                    {showCustomTestQr ? "▲ Đóng cấu hình QR thử nghiệm" : "▼ Thử với STK ngân hàng thật của bạn"}
-                  </button>
-
-                  {showCustomTestQr && (
-                    <div className="w-full p-3 rounded-md bg-sky-50/70 border border-sky-200 space-y-2 text-[13px]">
-                      <CustomSelect
-                        aria-label="Chọn ngân hàng"
-                        value={testBankCode}
-                        onChange={(e) => setTestBankCode(e.target.value)}
-                        className="w-full px-2.5 py-1.5 rounded border border-slate-300 bg-white font-semibold text-slate-800"
-                      >
-                        <option value="970422">MBBank (970422)</option>
-                        <option value="970436">Vietcombank (970436)</option>
-                        <option value="970418">BIDV (970418)</option>
-                        <option value="970407">Techcombank (970407)</option>
-                        <option value="970416">ACB (970416)</option>
-                        <option value="970432">VPBank (970432)</option>
-                        <option value="970423">TPBank (970423)</option>
-                        <option value="970415">VietinBank (970415)</option>
-                      </CustomSelect>
-                      <input
-                        type="text"
-                        value={testBankAccount}
-                        onChange={(e) => setTestBankAccount(e.target.value)}
-                        placeholder="Nhập số tài khoản thật để tạo QR"
-                        className="w-full px-2.5 py-1.5 rounded border border-slate-300 bg-white font-mono text-slate-900"
-                      />
-                      <input
-                        type="text"
-                        value={testAccountName}
-                        onChange={(e) => setTestAccountName(e.target.value)}
-                        placeholder="Tên chủ tài khoản (không dấu)"
-                        className="w-full px-2.5 py-1.5 rounded border border-slate-300 bg-white text-slate-900"
-                      />
-                    </div>
-                  )}
-                  </>
-                  )}
-                </div>
-              )}
-
-              {!isConfirmed && (!isProofSubmitted || isRejected) && (
-                <button
-                  type="button"
-                  disabled={submittingProof}
-                  onClick={handleSubmitPaymentProof}
-                  className="w-full py-2.5 rounded-md bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[14px] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-                >
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>{submittingProof ? "Đang xác nhận..." : "Tôi Đã Chuyển Khoản"}</span>
-                </button>
-              )}
-
-              {isProofSubmitted && !isConfirmed && (
-                <div className="p-3 rounded-md bg-amber-50 border border-amber-200 text-[13px] text-amber-900 font-semibold">
-                  Đã báo chuyển khoản. Chủ sân sẽ kiểm tra và xác nhận ca cho bạn trong ít phút.
-                </div>
-              )}
-
-              {/* Trang bị đã chọn (nếu có) — hỗ trợ cả addOnsList (offline) lẫn addOnsSummary (backend) */}
-              {addOnsDisplay && (
-                <div className="p-3 rounded-md bg-sky-50 border border-sky-200 text-[13px] flex flex-col gap-1">
-                  <span className="font-bold text-sky-900">Trang bị chuẩn bị sẵn:</span>
-                  <span className="text-slate-800 font-medium leading-relaxed">
-                    {addOnsDisplay}
-                  </span>
-                </div>
-              )}
-
-              {/* Công cụ kêu gọi anh em & chia tiền Zalo */}
-              <div className="p-3 bg-slate-50 border border-slate-200 rounded-md space-y-2 text-[14px]">
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-slate-800 flex items-center gap-1.5 text-[13px]">
-                    Chia sẻ lịch đá &amp; chia tiền sân
-                  </span>
-                  <div className="flex items-center gap-1">
-                    <span className="text-slate-600 text-[13px]">Chia:</span>
-                    <input
-                      type="number"
-                      min={1}
-                      max={40}
-                      value={splitCount}
-                      onChange={(e) =>
-                        setSplitCount(Math.min(40, Math.max(1, Number(e.target.value) || 1)))
-                      }
-                      className="w-12 px-1 py-0.5 rounded border border-slate-300 bg-white font-mono font-bold text-center text-[13px]"
-                    />
-                    <span className="text-slate-600 text-[13px]">người</span>
-                  </div>
-                </div>
-
-                <div className="p-2.5 rounded bg-white border border-slate-200 font-mono text-[13px] text-slate-700 whitespace-pre-line leading-relaxed max-h-32 overflow-y-auto select-all">
-                  {generateZaloMessage()}
-                </div>
-
-                {myClubs.length > 1 && (
-                  <div className="flex items-center gap-2">
-                    <span className="text-[13px] font-semibold text-slate-600 shrink-0">Chọn CLB:</span>
-                    <CustomSelect
-                      value={selectedChatClubId || String(myClubs[0]?.id || myClubs[0]?.name || "")}
-                      onChange={(e) => {
-                        setSelectedChatClubId(e.target.value);
-                        setClubChatSentTarget(null);
-                      }}
-                      className="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-[13px] font-bold text-slate-800"
-                    >
-                      {myClubs.map((c: any) => (
-                        <option key={c.id || c.name} value={String(c.id || c.name)}>
-                          {c.name}
-                        </option>
-                      ))}
-                    </CustomSelect>
-                  </div>
-                )}
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={sendingClubChat}
-                    onClick={sendToClubChat}
-                    className="flex-1 py-2 px-3 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[13px] flex items-center justify-center gap-1.5 cursor-pointer transition-colors shadow-xs disabled:opacity-50 whitespace-nowrap"
-                  >
-                    <Send className="w-4 h-4 shrink-0" />
-                    <span>
-                      {sendingClubChat
-                        ? "Đang gửi..."
-                        : myClubs.length > 0
-                        ? `Gửi Chat CLB${myClubs.length === 1 ? ` (${myClubs[0].name})` : ""}`
-                        : "Gửi Chat Kèo Nhanh"}
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={copyZaloMessage}
-                    title="Sao chép nội dung"
-                    className="py-2 px-3 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-bold text-[13px] flex items-center gap-1.5 cursor-pointer transition-colors"
-                  >
-                    <Copy className="w-4 h-4" />
-                    <span>Sao chép</span>
-                  </button>
-                </div>
-
-                {clubChatSentTarget && (
-                  <div className="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 flex flex-wrap items-center justify-between gap-2 text-[13px]">
-                    <span className="font-semibold text-emerald-800">
-                      ✓ Đã gửi thông báo ca đá vào <strong>{clubChatSentTarget}</strong>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const targetTab = myClubs.length > 0 ? "team-management" : "community";
-                        window.dispatchEvent(
-                          new CustomEvent("turfzone:navigate-tab", { detail: { tab: targetTab } })
-                        );
-                      }}
-                      className="font-bold text-[#0369a1] hover:underline flex items-center gap-1 cursor-pointer"
-                    >
-                      <MessageCircle className="w-3.5 h-3.5" />
-                      <span>Mở Chat CLB</span>
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              {/* Chỉ đường Maps & Gọi chủ sân */}
-              <div className="grid grid-cols-2 gap-2">
-                <a
-                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-                    venueData.name + " " + (venueData.address || "")
-                  )}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="py-2 px-2.5 rounded bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 font-bold text-[13px] flex items-center justify-center gap-1.5 text-center"
-                >
-                  <Navigation className="w-3.5 h-3.5 text-sky-700 shrink-0" />
-                  <span>Chỉ Đường Maps</span>
-                </a>
-                <a
-                  href={`tel:${venueData.phone}`}
-                  className="py-2 px-2.5 rounded bg-slate-100 hover:bg-slate-200 border border-slate-300 text-[#0369a1] font-bold text-[13px] flex items-center justify-center gap-1.5 text-center"
-                >
-                  <PhoneCall className="w-3.5 h-3.5 text-[#0369a1] shrink-0" />
-                  <span>Gọi Chủ Sân</span>
-                </a>
-              </div>
-
-              {/* Bản đồ vị trí sân trực quan */}
-              <div className="space-y-2 pt-2 border-t border-slate-200">
-                <div className="flex items-center justify-between text-[13px] font-bold">
-                  <span className="text-slate-700 flex items-center gap-1.5">
-                    <MapPin className="w-3.5 h-3.5 text-[#0369a1]" />
-                    <span>Vị Trí Sân Trên Bản Đồ</span>
-                  </span>
-                  <a
-                    href={`https://www.google.com/maps/dir/?api=1&destination=${pitch?.latitude || 16.0544},${pitch?.longitude || 108.2022}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-[#0369a1] hover:underline flex items-center gap-1"
-                  >
-                    <span>Dẫn đường</span>
-                    <ExternalLink className="w-3 h-3" />
-                  </a>
-                </div>
-                <PitchInteractiveMap
-                  pitches={[{
-                    id: pitch?.id || 1,
-                    name: venueData.name,
-                    address: venueData.address,
-                    latitude: pitch?.latitude || 16.0544,
-                    longitude: pitch?.longitude || 108.2022,
-                    priceOriginal: pitch?.priceOriginal || 350000,
-                    imageUrl: pitch?.imageUrl,
-                    districtName: pitch?.districtName || "Đà Nẵng",
-                  }]}
-                  singlePitchMode={true}
-                  height="200px"
-                />
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setShowQrModal(false);
-                  setSelectedSlot(null);
-                }}
-                className="w-full py-2.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[14px] cursor-pointer"
-              >
-                Đặt Thêm Ca Khác
-              </button>
-            </div>
-            );
-          })() : selectedSlot ? (
-            <div className="bg-white rounded-lg p-5 border border-slate-300 shadow-sm space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-200">
+          {selectedSlot ? (
+            <div className="bg-white rounded-xl p-5 border border-slate-200 shadow-sm space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div className="flex items-center gap-2">
                   <Receipt className="w-5 h-5 text-[#0369a1]" />
-                  <h3 className="font-bold text-base text-slate-900">Phiếu Đặt Sân</h3>
+                  <h3 className="font-bold text-[16px] text-slate-900">Phiếu Đặt Sân</h3>
                 </div>
                 <button
                   type="button"
                   onClick={() => setSelectedSlot(null)}
-                  className="text-[14px] font-bold text-rose-600 hover:underline cursor-pointer"
+                  className="text-[13px] font-semibold text-rose-600 hover:underline cursor-pointer"
                 >
                   Bỏ chọn
                 </button>
               </div>
 
-              {/* Thông tin ca đã chọn */}
-              <div className="p-3.5 rounded-md bg-slate-50 border border-slate-200 space-y-2 text-[14px]">
-                <div className="flex justify-between">
-                  <span className="text-slate-600">Sân con:</span>
-                  <strong className="text-slate-900">
+              <div className="space-y-2.5 text-[14px]">
+                <div className="flex justify-between gap-2">
+                  <span className="text-slate-500">Sân con</span>
+                  <strong className="text-slate-900 font-semibold">
                     {pitchTypeLabel(selectedSlot.courtName) || selectedSlot.courtName}
                   </strong>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-600">Ngày đặt:</span>
-                  <strong className="font-mono text-slate-900">{selectedDate}</strong>
+                <div className="flex justify-between gap-2">
+                  <span className="text-slate-500">Ngày đặt</span>
+                  <strong className="font-mono text-slate-900 font-semibold">{selectedDate}</strong>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-600">Khung giờ:</span>
-                  <strong className="font-mono text-[#0369a1]">
+                <div className="flex justify-between gap-2">
+                  <span className="text-slate-500">Khung giờ</span>
+                  <strong className="font-mono text-[#0369a1] font-semibold">
                     {fullDayBooking ? fullDayRange : selectedSlot.time}
                   </strong>
                 </div>
-                <div className="flex justify-between pt-2 border-t border-slate-200">
-                  <span className="font-bold text-slate-800">Tổng tiền sân:</span>
-                  <strong className="text-lg font-bold text-slate-900 font-mono">
+                <div className="flex justify-between items-baseline gap-2 pt-3 border-t border-slate-100">
+                  <span className="font-semibold text-slate-700">Tạm tính</span>
+                  <strong className="text-xl font-bold text-slate-900 font-mono">
                     {totalPrice.toLocaleString("vi-VN")}đ
                   </strong>
                 </div>
               </div>
 
-              {/* Tư cách đặt sân */}
-              <div className="space-y-2">
-                <label className="text-[14px] font-bold text-slate-700 block">
-                  Hình thức đứng tên đặt sân:
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setBookingMode("INDIVIDUAL");
-                      setFullDayBooking(false);
-                    }}
-                    className={`py-2 px-3 rounded-md font-bold border text-[14px] cursor-pointer ${
-                      bookingMode === "INDIVIDUAL"
-                        ? "bg-[#0369a1] text-white border-[#0369a1]"
-                        : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50"
-                    }`}
-                  >
-                    Cá nhân
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setBookingMode("CLUB")}
-                    className={`py-2 px-3 rounded-md font-bold border text-[14px] cursor-pointer ${
-                      bookingMode === "CLUB"
-                        ? "bg-[#0369a1] text-white border-[#0369a1]"
-                        : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50"
-                    }`}
-                  >
-                    Đại diện CLB
-                  </button>
-                </div>
+              <button
+                type="button"
+                onClick={openCheckoutStep}
+                className="w-full py-3 px-4 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-white font-semibold text-[14px] flex items-center justify-center gap-2 cursor-pointer transition-colors shadow-xs"
+              >
+                <span>Tiếp tục đặt sân</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
 
-                {bookingMode === "CLUB" && (
-                  <div className="p-3 rounded-md bg-slate-50 border border-slate-300 space-y-2 text-[14px]">
-                    <span className="font-bold text-slate-800 block">Tên CLB / Đội bóng:</span>
-                    {myClubs.length > 0 && (
-                      <CustomSelect
-                        value={selectedClubName}
-                        onChange={(e) => setSelectedClubName(e.target.value)}
-                        className="w-full px-3 py-2 rounded-md border border-slate-300 bg-white text-slate-900 font-semibold text-[14px]"
-                      >
-                        {myClubs.map((c) => (
-                          <option key={c.id || c.name} value={c.name}>
-                            {c.name} ({c.memberCount || 0} thành viên)
-                          </option>
-                        ))}
-                        <option value="__CUSTOM__">+ Nhập tên CLB khác...</option>
-                      </CustomSelect>
-                    )}
-
-                    {(myClubs.length === 0 || selectedClubName === "__CUSTOM__") && (
-                      <input
-                        type="text"
-                        placeholder="Nhập tên CLB / Đội bóng"
-                        value={customClubName}
-                        onChange={(e) => setCustomClubName(e.target.value)}
-                        className="w-full px-3 py-2 rounded-md border border-slate-300 bg-white text-slate-900 text-[14px] font-semibold"
-                      />
-                    )}
-
-                    <label className="flex items-start gap-2 pt-1 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={fullDayBooking}
-                        disabled={!fullDayAvailable}
-                        onChange={(e) => setFullDayBooking(e.target.checked)}
-                        className="mt-1 accent-[#0369a1]"
-                      />
-                      <span className="text-[14px]">
-                        <strong className="text-slate-900">Bao sân cả ngày ({fullDayRange})</strong>
-                        <span className="block text-slate-600">
-                          {fullDayAvailable
-                            ? `Trọn ngày: ${fullDayTotal.toLocaleString("vi-VN")}đ`
-                            : "Sân đã có người đặt lẻ ca nên không thể bao cả ngày."}
-                        </span>
-                      </span>
-                    </label>
-                  </div>
-                )}
-              </div>
-
-              {/* Trang bị & Dịch vụ đi kèm (Tùy chọn) */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <label className="text-[14px] font-bold text-slate-700 block">
-                    Trang bị &amp; Dịch vụ kèm theo:
-                  </label>
-                  {selectedAddOns.length > 0 && (
-                    <span className="text-[13px] font-mono font-bold text-[#0369a1]">
-                      +{addOnsTotal.toLocaleString("vi-VN")}đ
-                    </span>
-                  )}
-                </div>
-
-                <div className="space-y-1.5">
-                  {AVAILABLE_ADDONS.map((item) => {
-                    const isChecked = selectedAddOns.includes(item.id);
-                    return (
-                      <label
-                        key={item.id}
-                        className={`flex items-center justify-between p-2 rounded-md border text-[13px] transition-colors cursor-pointer ${
-                          isChecked
-                            ? "bg-sky-50/80 border-[#0369a1] text-slate-900"
-                            : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
-                        }`}
-                      >
-                        <div className="flex items-center gap-2">
-                          <input
-                            type="checkbox"
-                            checked={isChecked}
-                            onChange={(e) => {
-                              if (e.target.checked) {
-                                setSelectedAddOns((prev) => [...prev, item.id]);
-                              } else {
-                                setSelectedAddOns((prev) => prev.filter((id) => id !== item.id));
-                              }
-                            }}
-                            className="accent-[#0369a1] rounded"
-                          />
-                          <div>
-                            <span className="font-bold text-slate-900 block">{item.name}</span>
-                            <span className="text-slate-500 text-[13px]">{item.desc}</span>
-                          </div>
-                        </div>
-                        <span className="font-mono font-bold text-sky-800 shrink-0">
-                          +{item.price.toLocaleString("vi-VN")}đ
-                        </span>
-                      </label>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Ghi chú đặc biệt cho chủ sân */}
-              <div className="space-y-1">
-                <label className="text-[13px] font-bold text-slate-700 block">
-                  Ghi chú cho chủ sân (Tùy chọn):
-                </label>
-                <input
-                  type="text"
-                  placeholder="VD: Cần bóng số 5, bật đèn sớm 5 phút"
-                  value={bookingNote}
-                  onChange={(e) => setBookingNote(e.target.value)}
-                  className="w-full px-3 py-1.5 rounded-md border border-slate-300 bg-white text-slate-900 text-[13px] outline-none focus:ring-1 focus:ring-[#0369a1]"
-                />
-              </div>
-
-              <p className="text-[13px] text-slate-500">
-                Chính sách hoàn cọc: Hủy trước 24h hoàn 100%, trước 6h hoàn 50%. Giữ chỗ tối đa 15 phút khi chờ chuyển khoản.
+              <p className="text-[13px] text-slate-500 text-center">
+                Chọn dịch vụ kèm theo và thanh toán giữ chỗ ở bước tiếp theo.
               </p>
-
-              {/* Mức đặt cọc */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <label className="text-[14px] font-bold text-slate-700">
-                    Mức thanh toán giữ chỗ:
-                  </label>
-                  <span className="text-[13px] text-slate-500">
-                    Tối thiểu {minDepositPercent}%
-                  </span>
-                </div>
-                <div className="grid grid-cols-3 gap-2">
-                  {[
-                    { key: "30%" as const, pct: 30, label: "Cọc 30%" },
-                    { key: "50%" as const, pct: 50, label: "Cọc 50%" },
-                    { key: "100%" as const, pct: 100, label: "Trả đủ 100%" },
-                  ].map((opt) => {
-                    const disabled = opt.pct < minDepositPercent;
-                    const active = effectiveDepositPct === opt.pct;
-                    const amt = Math.round(totalPrice * (opt.pct / 100));
-                    return (
-                      <button
-                        key={opt.key}
-                        type="button"
-                        disabled={disabled}
-                        onClick={() => setDepositOption(opt.key)}
-                        className={`p-2.5 rounded-md border text-left transition-colors ${
-                          disabled
-                            ? "bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed opacity-60"
-                            : active
-                            ? "bg-sky-50 border-[#0369a1] text-slate-900 cursor-pointer"
-                            : "bg-white border-slate-300 text-slate-700 hover:bg-slate-50 cursor-pointer"
-                        }`}
-                      >
-                        <div className="font-bold text-[13px]">{opt.label}</div>
-                        <div className={`font-mono font-bold text-[14px] ${active ? "text-[#0369a1]" : "text-slate-900"}`}>
-                          {amt.toLocaleString("vi-VN")}đ
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Nút xác nhận đặt hoặc CTA đăng nhập cho khách */}
-              {!user ? (
-                <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 space-y-2">
-                  <div className="flex items-center gap-1.5 text-[13px] font-semibold text-amber-900">
-                    <Lock className="w-4 h-4 text-amber-600 shrink-0" />
-                    <span>Đăng nhập để đặt và cọc ca sân này</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => onOpenAuth?.("login", "PLAYER")}
-                    className="w-full py-2.5 px-3 rounded-md bg-amber-600 hover:bg-amber-700 text-white font-bold text-[13px] flex items-center justify-center gap-1.5 cursor-pointer shadow-xs transition-colors"
-                  >
-                    <Lock className="w-3.5 h-3.5" />
-                    <span>Đăng Nhập Đặt Sân</span>
-                  </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handleStartBooking}
-                  disabled={isBooking}
-                  className="w-full py-3 px-4 rounded-md bg-[#0369a1] hover:bg-[#075985] text-white font-bold text-[15px] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-                >
-                  {isBooking ? (
-                    <>
-                      <RefreshCw className="w-4 h-4 animate-spin" />
-                      <span>Đang xử lý...</span>
-                    </>
-                  ) : (
-                    <>
-                      <span>{fullDayBooking ? "Xác Nhận Bao Sân Cả Ngày" : "Xác Nhận Đặt Sân"}</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </>
-                  )}
-                </button>
-              )}
             </div>
           ) : (
-            <div className="bg-white rounded-lg p-6 border border-slate-300 text-center space-y-2">
+            <div className="bg-white rounded-xl p-6 border border-slate-200 text-center space-y-2">
               <Calendar className="w-8 h-8 text-[#0369a1] mx-auto" />
-              <h3 className="font-bold text-base text-slate-900">Chưa chọn khung giờ</h3>
-              <p className="text-[14px] text-slate-600">
-                Vui lòng bấm chọn một khung giờ còn trống ở bảng bên trái để tiến hành đặt sân.
+              <h3 className="font-bold text-[15px] text-slate-900">Chưa chọn khung giờ</h3>
+              <p className="text-[13px] text-slate-500 leading-relaxed">
+                Bấm chọn một khung giờ còn trống bên trái để tiếp tục đặt sân.
               </p>
             </div>
           )}
 
           {/* Thông tin liên hệ chủ sân */}
-          <div className="p-4 bg-white rounded-lg border border-slate-300 flex items-center justify-between gap-3">
+          <div className="p-4 bg-white rounded-xl border border-slate-200 flex items-center justify-between gap-3">
             <div>
-              <span className="font-bold text-[14px] text-slate-900 block">
+              <span className="font-semibold text-[14px] text-slate-900 block">
                 Chủ sân: {venueData.ownerName}
               </span>
-              <span className="text-[14px] text-slate-600 font-mono block">
-                SĐT: {venueData.phone}
+              <span className="text-[13px] text-slate-500 font-mono block">
+                {venueData.phone}
               </span>
             </div>
             <a
               href={`tel:${venueData.phone}`}
-              className="px-3.5 py-2 rounded-md bg-slate-100 hover:bg-slate-200 text-[#0369a1] border border-slate-300 font-bold text-[14px] flex items-center gap-1.5 shrink-0"
+              className="px-3.5 py-2 rounded-lg bg-slate-50 hover:bg-slate-100 text-[#0369a1] border border-slate-200 font-semibold text-[13px] flex items-center gap-1.5 shrink-0"
             >
               <PhoneCall className="w-4 h-4" />
               <span>Gọi điện</span>
@@ -2046,6 +2231,7 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
           </div>
         </aside>
       </div>
+      )}
 
       {/* 4. ĐÁNH GIÁ & NHẬN XÉT SÂN (INLINE) */}
       <section className="bg-white rounded-lg p-4 sm:p-5 border border-slate-300 shadow-sm space-y-4">

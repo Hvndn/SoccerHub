@@ -1157,12 +1157,12 @@ public class PitchBookingController {
         boolean isConflict = courtBookings.stream()
                 .anyMatch(b -> b.getCourtName().equalsIgnoreCase(effectiveCourtName) && isTimeOverlapping(effectiveTimeSlot, b.getTimeSlot()));
         if (isConflict) {
-            return ResponseEntity.badRequest().body(Map.of("message",
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message",
                     "Khung giờ này đã có đội đặt hoặc bị trùng giờ với một ca thi đấu khác! Vui lòng chọn giờ khác."));
         }
         String tournamentConflict = findTournamentSlotConflict(pitch, effectiveCourtName, bookingDate, effectiveTimeSlot);
         if (tournamentConflict != null) {
-            return ResponseEntity.badRequest().body(Map.of("message",
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message",
                     "Sân " + effectiveCourtName + " đang bận lịch thi đấu giải (" + tournamentConflict + ") vào khung giờ này!"));
         }
 

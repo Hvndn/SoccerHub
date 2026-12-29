@@ -93,7 +93,6 @@ export default function DrawLotteryOverlay({
   const [autoPlay, setAutoPlay] = useState(false);
   const [soundOn, setSoundOn] = useState(false);
 
-  const audioCtxRef = useRef<AudioContext | null>(null);
   const timersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -213,30 +212,10 @@ export default function DrawLotteryOverlay({
   );
 
   const playTone = useCallback(
-    (freqStart: number, freqEnd: number, duration = 0.09) => {
-      if (!soundOn || typeof window === "undefined") return;
-      try {
-        const Ctx = (window as any).AudioContext || (window as any).webkitAudioContext;
-        if (!Ctx) return;
-        if (!audioCtxRef.current) audioCtxRef.current = new Ctx();
-        const ctx = audioCtxRef.current;
-        if (ctx.state === "suspended") ctx.resume().catch(() => {});
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(freqStart, ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(freqEnd, ctx.currentTime + duration);
-        gain.gain.setValueAtTime(0.04, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration + 0.02);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + duration + 0.03);
-      } catch {
-        /* ignore audio errors */
-      }
+    (_freqStart: number, _freqEnd: number, _duration = 0.09) => {
+      // Synthetic Web Audio removed until real audio assets are added.
     },
-    [soundOn]
+    []
   );
 
   const isDone = lockedSteps >= totalSteps;
