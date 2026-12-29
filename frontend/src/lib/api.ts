@@ -143,7 +143,7 @@ export async function fetchWithTimeout(
   const method = String(options.method || 'GET').toUpperCase();
   const canRetryOnce = method === 'GET' && !isAuthEndpoint;
   const effectiveTimeoutMs =
-    isAuthEndpoint && timeoutMs === API_TIMEOUT_MS ? 15000 : Math.max(timeoutMs, 10000);
+    isAuthEndpoint && timeoutMs === API_TIMEOUT_MS ? 20000 : Math.max(timeoutMs, 28000);
 
   const attemptFetch = async (): Promise<Response> => {
     const controller = new AbortController();
