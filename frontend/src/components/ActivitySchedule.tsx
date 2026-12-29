@@ -221,11 +221,11 @@ export const ActivitySchedule: React.FC<ActivityScheduleProps> = ({
   const cancelMyBooking = async (b: any) => {
     try {
       setCancellingId(b.id);
-      await apiRequest<any>(`/api/v1/pitches/bookings/${b.id}/cancel-by-customer`, {
+      const res = await apiRequest<any>(`/api/v1/pitches/bookings/${b.id}/cancel-by-customer`, {
         method: "POST",
         body: JSON.stringify({ reason: "Người đặt tự hủy từ màn Vé của tôi" }),
       });
-      setNotice(`Đã hủy vé ${b.code}. Khung giờ đã mở lại.`);
+      setNotice(res?.message || `Đã hủy vé ${b.code}. Khung giờ đã mở lại.`);
       await load();
     } catch (e: any) {
       setNotice(e?.message || "Không hủy được vé. Vui lòng thử lại.");
@@ -1381,20 +1381,54 @@ export const ActivitySchedule: React.FC<ActivityScheduleProps> = ({
         </div>
       )}
 
-      {/* Popup xác nhận hủy vé đặt sân */}
+      {/* Popup xác nhận hủy vé đặt sân kèm dự tính hoàn cọc theo chính sách */}
       {(() => {
         const targetBooking = confirmCancelId !== null ? myBookings.find((x) => x.id === confirmCancelId) : null;
+        let estRefundText: string | null = null;
+        let estRefundTone = "bg-slate-50 border-slate-200 text-slate-700";
+        if (targetBooking) {
+          const paid = Number(targetBooking.depositPaid || 0);
+          const wasPaid =
+            String(targetBooking.status || "").toUpperCase() !== "PENDING_PAYMENT" ||
+            String(targetBooking.paymentStatus || "").toUpperCase() === "CONFIRMED";
+          const startMatch = String(targetBooking.timeSlot || "").match(/(\d{1,2}):(\d{2})/);
+          const hh = startMatch ? Number(startMatch[1]) : 0;
+          const mm = startMatch ? Number(startMatch[2]) : 0;
+          const startDt = new Date(`${targetBooking.bookingDate}T${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}:00`);
+          const hoursLeft = (startDt.getTime() - Date.now()) / (1000 * 60 * 60);
+
+          if (!wasPaid || paid <= 0) {
+            estRefundText = "Đơn chưa phát sinh tiền cọc cần hoàn.";
+          } else if (hoursLeft >= 24) {
+            estRefundText = `Hủy trước ≥ 24 giờ: dự kiến hoàn 100% cọc (${money(paid)}).`;
+            estRefundTone = "bg-emerald-50 border-emerald-200 text-emerald-800";
+          } else if (hoursLeft >= 6) {
+            const half = Math.round(paid * 0.5);
+            estRefundText = `Hủy trước 6–24 giờ: dự kiến hoàn 50% cọc (${money(half)}).`;
+            estRefundTone = "bg-amber-50 border-amber-200 text-amber-800";
+          } else {
+            estRefundText = "Hủy sát giờ (< 6 giờ): không hoàn tiền cọc theo chính sách.";
+            estRefundTone = "bg-rose-50 border-rose-200 text-rose-700";
+          }
+        }
         return (
           <ConfirmModal
             open={Boolean(targetBooking)}
             title="Hủy vé đặt sân?"
             message={
               targetBooking ? (
-                <>
-                  Bạn chắc chắn muốn hủy ca <strong>{targetBooking.timeSlot || ""}</strong> ngày{" "}
-                  <strong>{targetBooking.bookingDate || ""}</strong> tại{" "}
-                  <strong>{targetBooking.pitchName || "cụm sân"}</strong>?
-                </>
+                <div className="space-y-2.5">
+                  <p>
+                    Bạn chắc chắn muốn hủy ca <strong>{targetBooking.timeSlot || ""}</strong> ngày{" "}
+                    <strong>{targetBooking.bookingDate || ""}</strong> tại{" "}
+                    <strong>{targetBooking.pitchName || "cụm sân"}</strong>?
+                  </p>
+                  {estRefundText && (
+                    <div className={`p-2.5 rounded-lg border text-[13px] font-medium ${estRefundTone}`}>
+                      {estRefundText}
+                    </div>
+                  )}
+                </div>
               ) : null
             }
             confirmLabel="Xác nhận hủy"

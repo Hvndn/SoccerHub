@@ -41,6 +41,8 @@ interface BookingRow {
   via?: string;
   cancelReason?: string;
   cancelledBy?: string;
+  refundAmount?: number;
+  refundStatus?: string;
   createdAt?: string;
 }
 
@@ -151,6 +153,8 @@ export default function OwnerBookingHistory({
             via: b.via || "",
             cancelReason: b.cancelReason || "",
             cancelledBy: b.cancelledBy || "",
+            refundAmount: Number(b.refundAmount || 0),
+            refundStatus: String(b.refundStatus || "NONE").toUpperCase(),
             createdAt: b.createdAt || "",
           }));
         })
@@ -581,10 +585,29 @@ export default function OwnerBookingHistory({
                         >
                           {meta.label}
                         </span>
-                        {stKey === "CANCELLED" && r.cancelReason && (
-                          <span className="block text-[13px] text-rose-600 mt-1 line-clamp-2 max-w-[200px]">
-                            {r.cancelReason}
-                          </span>
+                        {stKey === "CANCELLED" && (
+                          <div className="mt-1.5 space-y-1 max-w-[220px]">
+                            {r.refundStatus === "PENDING_REFUND" && (r.refundAmount || 0) > 0 && (
+                              <span className="inline-block px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-[13px] font-semibold font-mono">
+                                Cần hoàn: {(r.refundAmount || 0).toLocaleString("vi-VN")}đ
+                              </span>
+                            )}
+                            {r.refundStatus === "REFUNDED" && (r.refundAmount || 0) > 0 && (
+                              <span className="inline-block px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-700 text-[13px] font-semibold font-mono">
+                                Đã hoàn: {(r.refundAmount || 0).toLocaleString("vi-VN")}đ
+                              </span>
+                            )}
+                            {r.refundStatus === "FORFEITED" && (
+                              <span className="inline-block px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600 text-[13px] font-medium">
+                                Không hoàn cọc (&lt; 6h)
+                              </span>
+                            )}
+                            {r.cancelReason && (
+                              <span className="block text-[13px] text-rose-600 line-clamp-2">
+                                {r.cancelReason}
+                              </span>
+                            )}
+                          </div>
                         )}
                       </td>
                     </tr>

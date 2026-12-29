@@ -975,6 +975,8 @@ public class PitchBookingController {
         m.put("customerPhone", b.getCustomerPhone());
         m.put("cancelReason", b.getCancelReason());
         m.put("cancelledBy", b.getCancelledBy());
+        m.put("refundAmount", b.getRefundAmount() != null ? b.getRefundAmount() : 0);
+        m.put("refundStatus", b.getRefundStatus() != null ? b.getRefundStatus() : "NONE");
         return m;
     }
 
@@ -2054,13 +2056,18 @@ public ResponseEntity<?> rescheduleBooking(
                 }
             }
 
-            notificationService.notify("OWNER",
-                    "Khách hủy ca: " + b.getCustomerName(),
-                    b.getCustomerName() + " (" + b.getCustomerPhone() + ") vừa hủy " + b.getCourtName()
-                            + " ca " + b.getTimeSlot() + " ngày " + b.getBookingDate()
-                            + ". Lý do: " + reason
-                            + (refund > 0 ? " (Cần hoàn cọc " + formatVnd(refund) + ")." : "."),
-                    "BOOKING", null);
+            if (cancelOwnerEmail != null && !cancelOwnerEmail.isBlank()) {
+                String codeParam = b.getCode() != null ? b.getCode() : "";
+                notificationService.notify("OWNER", cancelOwnerEmail,
+                        "Khách hủy ca: " + b.getCustomerName(),
+                        b.getCustomerName() + " (" + b.getCustomerPhone() + ") vừa hủy " + b.getCourtName()
+                                + " ca " + b.getTimeSlot() + " ngày " + b.getBookingDate()
+                                + ". Lý do: " + reason
+                                + (refund > 0
+                                    ? " (Cần hoàn cọc " + formatVnd(refund) + ")."
+                                    : ("FORFEITED".equals(refundStatus) ? " (Hủy sát giờ < 6h, không hoàn cọc)." : ".")),
+                        "BOOKING", "/quan-tri-san?bookingCode=" + codeParam);
+            }
 
             Map<String, Object> resp = new HashMap<>();
             resp.put("message", refund > 0
