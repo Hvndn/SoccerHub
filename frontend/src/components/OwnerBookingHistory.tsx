@@ -130,7 +130,7 @@ export default function OwnerBookingHistory({
       const results = await Promise.allSettled(
         pitches.map(async (p) => {
           const pid = Number(String(p.id).replace(/\D/g, "")) || p.id;
-          const data = await apiRequest<any[]>(`/api/v1/pitches/${pid}/bookings`);
+          const data = await apiRequest<any[]>(`/api/v1/pitches/${pid}/bookings?date=ALL`);
           const list = Array.isArray(data) ? data : [];
           return list.map((b: any): BookingRow => ({
             id: b.id,

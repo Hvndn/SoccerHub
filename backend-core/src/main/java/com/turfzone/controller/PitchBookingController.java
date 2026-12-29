@@ -944,11 +944,6 @@ public class PitchBookingController {
             @RequestParam(required = false) String date,
             @AuthenticationPrincipal com.turfzone.model.User me
     ) {
-        String targetDate = (date != null && !date.trim().isEmpty())
-                ? date.trim()
-                : LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE);
-        List<Booking> bookings = bookingRepository.findByPitchIdAndBookingDate(id, targetDate);
-
         boolean privileged = me != null && me.getRole() != null
                 && ("OWNER".equals(me.getRole().name()) || "ADMIN".equals(me.getRole().name()));
         Pitch pitch = pitchRepository.findById(id).orElse(null);
@@ -958,6 +953,16 @@ public class PitchBookingController {
         // Chủ sân của chính cụm sân này hoặc ADMIN được xem đầy đủ; người khác xem số đã che.
         boolean fullAccess = privileged && (isOwnerOfPitch
                 || (me != null && me.getRole() != null && "ADMIN".equals(me.getRole().name())));
+
+        List<Booking> bookings;
+        if (date != null && "ALL".equalsIgnoreCase(date.trim()) && fullAccess) {
+            bookings = bookingRepository.findByPitchId(id);
+        } else {
+            String targetDate = (date != null && !date.trim().isEmpty())
+                    ? date.trim()
+                    : LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE);
+            bookings = bookingRepository.findByPitchIdAndBookingDate(id, targetDate);
+        }
 
         List<Map<String, Object>> out = bookings.stream()
                 .map(b -> fullAccess ? bookingToMap(b) : maskedBooking(b))
