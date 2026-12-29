@@ -134,6 +134,8 @@ export function isCloudOffline(): boolean {
  * fetch CÓ timeout + retry nhẹ 1 lần cho GET khi server trả 502/503/504.
  * Luôn làm việc với dữ liệu thật từ Backend MySQL (không lén tráo sang dữ liệu mẫu).
  */
+const inflightGetRequests = new Map<string, Promise<Response>>();
+
 export async function fetchWithTimeout(
   url: string,
   options: RequestInit = {},
@@ -144,6 +146,15 @@ export async function fetchWithTimeout(
   const canRetryOnce = method === 'GET' && !isAuthEndpoint;
   const effectiveTimeoutMs =
     isAuthEndpoint && timeoutMs === API_TIMEOUT_MS ? 20000 : Math.max(timeoutMs, 28000);
+
+  const token = getAuthToken();
+  const canDedupe = method === 'GET' && !options.signal && !isAuthEndpoint;
+  const dedupeKey = canDedupe ? `${url}::${token ? token.slice(-12) : 'anon'}` : '';
+
+  if (canDedupe && inflightGetRequests.has(dedupeKey)) {
+    const sharedRes = await inflightGetRequests.get(dedupeKey)!;
+    return sharedRes.clone();
+  }
 
   const attemptFetch = async (): Promise<Response> => {
     const controller = new AbortController();
@@ -156,7 +167,6 @@ export async function fetchWithTimeout(
     }
 
     try {
-      const token = getAuthToken();
       const headers: Record<string, string> = {
         ...((options.headers as Record<string, string>) || {}),
       };
@@ -169,13 +179,25 @@ export async function fetchWithTimeout(
     }
   };
 
-  try {
+  const runPromise = (async (): Promise<Response> => {
     let res = await attemptFetch();
     if (canRetryOnce && (res.status === 502 || res.status === 503 || res.status === 504)) {
       await new Promise((r) => setTimeout(r, 700));
       res = await attemptFetch();
     }
     return res;
+  })();
+
+  if (canDedupe) {
+    inflightGetRequests.set(dedupeKey, runPromise);
+    runPromise.finally(() => {
+      inflightGetRequests.delete(dedupeKey);
+    });
+  }
+
+  try {
+    const res = await runPromise;
+    return canDedupe ? res.clone() : res;
   } catch (e: any) {
     if (e?.name === 'AbortError') {
       throw new Error(
