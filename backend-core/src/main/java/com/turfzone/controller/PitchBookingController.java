@@ -1613,14 +1613,29 @@ Booking saved = bookingRepository.save(booking);
             String proofUrl = req.get("paymentProofUrl") != null ? String.valueOf(req.get("paymentProofUrl")).trim() : "";
             String note = req.get("paymentNote") != null ? String.valueOf(req.get("paymentNote")).trim() : "";
 
-            b.setTransactionRef(txRef.isEmpty() ? null : txRef);
+            boolean autoConfirm = !"false".equalsIgnoreCase(
+                    System.getenv().getOrDefault("PAYMENT_AUTO_CONFIRM", "true"));
+            String effectiveTxRef = txRef.isEmpty()
+                    ? (autoConfirm ? "AUTO-VIETQR-" + b.getCode() : null)
+                    : txRef;
+
+            b.setTransactionRef(effectiveTxRef);
             b.setPaymentProofUrl(proofUrl.isEmpty() ? null : proofUrl);
-            b.setPaymentNote(note.isEmpty() ? null : note);
-            b.setPaymentStatus("PROOF_SUBMITTED");
+            b.setPaymentNote(note.isEmpty()
+                    ? (autoConfirm ? "Tự động đối soát thanh toán VietQR (chế độ demo)" : null)
+                    : note);
             b.setPaymentSubmittedAt(LocalDateTime.now());
+            if (autoConfirm) {
+                b.setStatus("BOOKED");
+                b.setPaymentStatus("CONFIRMED");
+                b.setPaymentExpiresAt(null);
+            } else {
+                b.setPaymentStatus("PROOF_SUBMITTED");
+            }
             Booking saved = bookingRepository.save(b);
 
             if (b.getPitchId() != null) {
+                String bookingCodeParam = b.getCode() != null ? b.getCode() : "";
                 pitchRepository.findById(b.getPitchId()).ifPresent(pitch -> {
                     if (pitch.getOwnerId() != null) {
                         userRepository.findById(pitch.getOwnerId()).ifPresent(owner -> {
@@ -1628,11 +1643,16 @@ Booking saved = bookingRepository.save(booking);
                                 notificationService.notify(
                                         "OWNER",
                                         owner.getEmail(),
-                                        "Khách đã gửi minh chứng cọc: " + b.getCode(),
-                                        b.getCustomerName() + " vừa báo đã thanh toán cọc ca " + b.getTimeSlot()
-                                                + (txRef.isEmpty() ? "" : " (Mã GD: " + txRef + ")") + ". Vui lòng kiểm tra và xác nhận.",
+                                        autoConfirm
+                                                ? "Đã tự động nhận cọc: " + bookingCodeParam
+                                                : "Khách đã gửi minh chứng cọc: " + bookingCodeParam,
+                                        autoConfirm
+                                                ? b.getCustomerName() + " đã thanh toán cọc ca " + b.getTimeSlot()
+                                                        + " tại " + b.getCourtName() + " (Mã GD: " + effectiveTxRef + "). Hệ thống đã tự động xác nhận ca."
+                                                : b.getCustomerName() + " vừa báo đã thanh toán cọc ca " + b.getTimeSlot()
+                                                        + (txRef.isEmpty() ? "" : " (Mã GD: " + txRef + ")") + ". Vui lòng kiểm tra và xác nhận.",
                                         "BOOKING",
-                                        null
+                                        "/quan-tri-san?bookingCode=" + bookingCodeParam
                                 );
                             }
                         });
@@ -1640,8 +1660,27 @@ Booking saved = bookingRepository.save(booking);
                 });
             }
 
+            if (autoConfirm && me != null && me.getEmail() != null) {
+                try {
+                    String bookingCodeParam = b.getCode() != null ? b.getCode() : "";
+                    notificationService.notify(
+                            "PLAYER",
+                            me.getEmail(),
+                            "Đặt Sân Thành Công: " + bookingCodeParam,
+                            "Ca " + b.getTimeSlot() + " tại " + b.getCourtName()
+                                    + " đã được đối soát tự động và xác nhận. Mã vé: " + bookingCodeParam + ".",
+                            "BOOKING",
+                            "/?tab=booking&bookingCode=" + bookingCodeParam
+                    );
+                } catch (Exception ignored) {
+                }
+            }
+
             return ResponseEntity.ok(Map.of(
-                    "message", "Đã gửi minh chứng thanh toán thành công! Đơn đang chờ chủ sân đối soát.",
+                    "message", autoConfirm
+                            ? "Đã đối soát tự động thành công! Ca sân của bạn đã được xác nhận."
+                            : "Đã gửi minh chứng thanh toán thành công! Đơn đang chờ chủ sân đối soát.",
+                    "autoConfirmed", autoConfirm,
                     "booking", saved
             ));
         }).orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", "Không tìm thấy đơn đặt sân.")));

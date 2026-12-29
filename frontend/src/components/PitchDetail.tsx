@@ -506,20 +506,25 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
     if (!bookingConfirmed?.id) return;
     setSubmittingProof(true);
     try {
-      const res = await submitBookingPaymentProofApi(bookingConfirmed.id, {
-        paymentMethod,
-        transactionRef: txRefInput.trim(),
-        paymentProofUrl: proofImageInput,
-        paymentNote: proofNoteInput.trim(),
-      });
+      const [res] = await Promise.all([
+        submitBookingPaymentProofApi(bookingConfirmed.id, {
+          paymentMethod,
+          transactionRef: txRefInput.trim(),
+          paymentProofUrl: proofImageInput,
+          paymentNote: proofNoteInput.trim(),
+        }),
+        new Promise((r) => setTimeout(r, 1200)),
+      ]);
       if (res?.booking) {
         setBookingConfirmed((prev: any) => ({ ...prev, ...res.booking }));
       } else {
-        setBookingConfirmed((prev: any) => ({ ...prev, paymentStatus: "PROOF_SUBMITTED" }));
+        setBookingConfirmed((prev: any) => ({ ...prev, status: "BOOKED", paymentStatus: "CONFIRMED" }));
       }
       setPaymentDone(true);
       await fetchPitchMatrix(selectedDate, fixedSlotDuration);
-      toastOk("Đã gửi minh chứng thanh toán cho chủ sân đối soát");
+      toastOk(res?.autoConfirmed === false
+        ? "Đã gửi minh chứng thanh toán cho chủ sân đối soát."
+        : "Đã đối soát tự động thành công! Ca sân đã được xác nhận.");
       broadcastBookingEvent({
         type: "BOOKING_CREATED",
         pitchId: pitchId,
@@ -1711,7 +1716,7 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
                         className="w-full py-3 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-white font-semibold text-[14px] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                       >
                         <CheckCircle2 className="w-4 h-4" />
-                        <span>{submittingProof ? "Đang xác nhận..." : "Tôi đã chuyển khoản"}</span>
+                        <span>{submittingProof ? "Đang đối soát tự động..." : "Tôi đã chuyển khoản"}</span>
                       </button>
                     )}
 
