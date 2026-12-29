@@ -15,6 +15,7 @@ import {
   Loader2,
   PhoneCall,
   RefreshCw,
+  AlertCircle,
   SlidersHorizontal,
   ChevronDown,
   Map,
@@ -215,7 +216,7 @@ export default function PitchSearch({ user, onOpenAuth, initialQuickFilter }: Pi
     return () => window.removeEventListener("popstate", handlePopState);
   }, [realPitches]);
 
-  const fetchPitches = async () => {
+  const fetchPitches = async (retry = true) => {
     setLoadingRealPitches(true);
     setPitchLoadError(null);
     try {
@@ -357,7 +358,11 @@ export default function PitchSearch({ user, onOpenAuth, initialQuickFilter }: Pi
         }
       }
     } catch {
-      setPitchLoadError("Không kết nối được máy chủ dữ liệu sân. Vui lòng kiểm tra mạng và thử lại.");
+      if (retry) {
+        window.setTimeout(() => fetchPitches(false), 2000);
+        return;
+      }
+      setPitchLoadError("Máy chủ dữ liệu sân đang khởi động lại. Vui lòng bấm tải lại sau ít giây.");
     } finally {
       setLoadingRealPitches(false);
     }
@@ -1331,7 +1336,7 @@ export default function PitchSearch({ user, onOpenAuth, initialQuickFilter }: Pi
           </div>
           <button
             type="button"
-            onClick={fetchPitches}
+            onClick={() => fetchPitches(false)}
             disabled={loadingRealPitches}
             className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#0369a1] text-white text-[14px] font-bold cursor-pointer"
           >
@@ -1346,6 +1351,22 @@ export default function PitchSearch({ user, onOpenAuth, initialQuickFilter }: Pi
         <div className="bg-white rounded-lg p-12 border border-slate-300 text-center space-y-2">
           <Loader2 className="w-7 h-7 text-[#0369a1] animate-spin mx-auto" />
           <p className="text-[15px] font-semibold text-slate-600">Đang tải danh sách cụm sân...</p>
+        </div>
+      ) : pitchLoadError && realPitches.length === 0 ? (
+        <div className="bg-white rounded-xl p-10 border border-rose-200 text-center space-y-3">
+          <AlertCircle className="w-8 h-8 text-rose-500 mx-auto" />
+          <div className="space-y-1">
+            <h3 className="text-base font-bold text-slate-900">Không thể tải danh sách sân</h3>
+            <p className="text-[14px] text-slate-600 max-w-md mx-auto">{pitchLoadError}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => fetchPitches(false)}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-white text-[14px] font-semibold cursor-pointer transition-colors"
+          >
+            <RefreshCw className="w-4 h-4" />
+            <span>Tải lại danh sách sân</span>
+          </button>
         </div>
       ) : filteredPitches.length === 0 ? (
         <div className="bg-white rounded-lg p-10 border border-slate-300 text-center space-y-3">

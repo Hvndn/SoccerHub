@@ -16,13 +16,13 @@ spring:
     password: ${SPRING_DATASOURCE_PASSWORD:${MYSQLPASSWORD:1234}}
     driver-class-name: ${SPRING_DATASOURCE_DRIVER_CLASS_NAME:com.mysql.cj.jdbc.Driver}
     hikari:
-      # Timeout nhanh 5s để nếu MySQL ngủ/tắt thì DataSourceStartupRetry lập tức chuyển sang H2 dự phòng
-      connection-timeout: 5000
+      # Timeout 25s để chờ Railway MySQL Free-plan Serverless thức dậy thay vì trả HTTP 500 ở giây thứ 5
+      connection-timeout: 25000
       initialization-fail-timeout: -1
       maximum-pool-size: 5
       minimum-idle: 1
-      # Gửi ping TCP giữ kết nối liên tục cứ mỗi 3 phút (180000ms), ngăn Railway MySQL đi vào trạng thái Sleeping
-      keepalive-time: 180000
+      # Gửi ping TCP giữ kết nối liên tục cứ mỗi 1 phút (60000ms), giữ Railway MySQL ấm tối đa
+      keepalive-time: 60000
       # Đóng kết nối trước khi Railway MySQL tự cắt (tránh cảnh báo Failed to validate connection)
       max-lifetime: 240000
       idle-timeout: 120000
