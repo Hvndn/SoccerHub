@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import SafeImage from "@/components/SafeImage";
 import {
  X,
@@ -361,9 +362,9 @@ export default function AuthModal({
 
  const strength = passwordScore(password);
 
- return (
+ return typeof document !== "undefined" ? createPortal(
  <div
- className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-2.5 sm:p-6 bg-slate-950/70 backdrop-blur-sm overflow-y-auto t-backdrop-in"
+ className="fixed inset-0 z-[120] flex items-center justify-center p-3 sm:p-6 bg-slate-950/70 backdrop-blur-sm overflow-y-auto t-backdrop-in"
  onMouseDown={(e) => {
  if (e.target === e.currentTarget) onClose();
  }}
@@ -935,6 +936,7 @@ export default function AuthModal({
  </p>
  </div>
  </div>
- </div>
- );
+ </div>,
+ document.body
+ ) : null;
 }

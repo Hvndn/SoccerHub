@@ -319,12 +319,12 @@ button.bg-emerald-700,
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
+    transform: none;
   }
 }
 
 .animate-cascade-in {
-  animation: cascadeIn var(--t-dur-slow) var(--t-ease-out) both;
+  animation: cascadeIn var(--t-dur-slow) var(--t-ease-out) backwards;
 }
 
 @keyframes tabSwitchFade {
@@ -334,13 +334,13 @@ button.bg-emerald-700,
   }
   100% {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
+    transform: none;
   }
 }
 
 .animate-tab-switch,
 .t-tab-enter {
-  animation: tabSwitchFade var(--t-dur-slow) var(--t-ease-out) both;
+  animation: tabSwitchFade var(--t-dur-slow) var(--t-ease-out) backwards;
 }
 
 /* Thẻ nổi nhẹ có độ đệm trễ khi rê chuột (Card Interactive Lift) */
