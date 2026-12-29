@@ -47,7 +47,7 @@ export function formatNotifTime(date: Date): string {
  * Gồm: cache localStorage theo tài khoản, poll server mỗi 60s, nhận sự kiện
  * đặt sân realtime, và các thao tác đánh dấu đã đọc / xóa.
  */
-export function useNotifications(user: { email?: string | null } | null | undefined) {
+export function useNotifications(user: { email?: string | null; role?: string | null } | null | undefined) {
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [loading, setLoading] = useState(true);
   const notificationsRef = useRef<AppNotification[]>([]);
@@ -164,39 +164,80 @@ export function useNotifications(user: { email?: string | null } | null | undefi
     };
   }, [user, saveNotifications]);
 
-  // Nhận sự kiện đặt sân realtime (cả cùng tab và đa tab)
+  // Nhận sự kiện đặt sân realtime (phân tách đúng nội dung theo vai trò, tránh lẫn sang role khác)
   useEffect(() => {
+    const role = String(user?.role || "").toUpperCase();
     const unsubscribe = subscribeToBookingEvents((event: RealtimeBookingEvent) => {
+      // Ban Tổ Chức không nhận thông báo đặt sân lẻ
+      if (!role || role === "ORGANIZER") return;
+
+      const courtLabel = pitchTypeLabel(event.courtName) || "sân";
+      const codeStr = event.code || "";
+      const isOwnerOrAdmin = role === "OWNER" || role === "ADMIN";
       let newNotif: AppNotification | null = null;
 
       if (event.type === "BOOKING_CREATED") {
-        newNotif = {
-          id: `booking-${event.bookingId || Date.now()}`,
-          type: "BOOKING_CREATED",
-          title: "✅ Đặt Sân Thành Công!",
-          message: `Ca ${event.timeSlot || ""} tại ${pitchTypeLabel(event.courtName) || "sân"} đã được xác nhận. Mã: ${event.code || "--"}.`,
-          time: new Date(event.timestamp),
-          read: false,
-        };
+        newNotif = isOwnerOrAdmin
+          ? {
+              id: `booking-${event.bookingId || Date.now()}`,
+              type: "BOOKING_CREATED",
+              title: `Đơn đặt sân mới${codeStr ? `: ${codeStr}` : ""}`,
+              message: `${event.customerName || "Khách"} vừa đặt ca ${event.timeSlot || ""} tại ${courtLabel}.`,
+              time: new Date(event.timestamp),
+              read: false,
+              link: role === "ADMIN" ? "/admin" : `/quan-tri-san${codeStr ? `?bookingCode=${encodeURIComponent(codeStr)}` : ""}`,
+            }
+          : {
+              id: `booking-${event.bookingId || Date.now()}`,
+              type: "BOOKING_CREATED",
+              title: "Đặt Sân Thành Công!",
+              message: `Ca ${event.timeSlot || ""} tại ${courtLabel} đã được xác nhận. Mã: ${codeStr || "--"}.`,
+              time: new Date(event.timestamp),
+              read: false,
+              link: `/?tab=booking${codeStr ? `&bookingCode=${encodeURIComponent(codeStr)}` : ""}`,
+            };
       } else if (event.type === "BOOKING_CANCELLED") {
-        newNotif = {
-          id: `cancel-${event.bookingId || Date.now()}`,
-          type: "BOOKING_CANCELLED",
-          title: "❌ Ca Đặt Sân Bị Hủy",
-          message: `Ca ${event.timeSlot || ""} tại ${pitchTypeLabel(event.courtName) || "sân"} đã bị hủy bởi chủ sân.`,
-          time: new Date(event.timestamp),
-          read: false,
-          cancelReason: event.cancelReason,
-        };
+        newNotif = isOwnerOrAdmin
+          ? {
+              id: `cancel-${event.bookingId || Date.now()}`,
+              type: "BOOKING_CANCELLED",
+              title: `Ca đặt sân đã hủy${codeStr ? `: ${codeStr}` : ""}`,
+              message: `${event.customerName || "Khách"} • Ca ${event.timeSlot || ""} tại ${courtLabel} đã hủy.`,
+              time: new Date(event.timestamp),
+              read: false,
+              cancelReason: event.cancelReason,
+              link: role === "ADMIN" ? "/admin" : `/quan-tri-san${codeStr ? `?bookingCode=${encodeURIComponent(codeStr)}` : ""}`,
+            }
+          : {
+              id: `cancel-${event.bookingId || Date.now()}`,
+              type: "BOOKING_CANCELLED",
+              title: "Ca Đặt Sân Bị Hủy",
+              message: `Ca ${event.timeSlot || ""} tại ${courtLabel} đã bị hủy.`,
+              time: new Date(event.timestamp),
+              read: false,
+              cancelReason: event.cancelReason,
+              link: `/?tab=booking${codeStr ? `&bookingCode=${encodeURIComponent(codeStr)}` : ""}`,
+            };
       } else if (event.type === "BOOKING_CHECKED_IN") {
-        newNotif = {
-          id: `checkin-${event.bookingId || Date.now()}`,
-          type: "BOOKING_CHECKED_IN",
-          title: "🏟️ Check-in Xác Nhận!",
-          message: `Bạn đã check-in thành công ca ${event.timeSlot || ""} tại ${pitchTypeLabel(event.courtName) || "sân"}.`,
-          time: new Date(event.timestamp),
-          read: false,
-        };
+        newNotif = isOwnerOrAdmin
+          ? {
+              id: `checkin-${event.bookingId || Date.now()}`,
+              type: "BOOKING_CHECKED_IN",
+              title: `Khách đã check-in${codeStr ? `: ${codeStr}` : ""}`,
+              message: `${event.customerName || "Khách"} đã nhận sân ca ${event.timeSlot || ""} tại ${courtLabel}.`,
+              time: new Date(event.timestamp),
+              read: false,
+              link: role === "ADMIN" ? "/admin" : `/quan-tri-san${codeStr ? `?bookingCode=${encodeURIComponent(codeStr)}` : ""}`,
+            }
+          : {
+              id: `checkin-${event.bookingId || Date.now()}`,
+              type: "BOOKING_CHECKED_IN",
+              title: "Check-in Xác Nhận!",
+              message: `Bạn đã check-in thành công ca ${event.timeSlot || ""} tại ${courtLabel}.`,
+              time: new Date(event.timestamp),
+              read: false,
+              link: `/?tab=booking${codeStr ? `&bookingCode=${encodeURIComponent(codeStr)}` : ""}`,
+            };
       }
 
       if (newNotif) {
