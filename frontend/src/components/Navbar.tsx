@@ -76,6 +76,7 @@ export default function Navbar({
  const [showMobileDrawer, setShowMobileDrawer] = useState(false);
  const [mobilePitchOpen, setMobilePitchOpen] = useState(true);
  const [mobileTournamentOpen, setMobileTournamentOpen] = useState(false);
+ const [openDrawerGroup, setOpenDrawerGroup] = useState<string | null>(null);
 
   const [chatUnread, setChatUnread] = useState(0);
 
@@ -1333,46 +1334,97 @@ const mobileNav = rawMobileNav.filter((item) => {
         </span>
 
         {user?.role === "ADMIN" && (
-          <a
-            href="/admin"
-            onClick={() => setShowMobileDrawer(false)}
-            className="w-full text-left p-3.5 rounded-xl flex items-center justify-between transition-colors bg-rose-600 hover:bg-rose-700 text-white font-bold shadow-md mb-2"
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-8 h-8 rounded-lg bg-white/20 text-white flex items-center justify-center shrink-0">
-                <ShieldCheck className="w-4 h-4" />
+          <div className="space-y-1 mb-2">
+            <button
+              type="button"
+              onClick={() => setOpenDrawerGroup((g) => (g === "admin" ? null : "admin"))}
+              className="w-full text-left p-3.5 rounded-xl flex items-center justify-between transition-colors bg-rose-600 hover:bg-rose-700 text-white font-bold shadow-md cursor-pointer"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-8 h-8 rounded-lg bg-white/20 text-white flex items-center justify-center shrink-0">
+                  <ShieldCheck className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <span className="font-semibold text-[14px] block leading-tight truncate">Quản Trị Hệ Thống</span>
+                  <span className="text-[13px] text-rose-100 font-normal block truncate">Người dùng, cụm sân, giải đấu</span>
+                </div>
               </div>
-              <div className="min-w-0">
-                <span className="font-semibold text-[14px] block leading-tight truncate">Quản Trị Hệ Thống</span>
-                <span className="text-[12px] text-rose-100 font-normal block truncate">Quản lý người dùng, cụm sân, giải đấu</span>
+              <ChevronDown
+                className={`w-4 h-4 text-white/80 shrink-0 transition-transform duration-200 ${
+                  openDrawerGroup === "admin" ? "rotate-180" : ""
+                }`}
+              />
+            </button>
+            {openDrawerGroup === "admin" && (
+              <div className="pl-3 pr-1 py-1 space-y-1 t-tab-enter">
+                {[
+                  { label: "Tổng Quan", href: "/admin" },
+                  { label: "Người Dùng", href: "/admin?sec=users" },
+                  { label: "Cụm Sân Bóng", href: "/admin?sec=pitches" },
+                  { label: "Giải Đấu", href: "/admin?sec=tournaments" },
+                  { label: "Kiểm Duyệt Kèo & Chat", href: "/admin?sec=moderation" },
+                ].map((sub) => (
+                  <a
+                    key={sub.href}
+                    href={sub.href}
+                    onClick={() => setShowMobileDrawer(false)}
+                    className="block px-3 py-2 rounded-lg text-[14px] font-medium text-slate-700 hover:bg-rose-50 hover:text-rose-700 transition-colors"
+                  >
+                    {sub.label}
+                  </a>
+                ))}
               </div>
-            </div>
-            <ChevronRight className="w-4 h-4 text-white/70 shrink-0" />
-          </a>
+            )}
+          </div>
         )}
 
         {user?.role === "OWNER" ? (
           <div className="space-y-1.5">
-            <button
-              type="button"
-              onClick={() => {
-                handleSelectSubTab("admin");
-                setShowMobileDrawer(false);
-              }}
-              className={`w-full text-left p-3 rounded-xl flex items-center justify-between transition-colors ${
-                activeTab === "admin"
-                  ? "bg-[#0369a1] text-white font-bold shadow-xs"
-                  : "bg-slate-50 hover:bg-slate-100 text-slate-800 border border-slate-200/70"
-              }`}
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${activeTab === "admin" ? "bg-white/20 text-white" : "bg-emerald-50 text-emerald-700"}`}>
-                  <ShieldCheck className="w-4 h-4" />
+            <div className="space-y-1">
+              <button
+                type="button"
+                onClick={() => setOpenDrawerGroup((g) => (g === "owner-pitches" ? null : "owner-pitches"))}
+                className={`w-full text-left p-3 rounded-xl flex items-center justify-between transition-colors cursor-pointer ${
+                  activeTab === "admin"
+                    ? "bg-[#0369a1] text-white font-bold shadow-xs"
+                    : "bg-slate-50 hover:bg-slate-100 text-slate-800 border border-slate-200/70"
+                }`}
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${activeTab === "admin" ? "bg-white/20 text-white" : "bg-emerald-50 text-emerald-700"}`}>
+                    <ShieldCheck className="w-4 h-4" />
+                  </div>
+                  <span className="font-bold text-[14px] truncate">Quản Lý Cụm Sân &amp; Doanh Thu</span>
                 </div>
-                <span className="font-bold text-[14px] truncate">Quản Lý Cụm Sân & Doanh Thu</span>
-              </div>
-              <ChevronRight className={`w-4 h-4 shrink-0 ${activeTab === "admin" ? "text-white/70" : "text-slate-400"}`} />
-            </button>
+                <ChevronDown
+                  className={`w-4 h-4 shrink-0 transition-transform duration-200 ${
+                    openDrawerGroup === "owner-pitches" ? "rotate-180" : ""
+                  } ${activeTab === "admin" ? "text-white/80" : "text-slate-400"}`}
+                />
+              </button>
+              {openDrawerGroup === "owner-pitches" && (
+                <div className="pl-4 pr-1 py-1 space-y-1 border-l-2 border-slate-200 ml-4 t-tab-enter">
+                  {[
+                    { label: "Ma Trận Ca Sân", href: "/quan-tri-san?tab=matrix" },
+                    { label: "Sân Con", href: "/quan-tri-san?tab=pitches" },
+                    { label: "Bảng Giá", href: "/quan-tri-san?tab=pricing" },
+                    { label: "Canteen & Vật Tư", href: "/quan-tri-san?tab=canteen" },
+                    { label: "Báo Cáo", href: "/quan-tri-san?tab=reports" },
+                    { label: "Đội Thân Thiết & VIP", href: "/quan-tri-san?tab=vip" },
+                    { label: "Lịch Sử Đặt Đơn", href: "/quan-tri-san?tab=history" },
+                  ].map((sub) => (
+                    <a
+                      key={sub.href}
+                      href={sub.href}
+                      onClick={() => setShowMobileDrawer(false)}
+                      className="block px-3 py-2 rounded-lg text-[14px] font-medium text-slate-700 hover:bg-sky-50 hover:text-[#0369a1] transition-colors"
+                    >
+                      {sub.label}
+                    </a>
+                  ))}
+                </div>
+              )}
+            </div>
 
             <button
               type="button"

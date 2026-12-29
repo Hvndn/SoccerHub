@@ -125,8 +125,16 @@ export default function AdminDashboard({ onBackToHome, onNavigateTab, onStartDm 
    if (bCode) {
      setInitialHistoryCode(bCode);
      setActiveSubTab("history");
-   } else if (tab === "history") {
-     setActiveSubTab("history");
+   } else if (
+     tab === "matrix" ||
+     tab === "pitches" ||
+     tab === "pricing" ||
+     tab === "canteen" ||
+     tab === "reports" ||
+     tab === "vip" ||
+     tab === "history"
+   ) {
+     setActiveSubTab(tab);
    }
  }, []);
  const [matrixFilterStatus, setMatrixFilterStatus] = useState<string>("ALL");
