@@ -1180,8 +1180,114 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
         </div>
       </section>
 
-      {/* 3. BẢNG LỊCH CHỌN CA SÂN (BƯỚC 1) HOẶC TRANG XÁC NHẬN PHIẾU ĐẶT SÂN (BƯỚC 2) */}
-      {(bookingStep === "checkout" && selectedSlot) || (showQrModal && bookingConfirmed) ? (
+      {/* 3. MÀN ĐẶT SÂN THÀNH CÔNG / BƯỚC 2 CHECKOUT / BƯỚC 1 CHỌN CA */}
+      {showQrModal &&
+      bookingConfirmed &&
+      (paymentDone ||
+        String(bookingConfirmed.paymentStatus || "").toUpperCase() === "CONFIRMED" ||
+        String(bookingConfirmed.status || "").toUpperCase() === "BOOKED") ? (
+        <section className="t-tab-enter py-2 sm:py-6">
+          <div className="max-w-xl mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 text-center space-y-5">
+            <div className="w-16 h-16 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center mx-auto">
+              <CheckCircle2 className="w-9 h-9" />
+            </div>
+
+            <div className="space-y-1.5">
+              <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
+                Đặt Sân Thành Công!
+              </h2>
+              <p className="text-[14px] text-slate-500">
+                Ca sân của bạn đã được xác nhận. Lưu mã vé để check-in khi tới sân.
+              </p>
+            </div>
+
+            <div className="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-2.5 text-[14px] text-left">
+              <div className="flex justify-between gap-2">
+                <span className="text-slate-500">Mã đặt sân</span>
+                <strong className="font-mono font-bold text-[#0369a1]">
+                  {bookingConfirmed.code || "—"}
+                </strong>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-slate-500">Cụm sân</span>
+                <strong className="text-slate-900 text-right">{venueData.name}</strong>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-slate-500">Sân con</span>
+                <strong className="text-slate-900">
+                  {bookingConfirmed.courtName || selectedSlot?.courtName || "—"}
+                </strong>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-slate-500">Ngày &amp; Giờ đá</span>
+                <strong className="font-mono text-slate-900 text-right">
+                  {bookingConfirmed.bookingDate || selectedDate} ·{" "}
+                  {bookingConfirmed.timeSlot || selectedSlot?.time || ""}
+                </strong>
+              </div>
+              <div className="flex justify-between gap-2 pt-2.5 border-t border-dashed border-slate-200">
+                <span className="font-semibold text-slate-700">Đã thanh toán cọc</span>
+                <strong className="font-mono font-bold text-emerald-700">
+                  {(bookingConfirmed.depositPaid || depositAmount).toLocaleString("vi-VN")}đ
+                </strong>
+              </div>
+              {Number(bookingConfirmed.totalPrice || totalPrice) >
+                Number(bookingConfirmed.depositPaid || depositAmount) && (
+                <div className="flex justify-between gap-2 text-[13px]">
+                  <span className="text-slate-500">Còn lại trả tại sân</span>
+                  <strong className="font-mono font-semibold text-slate-700">
+                    {Math.max(
+                      0,
+                      Number(bookingConfirmed.totalPrice || totalPrice) -
+                        Number(bookingConfirmed.depositPaid || depositAmount)
+                    ).toLocaleString("vi-VN")}
+                    đ
+                  </strong>
+                </div>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  clearSavedBookingState();
+                  window.location.assign("/?tab=my-activities");
+                }}
+                className="w-full py-3 px-4 rounded-xl bg-[#0369a1] hover:bg-[#075985] text-white font-semibold text-[14px] flex items-center justify-center gap-2 cursor-pointer transition-colors"
+              >
+                <Calendar className="w-4 h-4" />
+                <span>Xem ca sân đã đặt</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  clearSavedBookingState();
+                  window.location.assign("/");
+                }}
+                className="w-full py-3 px-4 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 font-semibold text-[14px] flex items-center justify-center gap-2 cursor-pointer transition-colors"
+              >
+                <span>Về trang chủ</span>
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setShowQrModal(false);
+                setBookingConfirmed(null);
+                setPaymentDone(false);
+                setSelectedSlot(null);
+                clearSavedBookingState();
+                backToSelectStep();
+              }}
+              className="text-[13px] font-semibold text-[#0369a1] hover:underline cursor-pointer"
+            >
+              Đặt thêm ca khác tại sân này
+            </button>
+          </div>
+        </section>
+      ) : (bookingStep === "checkout" && selectedSlot) || (showQrModal && bookingConfirmed) ? (
         <section className="t-tab-enter space-y-5">
           {/* Thanh điều hướng & tiến trình 2 bước (Unslop: sạch, ít chữ, rõ trọng tâm) */}
           <div className="flex flex-wrap items-center justify-between gap-3 bg-white rounded-xl border border-slate-200 px-4 sm:px-5 py-3.5">
@@ -1716,14 +1822,8 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
                         className="w-full py-3 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-white font-semibold text-[14px] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                       >
                         <CheckCircle2 className="w-4 h-4" />
-                        <span>{submittingProof ? "Đang đối soát tự động..." : "Tôi đã chuyển khoản"}</span>
+                        <span>{submittingProof ? "Đang xử lý thanh toán..." : "Hoàn tất thanh toán"}</span>
                       </button>
-                    )}
-
-                    {isProofSubmitted && !isConfirmed && (
-                      <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-[13px] text-amber-900 font-medium">
-                        Đã báo chuyển khoản. Chủ sân sẽ kiểm tra và xác nhận ca cho bạn trong ít phút.
-                      </div>
                     )}
 
                     {addOnsDisplay && (
