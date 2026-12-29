@@ -30,9 +30,26 @@ const NOTIFS_KEY_BASE = "Turfzone_user_notifications";
  *  thông báo bị poll về và hiện lại, người dùng tưởng chức năng xoá hỏng). */
 const NOTIFS_DELETED_KEY_BASE = "Turfzone_user_notifications_deleted";
 
+/**
+ * Parse timestamp từ server (Railway chạy UTC, Spring Boot trả LocalDateTime không kèm 'Z').
+ * Nếu chuỗi ISO thiếu múi giờ ('Z' hoặc '+07:00'), tự coi là UTC để hiển thị đúng giờ Việt Nam (GMT+7).
+ */
+function parseNotifDate(raw: Date | string | number | null | undefined): Date {
+  if (raw instanceof Date) return raw;
+  if (typeof raw === "number") return new Date(raw);
+  if (typeof raw === "string") {
+    const s = raw.trim();
+    if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(s)) {
+      return new Date(`${s}Z`);
+    }
+    return new Date(s);
+  }
+  return new Date();
+}
+
 /** Hiển thị thời gian tương đối: "Vừa xong" / "x phút trước" / ngày. */
-export function formatNotifTime(date: Date): string {
-  const d = date instanceof Date ? date : new Date(date);
+export function formatNotifTime(date: Date | string): string {
+  const d = parseNotifDate(date);
   const diff = Date.now() - d.getTime();
   const mins = Math.floor(diff / 60000);
   if (mins < 1) return "Vừa xong";
@@ -141,7 +158,7 @@ export function useNotifications(user: { email?: string | null; role?: string | 
           type: r.type || "SYSTEM",
           title: r.title,
           message: r.message || "",
-          time: r.createdAt ? new Date(r.createdAt) : new Date(),
+          time: r.createdAt ? parseNotifDate(r.createdAt) : new Date(),
           read: !!r.read,
           link: r.link ?? null,
         }));
