@@ -159,6 +159,7 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
 
   const [pitchDetails, setPitchDetails] = useState<any>(null);
   const [matrixCourts, setMatrixCourts] = useState<any[]>([]);
+  const [matrixError, setMatrixError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isBooking, setIsBooking] = useState(false);
   const [splitCount, setSplitCount] = useState(14);
@@ -182,6 +183,18 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
   const [selectedSlot, setSelectedSlot] = useState<any | null>(null);
   const [showQrModal, setShowQrModal] = useState(false);
   const [bookingStep, setBookingStep] = useState<"select" | "checkout">("select");
+  const [stateHydrated, setStateHydrated] = useState(false);
+
+  const storageKey = `turfzone_pitch_booking_${pitchId}`;
+
+  const clearSavedBookingState = () => {
+    if (typeof window === "undefined") return;
+    try {
+      window.sessionStorage.removeItem(storageKey);
+    } catch {
+      // Ignore storage errors
+    }
+  };
 
   const openCheckoutStep = () => {
     setBookingStep("checkout");
@@ -189,6 +202,7 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
       try {
         const url = new URL(window.location.href);
         url.searchParams.set("step", "checkout");
+        url.searchParams.set("date", selectedDate);
         window.history.pushState({ bookingStep: "checkout" }, "", url.toString());
       } catch {
         // Ignore history errors
@@ -210,6 +224,54 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
   };
+
+  // Restore exact booking state on F5 / reload (per pitchId)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const url = new URL(window.location.href);
+      const urlDate = url.searchParams.get("date");
+      const urlStep = url.searchParams.get("step");
+      const raw = window.sessionStorage.getItem(storageKey);
+      const saved = raw ? JSON.parse(raw) : null;
+
+      if (saved && typeof saved === "object") {
+        if (urlDate && upcomingDays.some((d) => d.iso === urlDate)) {
+          setSelectedDate(urlDate);
+        } else if (saved.selectedDate && upcomingDays.some((d) => d.iso === saved.selectedDate)) {
+          setSelectedDate(saved.selectedDate);
+        }
+        if (saved.selectedSlot) setSelectedSlot(saved.selectedSlot);
+        if (saved.bookingMode === "INDIVIDUAL" || saved.bookingMode === "CLUB") {
+          setBookingMode(saved.bookingMode);
+        }
+        if (typeof saved.selectedClubName === "string") setSelectedClubName(saved.selectedClubName);
+        if (typeof saved.customClubName === "string") setCustomClubName(saved.customClubName);
+        if (typeof saved.fullDayBooking === "boolean") setFullDayBooking(saved.fullDayBooking);
+        if (Array.isArray(saved.selectedAddOns)) setSelectedAddOns(saved.selectedAddOns);
+        if (typeof saved.bookingNote === "string") setBookingNote(saved.bookingNote);
+        if (saved.depositOption === "30%" || saved.depositOption === "50%" || saved.depositOption === "100%") {
+          setDepositOption(saved.depositOption);
+        }
+        if (typeof saved.splitCount === "number" && saved.splitCount >= 1) {
+          setSplitCount(Math.min(40, saved.splitCount));
+        }
+        if (saved.bookingConfirmed && saved.showQrModal) {
+          setBookingConfirmed(saved.bookingConfirmed);
+          setShowQrModal(true);
+          setBookingStep("checkout");
+        } else if ((urlStep === "checkout" || saved.bookingStep === "checkout") && saved.selectedSlot) {
+          setBookingStep("checkout");
+        }
+      } else if (urlDate && upcomingDays.some((d) => d.iso === urlDate)) {
+        setSelectedDate(urlDate);
+      }
+    } catch {
+      // Ignore corrupt sessionStorage
+    } finally {
+      setStateHydrated(true);
+    }
+  }, [storageKey, upcomingDays]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -276,15 +338,69 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
     loadPitchInfo();
   }, [pitchId]);
 
-  const fetchPitchMatrix = async (dateStr: string, durationMin: number) => {
+  // Persist booking state to sessionStorage & URL date whenever user interacts
+  useEffect(() => {
+    if (!stateHydrated || typeof window === "undefined") return;
+    try {
+      const payload = {
+        selectedDate,
+        selectedSlot,
+        bookingStep,
+        bookingMode,
+        selectedClubName,
+        customClubName,
+        fullDayBooking,
+        selectedAddOns,
+        bookingNote,
+        depositOption,
+        splitCount,
+        showQrModal,
+        bookingConfirmed,
+      };
+      window.sessionStorage.setItem(storageKey, JSON.stringify(payload));
+      const url = new URL(window.location.href);
+      if (url.searchParams.get("date") !== selectedDate) {
+        url.searchParams.set("date", selectedDate);
+        window.history.replaceState(window.history.state, "", url.toString());
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, [
+    stateHydrated,
+    storageKey,
+    selectedDate,
+    selectedSlot,
+    bookingStep,
+    bookingMode,
+    selectedClubName,
+    customClubName,
+    fullDayBooking,
+    selectedAddOns,
+    bookingNote,
+    depositOption,
+    splitCount,
+    showQrModal,
+    bookingConfirmed,
+  ]);
+
+  const fetchPitchMatrix = async (dateStr: string, durationMin: number, retry = true) => {
     setIsLoading(true);
+    setMatrixError(null);
     try {
       const data = await apiRequest<any[]>(
         `/api/v1/pitches/${pitchId}/matrix?date=${dateStr}&duration=${durationMin}`
       );
       setMatrixCourts(Array.isArray(data) ? data : []);
-    } catch {
+    } catch (err: any) {
+      if (retry) {
+        window.setTimeout(() => fetchPitchMatrix(dateStr, durationMin, false), 1200);
+        return;
+      }
       setMatrixCourts([]);
+      setMatrixError(
+        err?.message || "Không thể tải lịch ca sân — máy chủ đang khởi động lại hoặc phản hồi chậm."
+      );
     } finally {
       setIsLoading(false);
     }
@@ -1662,7 +1778,9 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
                       type="button"
                       onClick={() => {
                         setShowQrModal(false);
+                        setBookingConfirmed(null);
                         setSelectedSlot(null);
+                        clearSavedBookingState();
                         backToSelectStep();
                       }}
                       className="w-full py-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-[14px] cursor-pointer"
@@ -1930,6 +2048,20 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
                 <RefreshCw className="w-7 h-7 text-[#0369a1] animate-spin mx-auto" />
                 <p className="text-[14px] font-semibold text-slate-600">Đang tải lịch ca sân...</p>
               </div>
+            ) : matrixError ? (
+              <div className="bg-white rounded-xl p-8 border border-rose-200 text-center space-y-3">
+                <AlertCircle className="w-7 h-7 mx-auto text-rose-500" />
+                <p className="font-semibold text-[15px] text-slate-900">Không thể tải lịch ca sân</p>
+                <p className="text-[13px] text-slate-500 max-w-md mx-auto">{matrixError}</p>
+                <button
+                  type="button"
+                  onClick={() => fetchPitchMatrix(selectedDate, fixedSlotDuration, false)}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-white text-[13px] font-semibold cursor-pointer transition-colors"
+                >
+                  <RefreshCw className="w-4 h-4" />
+                  <span>Tải lại lịch sân</span>
+                </button>
+              </div>
             ) : filteredCourts.length === 0 ? (
               <div className="bg-white rounded-lg p-10 border border-slate-300 text-center text-slate-600 space-y-2">
                 <AlertCircle className="w-7 h-7 mx-auto text-slate-400" />
@@ -2156,7 +2288,10 @@ export default function PitchDetail({ pitch, onBack, user, onOpenAuth }: PitchDe
                 </div>
                 <button
                   type="button"
-                  onClick={() => setSelectedSlot(null)}
+                  onClick={() => {
+                    setSelectedSlot(null);
+                    clearSavedBookingState();
+                  }}
                   className="text-[13px] font-semibold text-rose-600 hover:underline cursor-pointer"
                 >
                   Bỏ chọn
