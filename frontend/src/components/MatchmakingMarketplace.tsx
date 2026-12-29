@@ -20,6 +20,7 @@ import {
   Phone,
   Users,
   AlertTriangle,
+  AlertCircle,
   UserCheck,
   MessageCircle,
   LifeBuoy,
@@ -273,18 +274,25 @@ export default function MatchmakingMarketplace({
   const [confirmCancelPostId, setConfirmCancelPostId] = useState<number | null>(null);
   const [cancellingPostId, setCancellingPostId] = useState<number | null>(null);
 
-  // Hồ sơ người đại diện (hiển thị inline trong card, không dùng modal)
+  // Hồ sơ người đại diện (hiển thị popup portal)
   const [captainProfilePostId, setCaptainProfilePostId] = useState<number | null>(null);
+  const [captainProfilePost, setCaptainProfilePost] = useState<any | null>(null);
   const [captainProfileLoading, setCaptainProfileLoading] = useState(false);
   const [captainProfileData, setCaptainProfileData] = useState<any | null>(null);
 
+  const closeCaptainProfile = () => {
+    setCaptainProfilePostId(null);
+    setCaptainProfilePost(null);
+    setCaptainProfileData(null);
+  };
+
   const handleToggleCaptainProfile = async (post: any) => {
     if (captainProfilePostId === post.id) {
-      setCaptainProfilePostId(null);
-      setCaptainProfileData(null);
+      closeCaptainProfile();
       return;
     }
     setCaptainProfilePostId(post.id);
+    setCaptainProfilePost(post);
     setCaptainProfileLoading(true);
     setCaptainProfileData(null);
     try {
@@ -420,18 +428,136 @@ export default function MatchmakingMarketplace({
   const [acceptFairPlay, setAcceptFairPlay] = useState(true);
   const [accepting, setAccepting] = useState(false);
   const [lastAcceptedPost, setLastAcceptedPost] = useState<any | null>(null);
+  const [myBookingsForCheck, setMyBookingsForCheck] = useState<any[]>([]);
+  const [loadingConflictCheck, setLoadingConflictCheck] = useState(false);
+  const [acceptConflictAck, setAcceptConflictAck] = useState(false);
 
-  // Close accept or create popups on Escape key
+  // Close accept, create, or captain profile popups on Escape key
   useEffect(() => {
-    if (!acceptingPost && !showCreateForm) return;
+    if (!acceptingPost && !showCreateForm && !captainProfilePost) return;
     const onKeyDown = (ev: KeyboardEvent) => {
       if (ev.key !== "Escape") return;
-      if (acceptingPost && !accepting) setAcceptingPost(null);
+      if (captainProfilePost) closeCaptainProfile();
+      else if (acceptingPost && !accepting) setAcceptingPost(null);
       else if (showCreateForm && !creating) setShowCreateForm(false);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [acceptingPost, accepting, showCreateForm, creating]);
+  }, [acceptingPost, accepting, showCreateForm, creating, captainProfilePost]);
+
+  // Fetch current user's active pitch bookings when opening Accept popup to detect schedule overlaps
+  useEffect(() => {
+    setAcceptConflictAck(false);
+    if (!acceptingPost || !user) {
+      setMyBookingsForCheck([]);
+      return;
+    }
+    let alive = true;
+    setLoadingConflictCheck(true);
+    apiRequest<any[]>("/api/v1/pitches/bookings/my-bookings")
+      .then((data) => {
+        if (alive) setMyBookingsForCheck(Array.isArray(data) ? data : []);
+      })
+      .catch(() => {
+        if (alive) setMyBookingsForCheck([]);
+      })
+      .finally(() => {
+        if (alive) setLoadingConflictCheck(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [acceptingPost, user]);
+
+  // Parse a date + time window from Vietnamese matchTime / bookingDate strings
+  const parseTimeWindow = (rawTime?: string, rawDate?: string) => {
+    const combined = `${rawDate || ""} ${rawTime || ""}`.trim();
+    const low = combined.toLowerCase();
+    const today = new Date();
+    const fmtIso = (d: Date) =>
+      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+    let dateKey: string | null = null;
+    const isoMatch = combined.match(/\b(\d{4}-\d{2}-\d{2})\b/);
+    const dmMatch = combined.match(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?\b/);
+    if (isoMatch) {
+      dateKey = isoMatch[1];
+    } else if (dmMatch) {
+      const dd = dmMatch[1].padStart(2, "0");
+      const mm = dmMatch[2].padStart(2, "0");
+      const yyyy = dmMatch[3] || String(today.getFullYear());
+      dateKey = `${yyyy}-${mm}-${dd}`;
+    } else if (low.includes("ngày mai") || low.includes("mai")) {
+      const tm = new Date(today);
+      tm.setDate(today.getDate() + 1);
+      dateKey = fmtIso(tm);
+    } else if (low.includes("hôm nay") || low.includes("tối nay") || low.includes("chiều nay") || low.includes("sáng nay")) {
+      dateKey = fmtIso(today);
+    }
+
+    const times = Array.from(String(rawTime || "").matchAll(/(\d{1,2}):(\d{2})/g));
+    if (!times.length) return null;
+    const startMin = Number(times[0][1]) * 60 + Number(times[0][2]);
+    const endMin =
+      times.length >= 2
+        ? Number(times[1][1]) * 60 + Number(times[1][2])
+        : startMin + 120;
+    return { dateKey, startMin, endMin };
+  };
+
+  const acceptScheduleConflicts = useMemo(() => {
+    if (!acceptingPost) return [] as { kind: string; title: string; when: string }[];
+    const target = parseTimeWindow(acceptingPost.matchTime, acceptingPost.matchDate);
+    if (!target || !target.dateKey) return [];
+
+    const conflicts: { kind: string; title: string; when: string }[] = [];
+    const myPhone = String(user?.phone || "").replace(/\s/g, "");
+    const myEmail = String(user?.email || "").toLowerCase();
+    const myName = String(user?.fullName || user?.name || "").trim().toLowerCase();
+
+    // 1. Check user's active pitch bookings
+    for (const b of myBookingsForCheck) {
+      if (!b || String(b.status || "").toUpperCase() === "CANCELLED") continue;
+      const w = parseTimeWindow(b.timeSlot, b.bookingDate);
+      if (!w || w.dateKey !== target.dateKey) continue;
+      if (target.startMin < w.endMin && w.startMin < target.endMin) {
+        conflicts.push({
+          kind: "Ca đặt sân",
+          title: `${b.pitchName || "Sân bóng"} · ${b.courtName || ""}`.trim(),
+          when: `${b.bookingDate || target.dateKey} (${b.timeSlot || ""})`,
+        });
+      }
+    }
+
+    // 2. Check other matchmaking / SOS posts the user already owns or accepted
+    for (const p of posts) {
+      if (!p || p.id === acceptingPost.id) continue;
+      const pStatus = String(p.status || "").toUpperCase();
+      if (pStatus === "CANCELLED") continue;
+      const pPhone = String(p.captainPhone || "").replace(/\s/g, "");
+      const pEmail = String(p.captainEmail || "").toLowerCase();
+      const oppPhone = String(p.opponentPhone || "").replace(/\s/g, "");
+      const oppName = String(p.acceptedBy || p.opponentName || "").trim().toLowerCase();
+
+      const isMine =
+        (myPhone && (pPhone === myPhone || oppPhone === myPhone)) ||
+        (myEmail && pEmail === myEmail) ||
+        (myName && oppName && oppName === myName);
+      if (!isMine) continue;
+
+      const w = parseTimeWindow(p.matchTime, p.matchDate);
+      if (!w || w.dateKey !== target.dateKey) continue;
+      if (target.startMin < w.endMin && w.startMin < target.endMin) {
+        conflicts.push({
+          kind: p.postType === "SOS_GUEST" ? "Kèo gấp đã nhận/đăng" : "Kèo giao hữu",
+          title: `${p.teamName || "Đội bóng"} · ${p.pitchName || ""}`.trim(),
+          when: String(p.matchTime || target.dateKey),
+        });
+      }
+    }
+
+    return conflicts;
+  }, [acceptingPost, myBookingsForCheck, posts, user]);
 
   // Real-time validation cho Form Bắt Kèo
   const acceptErrors = useMemo(() => {
@@ -454,6 +580,7 @@ export default function MatchmakingMarketplace({
     acceptOpponentTeam.trim().length >= 3 &&
     PHONE_REGEX.test(acceptOpponentPhone.trim()) &&
     acceptFairPlay &&
+    (acceptScheduleConflicts.length === 0 || acceptConflictAck) &&
     (acceptingPost?.postType === "SOS_GUEST" || !isKitClashing(acceptingPost?.homeKitColor, acceptAwayKitColor));
 
   const userName = user?.fullName || user?.name || "Khách";
@@ -1898,79 +2025,6 @@ export default function MatchmakingMarketplace({
                           <span>Áo {post.homeKitColor || "Đỏ"}</span>
                         </div>
                       )}
-
-                      {captainProfilePostId === post.id && (
-                        <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-2 text-[13px]">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="font-bold text-slate-900">
-                              Hồ sơ đại diện: {captainProfileData?.fullName || post.captainName}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => setCaptainProfilePostId(null)}
-                              className="p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
-                              aria-label="Đóng hồ sơ"
-                            >
-                              <X className="w-4 h-4" />
-                            </button>
-                          </div>
-                          {captainProfileLoading ? (
-                            <p className="text-slate-500">Đang tải thông tin...</p>
-                          ) : (
-                            <>
-                              {(() => {
-                                const capElo = captainProfileData?.eloRating ?? postElo;
-                                const capRank = getEloRankInfo(capElo);
-                                return (
-                                  <div className="flex flex-wrap gap-1.5 text-[13px]">
-                                    <span className={`px-2 py-0.5 rounded border font-semibold ${capRank.badgeClass}`}>
-                                      {capRank.name} · {capElo} ELO
-                                    </span>
-                                    {captainProfileData?.position && (
-                                      <span className="px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">
-                                        {captainProfileData.position}
-                                      </span>
-                                    )}
-                                    {captainProfileData?.currentClub && (
-                                      <span className="px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">
-                                        CLB: <strong>{captainProfileData.currentClub}</strong>
-                                      </span>
-                                    )}
-                                    {captainProfileData?.area && (
-                                      <span className="px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">
-                                        {captainProfileData.area}
-                                      </span>
-                                    )}
-                                    {captainProfileData?.dominantFoot && (
-                                      <span className="px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">
-                                        Chân {captainProfileData.dominantFoot}
-                                      </span>
-                                    )}
-                                    {captainProfileData?.jerseyNumber && (
-                                      <span className="px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700 font-mono">
-                                        Áo #{captainProfileData.jerseyNumber}
-                                      </span>
-                                    )}
-                                  </div>
-                                );
-                              })()}
-                              {Array.isArray(captainProfileData?.recentMatches) && captainProfileData.recentMatches.length > 0 && (
-                                <div className="pt-1.5 border-t border-slate-200 space-y-1">
-                                  <p className="font-semibold text-slate-700">Lịch sử thi đấu gần nhất:</p>
-                                  {captainProfileData.recentMatches.slice(0, 3).map((rm: any, idx: number) => (
-                                    <div key={idx} className="flex items-center justify-between gap-2 text-slate-600 tabular-nums">
-                                      <span className="truncate">{rm.teamA} vs {rm.teamB}</span>
-                                      <span className="font-mono font-semibold text-slate-900 shrink-0">
-                                        {rm.scoreA} - {rm.scoreB}
-                                      </span>
-                                    </div>
-                                  ))}
-                                </div>
-                              )}
-                            </>
-                          )}
-                        </div>
-                      )}
                     </div>
 
                     {/* Bottom Action Bar */}
@@ -2903,6 +2957,50 @@ export default function MatchmakingMarketplace({
                       />
                     </div>
 
+                    {/* Cảnh báo kiểm tra trùng giờ thi đấu */}
+                    {loadingConflictCheck ? (
+                      <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-[13px] text-slate-600 flex items-center gap-2">
+                        <RefreshCw className="w-4 h-4 animate-spin text-[#0369a1] shrink-0" />
+                        <span>Đang kiểm tra trùng lịch thi đấu của bạn...</span>
+                      </div>
+                    ) : acceptScheduleConflicts.length > 0 ? (
+                      <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-300 space-y-2.5 text-[13px]">
+                        <div className="flex items-start gap-2 text-amber-900">
+                          <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                          <div className="space-y-1">
+                            <p className="font-bold">
+                              Cảnh báo: phát hiện {acceptScheduleConflicts.length} lịch bị trùng giờ!
+                            </p>
+                            <ul className="space-y-1 text-amber-800">
+                              {acceptScheduleConflicts.map((cf, i) => (
+                                <li key={i} className="flex flex-wrap items-center gap-1.5">
+                                  <span className="px-1.5 py-0.5 rounded bg-amber-100 border border-amber-200 font-semibold">
+                                    {cf.kind}
+                                  </span>
+                                  <span className="font-medium text-slate-900">{cf.title}</span>
+                                  <span className="font-mono text-amber-900">· {cf.when}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        </div>
+                        <label className="flex items-start gap-2 pt-2 border-t border-amber-200 text-amber-950 font-semibold cursor-pointer select-none">
+                          <input
+                            type="checkbox"
+                            checked={acceptConflictAck}
+                            onChange={(e) => setAcceptConflictAck(e.target.checked)}
+                            className="mt-0.5 w-4 h-4 accent-amber-600 shrink-0"
+                          />
+                          <span>Tôi đã biết bị trùng giờ và vẫn muốn nhận kèo này.</span>
+                        </label>
+                      </div>
+                    ) : (
+                      <div className="px-3 py-2 rounded-lg bg-emerald-50 border border-emerald-200 text-[13px] text-emerald-800 flex items-center gap-2">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                        <span>Không trùng với lịch đặt sân hoặc kèo đã nhận.</span>
+                      </div>
+                    )}
+
                     {/* Fair-play Commitment */}
                     <label className="flex items-start gap-2.5 text-[13px] text-slate-700 cursor-pointer select-none">
                       <input
@@ -3003,6 +3101,145 @@ export default function MatchmakingMarketplace({
           />
         );
       })()}
+
+      {/* Popup Hồ sơ người đại diện (Portal, chuẩn transitions.dev) */}
+      {captainProfilePost && typeof document !== "undefined" && createPortal(
+        <div
+          className="fixed inset-0 z-[120] flex items-center justify-center p-4 sm:p-6 bg-slate-950/60 backdrop-blur-xs t-backdrop-in overflow-y-auto"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) closeCaptainProfile();
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Hồ sơ người đại diện"
+            className="t-modal-in w-full max-w-md rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden my-auto max-h-[88vh] flex flex-col"
+          >
+            <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-100">
+              <div className="min-w-0">
+                <h3 className="text-[16px] font-bold text-slate-900 truncate">
+                  {captainProfileData?.fullName || captainProfilePost.captainName || "Người đại diện"}
+                </h3>
+                <p className="text-[13px] text-slate-500 truncate">
+                  Đại diện đội {captainProfilePost.teamName}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={closeCaptainProfile}
+                aria-label="Đóng hồ sơ"
+                className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center shrink-0 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4 overflow-y-auto text-[14px]">
+              {captainProfileLoading ? (
+                <div className="py-6 flex items-center justify-center gap-2 text-slate-500 text-[13px]">
+                  <RefreshCw className="w-4 h-4 animate-spin text-[#0369a1]" />
+                  <span>Đang tải hồ sơ...</span>
+                </div>
+              ) : (() => {
+                const capElo = captainProfileData?.eloRating ?? captainProfilePost.eloRating ?? 1200;
+                const capRank = getEloRankInfo(capElo);
+                return (
+                  <>
+                    <div className="flex flex-wrap gap-2 text-[13px]">
+                      <span className={`px-2.5 py-1 rounded-full border font-semibold ${capRank.badgeClass}`}>
+                        {capRank.name} · {capElo} ELO
+                      </span>
+                      {captainProfileData?.position && (
+                        <span className="px-2.5 py-1 rounded-full bg-slate-50 border border-slate-200 text-slate-700 font-medium">
+                          {captainProfileData.position}
+                        </span>
+                      )}
+                      {captainProfileData?.jerseyNumber && (
+                        <span className="px-2.5 py-1 rounded-full bg-slate-50 border border-slate-200 text-slate-700 font-mono">
+                          Áo #{captainProfileData.jerseyNumber}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-2.5 p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-[13px]">
+                      {captainProfileData?.currentClub && (
+                        <div className="flex justify-between gap-2">
+                          <span className="text-slate-500">Câu lạc bộ</span>
+                          <strong className="text-slate-900">{captainProfileData.currentClub}</strong>
+                        </div>
+                      )}
+                      {captainProfileData?.area && (
+                        <div className="flex justify-between gap-2">
+                          <span className="text-slate-500">Khu vực</span>
+                          <strong className="text-slate-900">{captainProfileData.area}</strong>
+                        </div>
+                      )}
+                      {captainProfileData?.dominantFoot && (
+                        <div className="flex justify-between gap-2">
+                          <span className="text-slate-500">Chân thuận</span>
+                          <strong className="text-slate-900">{captainProfileData.dominantFoot}</strong>
+                        </div>
+                      )}
+                      {captainProfilePost.captainPhone && (
+                        <div className="flex justify-between gap-2">
+                          <span className="text-slate-500">Liên hệ</span>
+                          <a
+                            href={`tel:${captainProfilePost.captainPhone}`}
+                            className="font-mono font-semibold text-[#0369a1] hover:underline"
+                          >
+                            {captainProfilePost.captainPhone}
+                          </a>
+                        </div>
+                      )}
+                    </div>
+
+                    {Array.isArray(captainProfileData?.recentMatches) && captainProfileData.recentMatches.length > 0 && (
+                      <div className="space-y-2">
+                        <p className="text-[13px] font-bold text-slate-800">Lịch sử thi đấu gần nhất</p>
+                        <div className="space-y-1.5">
+                          {captainProfileData.recentMatches.slice(0, 5).map((rm: any, idx: number) => (
+                            <div
+                              key={idx}
+                              className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-slate-200 bg-white text-[13px]"
+                            >
+                              <span className="truncate text-slate-700">
+                                {rm.teamA} vs {rm.teamB}
+                              </span>
+                              <span className="font-mono font-bold text-slate-900 shrink-0">
+                                {rm.scoreA} - {rm.scoreB}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
+            </div>
+
+            <div className="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2">
+              {captainProfilePost.captainPhone && (
+                <a
+                  href={`tel:${captainProfilePost.captainPhone}`}
+                  className="px-4 py-2 rounded-lg bg-[#0369a1] hover:bg-[#075985] text-white text-[13px] font-semibold"
+                >
+                  Gọi điện
+                </a>
+              )}
+              <button
+                type="button"
+                onClick={closeCaptainProfile}
+                className="px-4 py-2 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-[13px] font-semibold cursor-pointer"
+              >
+                Đóng
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
     </div>
   );
 }
