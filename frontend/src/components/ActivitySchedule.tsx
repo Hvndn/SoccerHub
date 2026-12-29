@@ -15,6 +15,7 @@ import {
   Bell,
   Users,
   Check,
+  Search,
 } from "lucide-react";
 import { API_BASE_URL, apiRequest, fetchWithTimeout } from "@/lib/api";
 import { ConfirmModal } from "./admin/AdminUI";
@@ -113,6 +114,9 @@ export const ActivitySchedule: React.FC<ActivityScheduleProps> = ({
   const [selectedMatchKey, setSelectedMatchKey] = useState<string | null>(null);
   const [cancellingId, setCancellingId] = useState<number | null>(null);
   const [confirmCancelId, setConfirmCancelId] = useState<number | null>(null);
+  const [bookingFilter, setBookingFilter] = useState<"ALL" | "UPCOMING" | "PAST" | "CANCELLED">("ALL");
+  const [bookingSearch, setBookingSearch] = useState<string>("");
+  const [bookingSort, setBookingSort] = useState<"SOONEST" | "LATEST" | "PRICE_DESC">("SOONEST");
 
   // SOS Mượn Chân state
   const [sosBookingId, setSosBookingId] = useState<number | null>(null);
@@ -667,9 +671,153 @@ export const ActivitySchedule: React.FC<ActivityScheduleProps> = ({
                 Tìm & Đặt Sân Ngay
               </button>
             </div>
-          ) : (
+          ) : (() => {
+            const nowLocal = new Date();
+            const todayIso = `${nowLocal.getFullYear()}-${String(nowLocal.getMonth() + 1).padStart(2, "0")}-${String(nowLocal.getDate()).padStart(2, "0")}`;
+            const nowMin = nowLocal.getHours() * 60 + nowLocal.getMinutes();
+
+            const getStartMs = (b: any) => {
+              const m = String(b.timeSlot || "").match(/(\d{1,2}):(\d{2})/);
+              const hh = m ? String(m[1]).padStart(2, "0") : "00";
+              const mm = m ? String(m[2]).padStart(2, "0") : "00";
+              const t = new Date(`${b.bookingDate || "2099-12-31"}T${hh}:${mm}:00`).getTime();
+              return Number.isNaN(t) ? Number.MAX_SAFE_INTEGER : t;
+            };
+
+            const classify = (b: any): "UPCOMING" | "PAST" | "CANCELLED" => {
+              if (String(b.status || "").toUpperCase() === "CANCELLED") return "CANCELLED";
+              const m = String(b.timeSlot || "").match(/(\d{1,2}):(\d{2})/);
+              const isPastToday =
+                b.bookingDate === todayIso &&
+                m !== null &&
+                nowMin >= Number(m[1]) * 60 + Number(m[2]);
+              const expired = isPastDay(b.bookingDate) || isPastToday;
+              if ((String(b.status || "").toUpperCase() === "COMPLETED" || expired) && String(b.status || "").toUpperCase() !== "PLAYING") {
+                return "PAST";
+              }
+              return "UPCOMING";
+            };
+
+            const bCounts = { ALL: myBookings.length, UPCOMING: 0, PAST: 0, CANCELLED: 0 };
+            for (const b of myBookings) bCounts[classify(b)] += 1;
+
+            const q = bookingSearch.trim().toLowerCase();
+            const filteredBookings = myBookings
+              .filter((b) => {
+                if (bookingFilter !== "ALL" && classify(b) !== bookingFilter) return false;
+                if (q) {
+                  const hay = `${b.code || ""} ${b.pitchName || ""} ${b.courtName || ""} ${b.bookingDate || ""} ${b.timeSlot || ""}`.toLowerCase();
+                  if (!hay.includes(q)) return false;
+                }
+                return true;
+              })
+              .sort((a, b) => {
+                if (bookingSort === "PRICE_DESC") {
+                  return Number(b.totalPrice || 0) - Number(a.totalPrice || 0);
+                }
+                if (bookingSort === "LATEST") {
+                  return getStartMs(b) - getStartMs(a);
+                }
+                // SOONEST (mặc định): Sắp đá lên ĐẦU (ca sớm nhất trước), rồi Đã qua ngày, cuối cùng Đã hủy
+                const rank = { UPCOMING: 0, PAST: 1, CANCELLED: 2 };
+                const ca = classify(a);
+                const cb = classify(b);
+                if (rank[ca] !== rank[cb]) return rank[ca] - rank[cb];
+                if (ca === "UPCOMING") return getStartMs(a) - getStartMs(b);
+                return getStartMs(b) - getStartMs(a);
+              });
+
+            return (
+              <div className="space-y-4">
+                {/* Thanh lọc + tìm kiếm + sắp xếp */}
+                <div className="bg-white rounded-xl border border-slate-200 p-3.5 sm:p-4 space-y-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {(
+                      [
+                        { key: "ALL", label: "Tất cả" },
+                        { key: "UPCOMING", label: "Sắp đá" },
+                        { key: "PAST", label: "Đã qua ngày" },
+                        { key: "CANCELLED", label: "Đã hủy" },
+                      ] as const
+                    ).map((chip) => {
+                      const active = bookingFilter === chip.key;
+                      return (
+                        <button
+                          key={chip.key}
+                          type="button"
+                          onClick={() => setBookingFilter(chip.key)}
+                          className={`px-3 py-1.5 rounded-full text-[13px] font-semibold border transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
+                            active
+                              ? "bg-[#0369a1] text-white border-[#0369a1]"
+                              : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+                          }`}
+                        >
+                          <span>{chip.label}</span>
+                          <span
+                            className={`px-1.5 py-0.5 rounded-full text-[13px] font-mono ${
+                              active ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"
+                            }`}
+                          >
+                            {bCounts[chip.key]}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                    <div className="sm:col-span-7 relative">
+                      <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        type="text"
+                        value={bookingSearch}
+                        onChange={(e) => setBookingSearch(e.target.value)}
+                        placeholder="Tìm mã vé (VS-...), tên sân hoặc ngày đá"
+                        className="w-full pl-9 pr-8 py-2 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white text-[13px] text-slate-900 outline-none focus:border-[#0369a1]"
+                      />
+                      {bookingSearch && (
+                        <button
+                          type="button"
+                          onClick={() => setBookingSearch("")}
+                          aria-label="Xóa từ khóa"
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+                    <div className="sm:col-span-5">
+                      <select
+                        value={bookingSort}
+                        onChange={(e) => setBookingSort(e.target.value as any)}
+                        aria-label="Sắp xếp vé đặt sân"
+                        className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-[13px] font-medium text-slate-800 outline-none focus:border-[#0369a1]"
+                      >
+                        <option value="SOONEST">Ưu tiên: Ca sớm nhất trước</option>
+                        <option value="LATEST">Ngày đá mới nhất trước</option>
+                        <option value="PRICE_DESC">Giá cao → thấp</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
+                {filteredBookings.length === 0 ? (
+                  <div className="rounded-xl bg-white border border-slate-200 p-8 text-center space-y-2.5">
+                    <p className="text-[14px] font-semibold text-slate-700">Không có vé nào khớp bộ lọc.</p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBookingFilter("ALL");
+                        setBookingSearch("");
+                      }}
+                      className="px-3.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[13px] font-semibold text-slate-700 cursor-pointer"
+                    >
+                      Đặt lại bộ lọc
+                    </button>
+                  </div>
+                ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {myBookings.map((b) => {
+              {filteredBookings.map((b) => {
                 const nowLocal = new Date();
                 const todayIso = `${nowLocal.getFullYear()}-${String(nowLocal.getMonth() + 1).padStart(2, "0")}-${String(nowLocal.getDate()).padStart(2, "0")}`;
                 const startMatch = String(b.timeSlot || "").match(/(\d{1,2}):(\d{2})/);
@@ -1210,14 +1358,36 @@ export const ActivitySchedule: React.FC<ActivityScheduleProps> = ({
                       </p>
                     )}
 
-                    {b.status === "CANCELLED" && b.cancelReason && (
-                      <p className="text-[13px] text-rose-600">Lý do hủy: {b.cancelReason}</p>
+                    {b.status === "CANCELLED" && (
+                      <div className="space-y-1">
+                        {String(b.refundStatus || "").toUpperCase() === "PENDING_REFUND" && Number(b.refundAmount || 0) > 0 && (
+                          <span className="inline-block px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-[13px] font-semibold font-mono">
+                            Chờ hoàn cọc: {money(Number(b.refundAmount))}
+                          </span>
+                        )}
+                        {String(b.refundStatus || "").toUpperCase() === "REFUNDED" && Number(b.refundAmount || 0) > 0 && (
+                          <span className="inline-block px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-700 text-[13px] font-semibold font-mono">
+                            Đã hoàn cọc: {money(Number(b.refundAmount))}
+                          </span>
+                        )}
+                        {String(b.refundStatus || "").toUpperCase() === "FORFEITED" && (
+                          <span className="inline-block px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600 text-[13px] font-medium">
+                            Không hoàn cọc (hủy sát giờ &lt; 6h)
+                          </span>
+                        )}
+                        {b.cancelReason && (
+                          <p className="text-[13px] text-rose-600">Lý do hủy: {b.cancelReason}</p>
+                        )}
+                      </div>
                     )}
                   </div>
                 );
               })}
             </div>
-          )}
+                )}
+              </div>
+            );
+          })()}
         </section>
       )}
 
