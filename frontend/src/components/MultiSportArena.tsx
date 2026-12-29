@@ -960,12 +960,12 @@ Nội dung: ${code} - ${court.bookingData?.customerName || "Tien San"}`;
   {bookingCourt && typeof document !== "undefined" && createPortal(
   <div
     id="inline-bookingcourt"
-    className="fixed inset-0 z-[120] flex items-center justify-center p-4 sm:p-6 bg-slate-950/60 backdrop-blur-xs animate-fade-in overflow-y-auto"
+    className="fixed inset-0 z-[120] flex items-center justify-center p-4 sm:p-6 bg-slate-950/60 backdrop-blur-xs t-backdrop-in overflow-y-auto"
     onMouseDown={(e) => {
       if (e.target === e.currentTarget && !isSubmittingDirect) setBookingCourt(null);
     }}
   >
-    <div className="bg-white border border-slate-200 rounded-2xl max-w-xl w-full p-5 sm:p-6 shadow-2xl space-y-4 my-auto max-h-[88vh] overflow-y-auto animate-modal-pop">
+    <div className="bg-white border border-slate-200 rounded-2xl max-w-xl w-full p-5 sm:p-6 shadow-2xl space-y-4 my-auto max-h-[88vh] overflow-y-auto t-modal-in">
       <div className="flex items-center justify-between border-b border-slate-200 pb-3">
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 rounded-lg bg-sky-100 text-[#0369a1] flex items-center justify-center font-bold">
@@ -1150,9 +1150,9 @@ Nội dung: ${code} - ${court.bookingData?.customerName || "Tien San"}`;
         return typeof document !== "undefined" ? createPortal(
           <div 
             onClick={(e) => { if (e.target === e.currentTarget) setCheckoutCourt(null); }}
-            className="fixed inset-0 z-[120] flex items-center justify-center p-4 sm:p-6 bg-slate-950/60 backdrop-blur-xs animate-fade-in overflow-y-auto"
+            className="fixed inset-0 z-[120] flex items-center justify-center p-4 sm:p-6 bg-slate-950/60 backdrop-blur-xs t-backdrop-in overflow-y-auto"
           >
-            <div className="bg-white border border-slate-200 rounded-2xl max-w-3xl w-full p-4 sm:p-6 shadow-2xl space-y-4 my-auto max-h-[88vh] flex flex-col animate-modal-pop">
+            <div className="bg-white border border-slate-200 rounded-2xl max-w-3xl w-full p-4 sm:p-6 shadow-2xl space-y-4 my-auto max-h-[88vh] flex flex-col t-modal-in">
               {/* Header Phiếu Thu */}
               <div className="flex items-center justify-between border-b border-slate-200 pb-3 shrink-0">
                 <div className="flex items-center gap-3">
@@ -1394,12 +1394,12 @@ Nội dung: ${code} - ${court.bookingData?.customerName || "Tien San"}`;
  {joiningMatch && typeof document !== "undefined" && createPortal(
  <div
    id="inline-joiningmatch"
-   className="fixed inset-0 z-[120] flex items-center justify-center p-4 sm:p-6 bg-slate-950/60 backdrop-blur-xs animate-fade-in overflow-y-auto"
+   className="fixed inset-0 z-[120] flex items-center justify-center p-4 sm:p-6 bg-slate-950/60 backdrop-blur-xs t-backdrop-in overflow-y-auto"
    onMouseDown={(e) => {
      if (e.target === e.currentTarget && !accepting) setJoiningMatch(null);
    }}
  >
- <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4 my-auto max-h-[88vh] overflow-y-auto animate-modal-pop">
+ <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4 my-auto max-h-[88vh] overflow-y-auto t-modal-in">
  <div className="flex items-center justify-between border-b border-slate-200 pb-3">
  <h3 className="font-semibold text-lg text-slate-900 ">
  Gia Nhập Kèo {joiningMatch.category}

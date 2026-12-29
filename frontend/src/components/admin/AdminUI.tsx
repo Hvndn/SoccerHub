@@ -43,8 +43,8 @@ export function ConfirmModal({
  <div
  className={
  inline
- ? "w-full animate-fade-in"
- : "fixed inset-0 z-[120] flex items-center justify-center p-4 sm:p-6 bg-slate-950/60 backdrop-blur-xs animate-fade-in overflow-y-auto"
+ ? "w-full t-tab-enter"
+ : "fixed inset-0 z-[120] flex items-center justify-center p-4 sm:p-6 bg-slate-950/60 backdrop-blur-xs t-backdrop-in overflow-y-auto"
  }
  onMouseDown={(e) => {
  if (!inline && e.target === e.currentTarget) onCancel();
@@ -57,7 +57,7 @@ export function ConfirmModal({
  className={
  inline
  ? "w-full rounded-2xl bg-white border border-slate-200 shadow-xl p-4 space-y-3"
- : "animate-modal-pop w-full max-w-md rounded-2xl bg-white border border-slate-200 shadow-2xl p-4 sm:p-6 space-y-3 sm:space-y-4 my-auto max-h-[88vh] overflow-y-auto"
+ : "t-modal-in w-full max-w-md rounded-2xl bg-white border border-slate-200 shadow-2xl p-4 sm:p-6 space-y-3 sm:space-y-4 my-auto max-h-[88vh] overflow-y-auto"
  }
  >
  <div className="flex items-start gap-3">
@@ -109,7 +109,7 @@ export function AdminToast({ toast, onClose }: { toast: { type: "ok" | "err"; te
  }, [toast, onClose]);
  if (!toast) return null;
  return (
- <div className="fixed bottom-4 inset-x-4 sm:inset-x-auto sm:bottom-6 sm:right-6 z-50 flex items-center gap-2 bg-slate-900 text-white px-4 py-2.5 sm:px-5 sm:py-3 rounded-2xl shadow-2xl border border-slate-700 animate-fade-in-up sm:max-w-sm">
+ <div className="fixed bottom-4 inset-x-4 sm:inset-x-auto sm:bottom-6 sm:right-6 z-50 flex items-center gap-2 bg-slate-900 text-white px-4 py-2.5 sm:px-5 sm:py-3 rounded-2xl shadow-2xl border border-slate-700 t-toast-in sm:max-w-sm">
  {toast.type === "ok" ? (
  <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
  ) : (

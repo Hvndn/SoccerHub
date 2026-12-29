@@ -217,7 +217,7 @@ export default function AdminTournaments({
       {/* Popup xác nhận xóa giải đấu */}
       {confirmDelete && (
         <div
-          className="fixed inset-0 z-[120] flex items-center justify-center p-4 sm:p-6 bg-slate-950/60 backdrop-blur-xs animate-fade-in overflow-y-auto"
+          className="fixed inset-0 z-[120] flex items-center justify-center p-4 sm:p-6 bg-slate-950/60 backdrop-blur-xs t-backdrop-in overflow-y-auto"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget && busyId === null) setConfirmDelete(null);
           }}
@@ -268,7 +268,7 @@ export default function AdminTournaments({
       {selectedTournament && (
         <div
           id="admin-tournament-detail-inline"
-          className="rounded-2xl bg-white border border-slate-300 p-5 shadow-sm space-y-5 animate-fade-in"
+          className="rounded-2xl bg-white border border-slate-300 p-5 shadow-sm space-y-5 t-tab-enter"
         >
           <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
             <div className="flex items-center gap-2.5">

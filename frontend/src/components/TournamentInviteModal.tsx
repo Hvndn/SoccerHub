@@ -171,8 +171,8 @@ export default function TournamentInviteModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/70 backdrop-blur-xs animate-fade-in overflow-y-auto">
-      <div className="bg-white max-w-xl w-full rounded-lg p-5 space-y-4 border border-slate-300 shadow-xl relative animate-modal-pop my-auto max-h-[92vh] overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/70 backdrop-blur-xs t-backdrop-in overflow-y-auto">
+      <div className="bg-white max-w-xl w-full rounded-lg p-5 space-y-4 border border-slate-300 shadow-xl relative t-modal-in my-auto max-h-[92vh] overflow-y-auto">
         {/* Header Modal */}
         <div className="flex items-center justify-between border-b border-slate-200 pb-3">
           <div className="flex items-center gap-2.5 min-w-0">

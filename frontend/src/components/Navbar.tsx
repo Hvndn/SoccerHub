@@ -679,7 +679,7 @@ const mobileNav = rawMobileNav.filter((item) => {
               {/* Backdrop mờ trên mobile để chạm ra ngoài tự đóng */}
               <div
                 onClick={() => setShowNotifications(false)}
-                className="sm:hidden fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-40 animate-fade-in"
+                className="sm:hidden fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-40 t-backdrop-in"
               />
 
               {/* Khung Thông Báo: Trên mobile căn đều 2 lề (left-2 right-2 top-14), trên desktop dropdown góc phải */}
